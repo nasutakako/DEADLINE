@@ -4400,18 +4400,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         if (Math.random() >= (mapStage() === 1 ? 0.55 : 0.36)) continue;   // (3-1, the city by day: more of its blocks stand tall)
         for (let y = by; y < by + 3; y++) for (let x = bx; x < bx + 3; x++) if (grid[idx(x, y)] === 1) shadeMap[idx(x, y)] = 2;   // a tall block
       }
-      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
-        if (grid[idx(x, y)] === 1) continue;
-        const cx = x + 0.5, cy = y + 0.5;
-        // a caster's square slid down-right by 0..S covers the centre
-        for (let Y = y - 2; Y <= y && !shadeMap[idx(x, y)]; Y++) for (let X = x - 2; X <= x; X++) {
-          if (X < 0 || Y < 0 || shadeMap[idx(X, Y)] !== 2) continue;
-          const lo = Math.max(0, cx - X - 1, cy - Y - 1), hi = Math.min(S, cx - X, cy - Y);
-          if (lo <= hi) { shadeMap[idx(x, y)] = 1; break; }
-        }
-      }
-      // the start crossing and the pits stay in the light
-      shadeMap[idx(sx, sy)] = 0; for (const h of holes) shadeMap[h.i] = 0;
+      shadeCast();
     }
     pads = stageN === 3 && special ? (special.plain ? [] : makePads(special.pads, special.lane || 0)) : stageN === 4 && daily && daily.key === 'd1' ? makePads(10) : stageN === 3 && (rankRun || repN != null) ? makePads(3) : mapStage() <= 1 ? [] : makePads(3);
   }
@@ -6352,12 +6341,19 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function setSeal(q, on) {
     if (q.on === on) return false;
     q.on = on;
+    // (a street shut joins the blocks beside it: tall, throwing shade, if one of them is tall)
+    if (shadeMap) {
+      if (on) { const tall = q.tiles.some(i => { const x = i % COLS, y = Math.floor(i / COLS); return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { const X = x + a, Y = y + b; return X >= 0 && Y >= 0 && X < COLS && Y < ROWS && !q.tiles.includes(idx(X, Y)) && shadeMap[idx(X, Y)] === 2; }); });
+        for (const i of q.tiles) shadeMap[i] = tall ? 2 : 0; }
+      else for (const i of q.tiles) shadeMap[i] = 0;
+    }
     if (on && !q.was) q.was = q.tiles.map(i => grid[i]);
     for (const [n, i] of q.tiles.entries()) {
       grid[i] = on ? 1 : (q.was ? q.was[n] : 0);
       if (on && blockShade) { const x = i % COLS, y = Math.floor(i / COLS), n = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [x + a, y + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < COLS && b < ROWS && grid[idx(a, b)] === 1 && !q.tiles.includes(idx(a, b)));
         blockShade[i] = n.length ? n.reduce((m, [a, b]) => m + blockShade[idx(a, b)], 0) / n.length : 0.5; }
     }
+    if (shadeMap) shadeCast();
     return true;
   }
   // a street shutting or a building cut away: the boost pad's burst of sparks, bigger (from every tile of it, more
@@ -6407,10 +6403,30 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const c = ok[Math.floor(Math.random() * ok.length)];
     return { at, tiles: c ? c.map(([x, y]) => idx(x, y)) : [], on: false };
   }
+  // the shade on the ground, worked out again from the tall blocks as they stand now (a street shut, a block cut)
+  function shadeCast() {
+    if (!shadeMap) return;
+    const S = SHADE_LEN[Math.min(3, Math.max(1, mapStage())) - 1], sx = Math.floor(COLS / 2 / 4) * 4, sy = Math.floor(ROWS / 2 / 4) * 4;
+    for (let i = 0; i < shadeMap.length; i++) if (shadeMap[i] === 1 || (shadeMap[i] === 2 && grid[i] !== 1)) shadeMap[i] = 0;
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+      if (grid[idx(x, y)] === 1) continue;
+      const cx = x + 0.5, cy = y + 0.5;
+      // a caster's square slid down-right by 0..S covers the centre
+      for (let Y = y - 2; Y <= y && !shadeMap[idx(x, y)]; Y++) for (let X = x - 2; X <= x; X++) {
+        if (X < 0 || Y < 0 || shadeMap[idx(X, Y)] !== 2) continue;
+        const lo = Math.max(0, cx - X - 1, cy - Y - 1), hi = Math.min(S, cx - X, cy - Y);
+        if (lo <= hi) { shadeMap[idx(x, y)] = 1; break; }
+      }
+    }
+    // the start crossing and the pits stay in the light
+    shadeMap[idx(sx, sy)] = 0; for (const h of holes) shadeMap[h.i] = 0;
+  }
   function setCarve(q, on) {
     if (q.on === on) return false;
     q.on = on;
     for (const i of q.tiles) grid[i] = on ? 0 : 1;
+    // (a block cut away throws no shade there any more; put back (a replay going back), it is tall again if it was)
+    if (shadeMap) { if (on) { q.tall = q.tiles.map(i => shadeMap[i] === 2); for (const i of q.tiles) shadeMap[i] = 0; } else if (q.tall) q.tiles.forEach((i, n) => { shadeMap[i] = q.tall[n] ? 2 : 0; }); shadeCast(); }
     if (on) windows = windows.filter(([x, y]) => !q.tiles.includes(idx(Math.floor(x), Math.floor(y))));
     return true;
   }
