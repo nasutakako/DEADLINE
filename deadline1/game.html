@@ -1752,7 +1752,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <div class="mapsel" id="briefMaps" hidden></div>
       <p class="mono" id="briefMono" hidden></p>
       <p id="briefMsg" style="white-space: pre-line">2分30秒で出口が開く。鍵を拾って脱出せよ。
-・2分でバリアと爆弾1個が支給される</p>
+・2分で爆弾1個が支給される</p>
       <div class="row sprow"><button class="go" id="briefGoBtn" type="button">スタート</button><button class="ghost" id="briefInfoBtn" type="button">ステージ詳細</button><button class="ghost toright" id="briefBackBtn" type="button">タイトルへ</button></div>
     </div>
   </div>
@@ -6803,11 +6803,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (t >= (P.nextR ?? BARRIER_AT) && (stageN >= 3 || (stageN === 2 ? (P.nextR ?? BARRIER_AT) <= 240 : !P.gotBarrier))) {
       P.nextR = (P.nextR ?? BARRIER_AT) + 60;
       // 2-minute reward: a barrier plus one bomb
-      // stage 3: even minutes bring a barrier and 2 bombs, odd minutes (from 3:00) 2 bombs only
-      const minute = Math.round((P.nextR - 60) / 60), bombsOnly = ((stageN >= 3 || stageN === 2) && minute % 2 === 1) || swapRun();   // (the rank race and 黒鬼ラッシュ: bombs only, every minute; a barrier comes with each town swap instead)
+      // (no barrier comes with them any more but on a survival night's even minutes)
+      const minute = Math.round((P.nextR - 60) / 60), bombsOnly = stageN <= 3 || minute % 2 === 1;   // (stages 1 to 3, the rank race and the specials: bombs only; a barrier comes with each town swap instead. The survival nights keep theirs)
       // (a barrier already on: this one goes into the items, to be put on later)
       // (a barrier in the items: one at most; with one already there the new one is not kept)
-      if (!bombsOnly) { P.gotBarrier = true; if (!P.barrier) { P.barrier = true; } else if (!bag.includes('barrier')) { bag.push('barrier'); } }
+      P.gotBarrier = true;
+      if (!bombsOnly) { if (!P.barrier) { P.barrier = true; } else if (!bag.includes('barrier')) { bag.push('barrier'); } }
       P.stock = Math.min(MINE_MAX, P.stock + (stageN >= 3 || (stageN === 2 && minute >= 3) ? 2 : 1)); /* +1 bomb at 2:00 on stages 1 and 2, +2 after (and on stage 3) */ flash = Math.max(flash, 0.25);
       tone(660, 0.12, 'triangle', 0.06, 1320); setTimeout(() => tone(990, 0.18, 'triangle', 0.05), 120);
     }
@@ -9499,7 +9500,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       else if (exitOpen && !hasKey) { ui.goal.textContent = `${SN} ・ 鍵を拾え`; ui.goal.className = 'label goal key'; }
       else if (exitOpen) { ui.goal.textContent = `${SN} ・ 出口へ →`; ui.goal.className = 'label goal exit'; }
       else if (stageN === 3) { ui.goal.textContent = `${SN} ・ 出口まで ${fmt(toE).slice(0, 5)}`; ui.goal.className = 'label goal'; }
-      else if (toB > 0) { ui.goal.textContent = `${SN} ・ バリアまで ${fmt(toB).slice(0, 5)}`; ui.goal.className = 'label goal'; }
+      else if (toB > 0) { ui.goal.textContent = `${SN} ・ 補給まで ${fmt(toB).slice(0, 5)}`; ui.goal.className = 'label goal'; }
       else { ui.goal.textContent = `${SN} ・ 出口まで ${fmt(toE).slice(0, 5)}`; ui.goal.className = 'label goal barrier'; }
     } else { ui.goal.textContent = tut ? SN + ' ・ 練習中' : SN; ui.goal.className = 'label goal'; }
     ui.count.textContent = P && P.stompN || 0;   // 阻止: the ! stamped out this run (every 5th brings a barrier)
@@ -10878,7 +10879,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // the streets changing (from stage 2; own: on 1-2's practice only, not brought into 2-2's, 3-2's or 4-2's): a stretch near by warned in red and shut, a block warned in cyan and cut
       { own: true, say: '[3分から]毎分、[赤く光った]道がふさがり、|[水色に光った]建物が削れて道になる', set: tutSealDemo, go: tutSealGo },
       { own: true, say: 'ふさがった道は通れなくなる。|削れた建物は[新しい道]になる', info: true },
-      { tail: true, say: '2分からバリアや爆弾が支給される', info: true },
+      { tail: true, say: '2分から爆弾が支給される', info: true },
       { say: '[4分30秒]で出口が開く。|開くと[黒い鬼]も現れる', end: true },
     ],
     3: [
@@ -10926,16 +10927,16 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ],
     // 電脳都市 and 縁日通り: no new rule of their own, only the stage's times (and stage 2's lessons, the first time)
     c2: [
-      { tail: true, say: '2分からバリアや爆弾が支給される', info: true },
+      { tail: true, say: '2分から爆弾が支給される', info: true },
       { say: '[4分30秒]で出口が開く。|開くと[黒い鬼]も現れる', end: true },
     ],
     b2: [
-      { tail: true, say: '2分からバリアや爆弾が支給される', info: true },
+      { tail: true, say: '2分から爆弾が支給される', info: true },
       { say: '[4分30秒]で出口が開く。|開くと[黒い鬼]も現れる', end: true },
     ],
     k2: [
       // (the practice's oni go, and with them the cover that kept the runner from being caught while reading)
-      { tail: true, say: '2分からバリアや爆弾が支給される', info: true, set: () => { enemies.length = 0; tut.oni = []; tut.pinc = null; P.inv = 0; } },
+      { tail: true, say: '2分から爆弾が支給される', info: true, set: () => { enemies.length = 0; tut.oni = []; tut.pinc = null; P.inv = 0; } },
       { say: '[4分30秒]で出口が開く。|開くと[黒い鬼]も現れる', end: true },
     ],
     '3c': [
@@ -11079,12 +11080,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       '[◀ ▶]で使うアイテムを切り替えられる。|道に落ちるランチャーは10秒で消える',
     ],
     1: [
-      '2分経過でバリアと爆弾1個が支給される',
+      '2分経過で爆弾1個が支給される',
       '2分30秒で右端に出口が開く。鍵を拾ってから出口へ',
       '出口が開くと鬼が一度に5体出て、30秒後からは6体',
     ],
     2: [
-      '2分からバリアや爆弾が支給される',
+      '2分から爆弾が支給される',
       '4分30秒で出口が開くと、自分より速い黒い鬼が現れる',
       '4分から鬼が一度に4体出る。5分からは5体',
     ],
@@ -11102,7 +11103,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       '落とし穴はふたを踏んで離れると開き、通った鬼をまとめて落とす',
       '自分が落とし穴に落ちても確保になる',
       '使えるようになった落とし穴はふたが光る',
-      '2分から毎分補給。偶数分はバリア+爆弾2、奇数分は爆弾2',
+      '2分から毎分、爆弾2個が補給される',
       '時間が経つほど鬼の出方が変化する',
     ],
   };
@@ -12488,8 +12489,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const mmss = s => `${s / 60 | 0}分${s % 60 ? s % 60 + '秒' : ''}`;
     // (and what is supplied when; on 3-1 to 3-3, the shadow dash)
     const shadow = MAP_CHOICE && ROUTE[mapSkin] === 'shadow' ? '\n・影分身ダッシュ: ダッシュした場所に分身が残り、鬼が追う' : '';
-    $('spMsg').textContent = n === 3 ? (MAP_CHOICE ? `${mmss(STORY_EXIT)}で出口が開く。鍵を拾って脱出せよ。\n・2分から毎分補給(偶数分はバリア+爆弾2、奇数分は爆弾2)` + shadow : '出口なし。捕まるまで逃げ続けるステージ。\n・2分から毎分補給(偶数分はバリア+爆弾2、奇数分は爆弾2)')
-      : `${mmss(EXIT_AT2)}で出口が開く。鍵を拾って脱出せよ。\n・2分でバリアと爆弾1個、3分で爆弾2個、4分でバリアと爆弾2個が支給される` + shadow;
+    $('spMsg').textContent = n === 3 ? (MAP_CHOICE ? `${mmss(STORY_EXIT)}で出口が開く。鍵を拾って脱出せよ。\n・2分から毎分、爆弾2個が補給される` + shadow : '出口なし。捕まるまで逃げ続けるステージ。\n・2分から毎分、爆弾2個が補給される')
+      : `${mmss(EXIT_AT2)}で出口が開く。鍵を拾って脱出せよ。\n・2分で爆弾1個、3分と4分で爆弾2個ずつが支給される` + shadow;
   }
   // the weekly ranking's details: what comes when, from the game's own numbers
   function rankInfo() {
@@ -12526,7 +12527,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       : n === 2 ? [`${mmss(EXIT_AT2)}で右端に出口が開く。鍵を拾って出口から脱出`, 'クリアでステージ3が解放']
       : n === 3 ? [`${mmss(STORY_EXIT)}で右端に出口が開く。鍵を拾って出口から脱出`, MAP_CHOICE ? `初回クリアで★${FIRST_STARS[3]}` + (STORY_NOTE[route] ? '・' + STORY_NOTE[route].replace(/^クリアで/, '') : '') : '']
       : ['出口は開かない。捕まるまで逃げ続ける', '疾風の夜・先回りの夜・鉄壁の夜の3種類が日替わりで登場', 'マップは解放済みのマップからランダムに選ばれる', '1日10個のミッションがあり、1つ達成ごとに★1'];
-    const supply = n === 1 ? ['2分: バリア + 爆弾1個'] : n === 2 ? ['2分: バリア + 爆弾1個', '3分: 爆弾2個', '4分: バリア + 爆弾2個'] : ['2分から毎分届く', '偶数分(2分・4分・6分…): バリア + 爆弾2個', '奇数分(3分・5分・7分…): 爆弾2個'];
+    const supply = n === 1 ? ['2分: 爆弾1個'] : n === 2 ? ['2分: 爆弾1個', '3分: 爆弾2個', '4分: 爆弾2個'] : ['2分から毎分届く: 爆弾2個'];
     const waves = n === 1 ? [['0:00', '1体'], ['0:40', '2体'], ['1:20', '3体'], ]
       : n === 2 ? [['0:00', '2体'], ['1:20', '3体'], ['4:00', '4体']]
       : [['0:00', '3体'], ['4:00', '4体'], ['5:00', '5体'], ['6:00', '6体']];   // (until the exit opens: after it, see the line under the table)
@@ -12620,7 +12621,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <section><h3>鬼</h3>${li(['鬼の出方と種類はランクレースと同じ', `鬼はLv10から、出るたびに1つずつ速くなる(Lv${WAVE_MAXLV}・速さ${WAVE_TOP}まで)`, '2分から黒い鬼(逃走者より速い)が1体、4分から2体、6分から3体いるように出てくる', '4分から、バリア鬼(爆発に1回耐える)が2体いるように出てくる', '鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない'])}</section>
       <section><h3>このマップ</h3>${li(['マップはシリーズ1の3つ(1-1・1-2・1-3)から毎回ランダム', '加速装置・落とし穴・ワープポイントはない'])}</section>
       <section><h3>時間で変わること</h3>${li(['なし。通路がふさがる・建物が削れる・停電・街の入れ替えは起きない'])}</section>
-      <section><h3>補給</h3>${li(['2分から毎分届く', '偶数分(2分・4分・6分…): バリア + 爆弾2個', '奇数分(3分・5分・7分…): 爆弾2個', `爆弾は${MINE_MAX}個まで持てる`])}</section>
+      <section><h3>補給</h3>${li(['2分から毎分届く: 爆弾2個', `爆弾は${MINE_MAX}個まで持てる`])}</section>
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
       $('rankInfoTitle').textContent = 'ステージ詳細'; $('rankInfoScreen').hidden = false; return;
     }
