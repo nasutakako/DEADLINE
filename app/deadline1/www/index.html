@@ -4519,14 +4519,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function burnPass(m) {
     ruinEmbers = [];
     const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(COLS * 131 + ROWS * 7 + 29);
-    for (let k = 0; k < Math.round(COLS * ROWS / 12); k++) {
+    for (let k = 0; k < Math.round(COLS * ROWS / 24); k++) {
       const x = rnd() * COLS, y = rnd() * ROWS, rr = 0.6 + rnd() * 1.5, g = m.createRadialGradient(x, y, 0, x, y, rr);
       g.addColorStop(0, 'rgba(16,12,10,0.4)'); g.addColorStop(0.6, 'rgba(22,17,14,0.16)'); g.addColorStop(1, 'rgba(22,17,14,0)'); m.fillStyle = g; m.fillRect(x - rr, y - rr, rr * 2, rr * 2);
     }
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
       if (grid[idx(x, y)] !== 1) continue;
       // soot over the roof
-      if (rnd() < 0.3) { const cx = x + rnd(), cy = y + rnd(), rr = 0.5 + rnd() * 0.6, g = m.createRadialGradient(cx, cy, 0, cx, cy, rr); g.addColorStop(0, 'rgba(10,8,7,0.35)'); g.addColorStop(1, 'rgba(10,8,7,0)'); m.fillStyle = g; m.fillRect(cx - rr, cy - rr, rr * 2, rr * 2); }
+      if (rnd() < 0.15) { const cx = x + rnd(), cy = y + rnd(), rr = 0.5 + rnd() * 0.6, g = m.createRadialGradient(cx, cy, 0, cx, cy, rr); g.addColorStop(0, 'rgba(10,8,7,0.35)'); g.addColorStop(1, 'rgba(10,8,7,0)'); m.fillStyle = g; m.fillRect(cx - rr, cy - rr, rr * 2, rr * 2); }
       // embers still glowing in it, now and then
       if (rnd() < 0.12) { const cx = x + 0.25 + rnd() * 0.5, cy = y + 0.25 + rnd() * 0.5, g = m.createRadialGradient(cx, cy, 0, cx, cy, 0.42); ruinEmbers.push([cx, cy]);
         g.addColorStop(0, 'rgba(255,170,70,0.55)'); g.addColorStop(0.35, 'rgba(255,110,30,0.28)'); g.addColorStop(1, 'rgba(255,90,20,0)'); m.fillStyle = g; m.fillRect(cx - 0.42, cy - 0.42, 0.84, 0.84); }
@@ -6140,7 +6140,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let crackT = 0;
   function crackle() {
     const n = 1 + Math.floor(Math.random() * 3);
-    for (let i = 0; i < n; i++) { const at = Math.random() * 0.12; nz(0.008 + Math.random() * 0.012, 0.05 + Math.random() * 0.06, 'bandpass', 1800 + Math.random() * 3200, 1.2, at); if (Math.random() < 0.4) nz(0.03, 0.02, 'lowpass', 500, 1, at); }
+    for (let i = 0; i < n; i++) { const at = Math.random() * 0.12; nz(0.008 + Math.random() * 0.012, 0.025 + Math.random() * 0.03, 'bandpass', 1800 + Math.random() * 3200, 1.2, at); if (Math.random() < 0.4) nz(0.03, 0.01, 'lowpass', 500, 1, at); }
   }
   function glassCrack() {   // (1.5 s of it: the fractures come thick at first and thin out, ピシ…ピシ, as the cracks slow)
     sw(80, 50, 1.4, 'sawtooth', 0.07, 0.4); tn(46, 1.3, 'sine', 0.12, 36); nzs(1.2, 0.07, 'bandpass', 600, 3800, 1.8);
@@ -6772,7 +6772,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
     t += dt; total += dt;
     // the burnt town crackling: a quiet パチッ (a cluster of tiny clicks) at no set beat
-    if (stageN === 3 && town && !tut) { crackT -= dt; if (crackT <= 0) { crackT = 0.25 + Math.random() * 1.1; crackle(); } }
+    if (stageN === 3 && town && !tut) { crackT -= dt; if (crackT <= 0) { crackT = 0.9 + Math.random() * 2.2; crackle(); } }
     if (rec && t >= rec.next) recFrame();
     if (tut) tutTick(dt);
     if (misLive) misTick();
