@@ -4520,6 +4520,41 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     mapCache.height = Math.max(1, Math.round(ROWS * TY * dpr));
     const m = mapCache.getContext('2d');
     m.scale(TX * dpr, TY * dpr);
+    renderMapLook(m);
+    if (stageN === 3 && town) burnPass(m);   // (the town turned to at a swap: its own look, burnt)
+  }
+  // 焼け跡: over the town a swap turned to, its own look kept, the marks of a great fire: soot scorched across the
+  // ground, a few blocks still glowing with embers, rubble at their feet, smoke lying over it and a dull brown at the
+  // edges (blots and glows only, no lines). Ember orange kept faint: the warnings' red stays the reddest thing
+  let ruinEmbers = [];   // (where the embers glow on the burnt town: the sparks pop out of them)
+  function burnPass(m) {
+    ruinEmbers = [];
+    const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(COLS * 131 + ROWS * 7 + 29);
+    for (let k = 0; k < Math.round(COLS * ROWS / 12); k++) {
+      const x = rnd() * COLS, y = rnd() * ROWS, rr = 0.6 + rnd() * 1.5, g = m.createRadialGradient(x, y, 0, x, y, rr);
+      g.addColorStop(0, 'rgba(16,12,10,0.4)'); g.addColorStop(0.6, 'rgba(22,17,14,0.16)'); g.addColorStop(1, 'rgba(22,17,14,0)'); m.fillStyle = g; m.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+    }
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+      if (grid[idx(x, y)] !== 1) continue;
+      // soot over the roof
+      if (rnd() < 0.3) { const cx = x + rnd(), cy = y + rnd(), rr = 0.5 + rnd() * 0.6, g = m.createRadialGradient(cx, cy, 0, cx, cy, rr); g.addColorStop(0, 'rgba(10,8,7,0.35)'); g.addColorStop(1, 'rgba(10,8,7,0)'); m.fillStyle = g; m.fillRect(cx - rr, cy - rr, rr * 2, rr * 2); }
+      // embers still glowing in it, now and then
+      if (rnd() < 0.12) { const cx = x + 0.25 + rnd() * 0.5, cy = y + 0.25 + rnd() * 0.5, g = m.createRadialGradient(cx, cy, 0, cx, cy, 0.42); ruinEmbers.push([cx, cy]);
+        g.addColorStop(0, 'rgba(255,170,70,0.55)'); g.addColorStop(0.35, 'rgba(255,110,30,0.28)'); g.addColorStop(1, 'rgba(255,90,20,0)'); m.fillStyle = g; m.fillRect(cx - 0.42, cy - 0.42, 0.84, 0.84); }
+      // rubble fallen onto the street beside it
+      for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) if (walk(x + dx, y + dy) && rnd() < 0.2) {
+        for (let n = 0; n < 3; n++) { const bx = x + 0.5 + dx * (0.55 + rnd() * 0.25) + (dy ? (rnd() - 0.5) * 0.8 : 0), by = y + 0.5 + dy * (0.55 + rnd() * 0.25) + (dx ? (rnd() - 0.5) * 0.8 : 0), sz = 0.05 + rnd() * 0.07;
+          m.fillStyle = rnd() < 0.5 ? 'rgba(40,36,33,0.9)' : 'rgba(95,88,80,0.9)'; m.fillRect(bx - sz / 2, by - sz / 2, sz, sz * 0.8); }
+      }
+    }
+    for (let k = 0; k < 7; k++) {
+      const x = rnd() * COLS, y = rnd() * ROWS, rr = 3 + rnd() * 4, g = m.createRadialGradient(x, y, 0, x, y, rr);
+      g.addColorStop(0, 'rgba(55,50,48,0.2)'); g.addColorStop(1, 'rgba(55,50,48,0)'); m.fillStyle = g; m.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+    }
+    const cx = COLS / 2, cy = ROWS / 2, R = Math.hypot(COLS, ROWS) / 2, v = m.createRadialGradient(cx, cy, R * 0.5, cx, cy, R * 1.05);
+    v.addColorStop(0, 'rgba(40,22,14,0)'); v.addColorStop(1, 'rgba(40,22,14,0.38)'); m.fillStyle = v; m.fillRect(0, 0, COLS, ROWS);
+  }
+  function renderMapLook(m) {
     // (黒鬼ラッシュ: series 2's neon city in black and grey, on all three of its maps)
     if (mapSkin === 'd2' && stageN === 3 && special && special.look === 'black') { renderNeon(m, 'black'); return; }
     if (stageN === 3 && town && (town.look === 'black' || town.look === 'white')) { renderNeon(m, town.look); return; }
@@ -5378,6 +5413,35 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
 
   // the city at night, in the underground's muted palette: asphalt, lane lines and crossings, pools of
   // street light, shop light spilling onto the pavement, and the plazas as courts, lawns and pitches
+  // the burnt town's (a town turned to at a swap) ash and sparks: a few embers rising and fading, flakes of ash drifting down (drawn each frame, few
+  // of them, so light on a phone)
+  function drawRuinFx(now) {
+    if (!(stageN === 3 && town)) return;
+    const h = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+    // パチパチ: now and then an ember pops, a handful of sparks thrown out and up, falling back and dying in half a second
+    for (let i = 0; i < ruinEmbers.length; i++) {
+      const [ex, ey] = ruinEmbers[i], per = 1.4 + h(i + 0.5) * 2.6, off = h(i + 9.3) * 20, gen = Math.floor((now + off) / per), u = (now + off) % per;
+      if (u > 0.55 || h(i * 3 + gen * 1.7) < 0.35) continue;
+      const f = u / 0.55, n = 4 + Math.floor(h(i + gen * 2.1) * 5);
+      for (let j = 0; j < n; j++) {
+        const a = -Math.PI / 2 + (h(i * 11 + j * 3.1 + gen) - 0.5) * 2.6, v = 1.2 + h(i * 5 + j * 7.7 + gen) * 1.8;
+        const x = ex + Math.cos(a) * v * u, y = ey + Math.sin(a) * v * u + 2.2 * u * u, al = (1 - f) * (0.7 + 0.3 * Math.sin(now * 40 + j));
+        ctx.fillStyle = `rgba(255,${190 + Math.floor(h(j + i) * 60)},${90 + Math.floor(h(j * 2 + i) * 60)},${Math.max(0, al).toFixed(3)})`; ctx.fillRect(x - 0.04, y - 0.04, 0.08, 0.08);
+      }
+      if (u < 0.12) { const g = ctx.createRadialGradient(ex, ey, 0, ex, ey, 0.5); g.addColorStop(0, `rgba(255,190,90,${(0.45 * (1 - u / 0.12)).toFixed(3)})`); g.addColorStop(1, 'rgba(255,140,40,0)'); ctx.fillStyle = g; ctx.fillRect(ex - 0.5, ey - 0.5, 1, 1); }
+    }
+    for (let i = 0; i < 26; i++) {
+      const life = 3 + h(i + 1) * 3, ph = ((now + h(i + 7) * 40) / life) % 1, gen = Math.floor((now + h(i + 7) * 40) / life);
+      const x = h(i * 13 + gen * 7) * COLS + Math.sin(now * 1.3 + i) * 0.3, y = h(i * 29 + gen * 11) * ROWS - ph * 2.2;
+      const a = Math.sin(Math.PI * ph) * (0.5 + 0.4 * Math.sin(now * 9 + i * 3));
+      ctx.fillStyle = `rgba(255,${130 + Math.floor(h(i) * 60)},50,${Math.max(0, a).toFixed(3)})`; ctx.fillRect(x, y, 0.06, 0.06);
+    }
+    for (let i = 0; i < 22; i++) {
+      const life = 6 + h(i + 50) * 5, ph = ((now + h(i + 70) * 60) / life) % 1, gen = Math.floor((now + h(i + 70) * 60) / life);
+      const x = h(i * 17 + gen * 5 + 3) * COLS + ph * 1.5 + Math.sin(now * 0.8 + i) * 0.4, y = h(i * 31 + gen * 13 + 5) * ROWS + ph * 1.2;
+      ctx.fillStyle = `rgba(190,185,178,${(Math.sin(Math.PI * ph) * 0.45).toFixed(3)})`; ctx.fillRect(x, y, 0.07, 0.05);
+    }
+  }
   function renderNight(m, look) {
     const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(COLS * 131 + ROWS * 7 + 11);
     const onPitch = (x, y) => courts.some(c => c.t === 'pitch' && x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h);
@@ -6084,6 +6148,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     fl.type = 'bandpass'; fl.Q.value = 1.6; fl.frequency.setValueAtTime(300, t0); fl.frequency.exponentialRampToValueAtTime(1800, t0 + D);
     src.buffer = buf; grow(g, 0.14); src.connect(fl).connect(g).connect(out); src.start(t0);
   }
+  let crackT = 0;
+  function crackle() {
+    const n = 1 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) { const at = Math.random() * 0.12; nz(0.008 + Math.random() * 0.012, 0.05 + Math.random() * 0.06, 'bandpass', 1800 + Math.random() * 3200, 1.2, at); if (Math.random() < 0.4) nz(0.03, 0.02, 'lowpass', 500, 1, at); }
+  }
   function glassCrack() {   // (1.5 s of it: the fractures come thick at first and thin out, ピシ…ピシ, as the cracks slow)
     sw(80, 50, 1.4, 'sawtooth', 0.07, 0.4); tn(46, 1.3, 'sine', 0.12, 36); nzs(1.2, 0.07, 'bandpass', 600, 3800, 1.8);
     for (let i = 0; i < 28; i++) { const at = Math.pow(i / 28, 1.8) * 1.42; nz(0.015 + Math.random() * 0.03, 0.2 + Math.random() * 0.2, 'bandpass', 1200 + Math.random() * 4200, 0.9, at); }
@@ -6686,6 +6755,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       return;
     }
     t += dt; total += dt;
+    // the burnt town crackling: a quiet パチッ (a cluster of tiny clicks) at no set beat
+    if (stageN === 3 && town && !tut) { crackT -= dt; if (crackT <= 0) { crackT = 0.25 + Math.random() * 1.1; crackle(); } }
     if (rec && t >= rec.next) recFrame();
     if (tut) tutTick(dt);
     if (misLive) misTick();
@@ -9022,7 +9093,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (!P) return;
     ctx.setTransform(TX * dpr, 0, 0, TY * dpr, (ox + sx) * dpr, (oy + sy) * dpr);
     const now = performance.now() / 1000;
-    drawShift(now); drawSeals(now); drawSwap(now);
+    drawRuinFx(now); drawShift(now); drawSeals(now); drawSwap(now);
 
     // the map's devices (warp points, boost pads, pits), drawn again over the dark in a blackout so they still show
     const drawGimmicks = () => {
