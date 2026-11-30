@@ -9512,7 +9512,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     hudKey = key;
     ui.time.textContent = fmt(t || 0);
     ui.stageNo.textContent = sN;
-    const SN = sN === 4 && daily ? '生存課題 ' + daily.name : sN === 3 && special ? special.name :   /* (the HUD's corner: the special's name alone, so it keeps to two lines) */ sN === 3 && rankRun ? `${practice ? '練習' : 'ランクレース'} ${testLate && testSkin ? MAP_NAMES[testSkin][(testN || 3) - 1] : weekMapName()}` : `ステージ${sN} ${mapName(sN)}`;
+    const SN = tut && tutReplay === 'first' ? 'チュートリアル 基本' : tut && String(tut.n).startsWith('rk_') && !rankRun ? 'チュートリアル ' + MAP_NAMES[mapSkin][2] : sN === 4 && daily ? '生存課題 ' + daily.name : sN === 3 && special ? special.name :   /* (the HUD's corner: the special's name alone, so it keeps to two lines) */ sN === 3 && rankRun ? `${practice ? '練習' : 'ランクレース'} ${testLate && testSkin ? MAP_NAMES[testSkin][(testN || 3) - 1] : weekMapName()}` : `ステージ${sN} ${mapName(sN)}`;
     { const k = itemCur(), n = bag.filter(x => x === k).length, kinds = ITEM_KINDS.filter(x => bag.includes(x)).length;
       $('itemLabel').textContent = bag.length ? ITEM_SHORT[k] : 'アイテム'; $('itemLabel').className = bag.length ? k : '';
       ui.itemName.textContent = bag.length ? `×${n}` : 'なし'; ui.itemName.className = bag.length ? k : '';
