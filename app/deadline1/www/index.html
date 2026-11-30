@@ -4554,14 +4554,26 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   // STAGE4's town after the 8:00 swap (a try): the festival night after it ends — a deep dark over it, the edges darker,
   // and only a few lanterns still alight here and there, warm and dim
+  let fadeLanterns = [];
   function fadePass(m) {
     const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(COLS * 131 + ROWS * 7 + 71);
     m.fillStyle = 'rgba(4,2,8,0.55)'; m.fillRect(0, 0, COLS, ROWS);
-    for (let y = 0; y < ROWS; y += 4) for (let x = 0; x < COLS; x += 4) {
-      if (!walk(x, y) || rnd() > 0.35) continue;
-      const cx = x + 0.5, cy = y + 0.5, rr = 1.8, g = m.createRadialGradient(cx, cy, 0, cx, cy, rr);
-      g.addColorStop(0, 'rgba(255,170,80,0.2)'); g.addColorStop(1, 'rgba(255,140,60,0)'); m.fillStyle = g; m.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
-      m.fillStyle = 'rgba(255,200,120,0.85)'; m.beginPath(); m.arc(cx, cy, 0.07, 0, Math.PI * 2); m.fill();
+    // (exactly 7 lanterns, spread over the rows of crossings: 2 a row, 1 on one of them (2, 2, 1, 2 ...), each row's
+    // spaced out across it)
+    const rows = []; for (let y = 0; y < ROWS; y += 4) { if (riverOn && y >= 3 && y <= 7) continue; const xs = [];   // (not on the river's bridges)
+       for (let x = 0; x < COLS; x += 4) if (walk(x, y)) xs.push(x); if (xs.length) rows.push([y, xs]); }
+    const one = Math.floor(rnd() * rows.length), spots = [];
+    rows.forEach(([y, xs], i) => {
+      const n = Math.min(xs.length, i === one ? 1 : 2);
+      for (let k = 0; k < n; k++) { const lo = Math.floor(k * xs.length / n), hi = Math.floor((k + 1) * xs.length / n); spots.push([xs[lo + Math.floor(rnd() * Math.max(1, hi - lo))], y]); }
+    });
+    let left = 7 - spots.length;   // (fewer rows than that: the rest anywhere left)
+    for (const [y, xs] of rows) for (const x of xs) if (left > 0 && !spots.some(([a, b]) => a === x && b === y)) { spots.push([x, y]); left--; }
+    fadeLanterns = spots.slice(0, 7);
+    for (const [x, y] of fadeLanterns) {
+      const cx = x + 0.5, cy = y + 0.5, rr = 2.1, g = m.createRadialGradient(cx, cy, 0, cx, cy, rr);
+      g.addColorStop(0, 'rgba(255,175,80,0.32)'); g.addColorStop(1, 'rgba(255,140,60,0)'); m.fillStyle = g; m.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
+      m.fillStyle = 'rgba(255,210,130,0.95)'; m.beginPath(); m.arc(cx, cy, 0.11, 0, Math.PI * 2); m.fill();
     }
     const cx = COLS / 2, cy = ROWS / 2, R = Math.hypot(COLS, ROWS) / 2, v = m.createRadialGradient(cx, cy, R * 0.4, cx, cy, R * 1.05);
     v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.45)'); m.fillStyle = v; m.fillRect(0, 0, COLS, ROWS);
