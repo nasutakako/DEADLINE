@@ -4585,13 +4585,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(COLS * 131 + ROWS * 7 + 53);
     m.fillStyle = 'rgba(4,2,10,0.5)'; m.fillRect(0, 0, COLS, ROWS);
     for (let y = 0; y < ROWS; y += 4) for (let x = 0; x < COLS; x += 4) {
-      if (!walk(x, y) || rnd() > 0.55) continue;   // (red emergency lamps at about half the crossings)
+      if (!walk(x, y) || rnd() > 0.38) continue;   // (red emergency lamps at about a third of the crossings, as first made)
       const cx = x + 0.5, cy = y + 0.5, rr = 2.4, g = m.createRadialGradient(cx, cy, 0, cx, cy, rr);
-      g.addColorStop(0, 'rgba(255,50,35,0.16)'); g.addColorStop(0.5, 'rgba(200,20,20,0.05)'); g.addColorStop(1, 'rgba(160,0,0,0)'); m.fillStyle = g; m.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
+      g.addColorStop(0, 'rgba(255,50,35,0.26)'); g.addColorStop(0.5, 'rgba(200,20,20,0.1)'); g.addColorStop(1, 'rgba(160,0,0,0)'); m.fillStyle = g; m.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
       m.fillStyle = 'rgba(255,90,70,0.9)'; m.beginPath(); m.arc(cx, cy, 0.07, 0, Math.PI * 2); m.fill();
     }
     const cx = COLS / 2, cy = ROWS / 2, R = Math.hypot(COLS, ROWS) / 2, v = m.createRadialGradient(cx, cy, R * 0.5, cx, cy, R * 1.05);
-    v.addColorStop(0, 'rgba(90,0,0,0)'); v.addColorStop(1, 'rgba(110,0,0,0.45)'); m.fillStyle = v; m.fillRect(0, 0, COLS, ROWS);
+    v.addColorStop(0, 'rgba(60,0,0,0)'); v.addColorStop(1, 'rgba(60,0,0,0.4)'); m.fillStyle = v; m.fillRect(0, 0, COLS, ROWS);
   }
   let ruinEmbers = [];   // (where the embers glow on the burnt town: the sparks pop out of them)
   function burnPass(m) {
@@ -5488,8 +5488,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // of them, so light on a phone)
   function drawRuinFx(now) {
     // (STAGE1's turned town: a red edge round the map, beating, as if the oni were always close behind)
-    if (stageN === 3 && town && town.look === 'alarm') {
-      const a = 0.28 + 0.14 * Math.sin(now * 3.4), cx = COLS / 2, cy = ROWS / 2, R = Math.hypot(COLS, ROWS) / 2, v = ctx.createRadialGradient(cx, cy, R * 0.55, cx, cy, R * 1.02);
+    if (false && stageN === 3 && town && town.look === 'alarm') {   // (the beating red edge put away)
+      const a = 0.15 + 0.08 * Math.sin(now * 3.4), cx = COLS / 2, cy = ROWS / 2, R = Math.hypot(COLS, ROWS) / 2, v = ctx.createRadialGradient(cx, cy, R * 0.55, cx, cy, R * 1.02);
       v.addColorStop(0, 'rgba(255,0,0,0)'); v.addColorStop(1, `rgba(220,10,10,${a.toFixed(3)})`); ctx.fillStyle = v; ctx.fillRect(0, 0, COLS, ROWS);
     }
     if (!BURN_ON || !(stageN === 3 && town)) return;
