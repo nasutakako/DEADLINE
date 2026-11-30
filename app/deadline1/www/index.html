@@ -4532,11 +4532,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const m = mapCache.getContext('2d');
     m.scale(TX * dpr, TY * dpr);
     renderMapLook(m);
-    if (stageN === 3 && town) burnPass(m);   // (the town turned to at a swap: its own look, burnt)
+    if (BURN_ON && stageN === 3 && town) burnPass(m);   // (the town turned to at a swap: its own look, burnt — off for now)
   }
   // 焼け跡: over the town a swap turned to, its own look kept, the marks of a great fire: soot scorched across the
   // ground, a few blocks still glowing with embers, rubble at their feet, smoke lying over it and a dull brown at the
   // edges (blots and glows only, no lines). Ember orange kept faint: the warnings' red stays the reddest thing
+  const BURN_ON = false;   // (焼け跡: the soot, embers, sparks and crackle over a turned town — put away for now, hard to see through)
   let ruinEmbers = [];   // (where the embers glow on the burnt town: the sparks pop out of them)
   function burnPass(m) {
     ruinEmbers = [];
@@ -5427,7 +5428,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the burnt town's (a town turned to at a swap) ash and sparks: a few embers rising and fading, flakes of ash drifting down (drawn each frame, few
   // of them, so light on a phone)
   function drawRuinFx(now) {
-    if (!(stageN === 3 && town)) return;
+    if (!BURN_ON || !(stageN === 3 && town)) return;
     const h = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
     // パチパチ: now and then an ember pops, a handful of sparks thrown out and up, falling back and dying in half a second
     for (let i = 0; i < ruinEmbers.length; i++) {
@@ -6800,7 +6801,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // past a town swap: the level climbs to the new top a step a second (25 -> 30), done before the first oni of the new town
     if (swapClimb && t >= swapClimb.next) { if (level < lvCap()) { level++; swapClimb.next += 1; tone(660 + (level - 25) * 90, 0.07, 'square', 0.035); } else swapClimb = null; }
     // the burnt town crackling: a quiet パチッ (a cluster of tiny clicks) at no set beat
-    if (stageN === 3 && town && !tut) { crackT -= dt; if (crackT <= 0) { crackT = 0.9 + Math.random() * 2.2; crackle(); } }
+    if (BURN_ON && stageN === 3 && town && !tut) { crackT -= dt; if (crackT <= 0) { crackT = 0.9 + Math.random() * 2.2; crackle(); } }
     if (rec && t >= rec.next) recFrame();
     if (tut) tutTick(dt);
     if (misLive) misTick();
@@ -7325,7 +7326,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     newStage(1);
     misLive = false; misFlash = null; misQ = [];
     tutNeed(stageN) ? tutBegin() : startCount();
-    misLive = !tut && !tutReplay; misRender();
+    misLive = !tut && !tutReplay && !testLate; misRender();   // (no missions in 練習場 or a try-out)
   }
 
   // the item chosen with ◀ ▶ (when none of it is left, the next kind in the bag)
@@ -11086,7 +11087,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     tut = null; $('tutBar').hidden = true;
     kills = s.kills; total = s.total; bag = s.bag; rocketKills = s.rk;
     bgmStop(); newStage(s.stock); startCount();
-    misLive = true; misFlash = null; misQ = []; misRender();   // the run itself, after the practice: its missions count
+    misLive = !testLate; misFlash = null; misQ = []; misRender();   // the run itself, after the practice: its missions count (not in 練習場)
   }
   // the buttons a step teaches ('dash', 'mine', 'item', space-separated) glow until it is done
   function tutGlow(which) {
@@ -11352,7 +11353,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     newGame(n, item);
     misLive = false; misGot = 0; misFlash = null; misQ = [];
     tutNeed(stageN) ? tutBegin() : startCount();
-    misLive = !tut && !tutReplay; misRender();
+    misLive = !tut && !tutReplay && !testLate; misRender();   // (no missions in 練習場 or a try-out)
   }
   function setPause(on) {
     if (on && state === 'play') { state = 'pause'; ui.pause.hidden = false; input.stick = null; }
@@ -12789,7 +12790,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     sel.value = ''; sel.hidden = false;
   }
   $('spMapSel').addEventListener('change', () => { if (state !== 'startpick' || !rankRun) return; const v = $('spMapSel').value; if (v) { const [sk, n] = v.split(':'); mapSkin = sk; testSkin = sk; testN = +n; testLate = 0.01; } else { testSkin = null; testN = null; testLate = 0; mapSkin = weekSkin(); } $('spKicker').textContent = `ランクレース ${v ? MAP_NAMES[testSkin][testN - 1] + '(テスト)' : weekMapName()}`; });
-  $('spGoBtn').addEventListener('click', () => { if (state === 'startpick') { if (rankRun && testLate && testLate < 1) testRk = true; tap(); spStart(); } });
+  $('spGoBtn').addEventListener('click', () => { if (state === 'startpick') { if (rankRun && testLate && testLate < 1) testRk = true; tap(); spStart(); if (practice) { misLive = false; misRender(); } } });   // (練習場: no missions either)
   for (const [id, at] of [['spTestBtn', 720], ['spTest2Btn', 895], ['spTest3Btn', 295], ['spTest4Btn', 472]]) $(id).addEventListener('click', () => { if (!ART_ONLY || state !== 'startpick' || special || !(rankRun || (id === 'spTest3Btn' && pendingStart === 3))) return; tap(); testLate = at; testRk = rankRun; testSkin = null; spStart(); misLive = false; misRender(); });
   // (for now, on the site as well: the rank race from 7:52 on any of the four maps, as a try-out (nothing recorded))
   for (let k = 1; k <= 4; k++) $('spTry' + k).addEventListener('click', () => { if (state !== 'startpick' || !rankRun || special) return; tap(); testLate = 472; testRk = true; testSkin = 'd' + k; testN = 3; spStart(); misLive = false; misRender(); });
