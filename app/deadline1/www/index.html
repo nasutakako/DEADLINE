@@ -4589,7 +4589,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (stageN === 3 && town && town.look === 'alarm') { renderNight(m); alarmPass(m); return; }   // (STAGE1's turned town: the same night, the lights gone to the red emergency ones)
     // (黒鬼ラッシュ: series 2's neon city in black and grey, on all three of its maps)
     if (mapSkin === 'd2' && stageN === 3 && special && special.look === 'black') { renderNeon(m, 'black'); return; }
-    if (stageN === 3 && town && (town.look === 'black' || town.look === 'white')) { renderNeon(m, town.look); return; }
+    if (stageN === 3 && town && (town.look === 'black' || town.look === 'white' || town.look === 'dim')) { renderNeon(m, town.look); return; }
     if (stageN === 3 && town && town.look === 'stone') { renderShadow(m); return; }   // (its stage-1 colours: pale stone in the sun)
     if (mapSkin === 'd2') { if (mapStage() === 1) renderVault(m); else renderNeon(m); return; }
     // (3-1: the pale stone 影の街 by day (renderShadow's stage-1 colours); the city by day is now only 1-3's turned town
@@ -4609,14 +4609,15 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // with a soft shade under them, the neon edges in a deeper cyan and magenta so they still read
   function renderNeon(m, look) {
     if (look === 'white') { renderNeonWhite(m); return; }
-    const rnd = mapRnd(), blk = look === 'black';
+    // (look 'dim': STAGE2's turned town, the magenta city gone darker — the ground and the blocks near black, the neon as bright)
+    const rnd = mapRnd(), blk = look === 'black', dim = look === 'dim';
     const A = blk ? [200, 200, 200] : mapStage() >= 3 ? [255, 43, 214] : [0, 229, 255], B = blk ? [110, 110, 110] : mapStage() >= 3 ? [255, 70, 70] : [255, 43, 214];
     const c = (k, a) => `rgba(${k[0]},${k[1]},${k[2]},${a})`;
-    m.fillStyle = blk ? '#020202' : '#070a14'; m.fillRect(0, 0, COLS, ROWS);
+    m.fillStyle = blk ? '#020202' : dim ? '#020206' : '#070a14'; m.fillRect(0, 0, COLS, ROWS);
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
       const v = grid[idx(x, y)];
       if (v === 1) continue;
-      m.fillStyle = blk ? (v === 2 ? '#0b0b0b' : '#070707') : v === 2 ? '#0b1124' : '#090e1c'; m.fillRect(x, y, 1, 1);
+      m.fillStyle = blk ? (v === 2 ? '#0b0b0b' : '#070707') : dim ? (v === 2 ? '#07081a' : '#040510') : v === 2 ? '#0b1124' : '#090e1c'; m.fillRect(x, y, 1, 1);
       m.strokeStyle = c(A, 0.07); m.lineWidth = 0.02; m.strokeRect(x, y, 1, 1);
       if (v === 2) { m.fillStyle = c(A, 0.22); for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) m.fillRect(x + 0.11 + a * 0.25, y + 0.11 + b * 0.25, 0.04, 0.04); }
     }
@@ -4635,14 +4636,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // glows at the crossings
     for (let y = 0; y < ROWS; y += 4) for (let x = 0; x < COLS; x += 4) {
       const k = (x + y) % 8 ? A : B, g = m.createRadialGradient(x + 0.5, y + 0.5, 0, x + 0.5, y + 0.5, 1.7);
-      g.addColorStop(0, c(k, 0.16)); g.addColorStop(1, c(k, 0));
+      g.addColorStop(0, c(k, dim ? 0.08 : 0.16)); g.addColorStop(1, c(k, 0));
       m.fillStyle = g; m.fillRect(x - 1.3, y - 1.3, 3.6, 3.6);
     }
     // buildings: black slabs, glowing edges where they meet the street, pixel windows
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
       if (grid[idx(x, y)] !== 1) continue;
       const sh = blockShade[idx(x, y)];
-      m.fillStyle = blk ? `rgb(${10 + sh * 6},${10 + sh * 6},${10 + sh * 6})` : `rgb(${12 + sh * 8},${15 + sh * 8},${32 + sh * 14})`; m.fillRect(x, y, 1.002, 1.002);
+      m.fillStyle = blk ? `rgb(${10 + sh * 6},${10 + sh * 6},${10 + sh * 6})` : dim ? `rgb(${5 + sh * 4},${5 + sh * 4},${12 + sh * 8})` : `rgb(${12 + sh * 8},${15 + sh * 8},${32 + sh * 14})`; m.fillRect(x, y, 1.002, 1.002);
       m.strokeStyle = 'rgba(255,255,255,0.025)'; m.lineWidth = 0.02;
       m.beginPath(); m.moveTo(x, y + 0.5); m.lineTo(x + 1, y + 0.5); m.moveTo(x + 0.5, y); m.lineTo(x + 0.5, y + 1); m.stroke();
     }
@@ -6198,7 +6199,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // and the town turns into another and back by turns: at 8:00 (20:00, 32:00, ...) 1-3 to 3-1 (by day), 2-3 to 黒鬼ラッシュ's
   // black neon city, 3-3 to the pale stone 影の街 by day (3-1's look of a while ago), 4-3 to 3-1 at dusk with 4-3's river
   // across the top (no tall blocks, no shade); at 14:00 (26:00, ...) back to the town the run began in (built anew)
-  const TOWN_OF = { d1: { skin: 'd1', n: 3, look: 'alarm' }, d2: { skin: 'd2', n: 3, look: '' }, d3: { skin: 'd3', n: 1, look: 'stone' }, d4: { skin: 'd3', n: 1, look: 'dusk' } };
+  const TOWN_OF = { d1: { skin: 'd1', n: 3, look: 'alarm' }, d2: { skin: 'd2', n: 3, look: 'dim' }, d3: { skin: 'd3', n: 1, look: 'stone' }, d4: { skin: 'd3', n: 1, look: 'dusk' } };
   let town = null, townBase = null;   // { skin, n, look, from }; the map the run began in
   const townRiver = () => stageN === 3 && !!town && town.look === 'dusk';
   function buildTown(seed) {
