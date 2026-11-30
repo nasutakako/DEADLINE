@@ -4560,10 +4560,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let fadeLanterns = [];
   function fadePass(m) {
     const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(COLS * 131 + ROWS * 7 + 71);
-    m.fillStyle = 'rgba(4,2,8,0.55)'; m.fillRect(0, 0, COLS, ROWS);
+    m.fillStyle = 'rgba(4,2,8,0.5)'; m.fillRect(0, 0, COLS, ROWS);   // (as dark as STAGE1's turned town, no darker edge)
     // (exactly 9 lanterns over the 5 rows of crossings (the bridges' too): 2 a row, 1 on one of them at random; which
     // crossings at random, kept off the columns already lit where they can be, so they come scattered)
-    const rows = []; for (let y = 0; y < ROWS; y += 4) { const xs = []; for (let x = 0; x < COLS; x += 4) if (walk(x, y)) xs.push(x); if (xs.length) rows.push([y, xs]); }
+    const rows = []; for (let y = 0; y < ROWS; y += 4) { const xs = []; for (let x = 0; x < COLS; x += 2) if (walk(x, y)) xs.push(x); if (xs.length) rows.push([y, xs]); }   // (on the strings' own lanterns: every other tile along each street)
     const one = Math.floor(rnd() * rows.length), spots = [], usedX = new Map();
     rows.forEach(([y, xs], i) => {
       for (let k = 0, n = Math.min(xs.length, i === one ? 1 : 2); k < n; k++) {
@@ -4574,12 +4574,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     });
     fadeLanterns = spots.slice(0, 9);
     for (const [x, y] of fadeLanterns) {
-      const cx = x + 0.5, cy = y + 0.5, rr = 2.1, g = m.createRadialGradient(cx, cy, 0, cx, cy, rr);
+      const cx = x + 0.5, cy = y + 0.18, rr = 2.1, g = m.createRadialGradient(cx, cy, 0, cx, cy, rr);
       g.addColorStop(0, 'rgba(255,175,80,0.32)'); g.addColorStop(1, 'rgba(255,140,60,0)'); m.fillStyle = g; m.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
       m.fillStyle = 'rgba(255,210,130,0.95)'; m.beginPath(); m.arc(cx, cy, 0.11, 0, Math.PI * 2); m.fill();
     }
-    const cx = COLS / 2, cy = ROWS / 2, R = Math.hypot(COLS, ROWS) / 2, v = m.createRadialGradient(cx, cy, R * 0.4, cx, cy, R * 1.05);
-    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.45)'); m.fillStyle = v; m.fillRect(0, 0, COLS, ROWS);
   }
   function alarmPass(m) {
     const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(COLS * 131 + ROWS * 7 + 53);
@@ -4591,7 +4589,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       m.fillStyle = 'rgba(255,90,70,0.9)'; m.beginPath(); m.arc(cx, cy, 0.07, 0, Math.PI * 2); m.fill();
     }
     const cx = COLS / 2, cy = ROWS / 2, R = Math.hypot(COLS, ROWS) / 2, v = m.createRadialGradient(cx, cy, R * 0.5, cx, cy, R * 1.05);
-    v.addColorStop(0, 'rgba(60,0,0,0)'); v.addColorStop(1, 'rgba(60,0,0,0.4)'); m.fillStyle = v; m.fillRect(0, 0, COLS, ROWS);
+    // (no red at the edges)
   }
   let ruinEmbers = [];   // (where the embers glow on the burnt town: the sparks pop out of them)
   function burnPass(m) {
