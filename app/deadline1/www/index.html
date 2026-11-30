@@ -932,6 +932,7 @@ body.ontitle .pad .who .records { flex: 1 1 auto; }
 @media (max-width: 520px) { #titleScreen .row .go { white-space: normal !important; font-size: 14px !important; padding: 10px 6px !important; word-break: keep-all; overflow-wrap: anywhere; } }
 #titleScreen .row .go { align-self: stretch; white-space: nowrap; }
 #titleScreen .row .go[hidden], .mrow[hidden] { display: none !important; }
+@media (max-width: 520px) { #titleScreen .row #tutListBtn { font-size: 12.5px !important; letter-spacing: 0; white-space: nowrap !important; } }
 #titleScreen .lifepill { position: absolute; top: max(10px, var(--sa-top)); right: 60px; z-index: 3; height: 42px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px;
   border: 1px solid var(--line); border-radius: 21px; background: rgba(16, 19, 28, .78); color: var(--ink); cursor: pointer; font: inherit; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .lifepill .hearts, .lifebig { color: var(--oni); letter-spacing: .04em; white-space: nowrap; }
@@ -1627,7 +1628,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <div class="records" id="records" role="button" tabindex="0" aria-label="各ステージの記録を見る"></div>
       <p class="rotate">横向きがおすすめ。スマホを横にすると画面いっぱいで遊べます。</p>
       <span class="label bgmhint" id="bgmHint">♪ 画面をタップするとBGMが流れます</span>
-      <div class="row"><button class="go" id="practiceBtn" type="button">練習場</button><button class="go alt" id="rankPlayBtn" type="button">ランクレース</button><button class="go alt special" id="specialBtn" type="button">スペシャル</button><button class="go alt tutl" id="tutListBtn" type="button">チュートリアル一覧</button><button class="go" id="startBtn" type="button" hidden>ステージ1</button><button class="go alt" id="start2Btn" type="button" hidden>ステージ2</button><button class="go alt" id="start3Btn" type="button" hidden>ステージ3</button></div>
+      <div class="row"><button class="go" id="practiceBtn" type="button">練習場</button><button class="go alt tutl" id="tutListBtn" type="button">チュートリアル一覧</button><button class="go alt" id="rankPlayBtn" type="button">ランクレース</button><button class="go alt special" id="specialBtn" type="button">スペシャル</button><button class="go" id="startBtn" type="button" hidden>ステージ1</button><button class="go alt" id="start2Btn" type="button" hidden>ステージ2</button><button class="go alt" id="start3Btn" type="button" hidden>ステージ3</button></div>
     </div>
   </div>
 
