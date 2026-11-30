@@ -2049,7 +2049,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // ランクレース: open once 1-3 is escaped (whatever this week's map)
   // (the artifact only: the ranking open from the start, and the 12:00 try-out; the site and the app build set this false)
   const ART_ONLY = false;
-  function rankOpen() { if (ART_ONLY) return true; try { return storyDone('d1'); } catch (e) { return false; } }   // (once 1-3 is escaped, as the specials)
+  function rankOpen() { return true; }   // (for now open to all from the start; it was: once 3-1 (the first story's last map) is escaped)   // (once 1-3 is escaped, as the specials)
   function updateLocks() {
     const locked = [];
     { const b = $('rankPlayBtn'); if (b) b.dataset.label = 'ランクレース'; }
