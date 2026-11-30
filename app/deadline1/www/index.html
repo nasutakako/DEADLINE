@@ -4552,11 +4552,25 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const cx = COLS / 2, cy = ROWS / 2, R = Math.hypot(COLS, ROWS) / 2, v = m.createRadialGradient(cx, cy, R * 0.35, cx, cy, R * 1.05);
     v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.45)'); m.fillStyle = v; m.fillRect(0, 0, COLS, ROWS);
   }
+  // STAGE4's town after the 8:00 swap (a try): the festival night after it ends — a deep dark over it, the edges darker,
+  // and only a few lanterns still alight here and there, warm and dim
+  function fadePass(m) {
+    const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(COLS * 131 + ROWS * 7 + 71);
+    m.fillStyle = 'rgba(4,2,8,0.55)'; m.fillRect(0, 0, COLS, ROWS);
+    for (let y = 0; y < ROWS; y += 4) for (let x = 0; x < COLS; x += 4) {
+      if (!walk(x, y) || rnd() > 0.35) continue;
+      const cx = x + 0.5, cy = y + 0.5, rr = 1.8, g = m.createRadialGradient(cx, cy, 0, cx, cy, rr);
+      g.addColorStop(0, 'rgba(255,170,80,0.2)'); g.addColorStop(1, 'rgba(255,140,60,0)'); m.fillStyle = g; m.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
+      m.fillStyle = 'rgba(255,200,120,0.85)'; m.beginPath(); m.arc(cx, cy, 0.07, 0, Math.PI * 2); m.fill();
+    }
+    const cx = COLS / 2, cy = ROWS / 2, R = Math.hypot(COLS, ROWS) / 2, v = m.createRadialGradient(cx, cy, R * 0.4, cx, cy, R * 1.05);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.45)'); m.fillStyle = v; m.fillRect(0, 0, COLS, ROWS);
+  }
   function alarmPass(m) {
     const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(COLS * 131 + ROWS * 7 + 53);
     m.fillStyle = 'rgba(4,2,10,0.5)'; m.fillRect(0, 0, COLS, ROWS);
     for (let y = 0; y < ROWS; y += 4) for (let x = 0; x < COLS; x += 4) {
-      if (!walk(x, y) || rnd() > 0.3) continue;
+      if (true || !walk(x, y) || rnd() > 0.65) continue;   // (the red lamps at the crossings put away: the blocks' own light is red instead)
       const cx = x + 0.5, cy = y + 0.5, rr = 2.4, g = m.createRadialGradient(cx, cy, 0, cx, cy, rr);
       g.addColorStop(0, 'rgba(255,50,35,0.16)'); g.addColorStop(0.5, 'rgba(200,20,20,0.05)'); g.addColorStop(1, 'rgba(160,0,0,0)'); m.fillStyle = g; m.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
       m.fillStyle = 'rgba(255,90,70,0.9)'; m.beginPath(); m.arc(cx, cy, 0.07, 0, Math.PI * 2); m.fill();
@@ -4593,8 +4607,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     v.addColorStop(0, 'rgba(40,22,14,0)'); v.addColorStop(1, 'rgba(40,22,14,0.38)'); m.fillStyle = v; m.fillRect(0, 0, COLS, ROWS);
   }
   function renderMapLook(m) {
-    if (stageN === 3 && town && town.look === 'alarm') { renderNight(m); alarmPass(m); return; }
-    if (stageN === 3 && town && town.look === 'deep') { renderShadow(m); deepPass(m); return; }   // (STAGE3's turned town: its own night, darker)   // (STAGE1's turned town: the same night, the lights gone to the red emergency ones)
+    if (stageN === 3 && town && town.look === 'alarm') { nightRed = true; try { renderNight(m); } finally { nightRed = false; } alarmPass(m); return; }
+    if (stageN === 3 && town && town.look === 'deep') { renderShadow(m); deepPass(m); return; }
+    if (stageN === 3 && town && town.look === 'fade') { renderFest(m); fadePass(m); return; }   // (STAGE4's turned town: the festival over, its lights going out)   // (STAGE3's turned town: its own night, darker)   // (STAGE1's turned town: the same night, the lights gone to the red emergency ones)
     // (黒鬼ラッシュ: series 2's neon city in black and grey, on all three of its maps)
     if (mapSkin === 'd2' && stageN === 3 && special && special.look === 'black') { renderNeon(m, 'black'); return; }
     if (stageN === 3 && town && (town.look === 'black' || town.look === 'white' || town.look === 'dim')) { renderNeon(m, town.look); return; }
@@ -5483,6 +5498,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ctx.fillStyle = `rgba(190,185,178,${(Math.sin(Math.PI * ph) * 0.45).toFixed(3)})`; ctx.fillRect(x, y, 0.07, 0.05);
     }
   }
+  let nightRed = false;   // (STAGE1's turned town: the light out of the blocks all red)
   function renderNight(m, look) {
     const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(COLS * 131 + ROWS * 7 + 11);
     const onPitch = (x, y) => courts.some(c => c.t === 'pitch' && x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h);
@@ -5529,7 +5545,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // shop light spilling out onto the pavement on street-facing sides
       for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
         if (!walk(x + dx, y + dy) || rnd() > 0.13) continue;
-        const warm = rnd() < 0.8, colr = warm ? '255,226,170' : (rnd() < 0.5 ? '255,90,160' : '90,220,255');
+        const warm = rnd() < 0.8, colr = nightRed ? (warm || rnd() < 2 ? '255,45,35' : '') : warm ? '255,226,170' : (rnd() < 0.5 ? '255,90,160' : '90,220,255');   // (STAGE1's turned town: every light from the blocks red)
         const ex = dx === 1 ? x + 1 : dx === -1 ? x - 0.45 : x + 0.15, ey = dy === 1 ? y + 1 : dy === -1 ? y - 0.45 : y + 0.15;
         const w = dx ? 0.45 : 0.7, hh = dy ? 0.45 : 0.7;
         const gr = dy ? m.createLinearGradient(0, dy === 1 ? ey : ey + hh, 0, dy === 1 ? ey + hh : ey) : m.createLinearGradient(dx === 1 ? ex : ex + w, 0, dx === 1 ? ex + w : ex, 0);
@@ -5727,6 +5743,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // the light starts at the wall's foot and spreads out over the road
       const nx = dx ? x + (dx > 0 ? 1 : 0) : x + along, ny = dy ? y + (dy > 0 ? 1 : 0) : y + along;
       const gr = m.createRadialGradient(nx, ny, 0, nx, ny, 0.8);
+      if (nightRed) c = '255,40,30';   // (STAGE1's turned town: the neon off the walls red too)
       gr.addColorStop(0, `rgba(${c},0.6)`); gr.addColorStop(0.45, `rgba(${c},0.22)`); gr.addColorStop(1, `rgba(${c},0)`);
       m.fillStyle = gr; m.fillRect(nx - 0.8, ny - 0.8, 1.6, 1.6);
     };
@@ -6207,7 +6224,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // and the town turns into another and back by turns: at 8:00 (20:00, 32:00, ...) 1-3 to 3-1 (by day), 2-3 to 黒鬼ラッシュ's
   // black neon city, 3-3 to the pale stone 影の街 by day (3-1's look of a while ago), 4-3 to 3-1 at dusk with 4-3's river
   // across the top (no tall blocks, no shade); at 14:00 (26:00, ...) back to the town the run began in (built anew)
-  const TOWN_OF = { d1: { skin: 'd1', n: 3, look: 'alarm' }, d2: { skin: 'd2', n: 3, look: 'dim' }, d3: { skin: 'd3', n: 3, look: 'deep' }, d4: { skin: 'd3', n: 1, look: 'dusk' } };
+  const TOWN_OF = { d1: { skin: 'd1', n: 3, look: 'alarm' }, d2: { skin: 'd2', n: 3, look: 'dim' }, d3: { skin: 'd3', n: 3, look: 'deep' }, d4: { skin: 'd4', n: 3, look: 'fade' } };
   let town = null, townBase = null;   // { skin, n, look, from }; the map the run began in
   const townRiver = () => stageN === 3 && !!town && town.look === 'dusk';
   function buildTown(seed) {
