@@ -1790,15 +1790,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   <div class="overlay" id="prScreen" hidden>
     <div class="card">
       <span class="kicker">PRACTICE</span>
-      <h2 class="clear">練習場</h2>
-      <p class="prnote">ランクレースと同じルールで遊べる。記録は残らない。遊べる回数も減らない。</p>
-      <span class="prlab">マップ</span>
-      <div class="picks prpicks" id="prMaps"></div>
+      <h2 class="clear" id="prTitle">練習場</h2>
+      <div class="picks prpicks" id="prMaps" hidden></div>
       <span class="prlab">始める時間</span>
       <div class="picks prpicks" id="prTimes"></div>
       <span class="prlab">難易度</span>
       <div class="picks prpicks" id="prDiffs"></div>
-      <div class="row"><button class="go" id="prGoBtn" type="button">アイテム選択へ</button><button class="ghost" id="prBackBtn" type="button">タイトルへ</button></div>
+      <div class="row"><button class="go" id="prGoBtn" type="button">アイテム選択へ</button><button class="ghost" id="prBackBtn" type="button">マップ選択へ</button></div>
     </div>
   </div>
   <!-- スペシャル: a page of its stages, by name only; one picked goes on to its stand-by, then the item pick -->
@@ -4587,13 +4585,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(COLS * 131 + ROWS * 7 + 53);
     m.fillStyle = 'rgba(4,2,10,0.5)'; m.fillRect(0, 0, COLS, ROWS);
     for (let y = 0; y < ROWS; y += 4) for (let x = 0; x < COLS; x += 4) {
-      if (!walk(x, y) || rnd() > 0.85) continue;   // (red emergency lamps at most of the crossings)
+      if (!walk(x, y) || rnd() > 0.55) continue;   // (red emergency lamps at about half the crossings)
       const cx = x + 0.5, cy = y + 0.5, rr = 2.4, g = m.createRadialGradient(cx, cy, 0, cx, cy, rr);
       g.addColorStop(0, 'rgba(255,50,35,0.16)'); g.addColorStop(0.5, 'rgba(200,20,20,0.05)'); g.addColorStop(1, 'rgba(160,0,0,0)'); m.fillStyle = g; m.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
       m.fillStyle = 'rgba(255,90,70,0.9)'; m.beginPath(); m.arc(cx, cy, 0.07, 0, Math.PI * 2); m.fill();
     }
     const cx = COLS / 2, cy = ROWS / 2, R = Math.hypot(COLS, ROWS) / 2, v = m.createRadialGradient(cx, cy, R * 0.5, cx, cy, R * 1.05);
-    v.addColorStop(0, 'rgba(50,0,0,0)'); v.addColorStop(1, 'rgba(50,0,0,0.25)'); m.fillStyle = v; m.fillRect(0, 0, COLS, ROWS);
+    v.addColorStop(0, 'rgba(90,0,0,0)'); v.addColorStop(1, 'rgba(110,0,0,0.45)'); m.fillStyle = v; m.fillRect(0, 0, COLS, ROWS);
   }
   let ruinEmbers = [];   // (where the embers glow on the burnt town: the sparks pop out of them)
   function burnPass(m) {
@@ -5489,6 +5487,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the burnt town's (a town turned to at a swap) ash and sparks: a few embers rising and fading, flakes of ash drifting down (drawn each frame, few
   // of them, so light on a phone)
   function drawRuinFx(now) {
+    // (STAGE1's turned town: a red edge round the map, beating, as if the oni were always close behind)
+    if (stageN === 3 && town && town.look === 'alarm') {
+      const a = 0.28 + 0.14 * Math.sin(now * 3.4), cx = COLS / 2, cy = ROWS / 2, R = Math.hypot(COLS, ROWS) / 2, v = ctx.createRadialGradient(cx, cy, R * 0.55, cx, cy, R * 1.02);
+      v.addColorStop(0, 'rgba(255,0,0,0)'); v.addColorStop(1, `rgba(220,10,10,${a.toFixed(3)})`); ctx.fillStyle = v; ctx.fillRect(0, 0, COLS, ROWS);
+    }
     if (!BURN_ON || !(stageN === 3 && town)) return;
     const h = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
     // パチパチ: now and then an ember pops, a handful of sparks thrown out and up, falling back and dying in half a second
@@ -11149,7 +11152,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     tutGlow('');
     const s = tutSave;
     tutMark(tut.n); if (tut.pre) tutMark(tut.pre);
-    if (tutReplay === 'first' && !tutFromList) { tutMark(1); tutMark(2); tutMark(3); bgmStop(); toTitle(); openPractice(); return; }   // (the first one after install: on to 練習場)
+    if (tutReplay === 'first' && !tutFromList) { tutMark(1); tutMark(2); tutMark(3); bgmStop(); toTitle(); beginPractice(); return; }   // (the first one after install: on to 練習場)
     if (tutReplay) { bgmStop(); toTitle(); openTutList(); return; }
     tut = null; $('tutBar').hidden = true;
     kills = s.kills; total = s.total; bag = s.bag; rocketKills = s.rk;
@@ -11773,7 +11776,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   pad.addEventListener('contextmenu', e => e.preventDefault());
 
-  const toTitle = () => { misEnd(); tutQuit(); tutFromList = false; $('spListScreen').hidden = true; $('prScreen').hidden = true; practice = false; $('spBackBtn').textContent = 'タイトルへ'; rankRun = false; special = null; testLate = 0; testSkin = null; testN = null; swapFx = null; town = null; townBase = null; if (mapSkin !== 'd1') { mapSkin = 'd1'; if (grid) { genMap(); resize(); } } state = 'title'; ui.over.hidden = true; ui.clear.hidden = true; ui.pause.hidden = true; $('startPickScreen').hidden = true; $('briefScreen').hidden = true; ui.title.hidden = false; previewMap(2); renderRecords(); bgmStart(); };
+  const toTitle = () => { misEnd(); tutQuit(); tutFromList = false; $('spNextBtn').textContent = 'アイテム選択へ'; $('spListScreen').hidden = true; $('prScreen').hidden = true; practice = false; $('spBackBtn').textContent = 'タイトルへ'; rankRun = false; special = null; testLate = 0; testSkin = null; testN = null; swapFx = null; town = null; townBase = null; if (mapSkin !== 'd1') { mapSkin = 'd1'; if (grid) { genMap(); resize(); } } state = 'title'; ui.over.hidden = true; ui.clear.hidden = true; ui.pause.hidden = true; $('startPickScreen').hidden = true; $('briefScreen').hidden = true; ui.title.hidden = false; previewMap(2); renderRecords(); bgmStart(); };
   // stage 2 and 3 start with an item pick, like arriving from the previous stage
   // stage 1 from the title: a short how-to first, then the start button
   // how-to rows: when only a few characters spill onto a row of their own, shrink that row's type a touch
@@ -12762,7 +12765,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('rankInfoTitle').textContent = 'ステージ詳細'; $('rankInfoScreen').hidden = false;
   }
   function beginRank() {
-    tap(); daily = null; rankRun = true; special = null;
+    tap(); $('spNextBtn').textContent = 'アイテム選択へ'; daily = null; rankRun = true; special = null;
     pendingStart = 3; state = 'startpick'; spStep('map'); mapSkin = weekSkin(); bgmStart(songFor(3)); previewMap(3, true);
     ui.title.hidden = true; ui.over.hidden = true; ui.clear.hidden = true; ui.pause.hidden = true;
     $('spMis').hidden = true; $('spMaps').hidden = true;
@@ -12816,25 +12819,52 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (nb != null) { const sm = document.createElement('small'); sm.className = 'prblack'; sm.textContent = `黒い鬼 ${nb}体`; b.append(sm); }
       if (note) { const sm = document.createElement('small'); sm.className = 'prblack'; sm.textContent = note; b.append(sm); }
       b.addEventListener('click', () => { if (state !== 'prlist') return; tap(); pick(v); openPractice(); }); box.append(b); } };
-    fill($('prMaps'), ['d1', 'd2', 'd3', 'd4'].map(sk => [sk, MAP_NAMES[sk][2]]), prSkin, v => { prSkin = v; });
+    $('prTitle').textContent = `練習場 ${MAP_NAMES[prSkin][(RANK_N[prSkin] || 3) - 1]}`;
     fill($('prTimes'), PR_TIMES, prAt, v => { prAt = v; });
     fill($('prDiffs'), PR_DIFF.map(([n, a, b], i) => [i, n, null, a < 99 ? `鬼Lv${a}・8分からLv${b}` : 'ランクレースと同じ']), prDiff, v => { prDiff = v; });
     $('prScreen').hidden = false;
   }
-  function beginPractice() {
+  // the first page: the four STAGEs as cards with their pictures, as a story's map pick
+  function practiceMaps() {
+    const box = $('spMaps'); box.textContent = ''; box.hidden = false;
+    for (const skin of ['d1', 'd2', 'd3', 'd4']) {
+      const n = RANK_N[skin] || 3, on = prSkin === skin;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'mapcard' + (on ? ' on' : '');
+      const im = document.createElement('span'); im.className = 'thumb'; if (MAP_THUMBS[skin + n]) im.style.backgroundImage = `url(${MAP_THUMBS[skin + n]})`; if (skin + n === 'd43') im.style.backgroundPosition = 'center top';
+      const nm = document.createElement('b'); nm.textContent = MAP_NAMES[skin][n - 1];
+      const sub = document.createElement('small'); sub.className = 'prize'; sub.textContent = { d1: '停電', d2: 'ワープポイント', d3: '影の鬼・影分身ダッシュ', d4: '自爆鬼' }[skin];
+      b.append(im, nm, sub); b.setAttribute('aria-pressed', String(on));
+      b.addEventListener('click', () => { if (state !== 'startpick' || on) return; tap(); prSkin = skin; beginPractice(true); });
+      box.append(b);
+    }
+  }
+  function beginPractice(keep) {
     $('prScreen').hidden = true; beginRank();
     practice = true; testLate = prAt; testRk = true; testSkin = prSkin; testN = RANK_N[prSkin] || 3; mapSkin = prSkin;
     const at = PR_TIMES.find(([v]) => v === prAt);
     $('spKicker').textContent = `練習場 ${MAP_NAMES[prSkin][2]} ・ ${at ? at[1] : ''} ・ ${PR_DIFF[prDiff][0]}`; $('spHead').textContent = '練習場';
     $('spRk').hidden = true; $('spRankBtn').hidden = true; $('spTestBtn').hidden = $('spTest2Btn').hidden = $('spTest3Btn').hidden = $('spTest4Btn').hidden = true;
     $('spMsg').textContent = `練習。ランクレースと同じルールで遊べる。\n・記録は残らない。遊べる回数も減らない\n・マップは${MAP_NAMES[prSkin][2]}、${at ? at[1] : ''}始める\n・難易度: ${PR_DIFF[prDiff][0]}${PR_DIFF[prDiff][1] < 99 ? `(鬼はLv${PR_DIFF[prDiff][1]}まで、8分からはLv${PR_DIFF[prDiff][2]}まで)` : ''}`;
-    $('spBackBtn').textContent = '練習場へ';
+    $('spBackBtn').textContent = 'タイトルへ';
+    $('spMsg').textContent = '練習場。ランクレースと同じルールで遊べる。記録は残らない。遊べる回数も減らない。\nマップを選んで、次に始める時間と難易度を選ぶ';
+    $('spKicker').textContent = `練習場 ${MAP_NAMES[prSkin][(RANK_N[prSkin] || 3) - 1]}`;
+    $('spNextBtn').textContent = '始める時間と難易度へ';
+    practiceMaps();
     try { previewMap(3, true); } catch (e) {}
     fitStandby();
   }
-  $('practiceBtn').addEventListener('click', () => { tap(); openPractice(); });
-  $('prGoBtn').addEventListener('click', () => { if (state !== 'prlist') return; tap(); beginPractice(); });
-  $('prBackBtn').addEventListener('click', () => { tap(); toTitle(); });
+  // the second page: when to start and how hard; then on to the item pick
+  function openPrTimes() {
+    $('startPickScreen').hidden = true; state = 'prlist';
+    openPractice();
+  }
+  $('practiceBtn').addEventListener('click', () => { tap(); beginPractice(); });
+  $('prGoBtn').addEventListener('click', () => { if (state !== 'prlist') return; tap();
+    $('prScreen').hidden = true; testLate = prAt; testRk = true; testSkin = prSkin; testN = RANK_N[prSkin] || 3; mapSkin = prSkin;
+    const at = PR_TIMES.find(([v]) => v === prAt);
+    $('spKicker').textContent = `練習場 ${MAP_NAMES[prSkin][testN - 1]} ・ ${at ? at[1] : ''} ・ ${PR_DIFF[prDiff][0]}`;
+    state = 'startpick'; $('startPickScreen').hidden = false; spStep('item'); fitStandby(); });
+  $('prBackBtn').addEventListener('click', () => { tap(); $('prScreen').hidden = true; state = 'startpick'; $('startPickScreen').hidden = false; spStep('map'); fitStandby(); });
   $('specialBtn').addEventListener('click', () => specialOpen() ? (tap(), openSpList()) : lockedTap('special'));
   $('spListBackBtn').addEventListener('click', () => { tap(); toTitle(); });
   $('rankPlayBtn').addEventListener('click', () => rankOpen() ? beginRank() : lockedTap('rankPlay'));
@@ -12844,12 +12874,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   $('againBtn').addEventListener('click', () => begin(stageN));
   $('clearTitleBtn').addEventListener('click', () => { tap(); toTitle(); });
   $('quitBtn').addEventListener('click', () => { tap(); toTitle(); });
-  $('spBackBtn').addEventListener('click', () => { tap(); const sp = !!special, pr = practice; toTitle(); if (sp) openSpList(); else if (pr) openPractice(); });   // (a special: back to the page of specials)
+  $('spBackBtn').addEventListener('click', () => { tap(); const sp = !!special; toTitle(); if (sp) openSpList(); });   // (a special: back to the page of specials)
   // 次のステージへ: to the next stage's map pick (its details readable there), then its item pick, as a start from the title
   $('nextStageBtn').addEventListener('click', () => { if (state !== 'clear' || stageN >= 3) return; begin(stageN + 1); });
   for (const b of document.querySelectorAll('#startPicks .pick')) b.addEventListener('click', () => { if (state === 'startpick') tap(), spSel(b.dataset.item); });
-  $('spNextBtn').addEventListener('click', () => { if (state === 'startpick') tap(), spStep('item'); });
-  $('spPrevBtn').addEventListener('click', () => { if (state === 'startpick') tap(), spStep('map'); });
+  $('spNextBtn').addEventListener('click', () => { if (state !== 'startpick') return; tap(); if (practice) openPrTimes(); else spStep('item'); });
+  $('spPrevBtn').addEventListener('click', () => { if (state !== 'startpick') return; tap(); if (practice) openPrTimes(); else spStep('map'); });
   // (for now: the rank race on any of the twelve maps, from 0:00, as a try-out (nothing recorded); 今週のマップ as ever)
   function rankMapFill() {
     const sel = $('spMapSel'); sel.textContent = '';
