@@ -4570,7 +4570,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(COLS * 131 + ROWS * 7 + 53);
     m.fillStyle = 'rgba(4,2,10,0.5)'; m.fillRect(0, 0, COLS, ROWS);
     for (let y = 0; y < ROWS; y += 4) for (let x = 0; x < COLS; x += 4) {
-      if (true || !walk(x, y) || rnd() > 0.65) continue;   // (the red lamps at the crossings put away: the blocks' own light is red instead)
+      if (!walk(x, y) || rnd() > 0.85) continue;   // (red emergency lamps at most of the crossings)
       const cx = x + 0.5, cy = y + 0.5, rr = 2.4, g = m.createRadialGradient(cx, cy, 0, cx, cy, rr);
       g.addColorStop(0, 'rgba(255,50,35,0.16)'); g.addColorStop(0.5, 'rgba(200,20,20,0.05)'); g.addColorStop(1, 'rgba(160,0,0,0)'); m.fillStyle = g; m.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
       m.fillStyle = 'rgba(255,90,70,0.9)'; m.beginPath(); m.arc(cx, cy, 0.07, 0, Math.PI * 2); m.fill();
@@ -4607,7 +4607,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     v.addColorStop(0, 'rgba(40,22,14,0)'); v.addColorStop(1, 'rgba(40,22,14,0.38)'); m.fillStyle = v; m.fillRect(0, 0, COLS, ROWS);
   }
   function renderMapLook(m) {
-    if (stageN === 3 && town && town.look === 'alarm') { nightRed = true; try { renderNight(m); } finally { nightRed = false; } alarmPass(m); return; }
+    if (stageN === 3 && town && town.look === 'alarm') { renderNight(m); alarmPass(m); return; }   // (the blocks' light as ever; the red emergency lamps over it)
     if (stageN === 3 && town && town.look === 'deep') { renderShadow(m); deepPass(m); return; }
     if (stageN === 3 && town && town.look === 'fade') { renderFest(m); fadePass(m); return; }   // (STAGE4's turned town: the festival over, its lights going out)   // (STAGE3's turned town: its own night, darker)   // (STAGE1's turned town: the same night, the lights gone to the red emergency ones)
     // (黒鬼ラッシュ: series 2's neon city in black and grey, on all three of its maps)
