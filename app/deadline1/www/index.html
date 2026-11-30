@@ -4545,6 +4545,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // 非常灯 (STAGE1's town after the 8:00 swap, a try): the night city with its street lights out — a deeper dark over it, a
   // red emergency lamp glowing at a few of the crossings, a dull red at the edges. Kept dim, so the red of the warnings,
   // the oni and the "!" still stands out over it
+  // STAGE3's town after the 8:00 swap (a try): the eclipse night gone deeper — a heavy dark over all of it and darker
+  // still towards the edges, the blocks' lit rims dimmed with it
+  function deepPass(m) {
+    m.fillStyle = 'rgba(2,0,8,0.5)'; m.fillRect(0, 0, COLS, ROWS);
+    const cx = COLS / 2, cy = ROWS / 2, R = Math.hypot(COLS, ROWS) / 2, v = m.createRadialGradient(cx, cy, R * 0.35, cx, cy, R * 1.05);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.45)'); m.fillStyle = v; m.fillRect(0, 0, COLS, ROWS);
+  }
   function alarmPass(m) {
     const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(COLS * 131 + ROWS * 7 + 53);
     m.fillStyle = 'rgba(4,2,10,0.5)'; m.fillRect(0, 0, COLS, ROWS);
@@ -4586,7 +4593,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     v.addColorStop(0, 'rgba(40,22,14,0)'); v.addColorStop(1, 'rgba(40,22,14,0.38)'); m.fillStyle = v; m.fillRect(0, 0, COLS, ROWS);
   }
   function renderMapLook(m) {
-    if (stageN === 3 && town && town.look === 'alarm') { renderNight(m); alarmPass(m); return; }   // (STAGE1's turned town: the same night, the lights gone to the red emergency ones)
+    if (stageN === 3 && town && town.look === 'alarm') { renderNight(m); alarmPass(m); return; }
+    if (stageN === 3 && town && town.look === 'deep') { renderShadow(m); deepPass(m); return; }   // (STAGE3's turned town: its own night, darker)   // (STAGE1's turned town: the same night, the lights gone to the red emergency ones)
     // (黒鬼ラッシュ: series 2's neon city in black and grey, on all three of its maps)
     if (mapSkin === 'd2' && stageN === 3 && special && special.look === 'black') { renderNeon(m, 'black'); return; }
     if (stageN === 3 && town && (town.look === 'black' || town.look === 'white' || town.look === 'dim')) { renderNeon(m, town.look); return; }
@@ -6199,7 +6207,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // and the town turns into another and back by turns: at 8:00 (20:00, 32:00, ...) 1-3 to 3-1 (by day), 2-3 to 黒鬼ラッシュ's
   // black neon city, 3-3 to the pale stone 影の街 by day (3-1's look of a while ago), 4-3 to 3-1 at dusk with 4-3's river
   // across the top (no tall blocks, no shade); at 14:00 (26:00, ...) back to the town the run began in (built anew)
-  const TOWN_OF = { d1: { skin: 'd1', n: 3, look: 'alarm' }, d2: { skin: 'd2', n: 3, look: 'dim' }, d3: { skin: 'd3', n: 1, look: 'stone' }, d4: { skin: 'd3', n: 1, look: 'dusk' } };
+  const TOWN_OF = { d1: { skin: 'd1', n: 3, look: 'alarm' }, d2: { skin: 'd2', n: 3, look: 'dim' }, d3: { skin: 'd3', n: 3, look: 'deep' }, d4: { skin: 'd3', n: 1, look: 'dusk' } };
   let town = null, townBase = null;   // { skin, n, look, from }; the map the run began in
   const townRiver = () => stageN === 3 && !!town && town.look === 'dusk';
   function buildTown(seed) {
