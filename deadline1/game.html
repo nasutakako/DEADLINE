@@ -293,11 +293,12 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 #prScreen .prnote { margin: 0; font-size: 13px; color: var(--muted); }
 #prScreen .prlab { font-size: 12px; letter-spacing: .1em; color: var(--muted); }
 #prScreen .prpicks { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+#prScreen #prTimes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 #prScreen .prpicks .pick { align-items: center; justify-content: center; text-align: center; padding: 10px 6px; cursor: pointer; }
 .prpicks .pick b { font-size: 16px; color: var(--lamp); }
 #prScreen .prpicks .pick .prblack { font-size: 12px; color: var(--muted); }
 .prpicks .pick.on { border-color: #5dff9e; box-shadow: 0 0 0 1px #5dff9e inset; }
-@media (max-width: 520px) { #prScreen .prpicks { grid-template-columns: repeat(2, minmax(0, 1fr)); } #prScreen .prpicks .pick { flex-direction: column; } }
+@media (max-width: 520px) { #prScreen .prpicks, #prScreen #prTimes { grid-template-columns: repeat(2, minmax(0, 1fr)); } #prScreen .prpicks .pick { flex-direction: column; } }
 #spListScreen .card { max-height: 100%; display: flex; flex-direction: column; overflow: hidden; }
 #spListPicks { grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 #spListPicks .pick { align-items: center; justify-content: center; text-align: center; padding: 16px 10px; cursor: pointer; }
@@ -4541,6 +4542,21 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // ground, a few blocks still glowing with embers, rubble at their feet, smoke lying over it and a dull brown at the
   // edges (blots and glows only, no lines). Ember orange kept faint: the warnings' red stays the reddest thing
   const BURN_ON = false;   // (焼け跡: the soot, embers, sparks and crackle over a turned town — put away for now, hard to see through)
+  // 非常灯 (STAGE1's town after the 8:00 swap, a try): the night city with its street lights out — a deeper dark over it, a
+  // red emergency lamp glowing at a few of the crossings, a dull red at the edges. Kept dim, so the red of the warnings,
+  // the oni and the "!" still stands out over it
+  function alarmPass(m) {
+    const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(COLS * 131 + ROWS * 7 + 53);
+    m.fillStyle = 'rgba(4,2,10,0.5)'; m.fillRect(0, 0, COLS, ROWS);
+    for (let y = 0; y < ROWS; y += 4) for (let x = 0; x < COLS; x += 4) {
+      if (!walk(x, y) || rnd() > 0.3) continue;
+      const cx = x + 0.5, cy = y + 0.5, rr = 2.4, g = m.createRadialGradient(cx, cy, 0, cx, cy, rr);
+      g.addColorStop(0, 'rgba(255,50,35,0.16)'); g.addColorStop(0.5, 'rgba(200,20,20,0.05)'); g.addColorStop(1, 'rgba(160,0,0,0)'); m.fillStyle = g; m.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
+      m.fillStyle = 'rgba(255,90,70,0.9)'; m.beginPath(); m.arc(cx, cy, 0.07, 0, Math.PI * 2); m.fill();
+    }
+    const cx = COLS / 2, cy = ROWS / 2, R = Math.hypot(COLS, ROWS) / 2, v = m.createRadialGradient(cx, cy, R * 0.5, cx, cy, R * 1.05);
+    v.addColorStop(0, 'rgba(50,0,0,0)'); v.addColorStop(1, 'rgba(50,0,0,0.25)'); m.fillStyle = v; m.fillRect(0, 0, COLS, ROWS);
+  }
   let ruinEmbers = [];   // (where the embers glow on the burnt town: the sparks pop out of them)
   function burnPass(m) {
     ruinEmbers = [];
@@ -4570,6 +4586,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     v.addColorStop(0, 'rgba(40,22,14,0)'); v.addColorStop(1, 'rgba(40,22,14,0.38)'); m.fillStyle = v; m.fillRect(0, 0, COLS, ROWS);
   }
   function renderMapLook(m) {
+    if (stageN === 3 && town && town.look === 'alarm') { renderNight(m); alarmPass(m); return; }   // (STAGE1's turned town: the same night, the lights gone to the red emergency ones)
     // (黒鬼ラッシュ: series 2's neon city in black and grey, on all three of its maps)
     if (mapSkin === 'd2' && stageN === 3 && special && special.look === 'black') { renderNeon(m, 'black'); return; }
     if (stageN === 3 && town && (town.look === 'black' || town.look === 'white')) { renderNeon(m, town.look); return; }
@@ -6181,7 +6198,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // and the town turns into another and back by turns: at 8:00 (20:00, 32:00, ...) 1-3 to 3-1 (by day), 2-3 to 黒鬼ラッシュ's
   // black neon city, 3-3 to the pale stone 影の街 by day (3-1's look of a while ago), 4-3 to 3-1 at dusk with 4-3's river
   // across the top (no tall blocks, no shade); at 14:00 (26:00, ...) back to the town the run began in (built anew)
-  const TOWN_OF = { d1: { skin: 'd3', n: 1, look: 'day' }, d2: { skin: 'd2', n: 3, look: '' }, d3: { skin: 'd3', n: 1, look: 'stone' }, d4: { skin: 'd3', n: 1, look: 'dusk' } };
+  const TOWN_OF = { d1: { skin: 'd1', n: 3, look: 'alarm' }, d2: { skin: 'd2', n: 3, look: '' }, d3: { skin: 'd3', n: 1, look: 'stone' }, d4: { skin: 'd3', n: 1, look: 'dusk' } };
   let town = null, townBase = null;   // { skin, n, look, from }; the map the run began in
   const townRiver = () => stageN === 3 && !!town && town.look === 'dusk';
   function buildTown(seed) {
@@ -12744,7 +12761,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('spListScreen').hidden = false;
   }
   // 練習場: one of the four maps the rank race is run on, from 0:00 or a later time; the rank race's rules, nothing recorded
-  const PR_TIMES = [[0.01, '0:00から', 0], [120, '2:00から', 1], [240, '4:00から', 2], [360, '6:00から', 3]];   // (and the black oni about by then)
+  const PR_TIMES = [[0.01, '0:00から', 0], [120, '2:00から', 1], [240, '4:00から', 2], [360, '6:00から', 3], [478, '7:58から', 4]];   // (7:58: the swap's last 2 s and its show, into the turned town; its 4 black oni)   // (and the black oni about by then)
   let prSkin = 'd1', prAt = 0.01;
   function openPractice() {
     state = 'prlist'; ui.title.hidden = true;
