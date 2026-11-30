@@ -4557,10 +4557,18 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   // STAGE4's town after the 8:00 swap (a try): the festival night after it ends — a deep dark over it, the edges darker,
   // and only a few lanterns still alight here and there, warm and dim
-  let fadeLanterns = [];
+  // (STAGE1's and STAGE4's turned towns: the streets and the blocks in STAGE3's turned town's own tints — a slate violet
+  // ground, near-black indigo blocks — each tile's light and dark kept, so every mark on them stays as it was)
+  function stage3Hue(m) {
+    m.save(); m.globalCompositeOperation = 'color';
+    m.fillStyle = 'rgb(122,118,134)'; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (grid[idx(x, y)] !== 1) m.fillRect(x, y, 1.002, 1.002);
+    m.fillStyle = 'rgb(84,78,100)'; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (grid[idx(x, y)] === 1) m.fillRect(x, y, 1.002, 1.002);
+    m.restore();
+  }
+  let fadeLanterns = [], festHue = false;
   function fadePass(m) {
     const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(COLS * 131 + ROWS * 7 + 71);
-    m.fillStyle = 'rgba(4,2,8,0.5)'; m.fillRect(0, 0, COLS, ROWS);   // (as dark as STAGE1's turned town, no darker edge)
+    m.fillStyle = 'rgba(4,2,8,0.5)'; m.fillRect(0, 0, COLS, ROWS);
     // (exactly 9 lanterns over the 5 rows of crossings (the bridges' too): 2 a row, 1 on one of them at random; which
     // crossings at random, kept off the columns already lit where they can be, so they come scattered)
     const rows = []; for (let y = 0; y < ROWS; y += 4) { const xs = []; for (let x = 0; x < COLS; x += 2) if (walk(x, y)) xs.push(x); if (xs.length) rows.push([y, xs]); }   // (on the strings' own lanterns: every other tile along each street)
@@ -4620,9 +4628,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     v.addColorStop(0, 'rgba(40,22,14,0)'); v.addColorStop(1, 'rgba(40,22,14,0.38)'); m.fillStyle = v; m.fillRect(0, 0, COLS, ROWS);
   }
   function renderMapLook(m) {
-    if (stageN === 3 && town && town.look === 'alarm') { renderNight(m); alarmPass(m); return; }   // (the blocks' light as ever; the red emergency lamps over it)
+    if (stageN === 3 && town && town.look === 'alarm') { nightHue = 'yellow'; try { renderNight(m); } finally { nightHue = ''; } alarmPass(m); return; }   // (the blocks' light as ever; the red emergency lamps over it)
     if (stageN === 3 && town && town.look === 'deep') { renderShadow(m); deepPass(m); return; }
-    if (stageN === 3 && town && town.look === 'fade') { renderFest(m); fadePass(m); return; }   // (STAGE4's turned town: the festival over, its lights going out)   // (STAGE3's turned town: its own night, darker)   // (STAGE1's turned town: the same night, the lights gone to the red emergency ones)
+    if (stageN === 3 && town && town.look === 'fade') { festHue = true; try { renderFest(m); } finally { festHue = false; } fadePass(m); return; }   // (STAGE4's turned town: the festival over, its lights going out)   // (STAGE3's turned town: its own night, darker)   // (STAGE1's turned town: the same night, the lights gone to the red emergency ones)
     // (黒鬼ラッシュ: series 2's neon city in black and grey, on all three of its maps)
     if (mapSkin === 'd2' && stageN === 3 && special && special.look === 'black') { renderNeon(m, 'black'); return; }
     if (stageN === 3 && town && (town.look === 'black' || town.look === 'white' || town.look === 'dim')) { renderNeon(m, town.look); return; }
@@ -5189,6 +5197,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       for (const [ax, ay] of [[r0, r0], [r1, r0], [r0, r1], [r1, r1]]) { const g = m.createRadialGradient(bx + ax, by + ay, 0, bx + ax, by + ay, 0.7); g.addColorStop(0, 'rgba(255,120,60,0.45)'); g.addColorStop(1, 'rgba(255,120,60,0)'); m.fillStyle = g; m.fillRect(bx + ax - 0.7, by + ay - 0.7, 1.4, 1.4); m.fillStyle = '#ff5a34'; m.beginPath(); m.ellipse(bx + ax, by + ay, 0.12, 0.15, 0, 0, 7); m.fill(); }
     }
     for (const [wx, wy] of windows) { if (n === 2) continue; m.fillStyle = rnd() < 0.4 ? 'rgba(255,190,110,0.6)' : 'rgba(0,0,0,0.5)'; m.fillRect(wx, wy, 0.08, 0.08); }
+    if (festHue) stage3Hue(m);   // (STAGE4's turned town: the streets and blocks in STAGE3's tints, the lights after)
     // light: work lamps at the crossings (stage 1), strings of paper lanterns down the streets (stages 2 and 3)
     if (n === 1) {
       // yellow safety lines along the foot of the walls
@@ -5516,7 +5525,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ctx.fillStyle = `rgba(190,185,178,${(Math.sin(Math.PI * ph) * 0.45).toFixed(3)})`; ctx.fillRect(x, y, 0.07, 0.05);
     }
   }
-  let nightRed = false;   // (STAGE1's turned town: the light out of the blocks all red)
+  let nightRed = false, nightHue = '', heldSpills = [];   // (nightHue: 'yes', or 'yellow' (STAGE1's: of the blocks' light the yellow only))   // (STAGE1's turned town: the light out of the blocks all red)
   function renderNight(m, look) {
     const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(COLS * 131 + ROWS * 7 + 11);
     const onPitch = (x, y) => courts.some(c => c.t === 'pitch' && x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h);
@@ -5566,13 +5575,18 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         const warm = rnd() < 0.8, colr = nightRed ? (warm || rnd() < 2 ? '255,45,35' : '') : warm ? '255,226,170' : (rnd() < 0.5 ? '255,90,160' : '90,220,255');   // (STAGE1's turned town: every light from the blocks red)
         const ex = dx === 1 ? x + 1 : dx === -1 ? x - 0.45 : x + 0.15, ey = dy === 1 ? y + 1 : dy === -1 ? y - 0.45 : y + 0.15;
         const w = dx ? 0.45 : 0.7, hh = dy ? 0.45 : 0.7;
-        const gr = dy ? m.createLinearGradient(0, dy === 1 ? ey : ey + hh, 0, dy === 1 ? ey + hh : ey) : m.createLinearGradient(dx === 1 ? ex : ex + w, 0, dx === 1 ? ex + w : ex, 0);
-        gr.addColorStop(0, `rgba(${colr},${warm ? 0.22 : 0.3})`); gr.addColorStop(1, `rgba(${colr},0)`);
-        m.fillStyle = gr; m.fillRect(ex, ey, w, hh);
-        m.fillStyle = `rgba(${colr},0.85)`;
-        if (dy) m.fillRect(x + 0.2, dy === 1 ? y + 0.95 : y, 0.6, 0.05); else m.fillRect(dx === 1 ? x + 0.95 : x, y + 0.2, 0.05, 0.6);
+        const spill = () => {
+          const gr = dy ? m.createLinearGradient(0, dy === 1 ? ey : ey + hh, 0, dy === 1 ? ey + hh : ey) : m.createLinearGradient(dx === 1 ? ex : ex + w, 0, dx === 1 ? ex + w : ex, 0);
+          gr.addColorStop(0, `rgba(${colr},${warm ? 0.22 : 0.3})`); gr.addColorStop(1, `rgba(${colr},0)`);
+          m.fillStyle = gr; m.fillRect(ex, ey, w, hh);
+          m.fillStyle = `rgba(${colr},0.85)`;
+          if (dy) m.fillRect(x + 0.2, dy === 1 ? y + 0.95 : y, 0.6, 0.05); else m.fillRect(dx === 1 ? x + 0.95 : x, y + 0.2, 0.05, 0.6);
+        };
+        if (nightHue) { if (warm || nightHue !== 'yellow') heldSpills.push(spill); } else spill();
       }
     }
+    // (a turned town in STAGE3's tints: the streets and blocks tinted now, the lights drawn after so they keep theirs)
+    if (nightHue) { stage3Hue(m); for (const f of heldSpills) f(); heldSpills = []; }
     if (!DAY) {
     // the dark: the streets and buildings sit deeper in it than the plazas, crossings and street lights
     m.fillStyle = MOON ? 'rgba(2,4,14,0.1)' : 'rgba(2,4,14,0.56)'; m.fillRect(0, 0, COLS, ROWS);
@@ -5762,6 +5776,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const nx = dx ? x + (dx > 0 ? 1 : 0) : x + along, ny = dy ? y + (dy > 0 ? 1 : 0) : y + along;
       const gr = m.createRadialGradient(nx, ny, 0, nx, ny, 0.8);
       if (nightRed) c = '255,40,30';   // (STAGE1's turned town: the neon off the walls red too)
+      if (nightHue === 'yellow') return;   // (STAGE1's turned town: no neon, the night deeper)
       gr.addColorStop(0, `rgba(${c},0.6)`); gr.addColorStop(0.45, `rgba(${c},0.22)`); gr.addColorStop(1, `rgba(${c},0)`);
       m.fillStyle = gr; m.fillRect(nx - 0.8, ny - 0.8, 1.6, 1.6);
     };
