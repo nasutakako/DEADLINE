@@ -9168,7 +9168,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // 加速装置: a plate with chevrons along the street; lit and running when ready, dark with the wait as a ring after
     // (on 2-3's white town by day the pads are pink: the cyan was lost on the pale ground)
     // (and on the pale maps — 3-1's sunlit stone and every town built on it (stone, by day, at dusk) — a deep teal)
-    const pk = whiteTown(), lt = !pk && mapSkin === 'd3' && mapStage() === 1;
+    const pk = false, lt = false;   // (the boost pads in their own colour on every map again; the pink and the deep teal put away)
     const PC = pk ? '255,45,185' : lt ? '0,120,165' : '130,228,240', PS = pk ? '245,40,175' : lt ? '0,95,140' : '140,236,248';
     for (const d of pads) {
       const ready = !(d.cool > 0), fl = d.flash > 0 ? d.flash / PIT_FLASH : 0, s = 0.44;
