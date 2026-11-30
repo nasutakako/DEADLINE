@@ -2057,7 +2057,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // which of its series' maps this week runs on: in turn, so each of the 12 comes once in 12 weeks (week 2967, when
   // this began, still ran 4-3)
   // the weekly ranking runs on each series' stage 3 map, the four in turn (1-3, 2-3, 3-3, 4-3)
-  const weekStage = (w = WEEK()) => 3;
+  // (which map of its series each STAGE starts on: STAGE2 on the series' second (the cyan neon city), the rest on its third)
+  const RANK_N = { d1: 3, d2: 2, d3: 3, d4: 3 };
+  const weekStage = (w = WEEK()) => RANK_N[weekSkin(w)] || 3;
   const weekMapName = (w = WEEK()) => MAP_NAMES[weekSkin(w)][weekStage(w) - 1];
   // a replay's map (its stage within the series), while one is being watched
   let repN = null;
@@ -6179,7 +6181,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // and the town turns into another and back by turns: at 8:00 (20:00, 32:00, ...) 1-3 to 3-1 (by day), 2-3 to 黒鬼ラッシュ's
   // black neon city, 3-3 to the pale stone 影の街 by day (3-1's look of a while ago), 4-3 to 3-1 at dusk with 4-3's river
   // across the top (no tall blocks, no shade); at 14:00 (26:00, ...) back to the town the run began in (built anew)
-  const TOWN_OF = { d1: { skin: 'd3', n: 1, look: 'day' }, d2: { skin: 'd2', n: 3, look: 'white' }, d3: { skin: 'd3', n: 1, look: 'stone' }, d4: { skin: 'd3', n: 1, look: 'dusk' } };
+  const TOWN_OF = { d1: { skin: 'd3', n: 1, look: 'day' }, d2: { skin: 'd2', n: 3, look: '' }, d3: { skin: 'd3', n: 1, look: 'stone' }, d4: { skin: 'd3', n: 1, look: 'dusk' } };
   let town = null, townBase = null;   // { skin, n, look, from }; the map the run began in
   const townRiver = () => stageN === 3 && !!town && town.look === 'dusk';
   function buildTown(seed) {
@@ -11284,7 +11286,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
 
   // ---------- map choice (stages 1-3): this game's map or the DEADLINE2 one ----------
-  const MAP_NAMES = { d1: ['1-1', '2-1', 'STAGE1'], d2: ['1-2', '2-2', 'STAGE2'], d3: ['1-3', '2-3', 'STAGE3'], d4: ['1-4', '2-4', 'STAGE4'] };   // (the four maps the game is played on now: STAGE1-4; the others are put away)
+  const MAP_NAMES = { d1: ['1-1', '2-1', 'STAGE1'], d2: ['1-2', 'STAGE2', 'STAGE2'], d3: ['1-3', '2-3', 'STAGE3'], d4: ['1-4', '2-4', 'STAGE4'] };   // (the four maps the game is played on now: STAGE1-4; the others are put away)
   // the two stories, named under each map on the stand-by screens
   const ROUTE = { d1: 'home', d2: 'cyber', d3: 'shadow', d4: 'fuse' };
   const STORY_LAST = { home: '3-1', cyber: '3-2', shadow: '3-3', fuse: '3-4' };
@@ -12755,7 +12757,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   function beginPractice() {
     $('prScreen').hidden = true; beginRank();
-    practice = true; testLate = prAt; testRk = true; testSkin = prSkin; testN = 3; mapSkin = prSkin;
+    practice = true; testLate = prAt; testRk = true; testSkin = prSkin; testN = RANK_N[prSkin] || 3; mapSkin = prSkin;
     const at = PR_TIMES.find(([v]) => v === prAt);
     $('spKicker').textContent = `練習場 ${MAP_NAMES[prSkin][2]} ・ ${at ? at[1] : ''}`; $('spHead').textContent = '練習場';
     $('spRk').hidden = true; $('spRankBtn').hidden = true; $('spTestBtn').hidden = $('spTest2Btn').hidden = $('spTest3Btn').hidden = $('spTest4Btn').hidden = true;
