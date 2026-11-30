@@ -294,11 +294,14 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 #prScreen .prlab { font-size: 12px; letter-spacing: .1em; color: var(--muted); }
 #prScreen .prpicks { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 #prScreen #prTimes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#prScreen #prDiffs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-height: 520px) { #prScreen .card { gap: 4px; padding-top: 10px; padding-bottom: 10px; } #prScreen .kicker { display: none; } #prScreen h2 { font-size: 24px; margin: 0; } #prScreen .prnote { font-size: 11px; }
+  #prScreen .prpicks .pick { padding: 5px 6px; gap: 1px; } #prScreen .prpicks .pick b { font-size: 14px; } #prScreen .prpicks .pick .prblack { font-size: 10.5px; } #prScreen .prlab { font-size: 10.5px; } #prScreen .row .go, #prScreen .row .ghost { padding-top: 8px; padding-bottom: 8px; } }
 #prScreen .prpicks .pick { align-items: center; justify-content: center; text-align: center; padding: 10px 6px; cursor: pointer; }
 .prpicks .pick b { font-size: 16px; color: var(--lamp); }
 #prScreen .prpicks .pick .prblack { font-size: 12px; color: var(--muted); }
 .prpicks .pick.on { border-color: #5dff9e; box-shadow: 0 0 0 1px #5dff9e inset; }
-@media (max-width: 520px) { #prScreen .prpicks, #prScreen #prTimes { grid-template-columns: repeat(2, minmax(0, 1fr)); } #prScreen .prpicks .pick { flex-direction: column; } }
+@media (max-width: 520px) { #prScreen .prpicks, #prScreen #prTimes, #prScreen #prDiffs { grid-template-columns: repeat(2, minmax(0, 1fr)); } #prScreen .prpicks .pick { flex-direction: column; } }
 #spListScreen .card { max-height: 100%; display: flex; flex-direction: column; overflow: hidden; }
 #spListPicks { grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 #spListPicks .pick { align-items: center; justify-content: center; text-align: center; padding: 16px 10px; cursor: pointer; }
@@ -1793,6 +1796,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <div class="picks prpicks" id="prMaps"></div>
       <span class="prlab">始める時間</span>
       <div class="picks prpicks" id="prTimes"></div>
+      <span class="prlab">難易度</span>
+      <div class="picks prpicks" id="prDiffs"></div>
       <div class="row"><button class="go" id="prGoBtn" type="button">アイテム選択へ</button><button class="ghost" id="prBackBtn" type="button">タイトルへ</button></div>
     </div>
   </div>
@@ -4558,18 +4563,18 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function fadePass(m) {
     const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(COLS * 131 + ROWS * 7 + 71);
     m.fillStyle = 'rgba(4,2,8,0.55)'; m.fillRect(0, 0, COLS, ROWS);
-    // (exactly 7 lanterns, spread over the rows of crossings: 2 a row, 1 on one of them (2, 2, 1, 2 ...), each row's
-    // spaced out across it)
-    const rows = []; for (let y = 0; y < ROWS; y += 4) { if (riverOn && y >= 3 && y <= 7) continue; const xs = [];   // (not on the river's bridges)
-       for (let x = 0; x < COLS; x += 4) if (walk(x, y)) xs.push(x); if (xs.length) rows.push([y, xs]); }
-    const one = Math.floor(rnd() * rows.length), spots = [];
+    // (exactly 9 lanterns over the 5 rows of crossings (the bridges' too): 2 a row, 1 on one of them at random; which
+    // crossings at random, kept off the columns already lit where they can be, so they come scattered)
+    const rows = []; for (let y = 0; y < ROWS; y += 4) { const xs = []; for (let x = 0; x < COLS; x += 4) if (walk(x, y)) xs.push(x); if (xs.length) rows.push([y, xs]); }
+    const one = Math.floor(rnd() * rows.length), spots = [], usedX = new Map();
     rows.forEach(([y, xs], i) => {
-      const n = Math.min(xs.length, i === one ? 1 : 2);
-      for (let k = 0; k < n; k++) { const lo = Math.floor(k * xs.length / n), hi = Math.floor((k + 1) * xs.length / n); spots.push([xs[lo + Math.floor(rnd() * Math.max(1, hi - lo))], y]); }
+      for (let k = 0, n = Math.min(xs.length, i === one ? 1 : 2); k < n; k++) {
+        const free = xs.filter(x => !spots.some(([a, b]) => a === x && b === y)), least = Math.min(...free.map(x => usedX.get(x) || 0));
+        const pick = free.filter(x => (usedX.get(x) || 0) === least), x = pick[Math.floor(rnd() * pick.length)];
+        spots.push([x, y]); usedX.set(x, (usedX.get(x) || 0) + 1);
+      }
     });
-    let left = 7 - spots.length;   // (fewer rows than that: the rest anywhere left)
-    for (const [y, xs] of rows) for (const x of xs) if (left > 0 && !spots.some(([a, b]) => a === x && b === y)) { spots.push([x, y]); left--; }
-    fadeLanterns = spots.slice(0, 7);
+    fadeLanterns = spots.slice(0, 9);
     for (const [x, y] of fadeLanterns) {
       const cx = x + 0.5, cy = y + 0.5, rr = 2.1, g = m.createRadialGradient(cx, cy, 0, cx, cy, rr);
       g.addColorStop(0, 'rgba(255,175,80,0.32)'); g.addColorStop(1, 'rgba(255,140,60,0)'); m.fillStyle = g; m.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
@@ -6631,7 +6636,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const sx = Math.floor(COLS / 2 / 4) * 4, sy = Math.floor(ROWS / 2 / 4) * 4;
     P = { x: (yagura ? yagura.x + 1 : sx) + 0.5, y: yagura ? yagura.y + 4.5 : sy + 0.5, r: R_PLAYER, vx: 0, vy: 0, mx: 0, my: 0, dashT: 0, cd: 0, fx: 0, fy: 1, trail: [], stock, barrier: false, inv: 0 };
     enemies = []; pending = []; items = []; mines = []; booms = []; sparks = []; falls = []; fxp = [];
-    t = 0; level = stageN === 3 && special && !special.plain ? WAVE_MAXLV : rankRun && stageN === 3 ? WAVE_MAXLV : rankLike() ? RANK_LV0 : 1; waveLvN = 0; shake = 0; flash = 0; caughtTimer = 0; beatTimer = 0; contUsed = false; contPending = false; $('contScreen').hidden = true;
+    t = 0; level = stageN === 3 && special && !special.plain ? WAVE_MAXLV : rankRun && stageN === 3 ? Math.min(WAVE_MAXLV, prCap()) : rankLike() ? RANK_LV0 : 1; waveLvN = 0; shake = 0; flash = 0; caughtTimer = 0; beatTimer = 0; contUsed = false; contPending = false; $('contScreen').hidden = true;
     spawnGap = 10; nextSpawn = spawnGap; nextItem = ITEM_FIRST;
     stageKillStart = kills; S3 = newRun();
     shift = null; seals = []; carves = []; swaps = []; swapFx = null; glassFly = null; overBase = null; overSwaps = 0; swapClimb = null; town = null; townBase = null; exitOpen = false; exitY = -1; keyPos = null; hasKey = false; beams = []; rockets = []; P.boostT = 0; P.jumpT = 0; P.saveT = 0; zaps = []; perim = null; decoys = []; elems = []; P.flT = 0; P.iceAt = null;
@@ -6643,7 +6648,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (testLate >= 1) { t = testLate; nextSpawn = t; nextItem = t + 5; P.nextR = Math.ceil((t + 1) / 60) * 60; P.nextBlack = 1e9; P.stock = MINE_MAX; P.barrier = true;
       // (the 4:55 try-out, a rank race's or a story's stage 3: the 3:00 and 4:00 streets already shut (the rank race's oni already
       // at top speed); the 5:00 pair is warned as usual)
-      if (testLate === 295 || testLate === 472 || (practice && testLate > SEAL_EVERY_FROM)) {   // (練習場 from 4:00 or 6:00 too) if (rankPace()) { waveLvN = 1e3; level = WAVE_MAXLV; for (const w of pending) w.lv = WAVE_MAXLV; }
+      if (testLate === 295 || testLate === 472 || (practice && testLate > SEAL_EVERY_FROM)) {   // (練習場 from 4:00 or 6:00 too) if (rankPace()) { waveLvN = 1e3; level = Math.min(WAVE_MAXLV, lvCap()); for (const w of pending) w.lv = level; }
         sealTimes().forEach((at, k) => { if (at >= testLate + SEAL_WARN) return; const q = planSeal(at); q.k = k; seals.push(q); setSeal(q, true); });
         carveTimes().forEach((at, k) => { if (at < testLate + SEAL_WARN) { const q = planCarve(at); q.k = k; carves.push(q); setCarve(q, true); } });
         flowKey = -1; shadeKey = ''; renderMapCache(); flow(Math.floor(P.x), Math.floor(P.y)); } }
@@ -6804,11 +6809,15 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (waves queued at the last town swap; town swaps so far)
   const overOn = () => rankPace() && overSwaps > 0;
   const capOf = n => n > 0 ? OVER_MAXLV : WAVE_MAXLV;   // (the top after n town swaps: Lv30 (7.4) from 8:00 on, no higher)
-  const lvCap = () => overOn() ? capOf(overSwaps) : WAVE_MAXLV;
+  const lvCap = () => Math.min(overOn() ? capOf(overSwaps) : WAVE_MAXLV, prCap());
+  // (練習場's difficulty: ゆっくり the oni to Lv15, Lv20 past the swap; 普通 Lv20, then Lv25; 本番 as the race)
+  const PR_DIFF = [['ゆっくり', 15, 20], ['普通', 20, 25], ['本番', 99, 99]];
+  let prDiff = 2;
+  const prCap = () => practice && rankRun && stageN === 3 && PR_DIFF[prDiff][1] < 99 ? PR_DIFF[prDiff][overSwaps > 0 && t > 0 ? 2 : 1] : 99;   // (t > 0: a run's start, before its swaps are reset, is before any swap)
   const waveSpd = L => L <= WAVE_MAXLV ? Math.min(WAVE_TOP, 3.05 + (L - 1) * WAVE_STEP) : Math.min(OVER_TOP, WAVE_TOP + (L - WAVE_MAXLV) * OVER_STEP);
   let waveLvN = 0;   // (waves queued so far this run)
   const RANK_LV0 = 10;   // (ノーギミック: the oni start at Lv10, about the runner's own pace, not Lv1; the rank race at the top, Lv25)
-  const nextWaveLv = () => overOn() ? lvCap() : (special && !special.plain) || rankRun ? WAVE_MAXLV : Math.min(WAVE_MAXLV, (rankLike() ? RANK_LV0 : 1) + WAVE_LV * waveLvN);
+  const nextWaveLv = () => overOn() ? lvCap() : (special && !special.plain) || rankRun ? Math.min(WAVE_MAXLV, lvCap()) : Math.min(WAVE_MAXLV, (rankLike() ? RANK_LV0 : 1) + WAVE_LV * waveLvN);
   const rankPace = () => stageN === 3 && (rankRun || !!special);   // (a special runs at the rank race's pace)
   const enemyStep = () => rankPace() ? RANK_STEP : storyPace() ? storyStep() : ENEMY_STEP_LONG;
   const enemyTop = () => rankPace() ? WAVE_TOP : storyPace() ? 3.05 + 24 * storyStep() : ENEMY_MAX;
@@ -7548,7 +7557,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // the try-out: only the time, nothing recorded
       bgmStop(); state = 'caught'; caughtTimer = 1.0; shake = reduceMotion ? 0 : 0.5; flash = 1; tone(220, 0.6, 'sawtooth', 0.09, 55); buzz('caught');
       document.querySelector('#overScreen h2').textContent = quiet === 'esc' ? '脱出' : '確保';
-      const from = practice ? MAP_NAMES[testSkin || 'd1'][(testN || 3) - 1] + ' ' + (testLate < 1 ? '0:00' : Math.floor(testLate / 60) + ':' + String(Math.round(testLate) % 60).padStart(2, '0')) : testLate < 1 ? (testSkin ? MAP_NAMES[testSkin][(testN || 3) - 1] + ' 最初' : '最初') : testLate === 720 ? '12分' : testLate === 295 ? '4分55秒' : testLate === 472 ? '7分52秒' : '14分55秒'; $('rScoreLabel').textContent = `${practice ? '練習' : 'テスト'}(${from}から) 逃走時間`; $('rScore').textContent = fmtTime(t); $('rRank').textContent = `${from}からの${fmtTime(t - testLate)}。記録は残らない`;
+      const from = practice ? PR_DIFF[prDiff][0] + ' ' + MAP_NAMES[testSkin || 'd1'][(testN || 3) - 1] + ' ' + (testLate < 1 ? '0:00' : Math.floor(testLate / 60) + ':' + String(Math.round(testLate) % 60).padStart(2, '0')) : testLate < 1 ? (testSkin ? MAP_NAMES[testSkin][(testN || 3) - 1] + ' 最初' : '最初') : testLate === 720 ? '12分' : testLate === 295 ? '4分55秒' : testLate === 472 ? '7分52秒' : '14分55秒'; $('rScoreLabel').textContent = `${practice ? '練習' : 'テスト'}(${from}から) 逃走時間`; $('rScore').textContent = fmtTime(t); $('rRank').textContent = `${from}からの${fmtTime(t - testLate)}。記録は残らない`;
       $('rStars').hidden = true; $('rShare').closest('.sharerow').hidden = true; $('rTime').textContent = (P && P.stompN || 0) + '回'; $('rKills').textContent = kills + '体'; $('retryBtn').textContent = practice ? 'もう一度練習' : 'もう一度テスト';
       return;
     }
@@ -12803,20 +12812,22 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let prSkin = 'd1', prAt = 0.01;
   function openPractice() {
     state = 'prlist'; ui.title.hidden = true;
-    const fill = (box, items, on, pick) => { box.textContent = ''; for (const [v, txt, nb] of items) { const b = document.createElement('button'); b.className = 'pick' + (v === on ? ' on' : ''); b.type = 'button'; const nm = document.createElement('b'); nm.textContent = txt; b.append(nm);
+    const fill = (box, items, on, pick) => { box.textContent = ''; for (const [v, txt, nb, note] of items) { const b = document.createElement('button'); b.className = 'pick' + (v === on ? ' on' : ''); b.type = 'button'; const nm = document.createElement('b'); nm.textContent = txt; b.append(nm);
       if (nb != null) { const sm = document.createElement('small'); sm.className = 'prblack'; sm.textContent = `黒い鬼 ${nb}体`; b.append(sm); }
+      if (note) { const sm = document.createElement('small'); sm.className = 'prblack'; sm.textContent = note; b.append(sm); }
       b.addEventListener('click', () => { if (state !== 'prlist') return; tap(); pick(v); openPractice(); }); box.append(b); } };
     fill($('prMaps'), ['d1', 'd2', 'd3', 'd4'].map(sk => [sk, MAP_NAMES[sk][2]]), prSkin, v => { prSkin = v; });
     fill($('prTimes'), PR_TIMES, prAt, v => { prAt = v; });
+    fill($('prDiffs'), PR_DIFF.map(([n, a, b], i) => [i, n, null, a < 99 ? `鬼Lv${a}・8分からLv${b}` : 'ランクレースと同じ']), prDiff, v => { prDiff = v; });
     $('prScreen').hidden = false;
   }
   function beginPractice() {
     $('prScreen').hidden = true; beginRank();
     practice = true; testLate = prAt; testRk = true; testSkin = prSkin; testN = RANK_N[prSkin] || 3; mapSkin = prSkin;
     const at = PR_TIMES.find(([v]) => v === prAt);
-    $('spKicker').textContent = `練習場 ${MAP_NAMES[prSkin][2]} ・ ${at ? at[1] : ''}`; $('spHead').textContent = '練習場';
+    $('spKicker').textContent = `練習場 ${MAP_NAMES[prSkin][2]} ・ ${at ? at[1] : ''} ・ ${PR_DIFF[prDiff][0]}`; $('spHead').textContent = '練習場';
     $('spRk').hidden = true; $('spRankBtn').hidden = true; $('spTestBtn').hidden = $('spTest2Btn').hidden = $('spTest3Btn').hidden = $('spTest4Btn').hidden = true;
-    $('spMsg').textContent = `練習。ランクレースと同じルールで遊べる。\n・記録は残らない。遊べる回数も減らない\n・マップは${MAP_NAMES[prSkin][2]}、${at ? at[1] : ''}始める`;
+    $('spMsg').textContent = `練習。ランクレースと同じルールで遊べる。\n・記録は残らない。遊べる回数も減らない\n・マップは${MAP_NAMES[prSkin][2]}、${at ? at[1] : ''}始める\n・難易度: ${PR_DIFF[prDiff][0]}${PR_DIFF[prDiff][1] < 99 ? `(鬼はLv${PR_DIFF[prDiff][1]}まで、8分からはLv${PR_DIFF[prDiff][2]}まで)` : ''}`;
     $('spBackBtn').textContent = '練習場へ';
     try { previewMap(3, true); } catch (e) {}
     fitStandby();
