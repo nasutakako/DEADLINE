@@ -6363,7 +6363,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const swapSlow = () => swaps.some(q => q.seed && !q.on && t >= q.at - SWAP_SLOW && t < q.at);
   const isSwapAt = m => m >= SWAP_FIRST && (m - SWAP_FIRST) % SWAP_EVERY === 0;
   const swapTimes = () => { const a = []; for (let m = SWAP_FIRST; m <= t + SWAP_WARN; m += SWAP_EVERY) a.push(m); return a; };
-  const oniPal = e => e.shade ? METAL.shade : e.bomber ? METAL.bomber : e.black ? METAL.black : e.amb ? METAL.amb : METAL.oni;
+  const oniPal = e => e.shade || e.shLook ? METAL.shade : e.bomber ? METAL.bomber : e.black ? METAL.black : e.amb ? METAL.amb : METAL.oni;
   function popAt(x, y, cols, n, v0, v1, fd = 0.9) { for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI * 2, v = v0 + Math.random() * (v1 - v0); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1.1 + Math.random() * 0.6, c: cols[k % cols.length], up: 1, fd }); } }
   function doSwap(q) {
     q.on = true;
@@ -7267,6 +7267,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // frozen or bound: it stays where it is (it still catches a runner who walks into it)
       if (e.hold > 0) { e.hold -= dt; e.vx = e.vy = 0; continue; }
       // 大爆発's shock wave: thrown out on a smooth slide that slows to a stop, then it eases back into the chase
+      // (5 s after it split off, a shadow oni quietly turns into a yellow one in all but its look: it cuts ahead and chases as they do)
+      if (e.shade && !tut && !e.tut && t - e.born >= 5) { e.shade = false; e.shLook = true; e.amb = true; e.split = true; e.parent = null; e.fd = null; e.lag = null; }
       if (e.shade) { shadeStep(e, dt, es); continue; }
       // 影踏み: near the runner, the yellow oni splits off its shadow (not while it stands in a building's shadow)
       // (only the yellow one: a black one that split as well was too strong)
@@ -9595,7 +9597,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const age = Math.min(1, (t - e.born) / 0.3);
       const r = e.r * (0.5 + 0.5 * age);
       // same figure as the runner, in red and black (the ambush oni in yellow)
-      if (e.shade) {
+      if (e.shade || e.shLook) {
         // the yellow oni's shadow: a smoky dark twin, flickering, a wisp trailing behind
         const vl0 = Math.hypot(e.vx, e.vy) || 1;
         for (let k = 1; k <= 3; k++) { ctx.fillStyle = `rgba(20,10,36,${0.32 - k * 0.08})`; ctx.beginPath(); ctx.arc(e.x - e.vx / vl0 * k * 0.16, e.y - e.vy / vl0 * k * 0.16, r * (1 - k * 0.15), 0, Math.PI * 2); ctx.fill(); }
@@ -9608,7 +9610,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         ctx.strokeStyle = 'rgba(255,120,60,0.8)'; ctx.lineWidth = 0.05; ctx.setLineDash([0.15, 0.12]); ctx.beginPath(); ctx.arc(e.x, e.y, bomberR(), 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
         ctx.strokeStyle = 'rgba(255,230,180,0.7)'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.arc(e.x, e.y, r + (bomberR() - r) * k, 0, Math.PI * 2); ctx.stroke();
       }
-      metalBall(e.x, e.y, r, e.shade ? METAL.shade : e.bomber ? METAL.bomber : e.black ? METAL.black : e.amb ? METAL.amb : METAL.oni);
+      metalBall(e.x, e.y, r, e.shade || e.shLook ? METAL.shade : e.bomber ? METAL.bomber : e.black ? METAL.black : e.amb ? METAL.amb : METAL.oni);
       ctx.globalAlpha = 1;
       if (e.bomber) {
         // the fuse on top, its spark; lit, the whole oni flashes white faster and faster
@@ -9627,7 +9629,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (e.stun > 0) { ctx.strokeStyle = 'rgba(255,215,64,0.9)'; ctx.lineWidth = 0.04; for (let k = 0; k < 3; k++) { const a = now * 6 + k * 2.1; ctx.beginPath(); ctx.arc(e.x + Math.cos(a) * 0.32, e.y - 0.3 + Math.sin(a) * 0.1, 0.05, 0, Math.PI * 2); ctx.stroke(); } }
       const vl = Math.hypot(e.vx, e.vy) || 1;
       // one eye looking where it runs; the black oni's is red
-      ctx.fillStyle = e.black ? '#ff3b30' : e.shade ? '#f6e7a0' : '#0c0f16';
+      ctx.fillStyle = e.black ? '#ff3b30' : e.shade || e.shLook ? '#f6e7a0' : '#0c0f16';
       ctx.beginPath(); ctx.arc(e.x + e.vx / vl * r * 0.4, e.y + e.vy / vl * r * 0.4, r * 0.24, 0, Math.PI * 2); ctx.fill();
     }
 
@@ -12401,7 +12403,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const g = [
       kills - stageKillStart,
       [q(P.x), q(P.y), Math.round(Math.atan2(P.fy || 0, P.fx || 0) * 10), pf, P.jumpT > 0 ? q(P.jumpT) : 0].join(','),
-      enemies.map(e => [id(e), q(e.x), q(e.y), (e.black ? 1 : 0) | (e.amb ? 2 : 0) | (e.tough ? 4 : 0) | (e.bomber ? 8 : 0) | (e.shade ? 16 : 0) | (e.stun > 0 ? 32 : 0), e.fuseT != null ? q(Math.max(0, e.fuseT)) : -1].join(',')).join('/'),
+      enemies.map(e => [id(e), q(e.x), q(e.y), (e.black ? 1 : 0) | (e.amb ? 2 : 0) | (e.tough ? 4 : 0) | (e.bomber ? 8 : 0) | (e.shade || e.shLook ? 16 : 0) | (e.stun > 0 ? 32 : 0), e.fuseT != null ? q(Math.max(0, e.fuseT)) : -1].join(',')).join('/'),
       mines.filter(m => !m.gone).map(m => [q(m.x), q(m.y), q(Math.max(0, m.fuse || 0)), fxi(m.fx)].join(',')).join('/'),
       booms.map(b => [q(b.x), q(b.y), q(b.r || BLAST), q(b.t), fxi(b.fx), b.barrier ? 1 : 0, q(b.life || 0.6), b.fw ? 1 : 0, Math.round((b.seed || 0) * 100), b.cols ? Math.max(0, FW_COLS.indexOf(b.cols)) : 0].join(',')).join('/'),
       items.map(it => [q(it.x), q(it.y), it.rk ? 1 : 0, q(t - it.born)].join(',')).join('/'),
