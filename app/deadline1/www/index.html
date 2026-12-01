@@ -5608,7 +5608,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
           m.fillStyle = `rgba(${cl},0.85)`;
           if (dy) m.fillRect(x + 0.2, dy === 1 ? y + 0.95 : y, 0.6, 0.05); else m.fillRect(dx === 1 ? x + 0.95 : x, y + 0.2, 0.05, 0.6);
         };
-        if (nightHue === 'yellow') { if (warm) heldSpills.push(spill); }   // (STAGE1's turned town: only the (once yellow) warm ones, now red, no flicker)
+        if (nightHue === 'yellow') { if (warm) alarmSpills.push({ ex, ey, w, hh, colr: alarmSpills.length % 2 ? '90,220,255' : '255,45,35', x, y, dx, dy }); }   // (STAGE1's turned town: the (once yellow) warm ones, red and light blue by turns, drawn each frame flickering)
         else if (nightHue) heldSpills.push(spill); else spill();
       }
     }
