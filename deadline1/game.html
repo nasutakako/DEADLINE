@@ -4570,7 +4570,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // usual colour to S3_ROAD, every pixel of the blocks by the one that brings theirs to S3_BLOCK, so the marks and the
   // lights on them stay as they were against it)
   // (STAGE1's and STAGE4's starting towns: the same, to the colours of STAGE3's starting town as it comes out)
-  const S3_ROAD0 = [52, 49, 66], S3_BLOCK0 = [17, 15, 26];
+  const S3_ROAD0 = [52, 49, 66], S3_BLOCK0 = [17, 15, 26], S1_ROAD0 = [45, 42, 58];   // (S1_ROAD0: STAGE1's own streets, a little darker again)
   const GRASS0 = [34, 72, 40];   // (the starting towns' grass, one even deep green)   // (the streets a shade darker than STAGE3's own [66,63,83], asked for)
   const baseMatch = () => stageN === 3 && !special && mapStage() === 3 && (mapSkin === 'd1' || mapSkin === 'd4');
   function matchStage3(road = S3_ROAD, block = S3_BLOCK, green = 0) {
@@ -4708,7 +4708,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (mapSkin === 'd4') { renderFest(m); if (mapStage() === 2) comicPass(m); if (baseMatch()) matchStage3(S3_ROAD0, S3_BLOCK0, 2.5); return; }   // (4-2 only: 4-1 back to its own look)
     if (mapStage() === 1) { renderIndoor(m); return; }
     renderNight(m);
-    if (baseMatch()) matchStage3(S3_ROAD0, S3_BLOCK0, 2.5);
+    if (baseMatch()) matchStage3(S1_ROAD0, S3_BLOCK0, 2.5);
   }
   // ---- the DEADLINE2 maps (隔離区画 / 電脳都市 / 無限回路), playable here as a choice ----
   const mapRnd = () => (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(COLS * 131 + ROWS * 7 + stageN * 97);
@@ -5566,6 +5566,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (stageN === 3 && alarmSpills.length) {
       const hh = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
       for (let i = 0; i < alarmSpills.length; i++) {
+        // (just after the glass bursts: each light comes on as the shards fly off it, from the middle out, with a flash)
+        let pop = 0;
+        if (alarmLitAt && town && town.look === 'alarm' && performance.now() - alarmLitAt < 3000) {
+          const ge = (performance.now() - alarmLitAt) / 1000, rr = Math.hypot(alarmSpills[i].x + 0.5 - COLS / 2, alarmSpills[i].y + 0.5 - ROWS / 2) / (Math.hypot(COLS, ROWS) / 2), on = 0.12 + rr * 1.2 + hh(i + 3.3) * 0.8;   // (spread over the 2 s the burst's sparks rise)
+          if (ge < on) continue;
+          pop = Math.max(0, 1 - (ge - on) / 0.25);
+        }
         const q = alarmSpills[i], per = 2.5 + hh(i + 0.3) * 4.5, ph = (now + hh(i + 7.7) * 20) % per, gen = Math.floor((now + hh(i + 7.7) * 20) / per);
         let on = 1;
         if (false) { if (ph < 0.7) { const seg = Math.floor(ph / 0.06); on = hh(i * 13 + gen * 7 + seg * 3.1) < 0.5 ? 0 : 1; }
@@ -5573,8 +5580,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         if (!on) continue;
         const { ex, ey, w, hh: h2, colr, x, y, dx, dy } = q;
         const gr = dy ? ctx.createLinearGradient(0, dy === 1 ? ey : ey + h2, 0, dy === 1 ? ey + h2 : ey) : ctx.createLinearGradient(dx === 1 ? ex : ex + w, 0, dx === 1 ? ex + w : ex, 0);
-        gr.addColorStop(0, `rgba(${colr},0.3)`); gr.addColorStop(1, `rgba(${colr},0)`);
+        gr.addColorStop(0, `rgba(${colr},${(0.3 + pop * 0.5).toFixed(3)})`); gr.addColorStop(1, `rgba(${colr},0)`);
         ctx.fillStyle = gr; ctx.fillRect(ex, ey, w, h2);
+        if (pop > 0) { const cx = ex + w / 2, cy = ey + h2 / 2, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 0.9); g.addColorStop(0, `rgba(${colr},${(pop * 0.55).toFixed(3)})`); g.addColorStop(1, `rgba(${colr},0)`); ctx.fillStyle = g; ctx.fillRect(cx - 0.9, cy - 0.9, 1.8, 1.8); }   // (the flash as it comes on)
         ctx.fillStyle = `rgba(${colr},0.9)`;
         if (dy) ctx.fillRect(x + 0.2, dy === 1 ? y + 0.95 : y, 0.6, 0.05); else ctx.fillRect(dx === 1 ? x + 0.95 : x, y + 0.2, 0.05, 0.6);
       }
@@ -5661,6 +5669,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         const w = dx ? 0.45 : 0.7, hh = dy ? 0.45 : 0.7;
         const cl = nightHue === 'yellow' ? '255,45,35' : colr;   // (STAGE1's turned town: the yellow light from the blocks turned red, steady)
         const spill = () => {
+          if (baseMatch() && mapSkin === 'd1') {   // (STAGE1's starting town: every light a soft pool, no bright line on the wall)
+            const cx = dx === 1 ? x + 1 : dx === -1 ? x : x + 0.5, cy = dy === 1 ? y + 1 : dy === -1 ? y : y + 0.5, g = m.createRadialGradient(cx, cy, 0, cx, cy, 0.75);
+            g.addColorStop(0, `rgba(${cl},${warm ? 0.34 : 0.45})`); g.addColorStop(0.5, `rgba(${cl},${warm ? 0.12 : 0.16})`); g.addColorStop(1, `rgba(${cl},0)`); m.fillStyle = g; m.fillRect(cx - 0.75, cy - 0.75, 1.5, 1.5);
+            return;
+          }
           const gr = dy ? m.createLinearGradient(0, dy === 1 ? ey : ey + hh, 0, dy === 1 ? ey + hh : ey) : m.createLinearGradient(dx === 1 ? ex : ex + w, 0, dx === 1 ? ex + w : ex, 0);
           gr.addColorStop(0, `rgba(${cl},${warm ? 0.22 : 0.3})`); gr.addColorStop(1, `rgba(${cl},0)`);
           m.fillStyle = gr; m.fillRect(ex, ey, w, hh);
@@ -5863,11 +5876,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const gr = m.createRadialGradient(nx, ny, 0, nx, ny, 0.8);
       if (nightRed) c = '255,40,30';   // (STAGE1's turned town: the neon off the walls red too)
       if (nightHue === 'yellow') return;   // (STAGE1's turned town: no neon, the night deeper)
-      if (baseMatch() && mapSkin === 'd1') {   // (STAGE1's starting town: each neon as the turned town's lights — a bright line on the wall, its light spread over the street — drawn over the map each frame)
-        const bx = x + dx, by = y + dy, sx = -dx, sy = -dy;
-        alarmSpills.push({ ex: sx === 1 ? bx + 1 : sx === -1 ? bx - 0.45 : bx + 0.15, ey: sy === 1 ? by + 1 : sy === -1 ? by - 0.45 : by + 0.15, w: sx ? 0.45 : 0.7, hh: sy ? 0.45 : 0.7, colr: c, x: bx, y: by, dx: sx, dy: sy });
-        return;
-      }
       gr.addColorStop(0, `rgba(${c},0.6)`); gr.addColorStop(0.45, `rgba(${c},0.22)`); gr.addColorStop(1, `rgba(${c},0)`);
       m.fillStyle = gr; m.fillRect(nx - 0.8, ny - 0.8, 1.6, 1.6);
     };
@@ -6300,7 +6308,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ctx.restore();
   }
   // after the burst: the shards flying out from the middle, turning, shrinking as they fall away, fading (1.6 s)
-  let glassFly = null;   // { at: performance time, img, shards }
+  let glassFly = null, alarmLitAt = 0;   // { at: performance time, img, shards }   // (alarmLitAt: when STAGE1's turned town came, its lights coming on one by one)
   const GLASS_FLY = 1.6;
   function drawGlassFly() {
     const e = (performance.now() - glassFly.at) / 1000; if (e > GLASS_FLY) { glassFly = null; return; }
@@ -6969,7 +6977,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       swapFx.k += dt;
       if (!swapFx.cr) { swapFx.cr = true; glassCrack(); }
       if (!swapFx.lit && swapFx.k >= 2) { swapFx.lit = true; lightSwell(); }
-      if (swapFx.k >= SWAP_SHOW) { const q = swapFx.q; glassFly = { at: performance.now(), img: swapFx.img, shards: swapFx.shards }; swapFx = null; doSwap(q); }
+      if (swapFx.k >= SWAP_SHOW) { const q = swapFx.q; glassFly = { at: performance.now(), img: swapFx.img, shards: swapFx.shards }; alarmLitAt = performance.now(); swapFx = null; doSwap(q); }
       return;
     }
     t += dt; total += dt;
