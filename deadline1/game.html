@@ -7276,7 +7276,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (e.hold > 0) { e.hold -= dt; e.vx = e.vy = 0; continue; }
       // 大爆発's shock wave: thrown out on a smooth slide that slows to a stop, then it eases back into the chase
       // (5 s after it split off, a shadow oni quietly turns into a yellow one in all but its look: it cuts ahead and chases as they do)
-      if (e.shade && !tut && !e.tut && t - e.born >= 5) { e.shade = false; e.shLook = true; e.amb = true; e.split = true; e.parent = null; e.fd = null; e.lag = null; }
+      if (e.shade && !tut && !e.tut && t - e.born >= 5) { e.shade = false; e.shLook = true; e.amb = true; e.split = true; e.fd = null; e.lag = null; }   // (its parent kept: it still goes when the yellow one it came from does)
       if (e.shade) { shadeStep(e, dt, es); continue; }
       // 影踏み: near the runner, the yellow oni splits off its shadow (not while it stands in a building's shadow)
       // (only the yellow one: a black one that split as well was too strong)
@@ -7414,7 +7414,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
     mines = mines.filter(m => !m.gone);
     // a shadow goes when its oni goes
-    for (const e of enemies) if (e.shade && !e.dead && e.parent && e.parent.dead) {
+    for (const e of enemies) if ((e.shade || e.shLook) && !e.dead && e.parent && e.parent.dead) {
       e.dead = true;
       for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2, v = 0.8 + Math.random() * 2; sparks.push({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 0.9, c: i % 3 ? '#1a0f2e' : '#7a5cc8' }); }
     }
