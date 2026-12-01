@@ -4059,19 +4059,22 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   const SETS = [
     ['swap', '操作の左右交換', '移動スティックを右側に、ダッシュ・爆弾・アイテムのボタンを左側にする'],
-    ['sound', 'サウンド', 'BGMと効果音を鳴らす'],
+    ['bgm', 'BGM', '音楽を流す'],
+    ['se', '効果音', '爆発や足音などの効果音を鳴らす'],
     // (one switch for both: the screen shaking and the phone buzzing)
     ['vibe', '振動', '爆発や確保のときに画面を揺らし、端末も振動させる' + (canBuzz() ? '' : '(このブラウザでは端末は振動しません。アプリ版では振動します)')],
   ];
-  const settings = (() => { let v = {}; try { v = JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (_) {} return Object.assign({ swap: false, shake: true, sound: true, vibe: true, q: 'auto' }, v); })();
+  const settings = (() => { let v = {}; try { v = JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (_) {} return Object.assign({ swap: false, shake: true, bgm: true, se: true, vibe: true, q: 'auto' }, v); })();
+  if ('sound' in settings) { if (settings.sound === false) settings.bgm = settings.se = false; delete settings.sound; }   // (the old one サウンド switch: off kept both off)
   delete settings.order;   // (the old order-only ボタン配置 is gone)
   if (settings.shake === false) settings.vibe = false; delete settings.shake;   // (画面の揺れ is now part of 振動: one turned off keeps it off)
   const setSave = () => { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (_) {} };
   function applySettings() {
     document.body.classList.toggle('swap', !!settings.swap);
-    const was = muted; muted = !settings.sound;
-    if (muted && !was) { try { bgmStop(); } catch (_) {} }
-    if (!muted && was && state === 'title') { try { initAudio(); bgmStart(SONGS.title); } catch (_) {} }
+    muted = !settings.se;
+    const was = bgmMuted; bgmMuted = !settings.bgm;
+    if (bgmMuted && !was) { try { bgmStop(); if (bgmLayer) { bgmFade(bgmLayer); bgmLayer = null; } } catch (_) {} }
+    if (!bgmMuted && was && state === 'title') { try { initAudio(); bgmStart(SONGS.title); } catch (_) {} }
     try { resize(); } catch (_) {}
   }
   function openSettings() {
@@ -9701,7 +9704,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
 
   // ---------- audio ----------
   // (the saved settings: sound off keeps it all quiet, the swapped layout from the first frame)
-  let ac = null, muted = !settings.sound;
+  let ac = null, muted = !settings.se, bgmMuted = !settings.bgm;   // (muted: the sound effects; bgmMuted: the music)
   document.body.classList.toggle('swap', !!settings.swap);
   applyLay();
   function initAudio() {
@@ -9816,7 +9819,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let bgm = null;
   const midi = m => 440 * 2 ** ((m - 69) / 12);
   function bgmStart(song = SONGS.title) {
-    if (!ac || muted) return;
+    if (!ac || bgmMuted) return;
     if (bgm && bgm.song === song) return;
     if (bgm) bgmStop();
     const now = ac.currentTime, out = ac.createGain();
@@ -9832,7 +9835,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // A layer plays on its own clock and gain; the song code always writes to bgm, so it is swapped in for a tick
   let bgmLayer = null;
   function bgmLayerStart(song) {
-    if (!ac || muted || (bgmLayer && bgmLayer.song === song)) return;
+    if (!ac || bgmMuted || (bgmLayer && bgmLayer.song === song)) return;
     if (bgmLayer) { bgmFade(bgmLayer); bgmLayer = null; }  // a new layer takes the old one's place
     const main = bgm, now = ac.currentTime, out = ac.createGain();
     out.gain.setValueAtTime(0.0001, now); out.gain.exponentialRampToValueAtTime((main ? main.song.vol : song.vol) * 0.75, now + 2.5);
@@ -10681,7 +10684,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the title's side screens each have their own piece; this picks the one for whatever is open
   const menuSong = () => !$('shopScreen').hidden ? SONGS.shop : !$('memoScreen').hidden ? SONGS.memory : !$('rankScreen').hidden ? SONGS.rank : !$('equipScreen').hidden ? SONGS.equip : SONGS.title;
   // opening or closing one of them switches the music (only while on the title)
-  { const mo = new MutationObserver(() => { if (state === 'title' && ac && !muted) bgmStart(menuSong()); });
+  { const mo = new MutationObserver(() => { if (state === 'title' && ac && !bgmMuted) bgmStart(menuSong()); });
     for (const id of ['rankScreen', 'equipScreen', 'memoScreen']) mo.observe($(id), { attributes: true, attributeFilter: ['hidden'] }); }
 
   // short click for menu buttons
