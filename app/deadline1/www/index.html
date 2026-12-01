@@ -4603,9 +4603,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       for (let i = 0; i < cls.length; i += 7) { const px = i % Wd, py = (i / Wd) | 0; if (!gt[idx(Math.min(COLS - 1, Math.floor(px / tw)), Math.min(ROWS - 1, Math.floor(py / th)))]) continue; for (let k = 0; k < 3; k++) ch[k].push(d[i * 4 + k]); }
       if (ch[0].length) gsh = ch.map(a => { a.sort((p, q) => p - q); return a[a.length >> 1]; });   // (the grass's usual colour, as it came)
     }
+    const d0 = gsh ? d.slice() : null;   // (the colours as they came, to tell a blade from its ground)
     for (let i = 0; i < cls.length; i++) {
       let s = cls[i] ? sb : sr; const o = i * 4;
-      if (gsh && !cls[i]) { const px = i % Wd, py = (i / Wd) | 0; if (gt[idx(Math.min(COLS - 1, Math.floor(px / tw)), Math.min(ROWS - 1, Math.floor(py / th)))]) { for (let k = 0; k < 3; k++) d[o + k] = Math.max(0, Math.min(255, Math.round(GRASS0[k] + (d[o + k] - gsh[k]) * 0.35))); continue; } }   // (its blades and the light over it kept faint, the green even)
+      if (gsh && !cls[i]) { const px = i % Wd, py = (i / Wd) | 0; if (gt[idx(Math.min(COLS - 1, Math.floor(px / tw)), Math.min(ROWS - 1, Math.floor(py / th)))]) { const dr = d[o] - gsh[0], dg = d[o + 1] - gsh[1], db = d[o + 2] - gsh[2], g0 = d0[o + 1], nb = (d0[o + 9] + d0[o - 7] + d0[o + Wd * 8 + 1] + d0[o - Wd * 8 + 1]) / 4, blade = dg > 4 && dg >= dr && dg >= db && g0 - nb > 5;   // (a blade is a thin bright stroke: brighter than the grass 2 px round it, not a lamp's soft pool)
+          if (blade) { const k = Math.min(1, dg / 30); d[o] = Math.min(255, Math.round(GRASS0[0] + dg * 1.1 + 6 * k)); d[o + 1] = Math.min(255, Math.round(GRASS0[1] + dg * 1.6)); d[o + 2] = Math.min(255, Math.round(GRASS0[2] + dg * 0.3)); }   // (the short blades: a bright yellow-green, as they were)
+          else for (let k = 0; k < 3; k++) d[o + k] = Math.max(0, Math.min(255, Math.round(GRASS0[k] + (d[o + k] - gsh[k]) * 0.35)));
+          continue; } }   // (the rest of it, and the light over it, kept faint: the green even)
       d[o] = Math.max(0, Math.min(255, d[o] + s[0])); d[o + 1] = Math.max(0, Math.min(255, d[o + 1] + s[1])); d[o + 2] = Math.max(0, Math.min(255, d[o + 2] + s[2]));
     }
     c.putImageData(im, 0, 0);
@@ -4630,6 +4634,22 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const cx = x + 0.5, cy = y + 0.18, rr = 2.1, g = m.createRadialGradient(cx, cy, 0, cx, cy, rr);
       g.addColorStop(0, 'rgba(255,175,80,0.32)'); g.addColorStop(1, 'rgba(255,140,60,0)'); m.fillStyle = g; m.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
       m.fillStyle = 'rgba(255,210,130,0.95)'; m.beginPath(); m.arc(cx, cy, 0.11, 0, Math.PI * 2); m.fill();
+    }
+  }
+  // (STAGE4's turned town: a building a lantern's light falls on lit warm all over, so the blocks read in the dark. Only
+  // what is still building: a cut tile is street now and as dark as the rest; a shut street is not lit)
+  function fadeBuildLight(m) {
+    const shut = new Set(); for (const q of seals) if (q.on) for (const i of q.tiles) shut.add(i);
+    const isB = i => grid[i] === 1 && !shut.has(i) && !(riverOn && Math.floor(i / COLS) >= 3 && Math.floor(i / COLS) <= 6);
+    const seen = new Uint8Array(COLS * ROWS);
+    for (let s0 = 0; s0 < COLS * ROWS; s0++) {
+      if (seen[s0] || !isB(s0)) continue;
+      const comp = [s0]; seen[s0] = 1;
+      for (let k = 0; k < comp.length; k++) { const i = comp[k], x = i % COLS, y = (i / COLS) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= COLS || Y >= ROWS) continue; const n = Y * COLS + X; if (!seen[n] && isB(n)) { seen[n] = 1; comp.push(n); } } }
+      const lit = comp.some(i => { const tx = i % COLS + 0.5, ty = ((i / COLS) | 0) + 0.5; return fadeLanterns.some(([lx, ly]) => Math.hypot(lx + 0.5 - tx, ly + 0.18 - ty) < 1.9); });
+      if (!lit) continue;
+      m.fillStyle = 'rgba(255,165,85,0.16)';
+      for (const i of comp) m.fillRect(i % COLS, (i / COLS) | 0, 1.002, 1.002);
     }
   }
   function alarmPass(m) {
@@ -4673,9 +4693,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     v.addColorStop(0, 'rgba(40,22,14,0)'); v.addColorStop(1, 'rgba(40,22,14,0.38)'); m.fillStyle = v; m.fillRect(0, 0, COLS, ROWS);
   }
   function renderMapLook(m) {
+    alarmSpills = [];
     if (stageN === 3 && town && town.look === 'alarm') { alarmSpills = []; nightHue = 'yellow'; try { renderNight(m); } finally { nightHue = ''; } alarmPass(m); matchStage3(); return; }   // (the blocks' light as ever; the red emergency lamps over it)
     if (stageN === 3 && town && town.look === 'deep') { renderShadow(m); deepPass(m); return; }
-    if (stageN === 3 && town && town.look === 'fade') { festHue = true; try { renderFest(m); } finally { festHue = false; } fadePass(m); matchStage3(); return; }   // (STAGE4's turned town: the festival over, its lights going out)   // (STAGE3's turned town: its own night, darker)   // (STAGE1's turned town: the same night, the lights gone to the red emergency ones)
+    if (stageN === 3 && town && town.look === 'fade') { festHue = true; try { renderFest(m); } finally { festHue = false; } fadePass(m); matchStage3(); fadeBuildLight(m); return; }   // (STAGE4's turned town: the festival over, its lights going out)   // (STAGE3's turned town: its own night, darker)   // (STAGE1's turned town: the same night, the lights gone to the red emergency ones)
     // (黒鬼ラッシュ: series 2's neon city in black and grey, on all three of its maps)
     if (mapSkin === 'd2' && stageN === 3 && special && special.look === 'black') { renderNeon(m, 'black'); return; }
     if (stageN === 3 && town && (town.look === 'black' || town.look === 'white' || town.look === 'dim')) { renderNeon(m, town.look); return; }
@@ -5542,7 +5563,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (STAGE1's turned town: a red edge round the map, beating, as if the oni were always close behind)
     // (STAGE1's turned town: the yellow light out of the blocks stuttering, as the lights do just before a blackout —
     // each on its own beat: steady most of the time, then a burst of quick flicks off and on, now and then out a while)
-    if (stageN === 3 && town && town.look === 'alarm' && alarmSpills.length) {
+    if (stageN === 3 && alarmSpills.length) {
       const hh = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
       for (let i = 0; i < alarmSpills.length; i++) {
         const q = alarmSpills[i], per = 2.5 + hh(i + 0.3) * 4.5, ph = (now + hh(i + 7.7) * 20) % per, gen = Math.floor((now + hh(i + 7.7) * 20) / per);
@@ -5842,6 +5863,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const gr = m.createRadialGradient(nx, ny, 0, nx, ny, 0.8);
       if (nightRed) c = '255,40,30';   // (STAGE1's turned town: the neon off the walls red too)
       if (nightHue === 'yellow') return;   // (STAGE1's turned town: no neon, the night deeper)
+      if (baseMatch() && mapSkin === 'd1') {   // (STAGE1's starting town: each neon as the turned town's lights — a bright line on the wall, its light spread over the street — drawn over the map each frame)
+        const bx = x + dx, by = y + dy, sx = -dx, sy = -dy;
+        alarmSpills.push({ ex: sx === 1 ? bx + 1 : sx === -1 ? bx - 0.45 : bx + 0.15, ey: sy === 1 ? by + 1 : sy === -1 ? by - 0.45 : by + 0.15, w: sx ? 0.45 : 0.7, hh: sy ? 0.45 : 0.7, colr: c, x: bx, y: by, dx: sx, dy: sy });
+        return;
+      }
       gr.addColorStop(0, `rgba(${c},0.6)`); gr.addColorStop(0.45, `rgba(${c},0.22)`); gr.addColorStop(1, `rgba(${c},0)`);
       m.fillStyle = gr; m.fillRect(nx - 0.8, ny - 0.8, 1.6, 1.6);
     };
@@ -6392,7 +6418,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
 
   // (none at a minute the whole town is built again (the rank race, the specials): that is change enough)
-  const sealPer = () => stageN === 3 ? 2 : 1;   // (streets shut, and blocks cut, a minute: two each on stage 3 (the rank race, the specials), one on stage 2)
+  const sealPer = () => stageN === 3 && (townBase || mapSkin) !== 'd4' ? 2 : 1;   // (STAGE4, few blocks: one each)   // (streets shut, and blocks cut, a minute: two each on stage 3 (the rank race, the specials), one on stage 2)
   const sealTimes = () => { const a = [], n = sealPer(); for (let m = SEAL_EVERY_FROM; m <= t + SEAL_WARN; m += 60) if (!(swapRun() && isSwapAt(m))) for (let k = 0; k < n; k++) a.push(m); return a; };
   // every open tile reachable from every other (the streets must stay one piece)
   function allJoined() {
@@ -12719,7 +12745,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
         ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, route === 'fuse'), '鬼ははじめから最高速のLv25(速さ6.4)。逃走者も鬼に合わせて速くなる'])}</section>
       <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
-      <section><h3>時間で変わること</h3>${li(['3分から毎分: 通路か広場が2か所ふさがり、建物が2か所削れて道になる(赤と水色に光って予告)', sk === 'd1' ? '6分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。STAGE1だけ' : '', '8分から6分ごと: 街がまるごと入れ替わる。紫に光って予告し、直前は真っ暗に。鬼は全部弾けて消え(次の鬼まで7秒あく)。明けるとランチャーが1つ落ちる', '8分の入れ替えのあと、鬼はLv30(速さ7.4)まで速くなる。入れ替えのたびに黒い鬼も1体ずつ増え、どんどんしんどくなる', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
+      <section><h3>時間で変わること</h3>${li([`3分から毎分: 通路か広場が${sk === 'd4' ? 1 : 2}か所ふさがり、建物が${sk === 'd4' ? 1 : 2}か所削れて道になる(赤と水色に光って予告)`, sk === 'd1' ? '6分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。STAGE1だけ' : '', '8分から6分ごと: 街がまるごと入れ替わる。紫に光って予告し、直前は真っ暗に。鬼は全部弾けて消え(次の鬼まで7秒あく)。明けるとランチャーが1つ落ちる', '8分の入れ替えのあと、鬼はLv30(速さ7.4)まで速くなる。入れ替えのたびに黒い鬼も1体ずつ増え、どんどんしんどくなる', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
       <section><h3>このマップ</h3>${li([...own, '加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'])}</section>
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
     $('rankInfoTitle').textContent = 'ステージ詳細'; $('rankInfoScreen').hidden = false;
