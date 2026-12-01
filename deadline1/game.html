@@ -294,7 +294,7 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 #prScreen .prlab { font-size: 12px; letter-spacing: .1em; color: var(--muted); }
 #prScreen .prpicks { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 #prScreen #prTimes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-#prScreen #prDiffs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#prScreen #prDiffs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-height: 520px) { #prScreen .card { gap: 4px; padding-top: 10px; padding-bottom: 10px; } #prScreen .kicker { display: none; } #prScreen h2 { font-size: 24px; margin: 0; } #prScreen .prnote { font-size: 11px; }
   #prScreen .prpicks .pick { padding: 5px 6px; gap: 1px; } #prScreen .prpicks .pick b { font-size: 14px; } #prScreen .prpicks .pick .prblack { font-size: 10.5px; } #prScreen .prlab { font-size: 10.5px; } #prScreen .row .go, #prScreen .row .ghost { padding-top: 8px; padding-bottom: 8px; } }
 #prScreen .prpicks .pick { align-items: center; justify-content: center; text-align: center; padding: 10px 6px; cursor: pointer; }
@@ -6892,8 +6892,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const capOf = n => n > 0 ? OVER_MAXLV : WAVE_MAXLV;   // (the top after n town swaps: Lv30 (7.4) from 8:00 on, no higher)
   const lvCap = () => Math.min(overOn() ? capOf(overSwaps) : WAVE_MAXLV, prCap());
   // (練習場's difficulty: ゆっくり the oni to Lv15, Lv20 past the swap; 普通 Lv20, then Lv25; 本番 as the race)
-  const PR_DIFF = [['ゆっくり', 15, 20], ['普通', 20, 25], ['本番', 99, 99]];
-  let prDiff = 2;
+  const PR_DIFF = [['散歩', 99, 99], ['本番', 99, 99]];   // (散歩: no oni at all, nothing to catch the runner — just the map to walk)
+  let prDiff = 1;
+  const prWalk = () => practice && prDiff === 0 && state === 'play';
   const prCap = () => practice && rankRun && stageN === 3 && PR_DIFF[prDiff][1] < 99 ? PR_DIFF[prDiff][overSwaps > 0 && t > 0 ? 2 : 1] : 99;   // (t > 0: a run's start, before its swaps are reset, is before any swap)
   const waveSpd = L => L <= WAVE_MAXLV ? Math.min(WAVE_TOP, 3.05 + (L - 1) * WAVE_STEP) : Math.min(OVER_TOP, WAVE_TOP + (L - WAVE_MAXLV) * OVER_STEP);
   let waveLvN = 0;   // (waves queued so far this run)
@@ -6946,6 +6947,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       return;
     }
     t += dt; total += dt;
+    if (prWalk()) { enemies.length = 0; pending.length = 0; }   // (練習場 散歩: no oni ever on the map)
     // past a town swap: the level climbs to the new top a step a second (25 -> 30), done before the first oni of the new town
     if (swapClimb && t >= swapClimb.next) { if (level < lvCap()) { level++; swapClimb.next += 1; tone(660 + (level - 25) * 90, 0.07, 'square', 0.035); } else swapClimb = null; }
     // the burnt town crackling: a quiet パチッ (a cluster of tiny clicks) at no set beat
@@ -7626,6 +7628,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
 
   // the runner dropped into an open pit
   function fallIn(h) {
+    if (prWalk()) return;   // (散歩: the pits are walked over)
     P.x = h.x; P.y = h.y; P.pit = true; P.barrier = false;
     caught();
     document.querySelector('#overScreen h2').textContent = '転落';
@@ -7634,6 +7637,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let contUsed = false, contPending = false;
   const contCan = () => stageN <= 3 && !rankRun && !special && !daily && !tut && !testLate && !contUsed;
   function caught(quiet) {
+    if (prWalk() && quiet !== 'esc') return;   // (練習場 散歩: nothing ends the walk but 停止)
     if (testLate) {
       // the try-out: only the time, nothing recorded
       bgmStop(); state = 'caught'; caughtTimer = 1.0; shake = reduceMotion ? 0 : 0.5; flash = 1; tone(220, 0.6, 'sawtooth', 0.09, 55); buzz('caught');
@@ -12899,7 +12903,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       b.addEventListener('click', () => { if (state !== 'prlist') return; tap(); pick(v); openPractice(); }); box.append(b); } };
     $('prTitle').textContent = `練習場 ${MAP_NAMES[prSkin][(RANK_N[prSkin] || 3) - 1]}`;
     fill($('prTimes'), PR_TIMES, prAt, v => { prAt = v; });
-    fill($('prDiffs'), PR_DIFF.map(([n, a, b], i) => [i, n, null, a < 99 ? `鬼Lv${a}・8分からLv${b}` : 'ランクレースと同じ']), prDiff, v => { prDiff = v; });
+    fill($('prDiffs'), PR_DIFF.map(([n], i) => [i, n, null, i === 0 ? '鬼は出ない。マップを自由に歩ける' : 'ランクレースと同じ']), prDiff, v => { prDiff = v; });
     $('prScreen').hidden = false;
   }
   // the first page: the four STAGEs as cards with their pictures, as a story's map pick
