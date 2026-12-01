@@ -5569,7 +5569,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         // (just after the glass bursts: each light comes on as the shards fly off it, from the middle out, with a flash)
         let pop = 0;
         if (alarmLitAt && town && town.look === 'alarm' && performance.now() - alarmLitAt < 3000) {
-          const ge = (performance.now() - alarmLitAt) / 1000, rr = Math.hypot(alarmSpills[i].x + 0.5 - COLS / 2, alarmSpills[i].y + 0.5 - ROWS / 2) / (Math.hypot(COLS, ROWS) / 2), on = 0.12 + rr * 1.2 + hh(i + 3.3) * 0.8;   // (spread over the 2 s the burst's sparks rise)
+          const ge = (performance.now() - alarmLitAt) / 1000, rr = Math.hypot(alarmSpills[i].x + 0.5 - COLS / 2, alarmSpills[i].y + 0.5 - ROWS / 2) / (Math.hypot(COLS, ROWS) / 2), on = 0.35 + rr * 0;   // (all at once, as the white goes off the new town)
           if (ge < on) continue;
           pop = Math.max(0, 1 - (ge - on) / 0.25);
         }
