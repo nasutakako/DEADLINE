@@ -4588,7 +4588,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         spots.push([x, y]); usedX.set(x, (usedX.get(x) || 0) + 1);
       }
     });
-    fadeLanterns = spots.slice(0, 9);
+    fadeLanterns = rows.flatMap(([y, xs]) => xs.map(x => [x, y]));   // (every lantern on the strings lit)
     for (const [x, y] of fadeLanterns) {
       const cx = x + 0.5, cy = y + 0.18, rr = 2.1, g = m.createRadialGradient(cx, cy, 0, cx, cy, rr);
       g.addColorStop(0, 'rgba(255,175,80,0.32)'); g.addColorStop(1, 'rgba(255,140,60,0)'); m.fillStyle = g; m.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
@@ -5600,14 +5600,15 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         const warm = rnd() < 0.8, colr = nightRed ? (warm || rnd() < 2 ? '255,45,35' : '') : warm ? '255,226,170' : (rnd() < 0.5 ? '255,90,160' : '90,220,255');   // (STAGE1's turned town: every light from the blocks red)
         const ex = dx === 1 ? x + 1 : dx === -1 ? x - 0.45 : x + 0.15, ey = dy === 1 ? y + 1 : dy === -1 ? y - 0.45 : y + 0.15;
         const w = dx ? 0.45 : 0.7, hh = dy ? 0.45 : 0.7;
+        const cl = nightHue === 'yellow' ? '255,45,35' : colr;   // (STAGE1's turned town: the yellow light from the blocks turned red, steady)
         const spill = () => {
           const gr = dy ? m.createLinearGradient(0, dy === 1 ? ey : ey + hh, 0, dy === 1 ? ey + hh : ey) : m.createLinearGradient(dx === 1 ? ex : ex + w, 0, dx === 1 ? ex + w : ex, 0);
-          gr.addColorStop(0, `rgba(${colr},${warm ? 0.22 : 0.3})`); gr.addColorStop(1, `rgba(${colr},0)`);
+          gr.addColorStop(0, `rgba(${cl},${warm ? 0.22 : 0.3})`); gr.addColorStop(1, `rgba(${cl},0)`);
           m.fillStyle = gr; m.fillRect(ex, ey, w, hh);
-          m.fillStyle = `rgba(${colr},0.85)`;
+          m.fillStyle = `rgba(${cl},0.85)`;
           if (dy) m.fillRect(x + 0.2, dy === 1 ? y + 0.95 : y, 0.6, 0.05); else m.fillRect(dx === 1 ? x + 0.95 : x, y + 0.2, 0.05, 0.6);
         };
-        if (nightHue === 'yellow') { if (warm) alarmSpills.push({ ex, ey, w, hh, colr, x, y, dx, dy }); }   // (STAGE1's turned town: the yellow ones drawn each frame, flickering)
+        if (nightHue === 'yellow') { if (warm) heldSpills.push(spill); }   // (STAGE1's turned town: only the (once yellow) warm ones, now red, no flicker)
         else if (nightHue) heldSpills.push(spill); else spill();
       }
     }
