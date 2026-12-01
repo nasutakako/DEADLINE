@@ -522,6 +522,8 @@ body.ontitle .padinfo, body.ontitle .padbase { display: none; }
 /* 鬼の速さ: small, beside 次の鬼's bar (Lv23/25), red as MAX once the oni are at their top speed */
 .pi .pilv { flex: none; font-family: var(--f-num); font-size: 10px; font-weight: 700; line-height: 1; letter-spacing: 0; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pi.max .pilv { color: #ff3b30 !important; }
+/* the oni's level no longer shown anywhere (they start at the top; a faster oni shows for itself). The tick at 8:00 stays */
+#pLv, #lvStat { display: none !important; }
 @media (min-aspect-ratio: 5/4) and (pointer: coarse) {
   body {
     --side: clamp(120px, 15vw, 140px);
@@ -1569,7 +1571,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   <div class="stats">
     <div class="stat"><span class="label">ステージ</span><b id="stageNo">1</b></div>
     <div class="stat oni"><span class="label">阻止</span><b id="count">0</b></div>
-    <div class="stat"><span class="label">速さ</span><b id="lv">Lv1</b></div>
+    <div class="stat" id="lvStat"><span class="label">速さ</span><b id="lv">Lv1</b></div>
     <div class="stat kill"><span class="label">撃破</span><b id="kills">0</b></div>
   </div>
   <div class="next">
