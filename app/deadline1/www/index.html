@@ -4787,11 +4787,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const rnd = mapRnd(), blk = look === 'black', dim = look === 'dim';
     const A = blk ? [200, 200, 200] : mapStage() >= 3 ? [255, 43, 214] : [0, 229, 255], B = blk ? [110, 110, 110] : mapStage() >= 3 ? [255, 70, 70] : [255, 43, 214];
     const c = (k, a) => `rgba(${k[0]},${k[1]},${k[2]},${a})`;
-    m.fillStyle = blk ? '#020202' : dim ? '#020206' : '#070a14'; m.fillRect(0, 0, COLS, ROWS);
+    m.fillStyle = blk ? '#020202' : dim ? '#010103' : '#070a14'; m.fillRect(0, 0, COLS, ROWS);
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
       const v = grid[idx(x, y)];
       if (v === 1) continue;
-      m.fillStyle = blk ? (v === 2 ? '#0b0b0b' : '#070707') : dim ? (v === 2 ? '#07081a' : '#040510') : v === 2 ? '#0b1124' : '#090e1c'; m.fillRect(x, y, 1, 1);
+      m.fillStyle = blk ? (v === 2 ? '#0b0b0b' : '#070707') : dim ? (v === 2 ? '#04050f' : '#020308') : v === 2 ? '#0b1124' : '#090e1c'; m.fillRect(x, y, 1, 1);
       m.strokeStyle = c(A, 0.07); m.lineWidth = 0.02; m.strokeRect(x, y, 1, 1);
       if (v === 2) { m.fillStyle = c(A, 0.22); for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) m.fillRect(x + 0.11 + a * 0.25, y + 0.11 + b * 0.25, 0.04, 0.04); }
     }
@@ -4817,7 +4817,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
       if (grid[idx(x, y)] !== 1) continue;
       const sh = blockShade[idx(x, y)];
-      m.fillStyle = blk ? `rgb(${10 + sh * 6},${10 + sh * 6},${10 + sh * 6})` : dim ? `rgb(${5 + sh * 4},${5 + sh * 4},${12 + sh * 8})` : `rgb(${12 + sh * 8},${15 + sh * 8},${32 + sh * 14})`; m.fillRect(x, y, 1.002, 1.002);
+      m.fillStyle = blk ? `rgb(${10 + sh * 6},${10 + sh * 6},${10 + sh * 6})` : dim ? `rgb(${2 + sh * 3},${2 + sh * 3},${6 + sh * 5})` : `rgb(${12 + sh * 8},${15 + sh * 8},${32 + sh * 14})`; m.fillRect(x, y, 1.002, 1.002);
       m.strokeStyle = 'rgba(255,255,255,0.025)'; m.lineWidth = 0.02;
       m.beginPath(); m.moveTo(x, y + 0.5); m.lineTo(x + 1, y + 0.5); m.moveTo(x + 0.5, y); m.lineTo(x + 0.5, y + 1); m.stroke();
     }
@@ -4828,7 +4828,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       for (let i0 = 0; i0 < COLS * ROWS; i0++) { if (seen[i0] || grid[i0] !== 1) continue; const comp = [i0]; seen[i0] = 1;
         for (let q = 0; q < comp.length; q++) { const i = comp[q], x = i % COLS, y = (i / COLS) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= COLS || Y >= ROWS) continue; const n = Y * COLS + X; if (!seen[n] && grid[n] === 1) { seen[n] = 1; comp.push(n); } } }
         comps.push(comp); }
-      const cols = comps.map((_, k) => [B, A, C3][k % 3]); for (let k = cols.length - 1; k > 0; k--) { const r = Math.floor(rnd() * (k + 1)); [cols[k], cols[r]] = [cols[r], cols[k]]; }
+      const cols = comps.map((_, k) => [B, C3][k % 2]);   // (red and light blue only, half and half) for (let k = cols.length - 1; k > 0; k--) { const r = Math.floor(rnd() * (k + 1)); [cols[k], cols[r]] = [cols[r], cols[k]]; }
       comps.forEach((comp, k) => { for (const i of comp) bcol.set(i, cols[k]); });
     }
     m.save(); m.shadowBlur = 6 * dpr;
