@@ -1397,6 +1397,18 @@ body.dragonui:not(.ontitle):not(.picking) .controls .act { width: 29% !important
   box-shadow: 0 0 0 2px #7a4a08, 0 0 0 4px #ffd36a, 0 0 0 6px #b07a14, 0 1px 0 6px #4a2402, inset 0 2px 1px rgba(255,255,255,.6), inset 0 -3px 4px rgba(0,0,0,.3) !important; }
 body.dragonui:not(.ontitle):not(.picking) .controls .act:active { box-shadow: 0 0 0 2px #7a4a08, 0 0 0 4px #ffd36a, 0 0 0 6px #b07a14, 0 0 0 6px #4a2402, inset 0 2px 1px rgba(255,255,255,.45), inset 0 -2px 4px rgba(0,0,0,.35) !important; }
 body.dragonui .controls .act::before { content: none !important; }
+/* (the arcade and dragon panels: no frame round the four any more, just the buttons, each a size larger) */
+html body.arcadeui .controls, html body.arcadeui:not(.ontitle):not(.picking) .controls { background: none !important; box-shadow: none !important; border-radius: 0 !important; animation: none !important; filter: none !important; }
+html body.dragonui:not(.ontitle):not(.picking) .controls::before { content: none !important; }
+html body.arcadeui .controls .act { width: 34% !important; }
+html body.dragonui:not(.ontitle):not(.picking) .controls .act { width: 35% !important; }
+/* (spread to fit them: the top pair to the right of the bottom pair as before, a clear gap between all four) */
+html body.arcadeui .controls .dash { left: 18.5% !important; top: 70% !important; } html body.arcadeui .controls .mine { left: 58.5% !important; top: 70% !important; }
+html body.arcadeui .controls .rkb { left: 41.5% !important; top: 19% !important; } html body.arcadeui .controls .barb { left: 81.5% !important; top: 19% !important; }
+html body.arcadeui.swap .controls .dash { left: 81.5% !important; } html body.arcadeui.swap .controls .mine { left: 41.5% !important; }
+html body.arcadeui.swap .controls .rkb { left: 58.5% !important; } html body.arcadeui.swap .controls .barb { left: 18.5% !important; }
+html body.dragonui:not(.ontitle):not(.picking) .controls .rkb, html body.dragonui:not(.ontitle):not(.picking) .controls .barb { top: 24% !important; }
+html body.dragonui:not(.ontitle):not(.picking) .controls .dash, html body.dragonui:not(.ontitle):not(.picking) .controls .mine { top: 74% !important; }
 body.dragonui .padbase { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='47' fill='none' stroke='%23e0ac3a' stroke-width='3'/%3E%3Ccircle cx='50' cy='50' r='42' fill='none' stroke='%237a4a08' stroke-width='1'/%3E%3Cg transform='rotate(0 50 50)'%3E%3Cpath d='M50 5.5 Q55 5.5 55 9 Q55 11.5 52.5 11.5 Q51 11.5 51 10' fill='none' stroke='%23ffd36a' stroke-width='1.1' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='rotate(30 50 50)'%3E%3Cpath d='M50 5.5 Q55 5.5 55 9 Q55 11.5 52.5 11.5 Q51 11.5 51 10' fill='none' stroke='%23ffd36a' stroke-width='1.1' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='rotate(60 50 50)'%3E%3Cpath d='M50 5.5 Q55 5.5 55 9 Q55 11.5 52.5 11.5 Q51 11.5 51 10' fill='none' stroke='%23ffd36a' stroke-width='1.1' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='rotate(90 50 50)'%3E%3Cpath d='M50 5.5 Q55 5.5 55 9 Q55 11.5 52.5 11.5 Q51 11.5 51 10' fill='none' stroke='%23ffd36a' stroke-width='1.1' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='rotate(120 50 50)'%3E%3Cpath d='M50 5.5 Q55 5.5 55 9 Q55 11.5 52.5 11.5 Q51 11.5 51 10' fill='none' stroke='%23ffd36a' stroke-width='1.1' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='rotate(150 50 50)'%3E%3Cpath d='M50 5.5 Q55 5.5 55 9 Q55 11.5 52.5 11.5 Q51 11.5 51 10' fill='none' stroke='%23ffd36a' stroke-width='1.1' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='rotate(180 50 50)'%3E%3Cpath d='M50 5.5 Q55 5.5 55 9 Q55 11.5 52.5 11.5 Q51 11.5 51 10' fill='none' stroke='%23ffd36a' stroke-width='1.1' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='rotate(210 50 50)'%3E%3Cpath d='M50 5.5 Q55 5.5 55 9 Q55 11.5 52.5 11.5 Q51 11.5 51 10' fill='none' stroke='%23ffd36a' stroke-width='1.1' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='rotate(240 50 50)'%3E%3Cpath d='M50 5.5 Q55 5.5 55 9 Q55 11.5 52.5 11.5 Q51 11.5 51 10' fill='none' stroke='%23ffd36a' stroke-width='1.1' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='rotate(270 50 50)'%3E%3Cpath d='M50 5.5 Q55 5.5 55 9 Q55 11.5 52.5 11.5 Q51 11.5 51 10' fill='none' stroke='%23ffd36a' stroke-width='1.1' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='rotate(300 50 50)'%3E%3Cpath d='M50 5.5 Q55 5.5 55 9 Q55 11.5 52.5 11.5 Q51 11.5 51 10' fill='none' stroke='%23ffd36a' stroke-width='1.1' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='rotate(330 50 50)'%3E%3Cpath d='M50 5.5 Q55 5.5 55 9 Q55 11.5 52.5 11.5 Q51 11.5 51 10' fill='none' stroke='%23ffd36a' stroke-width='1.1' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E") center/100% no-repeat, radial-gradient(circle, #160703 0 30%, #2a0f06 50% 62%, #120604 66%) !important;
   box-shadow: 0 0 0 3px #3a1a05, 0 0 0 6px #e0ac3a, 0 0 0 7px #7a4a08, 0 0 0 9px #2a0e00, 0 0 0 10px #c9952a, 0 6px 16px rgba(0,0,0,.7), 0 0 20px rgba(255,180,40,.25), inset 0 3px 10px rgba(0,0,0,.9) !important; }
 body.dragonui .pad.on .padbase { box-shadow: 0 0 0 3px #3a1a05, 0 0 0 6px #ffd36a, 0 0 0 7px #7a4a08, 0 0 0 9px #2a0e00, 0 0 0 10px #ffd36a, 0 0 26px rgba(255,190,60,.6), inset 0 3px 10px rgba(0,0,0,.9) !important; }
@@ -4142,6 +4154,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     L.x = Math.round(L.x); L.y = Math.round(L.y); layPut(k);
   }
   const applyLay = () => { for (const k of LAY_KEYS) layPut(k); };
+  // (each control panel keeps a layout of its own: what was moved or sized on one is not carried to another)
+  function layPad(old, now) {
+    if (!settings.layBy || typeof settings.layBy !== 'object') settings.layBy = {};
+    const kn = now || 'std', ko = old === null ? (settings.layPad || kn) : (old || 'std');   // (layPad: whose layout settings.lay is; none saved yet: the panel worn now's)
+    settings.layBy[ko] = settings.lay;
+    if (ko !== kn) { settings.lay = settings.layBy[kn] || {}; settings.layBy[kn] = settings.lay; applyLay(); }
+    settings.layPad = kn; setSave();
+  }
   let laySel = null, layDrag = null;
   function laySelect(k) {
     laySel = k; for (const q of LAY_KEYS) { const el = layEl(q); if (el) el.classList.toggle('laysel', q === k); }
@@ -4187,7 +4207,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   $('leSmall').addEventListener('click', () => { tap(); laySize(-0.05); });
   $('leBig').addEventListener('click', () => { tap(); laySize(0.05); });
   $('leOne').addEventListener('click', () => { tap(); if (laySel) { delete settings.lay[laySel]; layPut(laySel); setSave(); laySelect(laySel); } });
-  $('leAll').addEventListener('click', () => { tap(); settings.lay = {}; applyLay(); setSave(); laySelect(laySel); });
+  $('leAll').addEventListener('click', () => { tap(); settings.lay = {}; if (settings.layBy) settings.layBy[padLook || 'std'] = settings.lay; applyLay(); setSave(); laySelect(laySel); });
   $('leDone').addEventListener('click', () => { tap(); layClose(); });
   addEventListener('resize', () => { for (const k of LAY_KEYS) if (settings.lay[k]) layPut(k); });   // (shown, not saved: see layPut)
   $('setBtn').addEventListener('click', () => { tap(); openSettings(); });
@@ -11759,7 +11779,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let last = performance.now();
   let padLook = null;
   function frame(now) {
-    { const a = EQ('pad'); if (a !== padLook) { padLook = a; document.body.classList.toggle('arcadeui', a === 'pad_arcade' || a === 'pad_dragon'); document.body.classList.toggle('dragonui', a === 'pad_dragon'); document.body.classList.toggle('handui', a === 'pad_hand' || a === 'pad_hand_k' || a === 'pad_cyber'); document.body.classList.toggle('darkhand', a === 'pad_hand_k' || a === 'pad_cyber'); document.body.classList.toggle('cyberui', a === 'pad_cyber'); } }
+    { const a = EQ('pad'); if (a !== padLook) { const was = padLook; padLook = a; document.body.classList.toggle('arcadeui', a === 'pad_arcade' || a === 'pad_dragon'); document.body.classList.toggle('dragonui', a === 'pad_dragon'); document.body.classList.toggle('handui', a === 'pad_hand' || a === 'pad_hand_k' || a === 'pad_cyber'); document.body.classList.toggle('darkhand', a === 'pad_hand_k' || a === 'pad_cyber'); document.body.classList.toggle('cyberui', a === 'pad_cyber'); try { layPad(was, a); } catch (_) {} } }
     const raw = (now - last) / 1000;
     const dt = Math.min(0.05, raw); last = now;
     // (measured in play only, over 3 s at a time, leaving out pauses such as a hidden tab; two slow spells in a row (under 45 frames a second) bring it down)
