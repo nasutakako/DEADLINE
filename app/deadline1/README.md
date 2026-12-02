@@ -22,6 +22,12 @@ npx cap sync ios             # www/ を iOS プロジェクトに写す
 npx cap open ios             # Xcode が開く → ▶ で実機/シミュレータ起動
 ```
 
+## 2.5 レビューのお願い（アプリ内レビュー）
+
+- 5回プレイ（捕まって終わったラン。チュートリアルと練習場の散歩は数えない）したところで、App Store の標準のレビュー画面を一度だけ出す
+- 使っているのは `@capacitor-community/in-app-review`。入れたあとは一度 `npm install` と `npx cap sync ios` をやり直す
+- 実際に表示するかどうかは iOS が決める（1年に3回まで。開発中のビルドでは毎回出るが送信はされない。TestFlight では出ない）
+
 ## 3. 課金（App Store Connect で作る商品）
 
 商品IDはゲームのコードと一致させる。

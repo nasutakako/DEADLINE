@@ -6814,7 +6814,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const sx = Math.floor(COLS / 2 / 4) * 4, sy = Math.floor(ROWS / 2 / 4) * 4;
     P = { x: (yagura ? yagura.x + 1 : sx) + 0.5, y: yagura ? yagura.y + 4.5 : sy + 0.5, r: R_PLAYER, vx: 0, vy: 0, mx: 0, my: 0, dashT: 0, cd: 0, fx: 0, fy: 1, trail: [], stock, barrier: false, inv: 0 };
     enemies = []; pending = []; items = []; mines = []; booms = []; sparks = []; falls = []; fxp = [];
-    t = 0; level = stageN === 3 && special && !special.plain ? WAVE_MAXLV : rankRun && stageN === 3 ? Math.min(WAVE_MAXLV, prCap()) : rankLike() ? RANK_LV0 : 1; waveLvN = 0; shake = 0; flash = 0; caughtTimer = 0; beatTimer = 0; contUsed = false; contPending = false; $('contScreen').hidden = true;
+    revRun = false; t = 0; level = stageN === 3 && special && !special.plain ? WAVE_MAXLV : rankRun && stageN === 3 ? Math.min(WAVE_MAXLV, prCap()) : rankLike() ? RANK_LV0 : 1; waveLvN = 0; shake = 0; flash = 0; caughtTimer = 0; beatTimer = 0; contUsed = false; contPending = false; $('contScreen').hidden = true;
     spawnGap = 10; nextSpawn = spawnGap; nextItem = ITEM_FIRST;
     stageKillStart = kills; S3 = newRun();
     shift = null; seals = []; carves = []; swaps = []; swapFx = null; glassFly = null; overBase = null; overSwaps = 0; swapClimb = null; town = null; townBase = null; exitOpen = false; exitY = -1; keyPos = null; hasKey = false; beams = []; rockets = []; P.boostT = 0; P.jumpT = 0; P.saveT = 0; zaps = []; perim = null; decoys = []; elems = []; P.flT = 0; P.iceAt = null;
@@ -7735,8 +7735,22 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   let contUsed = false, contPending = false;
   const contCan = () => stageN <= 3 && !rankRun && !special && !daily && !tut && !testLate && !contUsed;
+  // (the store review: after the 5th run played to its end (a catch, not a tutorial or a walk), the App Store's own
+  // review sheet, once, in the app only (the in-app-review plugin); on the web nothing)
+  const REV_KEY = 'dl_review_v1';
+  let revRun = false;
+  function reviewTick() {
+    if (revRun || tut || prWalk()) return; revRun = true;
+    let n = 0; try { if (localStorage.getItem(REV_KEY + '_asked')) return; n = (+localStorage.getItem(REV_KEY) || 0) + 1; localStorage.setItem(REV_KEY, String(n)); } catch (_) { return; }
+    if (n < 5) return;
+    const R = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.InAppReview;
+    if (!R || !R.requestReview) return;
+    try { localStorage.setItem(REV_KEY + '_asked', '1'); } catch (_) {}
+    setTimeout(() => { try { const q = R.requestReview(); if (q && q.catch) q.catch(() => {}); } catch (_) {} }, 1800);   // (once the result is up)
+  }
   function caught(quiet) {
     if (prWalk() && quiet !== 'esc') return;   // (練習場 散歩: nothing ends the walk but 停止)
+    if (quiet !== 'esc' && state === 'play') reviewTick();
     if (testLate) {
       // the try-out: only the time, nothing recorded
       bgmStop(); state = 'caught'; caughtTimer = 1.0; shake = reduceMotion ? 0 : 0.5; flash = 1; tone(220, 0.6, 'sawtooth', 0.09, 55); buzz('caught');
