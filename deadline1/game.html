@@ -6454,7 +6454,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     booms = []; mines = []; rockets = []; beams = []; zaps = []; fxp = []; sparks = []; P.trail = []; P.ddAt = null;
     // the old town bursts: every building, in purple (as it was lit)
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
-      if (grid[idx(x, y)] === 1 && !(riverOn && y >= 3 && y <= 6)) popAt(x + 0.5, y + 0.5, ['#b05cff', '#e0c0ff', '#ffffff'], 8, 2, 9, 0.55);
+      if (grid[idx(x, y)] === 1 && !(riverOn && y >= 3 && y <= 6)) popAt(x + 0.5, y + 0.5, ['#ff3b30', '#3fe0ff', '#ffffff'], 8, 2, 9, 0.55);   // (red, light blue and white)
     }
     // the streets shut and cut so far go with it; the ones warned and still to come are picked again in the new town
     for (const o of seals) if (o.on) o.tiles = [];
