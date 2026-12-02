@@ -4591,12 +4591,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // lights on them stay as they were against it)
   // (STAGE1's and STAGE4's starting towns: the same, to the colours of STAGE3's starting town as it comes out)
   const S3_ROAD0 = [52, 49, 66], S3_BLOCK0 = [17, 15, 26], S1_ROAD0 = [45, 42, 58];   // (S1_ROAD0: STAGE1's own streets, a little darker again)
-  const GRASS0 = [34, 72, 40];   // (the starting towns' grass, one even deep green)   // (the streets a shade darker than STAGE3's own [66,63,83], asked for)
+  const GRASS0 = [34, 72, 40], RIVER_K = 0;   // (the starting towns' grass, one even deep green)   // (the streets a shade darker than STAGE3's own [66,63,83], asked for)
   const baseMatch = () => stageN === 3 && !special && mapStage() === 3 && (mapSkin === 'd1' || mapSkin === 'd4');
   function matchStage3(road = S3_ROAD, block = S3_BLOCK, green = 0) {
     const c = mapCache.getContext('2d'), Wd = mapCache.width, Hd = mapCache.height, im = c.getImageData(0, 0, Wd, Hd), d = im.data;
     const tw = Wd / COLS, th = Hd / ROWS, cls = new Uint8Array(Wd * Hd);
-    for (let py = 0; py < Hd; py++) { const ty = Math.min(ROWS - 1, Math.floor(py / th)); for (let px = 0; px < Wd; px++) cls[py * Wd + px] = grid[idx(Math.min(COLS - 1, Math.floor(px / tw)), ty)] === 1 ? 1 : 0; }
+    for (let py = 0; py < Hd; py++) { const ty = Math.min(ROWS - 1, Math.floor(py / th)); const rv = green && riverOn && ty >= 3 && ty <= 6; for (let px = 0; px < Wd; px++) cls[py * Wd + px] = rv ? 2 : grid[idx(Math.min(COLS - 1, Math.floor(px / tw)), ty)] === 1 ? 1 : 0; }   // (2: STAGE4's river in its starting town, a class of its own)
     const med = k => { const ch = [[], [], []]; for (let i = 0; i < cls.length; i += 7) if (cls[i] === k) for (let j = 0; j < 3; j++) ch[j].push(d[i * 4 + j]); return ch.map(a => { a.sort((p, q) => p - q); return a[a.length >> 1] || 0; }); };
     const sr = med(0).map((v, j) => road[j] - v), sb = med(1).map((v, j) => block[j] - v);
     // (green: the grass tiles — any open tile whose own colour leans green — all moved by the one step that brings their
@@ -4624,8 +4624,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (ch[0].length) gsh = ch.map(a => { a.sort((p, q) => p - q); return a[a.length >> 1]; });   // (the grass's usual colour, as it came)
     }
     const d0 = gsh ? d.slice() : null;   // (the colours as they came, to tell a blade from its ground)
+    const sv = sb.map(v => Math.round(v * RIVER_K));   // (the river: only part of the blocks' step, so it stays lighter than them)
     for (let i = 0; i < cls.length; i++) {
-      let s = cls[i] ? sb : sr; const o = i * 4;
+      let s = cls[i] === 2 ? sv : cls[i] ? sb : sr; const o = i * 4;
       if (gsh && !cls[i]) { const px = i % Wd, py = (i / Wd) | 0; if (gt[idx(Math.min(COLS - 1, Math.floor(px / tw)), Math.min(ROWS - 1, Math.floor(py / th)))]) { const dr = d[o] - gsh[0], dg = d[o + 1] - gsh[1], db = d[o + 2] - gsh[2], g0 = d0[o + 1], nb = (d0[o + 9] + d0[o - 7] + d0[o + Wd * 8 + 1] + d0[o - Wd * 8 + 1]) / 4, blade = dg > 4 && dg >= dr && dg >= db && g0 - nb > 5;   // (a blade is a thin bright stroke: brighter than the grass 2 px round it, not a lamp's soft pool)
           if (blade) { const k = Math.min(1, dg / 30); d[o] = Math.min(255, Math.round(GRASS0[0] + dg * 1.1 + 6 * k)); d[o + 1] = Math.min(255, Math.round(GRASS0[1] + dg * 1.6)); d[o + 2] = Math.min(255, Math.round(GRASS0[2] + dg * 0.3)); }   // (the short blades: a bright yellow-green, as they were)
           else for (let k = 0; k < 3; k++) d[o + k] = Math.max(0, Math.min(255, Math.round(GRASS0[k] + (d[o + k] - gsh[k]) * 0.35)));
@@ -4658,6 +4659,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   // (STAGE4's turned town: a building a lantern's light falls on lit warm all over, so the blocks read in the dark. Only
   // what is still building: a cut tile is street now and as dark as the rest; a shut street is not lit)
+  // (STAGE4's turned town: the grass bank by the river lit by the lanterns along it — a lighter green, a warm glow on it)
+  function fadeBankLight(m) {
+    if (!riverOn) return;
+    for (let x = 0; x < COLS; x++) { if (grid[idx(x, 7)] === 1) continue; m.fillStyle = 'rgba(55,140,55,0.34)'; m.fillRect(x, 7, 1.002, 1); m.fillStyle = 'rgba(255,175,90,0.07)'; m.fillRect(x, 7, 1.002, 1); }
+  }
   function fadeBuildLight(m) {
     const shut = new Set(); for (const q of seals) if (q.on) for (const i of q.tiles) shut.add(i);
     const isB = i => grid[i] === 1 && !shut.has(i) && !(riverOn && Math.floor(i / COLS) >= 3 && Math.floor(i / COLS) <= 6);
@@ -4716,7 +4722,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     alarmSpills = [];
     if (stageN === 3 && town && town.look === 'alarm') { alarmSpills = []; nightHue = 'yellow'; try { renderNight(m); } finally { nightHue = ''; } alarmPass(m); matchStage3(); return; }   // (the blocks' light as ever; the red emergency lamps over it)
     if (stageN === 3 && town && town.look === 'deep') { renderShadow(m); deepPass(m); return; }
-    if (stageN === 3 && town && town.look === 'fade') { festHue = true; try { renderFest(m); } finally { festHue = false; } fadePass(m); matchStage3(); fadeBuildLight(m); return; }   // (STAGE4's turned town: the festival over, its lights going out)   // (STAGE3's turned town: its own night, darker)   // (STAGE1's turned town: the same night, the lights gone to the red emergency ones)
+    if (stageN === 3 && town && town.look === 'fade') { festHue = true; try { renderFest(m); } finally { festHue = false; } fadePass(m); matchStage3(); fadeBuildLight(m); fadeBankLight(m); return; }   // (STAGE4's turned town: the festival over, its lights going out)   // (STAGE3's turned town: its own night, darker)   // (STAGE1's turned town: the same night, the lights gone to the red emergency ones)
     // (黒鬼ラッシュ: series 2's neon city in black and grey, on all three of its maps)
     if (mapSkin === 'd2' && stageN === 3 && special && special.look === 'black') { renderNeon(m, 'black'); return; }
     if (stageN === 3 && town && (town.look === 'black' || town.look === 'white' || town.look === 'dim')) { renderNeon(m, town.look); return; }
