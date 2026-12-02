@@ -4821,10 +4821,20 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       m.strokeStyle = 'rgba(255,255,255,0.025)'; m.lineWidth = 0.02;
       m.beginPath(); m.moveTo(x, y + 0.5); m.lineTo(x + 1, y + 0.5); m.moveTo(x + 0.5, y); m.lineTo(x + 0.5, y + 1); m.stroke();
     }
+    // (STAGE2's turned town: each building red, purple or light blue, the three as even in number as can be, mixed about)
+    const C3 = [0, 229, 255], bcol = new Map();
+    if (dim) {
+      const seen = new Uint8Array(COLS * ROWS), comps = [];
+      for (let i0 = 0; i0 < COLS * ROWS; i0++) { if (seen[i0] || grid[i0] !== 1) continue; const comp = [i0]; seen[i0] = 1;
+        for (let q = 0; q < comp.length; q++) { const i = comp[q], x = i % COLS, y = (i / COLS) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= COLS || Y >= ROWS) continue; const n = Y * COLS + X; if (!seen[n] && grid[n] === 1) { seen[n] = 1; comp.push(n); } } }
+        comps.push(comp); }
+      const cols = comps.map((_, k) => [B, A, C3][k % 3]); for (let k = cols.length - 1; k > 0; k--) { const r = Math.floor(rnd() * (k + 1)); [cols[k], cols[r]] = [cols[r], cols[k]]; }
+      comps.forEach((comp, k) => { for (const i of comp) bcol.set(i, cols[k]); });
+    }
     m.save(); m.shadowBlur = 6 * dpr;
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
       if (grid[idx(x, y)] !== 1) continue;
-      const k = blockShade[idx(x, y)] > 0.5 ? A : B;
+      const k = bcol.get(idx(x, y)) || (blockShade[idx(x, y)] > 0.5 ? A : B);
       m.strokeStyle = c(k, 0.85); m.shadowColor = c(k, 0.9); m.lineWidth = 0.045;
       m.beginPath();
       if (walk(x, y - 1)) { m.moveTo(x, y + 0.03); m.lineTo(x + 1, y + 0.03); }
@@ -4834,7 +4844,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       m.stroke();
     }
     m.restore();
-    for (const [wx, wy] of windows) { m.fillStyle = rnd() < (blk ? 0.3 : 0.5) ? c(A, 0.75) : c(B, 0.6); m.fillRect(wx, wy, 0.07, 0.07); }
+    for (const [wx, wy] of windows) { const bc = bcol.get(idx(Math.floor(wx), Math.floor(wy))); m.fillStyle = bc ? c(bc, 0.7) : rnd() < (blk ? 0.3 : 0.5) ? c(A, 0.75) : c(B, 0.6); m.fillRect(wx, wy, 0.07, 0.07); }   // (the turned town: a building's windows in its own colour)
     // a hard neon frame round the city
     m.strokeStyle = c(A, 0.6); m.lineWidth = 0.06; m.strokeRect(0.04, 0.04, COLS - 0.08, ROWS - 0.08);
   }
