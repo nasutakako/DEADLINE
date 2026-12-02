@@ -311,6 +311,9 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 #tutPicks .pick.locked b { color: var(--muted); }
 #tutPicks .pick .locknote { font-size: 11px; color: var(--muted); }
 #tutPicks .pick .locknote[hidden] { display: none; }
+/* (the welcome on the very first opening: over the whole screen, the title faint behind it) */
+#welcomeScreen { position: fixed !important; inset: 0 !important; z-index: 300 !important; background: rgba(5,6,10,.9) !important; display: flex !important; align-items: center; justify-content: center; }
+#welcomeScreen[hidden] { display: none !important; }
 /* title on a short (landscape phone) screen: the stage buttons and the tutorial list two to a row, so all four fit */
 @media (max-height: 520px) { #titleScreen .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #titleScreen .row .go { align-self: stretch; padding: 10px 8px; font-size: 15px; letter-spacing: .02em; white-space: nowrap; } }
 .tutbar .tstep { flex: none; font-size: 11px; font-weight: 800; letter-spacing: .06em; color: var(--lamp); }
@@ -1786,12 +1789,23 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     </div>
   </div>
 
+  <div class="overlay" id="welcomeScreen" hidden>
+    <div class="card">
+      <span class="kicker">WELCOME</span>
+      <h2 class="clear">ようこそ</h2>
+      <p>まずは1分で遊び方を覚えよう。</p>
+      <div class="row sprow"><button class="go" id="welGoBtn" type="button">はじめる</button><button class="ghost" id="welSkipBtn" type="button">とばす(遊び方を知っている)</button></div>
+    </div>
+  </div>
+
   <div class="overlay" id="tutScreen" hidden>
     <div class="card">
       <span class="kicker">TUTORIAL</span>
       <h2 class="clear">チュートリアル一覧</h2>
       <div class="picks" id="tutPicks">
-        <button class="pick" data-tut="first" type="button"><b>基本</b><span><i>走る・ダッシュ・</i><i>爆弾・</i><i>「!」を踏む・</i><i>ランチャー・</i><i>加速装置・</i><i>バリア鬼・</i><i>黒い鬼・</i><i>封鎖と開通・</i><i>落とし穴</i></span></button>
+        <button class="pick" data-tut="first1" type="button"><b>基本1 基本操作</b><span><i>走る・ダッシュ・</i><i>爆弾・</i><i>「!」を踏む・</i><i>ランチャー</i></span></button>
+        <button class="pick" data-tut="first2" type="button"><b>基本2 マップの仕掛け</b><span><i>加速装置・</i><i>封鎖と開通・</i><i>落とし穴</i></span></button>
+        <button class="pick" data-tut="first3" type="button"><b>基本3 鬼の種類</b><span><i>黄色い鬼・</i><i>バリア鬼・</i><i>黒い鬼</i></span></button>
         <button class="pick" data-tut="rk_d1" type="button"><b>STAGE1</b><span><i>停電</i></span></button>
         <button class="pick" data-tut="rk_d2" type="button"><b>STAGE2</b><span><i>ワープポイント</i></span></button>
         <button class="pick" data-tut="rk_d3" type="button"><b>STAGE3</b><span><i>分裂する黄色い鬼・</i><i>影の鬼・</i><i>影分身ダッシュ</i></span></button>
@@ -4660,6 +4674,19 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // (STAGE4's turned town: a building a lantern's light falls on lit warm all over, so the blocks read in the dark. Only
   // what is still building: a cut tile is street now and as dark as the rest; a shut street is not lit)
   // (STAGE4's turned town: the grass bank by the river lit by the lanterns along it — a lighter green, a warm glow on it)
+  // (STAGE4's turned town: its grass first in the tint STAGE1's turned town's grass comes out in, its blades kept)
+  const S1_GRASS_T = [19, 31, 35];
+  function grassTo(target) {
+    const c = mapCache.getContext('2d'), Wd = mapCache.width, Hd = mapCache.height, im = c.getImageData(0, 0, Wd, Hd), d = im.data, tw = Wd / COLS, th = Hd / ROWS;
+    const isG = (x, y) => { if (grid[idx(x, y)] === 1) return false; if (riverOn && y === 7) return true; const q = courts.find(q => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h); return !!q && q.t === 'lawn'; };
+    const gt = new Uint8Array(COLS * ROWS); for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) gt[idx(x, y)] = isG(x, y) ? 1 : 0;
+    const at = i => gt[idx(Math.min(COLS - 1, Math.floor((i % Wd) / tw)), Math.min(ROWS - 1, Math.floor(i / Wd / th)))];
+    const ch = [[], [], []]; for (let i = 0; i < Wd * Hd; i += 5) if (at(i)) for (let j = 0; j < 3; j++) ch[j].push(d[i * 4 + j]);
+    if (!ch[0].length) return;
+    const sh = ch.map((a, j) => { a.sort((p, q) => p - q); return target[j] - a[a.length >> 1]; });
+    for (let i = 0; i < Wd * Hd; i++) if (at(i)) { const o = i * 4; for (let j = 0; j < 3; j++) d[o + j] = Math.max(0, Math.min(255, d[o + j] + sh[j])); }
+    c.putImageData(im, 0, 0);
+  }
   function fadeBankLight(m) {
     // (added light, so the grass keeps its own look — its tiles and blades — only greener and brighter, most of all
     // under the lanterns along it)
@@ -4732,7 +4759,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     alarmSpills = [];
     if (stageN === 3 && town && town.look === 'alarm') { alarmSpills = []; nightHue = 'yellow'; try { renderNight(m); } finally { nightHue = ''; } alarmPass(m); matchStage3(); return; }   // (the blocks' light as ever; the red emergency lamps over it)
     if (stageN === 3 && town && town.look === 'deep') { renderShadow(m); deepPass(m); return; }
-    if (stageN === 3 && town && town.look === 'fade') { festHue = true; try { renderFest(m); } finally { festHue = false; } fadePass(m); matchStage3(); fadeBuildLight(m); fadeBankLight(m); return; }   // (STAGE4's turned town: the festival over, its lights going out)   // (STAGE3's turned town: its own night, darker)   // (STAGE1's turned town: the same night, the lights gone to the red emergency ones)
+    if (stageN === 3 && town && town.look === 'fade') { festHue = true; try { renderFest(m); } finally { festHue = false; } fadePass(m); matchStage3(); grassTo(S1_GRASS_T); fadeBuildLight(m); fadeBankLight(m); return; }   // (STAGE4's turned town: the festival over, its lights going out)   // (STAGE3's turned town: its own night, darker)   // (STAGE1's turned town: the same night, the lights gone to the red emergency ones)
     // (黒鬼ラッシュ: series 2's neon city in black and grey, on all three of its maps)
     if (mapSkin === 'd2' && stageN === 3 && special && special.look === 'black') { renderNeon(m, 'black'); return; }
     if (stageN === 3 && town && (town.look === 'black' || town.look === 'white' || town.look === 'dim')) { renderNeon(m, town.look); return; }
@@ -9738,7 +9765,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     hudKey = key;
     ui.time.textContent = fmt(t || 0);
     ui.stageNo.textContent = sN;
-    const SN = tut && tutReplay === 'first' ? 'チュートリアル 基本' : tut && String(tut.n).startsWith('rk_') && !rankRun ? 'チュートリアル ' + MAP_NAMES[mapSkin][2] : sN === 4 && daily ? '生存課題 ' + daily.name : sN === 3 && special ? special.name :   /* (the HUD's corner: the special's name alone, so it keeps to two lines) */ sN === 3 && rankRun ? `${practice ? '練習' : 'ランクレース'} ${testLate && testSkin ? MAP_NAMES[testSkin][(testN || 3) - 1] : weekMapName()}` : `ステージ${sN} ${mapName(sN)}`;
+    const SN = tut && tutReplay === 'first' ? 'チュートリアル 基本' + (tutPart || '') : tut && String(tut.n).startsWith('rk_') && !rankRun ? 'チュートリアル ' + MAP_NAMES[mapSkin][2] : sN === 4 && daily ? '生存課題 ' + daily.name : sN === 3 && special ? special.name :   /* (the HUD's corner: the special's name alone, so it keeps to two lines) */ sN === 3 && rankRun ? `${practice ? '練習' : 'ランクレース'} ${testLate && testSkin ? MAP_NAMES[testSkin][(testN || 3) - 1] : weekMapName()}` : `ステージ${sN} ${mapName(sN)}`;
     { const k = itemCur(), n = bag.filter(x => x === k).length, kinds = ITEM_KINDS.filter(x => bag.includes(x)).length;
       $('itemLabel').textContent = bag.length ? ITEM_SHORT[k] : 'アイテム'; $('itemLabel').className = bag.length ? k : '';
       ui.itemName.textContent = bag.length ? `×${n}` : 'なし'; ui.itemName.className = bag.length ? k : '';
@@ -11201,8 +11228,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the rank race's map gimmicks, taught the first time a map comes up: STAGE2's warp points; STAGE3's yellow oni
   // that split, the shadow oni and the shadow dash; STAGE4's self-destructing oni
   // the basics: 1-1's and 2-1's practice and the pits, as one on STAGE1's map (the pits are on every map)
-  const firstSteps = () => [...TUT[1].filter(x => !x.end && !x.tail), ...TUT[2].filter(x => !x.end && !x.tail), ...TUT[3].filter(x => x.pit && !x.end),
-    { say: 'これで基本はおしまい。|[練習場]で走ってみよう', end: true }];
+  // (from the list, in three: 1 the controls, 2 the map's gimmicks, 3 the kinds of oni; the first run after install: all three)
+  let tutPart = 0;
+  const firstPart = x => /黄色い鬼|角で挟まれる|バリア鬼|割れた鬼|黒い鬼/.test(x.say) ? 3 : x.pit || /加速装置|ふさが|削れ/.test(x.say) ? 2 : 1;
+  const firstSteps = () => {
+    const all = [...TUT[1].filter(x => !x.end && !x.tail), ...TUT[2].filter(x => !x.end && !x.tail), ...TUT[3].filter(x => x.pit && !x.end)];
+    if (!tutPart) return [...all, { say: 'これで基本はおしまい。|[練習場]で走ってみよう', end: true }];
+    return [...all.filter(x => firstPart(x) === tutPart), { say: `基本${tutPart}はおしまい`, end: true }];
+  };
   function rankTutSteps(sk) {
     const body = x => !x.end && !x.tail;
     const own = sk === 'd2' ? TUT.w.filter(body) : sk === 'd3' ? TUT.k1.filter(body) : sk === 'd4' ? TUT.b1.filter(body) : [];
@@ -11221,8 +11254,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     try { if (localStorage.getItem(FIRST_KEY)) return; localStorage.setItem(FIRST_KEY, '1'); } catch (e) { return; }
     const seen = tutSeen(); if (seen[1] || seen[2] || seen.first) return;   // (an old player: they know it)
     if (state !== 'title' || !ui.title || ui.title.hidden) return;
-    rankRun = false; special = null; tutReplay = 'first'; tutFromList = false; start(3, undefined, 'd1');
+    $('welcomeScreen').hidden = false; state = 'welcome';   // (first a word of welcome: はじめる, or とばす for one who knows the game)
   }
+  $('welGoBtn').addEventListener('click', () => { if (state !== 'welcome') return; tap(); $('welcomeScreen').hidden = true; state = 'title'; rankRun = false; special = null; tutReplay = 'first'; tutPart = 0; tutFromList = false; start(3, undefined, 'd1'); });
+  $('welSkipBtn').addEventListener('click', () => { if (state !== 'welcome') return; tap(); $('welcomeScreen').hidden = true; tutMark(1); tutMark(2); tutMark(3); toTitle(); beginPractice(); });
   function tutBegin() {
     tutSave = { stock: P.stock, kills, total, bag: bag.slice(), rk: rocketKills };
     let hole = null, hd = 1e9;
@@ -11338,7 +11373,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (state !== 'tutlist') return;
     if (b.classList.contains('locked')) { initAudio(); tone(196, 0.12, 'square', 0.04); setTimeout(() => tone(147, 0.16, 'square', 0.04), 90); if (b.animate) b.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 260 }); return; }
     tap(); $('tutScreen').hidden = true; const k = b.dataset.tut; rankRun = false; special = null;
-    if (k === 'first') { tutReplay = 'first'; tutFromList = true; start(3, undefined, 'd1'); return; }
+    if (k.startsWith('first')) { tutReplay = 'first'; tutPart = +k.slice(5) || 0; tutFromList = true; start(3, undefined, 'd1'); return; }
     if (k.startsWith('rk_')) { tutReplay = k; start(3, undefined, k.slice(3)); return; }
     if (k === '3h' || k === '3c' || k === '3b') { tutReplay = k; start(3, undefined, Object.keys(ROUTE).find(sk => ROUTE[sk] === ({ '3h': 'home', '3c': 'cyber', '3b': 'fuse' })[k])); return; }
     if (['k1', 'k2', 'k3', 'b1', 'b2', 'c2'].includes(k)) { tutReplay = k; start(+k[1], undefined, k[0] === 'b' ? 'd4' : k[0] === 'c' ? 'd2' : 'd3'); return; }
