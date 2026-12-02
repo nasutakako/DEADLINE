@@ -7149,6 +7149,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // a story stage with its exit open: the wave there was, one more at once and one more every 15 s after, no cap (no staying on)
       // (a story stage with its exit open: each wave one oni more than the last and the oni a level faster (to Lv25), so as not to stay on)
       else if (stageN <= 3 && exitOpen && !rankRun && !special && !tut) { P.exitWaves = (P.exitWaves || 0) + 1; batch = [0, 3, 4, 6][stageN] + P.exitWaves; }
+      else if (stageN === 3 && rankRun) batch = (lateWave() || Math.min(wave3(), ONI_WAVE_MAX)) + 2;   // (the rank race opens with 5, not 3: every wave after two more as well — 6 at 4:00 … 10 at 8:00, 11 at 9:00, one more each minute)
       else batch = lateWave() || Math.min(batch, ONI_WAVE_MAX);   // (every stage: at most 6 a wave; stage 3 more from 7:00, one more each minute from 9:00)
       waveSeq++;
       if (bomberWave) { bomberWave = false; bomberPack(batch); } else for (let i = 0; i < batch; i++) queueSpawn();
@@ -7912,10 +7913,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (k === 'dash_shadow') {
       // left standing where the runner pressed dash, while the runner dashes off
       elemLure(elemAdd({ k: 'clone', el: 'dark', x: P.x, y: P.y, dx: 0, dy: 0, sp: 0, life: EL.cloneLife }), false);
-      // (時空の裂け目 in it: the air torn open where the shadow stays — a violet ring and a cyan one widening, a split of colour)
-      fxAdd({ k: 'glow', x: P.x, y: P.y, c: '123,60,255', r1: 1.1, life: 0.35 });
-      fxAdd({ k: 'ring', x: P.x, y: P.y, c: '150,100,255', r1: 1.3, w: 0.14, life: 0.45 }); fxAdd({ k: 'ring', x: P.x, y: P.y, c: '63,224,255', r1: 2.0, w: 0.1, life: 0.55, at: 0.06 });
-      fxAdd({ k: 'ring', x: P.x - 0.06, y: P.y, c: '63,224,255', r1: 0.9, w: 0.08, life: 0.3 }); fxAdd({ k: 'ring', x: P.x + 0.06, y: P.y, c: '255,63,216', r1: 0.9, w: 0.08, life: 0.3 });
     } else if (k === 'dash_water') elemLure(elemAdd({ k: 'clone', el: 'water', x: P.x, y: P.y, dx: 0, dy: 0, sp: 0, life: EL.mirrorLife }), true);
   }
   // about half the oni near the clone go after it (fewer of the yellow ones, which read the runner); the water clone
@@ -12850,7 +12847,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the weekly ranking's details: what comes when, from the game's own numbers
   function rankInfo() {
     const sk = weekSkin(), route = ROUTE[sk], li = a => '<ul>' + a.filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>';
-    const waves = [['0:00', '5体'], ['6:00', '1分ごとに1体ずつ増える']];
+    const waves = [['0:00', '5体'], ['4:00', '1分ごとに1体ずつ増える(8:00で10体)']];
     const own = { home: ['落とし穴が2か所。ふたに乗って離れると開き、通った鬼をまとめて落とす(自分が落ちても確保)。一度使うと40秒使えない'],
       cyber: ['落とし穴が2か所(使うと40秒使えない)', 'ワープポイントが2つ。触れるともう一方へ飛ぶ(ダッシュで通っても飛ぶ)。広場かL字の建物のくぼみにある。一度使うと1分30秒使えない'],
       shadow: ['影分身ダッシュが自動で使える。ダッシュした場所に影の分身が残り、近くの鬼が分身を追う', '落とし穴が2か所(使うと40秒使えない)', '先回りの鬼(黄色)は近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる'],
