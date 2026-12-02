@@ -7941,7 +7941,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // The shadow oni hang back to close in from the other side, so they are ranked among themselves only: the nearest
     // of them takes the bait as fully as the nearest oni does, from up to a building or two off (the lure radius)
     const near = (a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y);
-    for (const list of [seen.filter(e => !e.shade).sort(near), seen.filter(e => e.shade).sort(near)])
+    // (a shadow oni past its 5 s, moving as a yellow one now, still counts among the shadows: the shadow dash takes it as before)
+    for (const list of [seen.filter(e => !e.shade && !e.shLook).sort(near), seen.filter(e => e.shade || e.shLook).sort(near)])
       list.forEach((e, i) => { const d = c.life * Math.pow(0.6, i); if (d >= 0.35) { e.decoy = c; e.decoyT = d; got.push(e); } });
   }
   function elemTick(dt) {
