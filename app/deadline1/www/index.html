@@ -4668,7 +4668,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (const [x, y] of fadeLanterns) {
       const cx = x + 0.5, cy = y + 0.18, rr = 2.1, g = m.createRadialGradient(cx, cy, 0, cx, cy, rr);
       g.addColorStop(0, 'rgba(255,175,80,0.32)'); g.addColorStop(1, 'rgba(255,140,60,0)'); m.fillStyle = g; m.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
-      m.fillStyle = 'rgba(255,210,130,0.95)'; m.beginPath(); m.arc(cx, cy, 0.11, 0, Math.PI * 2); m.fill();
     }
   }
   // (STAGE4's turned town: a building a lantern's light falls on lit warm all over, so the blocks read in the dark. Only
@@ -4686,6 +4685,23 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const sh = ch.map((a, j) => { a.sort((p, q) => p - q); return target[j] - a[a.length >> 1]; });
     for (let i = 0; i < Wd * Hd; i++) if (at(i)) { const o = i * 4; for (let j = 0; j < 3; j++) d[o + j] = Math.max(0, Math.min(255, d[o + j] + sh[j])); }
     c.putImageData(im, 0, 0);
+  }
+  // (STAGE4's turned town: each lantern drawn as one — a paper body lit from inside, its ribs, the black caps top and
+  // bottom, the cord it hangs from and a short tassel, a soft halo round it)
+  function fadeLanternBodies(m) {
+    for (const [x, y] of fadeLanterns) {
+      const cx = x + 0.5, cy = y + 0.2, rx = 0.13, ry = 0.17;
+      const h = m.createRadialGradient(cx, cy, 0, cx, cy, 0.5); h.addColorStop(0, 'rgba(255,180,90,0.4)'); h.addColorStop(1, 'rgba(255,140,60,0)'); m.fillStyle = h; m.fillRect(cx - 0.5, cy - 0.5, 1, 1);
+      m.strokeStyle = 'rgba(25,12,6,0.9)'; m.lineWidth = 0.018; m.beginPath(); m.moveTo(cx, cy - ry - 0.09); m.lineTo(cx, cy - ry - 0.02); m.stroke();
+      const g = m.createRadialGradient(cx - 0.02, cy - 0.03, 0, cx, cy, ry * 1.05);
+      g.addColorStop(0, '#fff4c8'); g.addColorStop(0.35, '#ffb24a'); g.addColorStop(0.75, '#e2432a'); g.addColorStop(1, '#7e170e');
+      m.fillStyle = g; m.beginPath(); m.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); m.fill();
+      m.strokeStyle = 'rgba(110,25,10,0.45)'; m.lineWidth = 0.011;
+      for (const k of [-0.66, -0.33, 0, 0.33, 0.66]) { const yy = cy + k * ry, w = rx * Math.sqrt(1 - k * k); m.beginPath(); m.moveTo(cx - w, yy); m.quadraticCurveTo(cx, yy + 0.02, cx + w, yy); m.stroke(); }
+      m.fillStyle = 'rgba(255,255,255,0.22)'; m.beginPath(); m.ellipse(cx - 0.045, cy - 0.06, 0.03, 0.06, -0.3, 0, Math.PI * 2); m.fill();
+      m.fillStyle = '#1a0d07'; m.fillRect(cx - 0.07, cy - ry - 0.03, 0.14, 0.045); m.fillRect(cx - 0.07, cy + ry - 0.015, 0.14, 0.045);
+      m.strokeStyle = 'rgba(200,40,25,0.9)'; m.lineWidth = 0.022; m.beginPath(); m.moveTo(cx, cy + ry + 0.03); m.lineTo(cx, cy + ry + 0.1); m.stroke();
+    }
   }
   function fadeBankLight(m) {
     // (added light, so the grass keeps its own look — its tiles and blades — only greener and brighter, most of all
@@ -4759,7 +4775,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     alarmSpills = [];
     if (stageN === 3 && town && town.look === 'alarm') { alarmSpills = []; nightHue = 'yellow'; try { renderNight(m); } finally { nightHue = ''; } alarmPass(m); matchStage3(); return; }   // (the blocks' light as ever; the red emergency lamps over it)
     if (stageN === 3 && town && town.look === 'deep') { renderShadow(m); deepPass(m); return; }
-    if (stageN === 3 && town && town.look === 'fade') { festHue = true; try { renderFest(m); } finally { festHue = false; } fadePass(m); matchStage3(); grassTo(S1_GRASS_T); fadeBuildLight(m); fadeBankLight(m); return; }   // (STAGE4's turned town: the festival over, its lights going out)   // (STAGE3's turned town: its own night, darker)   // (STAGE1's turned town: the same night, the lights gone to the red emergency ones)
+    if (stageN === 3 && town && town.look === 'fade') { festHue = true; try { renderFest(m); } finally { festHue = false; } fadePass(m); matchStage3(); grassTo(S1_GRASS_T); fadeBuildLight(m); fadeBankLight(m); fadeLanternBodies(m); return; }   // (STAGE4's turned town: the festival over, its lights going out)   // (STAGE3's turned town: its own night, darker)   // (STAGE1's turned town: the same night, the lights gone to the red emergency ones)
     // (黒鬼ラッシュ: series 2's neon city in black and grey, on all three of its maps)
     if (mapSkin === 'd2' && stageN === 3 && special && special.look === 'black') { renderNeon(m, 'black'); return; }
     if (stageN === 3 && town && (town.look === 'black' || town.look === 'white' || town.look === 'dim')) { renderNeon(m, town.look); return; }
