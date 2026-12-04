@@ -7406,19 +7406,45 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     let cv = $('medalRain'); if (!cv) { cv = document.createElement('canvas'); cv.id = 'medalRain'; document.body.append(cv); }
     const W = cv.width = innerWidth * Math.min(2, devicePixelRatio || 1), H = cv.height = innerHeight * Math.min(2, devicePixelRatio || 1), k = W / innerWidth, c = cv.getContext('2d');
     cv.hidden = false;
-    const COUNT = Math.max(n, 1400), SPR = 64, spr = document.createElement('canvas'); spr.width = spr.height = SPR; { const g = spr.getContext('2d'), r = SPR / 2 - 2;
-      const gr = g.createLinearGradient(2, 2, SPR - 2, SPR - 2); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.45, '#c6ccd6'); gr.addColorStop(1, '#5e6572');
-      g.fillStyle = gr; g.beginPath(); g.arc(SPR / 2, SPR / 2, r, 0, Math.PI * 2); g.fill(); g.strokeStyle = 'rgba(55,60,72,0.9)'; g.lineWidth = 3; g.stroke();
-      g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 2; g.beginPath(); g.arc(SPR / 2, SPR / 2, r * 0.68, 0, Math.PI * 2); g.stroke(); }
+    // a real silver medal: a milled edge, a raised rim, a sunken field brushed in rings, a star struck in relief with its
+    // facets lit from the top left, MEDAL round it, and a sheen across it; seen edge-on, the coin's thickness shows
+    const COUNT = Math.max(n, 1400), SPR = 128, spr = document.createElement('canvas'); spr.width = spr.height = SPR; { const g = spr.getContext('2d'), C = SPR / 2, r = C - 3;
+      const metal = (x0, y0, x1, y1, a, b2, c2) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, a); gr.addColorStop(0.5, b2); gr.addColorStop(1, c2); return gr; };
+      // milled edge
+      g.fillStyle = metal(0, 0, SPR, SPR, '#f4f6f9', '#9aa1ad', '#4a505c'); g.beginPath(); g.arc(C, C, r, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(30,34,42,0.55)'; g.lineWidth = 1.2; for (let k = 0; k < 90; k++) { const a = k / 90 * Math.PI * 2; g.beginPath(); g.moveTo(C + Math.cos(a) * (r - 5), C + Math.sin(a) * (r - 5)); g.lineTo(C + Math.cos(a) * r, C + Math.sin(a) * r); g.stroke(); }
+      // raised rim
+      g.fillStyle = metal(0, 0, SPR, SPR, '#ffffff', '#b8bec9', '#5a616d'); g.beginPath(); g.arc(C, C, r - 5, 0, Math.PI * 2); g.fill();
+      // sunken field, lit from below-right (its far wall in light), brushed in rings
+      const f = g.createRadialGradient(C - 10, C - 12, 4, C, C, r - 12); f.addColorStop(0, '#e9edf2'); f.addColorStop(0.6, '#b4bbc6'); f.addColorStop(1, '#8a919d');
+      g.fillStyle = metal(SPR, SPR, 0, 0, '#ffffff', '#8c939f', '#3c424d'); g.beginPath(); g.arc(C, C, r - 11, 0, Math.PI * 2); g.fill();
+      g.fillStyle = f; g.beginPath(); g.arc(C, C, r - 13, 0, Math.PI * 2); g.fill();
+      for (let k = 0; k < 14; k++) { g.strokeStyle = `rgba(255,255,255,${0.05 + (k % 2) * 0.05})`; g.lineWidth = 1; g.beginPath(); g.arc(C, C, 8 + k * 3.4, 0, Math.PI * 2); g.stroke(); }
+      // the star in relief: each of its ten facets lit or shaded by which way it faces
+      const pts = []; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 13 : 30; pts.push([C + Math.cos(a) * rr, C - 3 + Math.sin(a) * rr]); }
+      g.fillStyle = 'rgba(20,24,30,0.35)'; g.beginPath(); pts.forEach(([x, y], k) => k ? g.lineTo(x + 2, y + 2.5) : g.moveTo(x + 2, y + 2.5)); g.closePath(); g.fill();
+      for (let k = 0; k < 10; k++) { const [x1, y1] = pts[k], [x2, y2] = pts[(k + 1) % 10], mx = (x1 + x2) / 2 - C, my = (y1 + y2) / 2 - (C - 3), lit = (-mx - my) / Math.hypot(mx, my);
+        const v = Math.round(150 + 100 * lit); g.fillStyle = `rgb(${v},${v + 4},${v + 10})`; g.beginPath(); g.moveTo(C, C - 3); g.lineTo(x1, y1); g.lineTo(x2, y2); g.closePath(); g.fill(); }
+      g.strokeStyle = 'rgba(40,44,52,0.6)'; g.lineWidth = 1; g.beginPath(); pts.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.stroke();
+      // MEDAL along the bottom of the field
+      g.save(); g.font = '900 11px "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      'MEDAL'.split('').forEach((ch, k) => { const a = Math.PI / 2 + (2 - k) * 0.26; g.save(); g.translate(C + Math.cos(a) * 38, C + Math.sin(a) * 38); g.rotate(a - Math.PI / 2); g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillText(ch, 0.6, 0.8); g.fillStyle = '#4a505c'; g.fillText(ch, 0, 0); g.restore(); });
+      g.restore();
+      // the sheen across it
+      g.save(); g.beginPath(); g.arc(C, C, r, 0, Math.PI * 2); g.clip(); const sh = g.createLinearGradient(0, 0, SPR, SPR); sh.addColorStop(0.25, 'rgba(255,255,255,0)'); sh.addColorStop(0.38, 'rgba(255,255,255,0.55)'); sh.addColorStop(0.46, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(0, 0, SPR, SPR); g.restore(); }
+    // the coin's edge, seen as it turns: a band of milled silver
+    const edge = document.createElement('canvas'); edge.width = 32; edge.height = SPR; { const g = edge.getContext('2d'), gr = g.createLinearGradient(0, 0, 32, 0); gr.addColorStop(0, '#5a606c'); gr.addColorStop(0.5, '#c8ced8'); gr.addColorStop(1, '#5a606c'); g.fillStyle = gr; g.beginPath(); g.ellipse(16, SPR / 2, 16, SPR / 2 - 2, 0, 0, Math.PI * 2); g.fill(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(20,24,30,0.35)'; for (let y = 4; y < SPR - 4; y += 3) g.fillRect(0, y, 32, 1); }
     medalJangle();
-    const coins = []; for (let i = 0; i < COUNT; i++) coins.push({ x: Math.random() * W, y: -Math.random() * H * 1.6 - 20 * k, vy: (180 + Math.random() * 220) * k, vx: (Math.random() - 0.5) * 60 * k, r: (9 + Math.random() * 6) * k, ph: Math.random() * 6.28, sp: 6 + Math.random() * 8 });
+    const coins = []; for (let i = 0; i < COUNT; i++) coins.push({ x: Math.random() * W, y: -Math.random() * H * 1.6 - 20 * k, vy: (180 + Math.random() * 220) * k, vx: (Math.random() - 0.5) * 60 * k, r: (11 + Math.random() * 7) * k, ph: Math.random() * 6.28, sp: 6 + Math.random() * 8 });
     const t0 = performance.now(); let lastChime = 0;
     const draw = now => {
       const e = (now - t0) / 1000; c.clearRect(0, 0, W, H);
       for (const o of coins) {
         const y = o.y + o.vy * e + 260 * k * e * e, x = o.x + o.vx * e, sx = Math.abs(Math.cos(o.ph + e * o.sp));
         if (y > H + 30 * k) continue;
-        const ww = o.r * 2 * Math.max(0.12, sx); c.drawImage(spr, x - ww / 2, y - o.r, ww, o.r * 2);
+        const cs = Math.cos(o.ph + e * o.sp), ww = o.r * 2 * Math.max(0.06, Math.abs(cs)), th = o.r * 0.16 * Math.sqrt(1 - cs * cs);
+        if (th > 0.5) { const ex = cs > 0 ? x - ww / 2 - th : x - ww / 2; c.drawImage(edge, ex, y - o.r * 0.96, ww + th, o.r * 1.92); }   // (the edge: a band as wide as the face and its thickness, behind it, so only the thickness shows)   // (its thickness beside the face)
+        c.drawImage(spr, x - ww / 2, y - o.r, ww, o.r * 2);
       }
       // (500枚獲得 in the middle, silver, over the coins)
       if (e < MEDAL_SHOW - 0.2) { const u = Math.min(1, e / 0.25), sc = 1.8 - 0.8 * u, al = e > MEDAL_SHOW - 0.6 ? Math.max(0, (MEDAL_SHOW - 0.2 - e) / 0.4) : u;
