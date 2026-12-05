@@ -2168,6 +2168,97 @@ html body.pv.pv.pv.pv #titlesScreen:not(#pvz):not(#pvz) #titlesList .locked .tc 
 html body.pv.pv.pv.pv #shopScreen:not(#pvz):not(#pvz) .shophead > h2 { font-size: calc(6.4 * var(--aU)) !important; margin: 0 !important; flex: none; }
 html body.pv.pv.pv.pv #shopScreen:not(#pvz):not(#pvz) .shophead > .ghost { padding: calc(.8 * var(--aU)) calc(1.8 * var(--aU)) !important; font-size: calc(2.9 * var(--aU)) !important; flex: none; }
 
+/* ---- the whole screen: the painting stretched to the phone (up to about a fifth either way, which the eye
+   takes), so a phone with its browser bars, or a taller one, has no bars at the sides; the type keeps to the
+   smaller of the two scales so it never outgrows its plate ---- */
+html body.pv.pv.pv.pv { --aw: min(100vw, calc(100dvh / 1.688)); --ah: min(100dvh, calc(var(--aw) * 2.813)); --ax: calc((100vw - var(--aw)) / 2); --ay: calc((100dvh - var(--ah)) / 2);
+  --aU: calc(min(var(--aw), var(--ah) * 1170 / 2532) / 100); }
+/* the wheel stays round: as big as the painted wheel's smaller side, on its centre */
+html body.pv.pv.pv.pv #rouBox:not(#pvz) .rwrap { --rw: min(var(--aw) * .758, var(--ah) * .3503); left: calc(var(--ax) + var(--aw) * .5 - var(--rw) / 2) !important; top: calc(var(--ay) + var(--ah) * .396 - var(--rw) / 2) !important; width: var(--rw) !important; }
+
+/* ---- the framed screens: what is on them is sized to fill the panel (bigger when there is little, smaller
+   when there is much), never scrolled; whatever room is left, above and below in equal parts ---- */
+html body.pv.pv.pv.pv .pvgen:not(#pvz):not(#pvz) > .card { overflow: hidden !important; justify-content: flex-start !important; }
+html body.pv.pv.pv.pv .pvgen:not(#pvz):not(#pvz) > .card > :not(h1):not(h2) { zoom: var(--pz, 1); flex-shrink: 0 !important; margin-top: auto !important; }
+html body.pv.pv.pv.pv .pvgen:not(#pvz):not(#pvz) > .card > h1 { margin: calc(-1 * var(--aU)) 0 calc(1 * var(--aU)) calc(4 * var(--aU)) !important; font: 900 calc(8 * var(--aU)) / 1.15 "Hiragino Mincho ProN", "Yu Mincho", serif !important; letter-spacing: .08em; text-align: left;
+  background: linear-gradient(180deg, #fff8d6, #ffd36a 45%, #b8781c 80%) !important; -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; text-shadow: none !important; filter: drop-shadow(0 calc(.5 * var(--aU)) 0 #3a1a00) drop-shadow(0 0 calc(2 * var(--aU)) rgba(255, 190, 70, .45)); }
+html body.pv.pv.pv.pv #memoScreen:not(#pvz):not(#pvz) .memohead { display: contents !important; }
+html body.pv.pv.pv.pv #memoScreen:not(#pvz):not(#pvz) .memohead > .kicker { display: none !important; }
+html body.pv.pv.pv.pv #memoScreen:not(#pvz):not(#pvz) .memohead > h2 { order: -1; }
+html body.pv.pv.pv.pv #memoScreen:not(#pvz):not(#pvz) #memoPrize { align-self: center; zoom: var(--pz, 1); margin-top: auto !important; }
+html body.pv.pv.pv.pv #memoScreen:not(#pvz):not(#pvz) #memoClose { order: 9; align-self: center; zoom: var(--pz, 1); margin: auto 0 !important; }
+html body.pv.pv.pv.pv .pvgen:not(#pvz):not(#pvz) .result b { white-space: nowrap !important; }
+html body.pv.pv.pv.pv .pvgen:not(#pvz):not(#pvz) > .card > :last-child { margin-bottom: auto !important; }
+/* 設定: the four switches two by two, the picture quality and the buttons' place across */
+html body.pv.pv.pv.pv #setScreen:not(#pvz):not(#pvz) #setList { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: calc(2 * var(--aU)) !important; overflow: visible !important; max-height: none !important; }
+html body.pv.pv.pv.pv #setScreen:not(#pvz):not(#pvz) #setList > .setrow { min-width: 0 !important; margin: 0 !important; padding: calc(2.4 * var(--aU)) !important; display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; align-content: start; gap: calc(1 * var(--aU)) calc(1.6 * var(--aU)) !important; }
+html body.pv.pv.pv.pv #setScreen:not(#pvz):not(#pvz) #setList > .setrow > :first-child { min-width: 0 !important; }
+html body.pv.pv.pv.pv #setScreen:not(#pvz):not(#pvz) #setList > .setrow:is(.setq, .setlay), html body.pv.pv.pv.pv #setScreen:not(#pvz):not(#pvz) #setList > .setrow:last-child:nth-child(odd) { grid-column: 1 / -1; }
+html body.pv.pv.pv.pv :is(#equipScreen, #shopScreen):not(#pvz):not(#pvz) :is(#equipList, #shopList) { overflow-x: hidden !important; gap: calc(var(--aw) * .034) !important; touch-action: pan-y; }
+html body.pv.pv.pv.pv :is(#equipScreen, #shopScreen):not(#pvz):not(#pvz) :is(#equipList, #shopList) .shoptile { flex-basis: calc((var(--aw) * .776 - var(--aw) * .068) / 3) !important; width: calc((var(--aw) * .776 - var(--aw) * .068) / 3) !important; }
+.pv3dots { color: #ffcf5a; font-size: calc(2.6 * var(--aU)); letter-spacing: .1em; text-shadow: 0 0 calc(1 * var(--aU)) rgba(255, 190, 70, .6); }
+html body.pv.pv.pv.pv #titlesScreen:not(#pvz):not(#pvz) #titlesCount { display: none !important; }
+html body.pv.pv.pv.pv #titlesScreen:not(#pvz):not(#pvz) #titlesList { overflow: hidden !important; touch-action: pan-y; }
+html body.pv.pv.pv.pv #titlesScreen:not(#pvz):not(#pvz) #titlesList > li[hidden] { display: none !important; }
+html body.pv.pv.pv.pv #titlesScreen:not(#pvz):not(#pvz) #titlesList > li { flex: 0 0 calc((var(--ah) * .312 - var(--ah) * .012) / 5) !important; }
+.pv3band { flex-direction: column; gap: calc(.4 * var(--aU)); font-size: calc(3.6 * var(--aU)); }
+.pv3band small { font-size: calc(2.9 * var(--aU)); color: #e9d6ff; font-weight: 700; }
+.pv3arrow { font-size: calc(5.4 * var(--aU)); color: #ffd36a; }
+html body.pv.pv.pv.pv .pvgen:not(#pvz):not(#pvz) > .card { top: calc(var(--ay) + var(--ah) * .212) !important; height: calc(var(--ah) * .665) !important; padding: calc(2.4 * var(--aU)) calc(2.6 * var(--aU)) !important; }
+html body.pv.pv.pv.pv .pvgen:not(#pvz):not(#pvz) .result { display: grid !important; grid-template-columns: 1fr 1fr !important; }
+html body.pv.pv.pv.pv #setScreen:not(#pvz):not(#pvz) #setList > .setrow small { font-size: .82em !important; line-height: 1.35 !important; }
+
+/* ================= play, on an upright phone: the whole height used =================
+   the crest along the top, the numbers in one row under it, the map as big as the phone allows, and under the map
+   the stick on one side, the items and ダッシュ on the other (操作の左右交換 swaps the two sides) */
+@media (orientation: portrait) and (max-aspect-ratio: 3/4) {
+html body.pv.pv.pv.pv { --U: 1vw; --X: 0px; --AVH: calc(100dvh - var(--ST) - var(--SB));
+  --MH: min(calc(var(--AVH) - 80 * var(--U)), calc(96 * var(--U) * 25 / 17)); --MW: calc(var(--MH) * 17 / 25);
+  --MT: calc(var(--ST) + 31 * var(--U) + (var(--AVH) - 80 * var(--U) - var(--MH)) * .35);
+  --BT: calc(var(--MT) + var(--MH) + 2.4 * var(--U)); --BB: calc(100dvh - var(--SB) - 1.6 * var(--U)); --Y: var(--ST); }
+html body.pv.pv.pv.pv:not(.ontitle) #pvHead { top: var(--ST); }
+html body.pv.pv.pv.pv:not(.ontitle) :is(#pvChipsL, #pvRoulR) { display: none !important; }
+html body.pv.pv.pv.pv #stage { left: calc(50vw - var(--MW) / 2) !important; top: var(--MT) !important; width: var(--MW) !important; height: var(--MH) !important; }
+/* the row of numbers */
+html body.pv.pv.pv.pv:not(.ontitle) .padinfo { display: contents !important; }
+html body.pv.pv.pv.pv:not(.ontitle) .padinfo > .pi { position: fixed !important; top: calc(var(--ST) + 17.6 * var(--U)) !important; height: calc(12.4 * var(--U)) !important; box-sizing: border-box; z-index: 3; overflow: hidden; justify-content: center; }
+html body.pv.pv.pv.pv:not(.ontitle) .padinfo > #pSpd { left: calc(1.2 * var(--U)); width: calc(24 * var(--U)); }
+html body.pv.pv.pv.pv:not(.ontitle) .padinfo > .pi.kill { left: calc(26.4 * var(--U)); width: calc(14.4 * var(--U)); }
+html body.pv.pv.pv.pv:not(.ontitle) .padinfo > .pi.oni { left: calc(42 * var(--U)); width: calc(14.4 * var(--U)); }
+html body.pv.pv.pv.pv:not(.ontitle) .padinfo > .pi b { white-space: nowrap; max-width: 100%; overflow: hidden; }
+html body.pv.pv.pv.pv:not(.ontitle) .hud { left: calc(57.6 * var(--U)) !important; top: calc(var(--ST) + 17.6 * var(--U)) !important; width: calc(23.4 * var(--U)) !important; height: calc(12.4 * var(--U)) !important; box-sizing: border-box; display: flex !important; align-items: center; justify-content: center; overflow: hidden; }
+html body.pv.pv.pv.pv:not(.ontitle) .hud .time { font-size: calc(4.6 * var(--U)) !important; }
+html body.pv.pv.pv.pv:not(.ontitle) .hud .label.goal { max-width: calc(21 * var(--U)); overflow: hidden; text-overflow: ellipsis; }
+html body.pv.pv.pv.pv:not(.ontitle) .sys { left: calc(82.2 * var(--U)) !important; top: calc(var(--ST) + 17.6 * var(--U)) !important; width: calc(16.6 * var(--U)) !important; height: calc(12.4 * var(--U)) !important; }
+html body.pv.pv.pv.pv:not(.ontitle) .sys .btn { height: 100% !important; font-size: calc(4.2 * var(--U)) !important; }
+/* under the map: the stick's half and the buttons' half */
+html body.pv.pv.pv.pv:not(.ontitle) .pad { left: 0 !important; top: var(--BT) !important; bottom: 0 !important; width: calc(35 * var(--U)) !important; }
+html body.pv.pv.pv.pv:not(.ontitle) .padbase { left: calc(4 * var(--U)) !important; top: calc((var(--BB) - var(--BT)) / 2 - 13.5 * var(--U)) !important; width: calc(27 * var(--U)) !important; height: calc(27 * var(--U)) !important; }
+html body.pv.pv.pv.pv:not(.ontitle) .padknob { width: calc(13 * var(--U)) !important; height: calc(13 * var(--U)) !important; margin: calc(-6.5 * var(--U)) 0 0 calc(-6.5 * var(--U)) !important; }
+html body.pv.pv.pv.pv:not(.ontitle) .controls .dash { left: calc(37 * var(--U)) !important; width: calc(61 * var(--U)) !important; top: calc(var(--BB) - 14 * var(--U)) !important; height: calc(14 * var(--U)) !important; }
+html body.pv.pv.pv.pv:not(.ontitle) .controls :is(.barb, .rkb, .mine) { top: calc(var(--BB) - 30 * var(--U)) !important; width: calc(19.4 * var(--U)) !important; height: calc(14 * var(--U)) !important; }
+html body.pv.pv.pv.pv:not(.ontitle) .controls .barb { left: calc(37 * var(--U)) !important; }
+html body.pv.pv.pv.pv:not(.ontitle) .controls .rkb { left: calc(57.8 * var(--U)) !important; }
+html body.pv.pv.pv.pv:not(.ontitle) .controls .mine { left: calc(78.6 * var(--U)) !important; }
+/* the mission and the slot: above the items, side by side */
+html body.pv.pv.pv.pv:not(.ontitle) .padinfo > .misbox { position: fixed !important; left: calc(37 * var(--U)) !important; top: var(--BT) !important; width: calc(38 * var(--U)) !important; height: calc(var(--BB) - var(--BT) - 31.5 * var(--U)) !important; overflow: hidden; box-sizing: border-box; z-index: 3; }
+html body.pv.pv.pv.pv:not(.ontitle) #slotBox { left: calc(87 * var(--U)) !important; top: var(--BT) !important; width: calc(22 * var(--U)) !important; max-height: calc(var(--BB) - var(--BT) - 31.5 * var(--U)); overflow: hidden; margin: 0 !important; }
+/* 操作の左右交換: the stick on the right, the buttons on the left */
+html body.pv.pv.pv.pv.swap:not(.ontitle) .pad { left: auto !important; right: 0 !important; }
+html body.pv.pv.pv.pv.swap:not(.ontitle) .controls .dash { left: calc(2 * var(--U)) !important; }
+html body.pv.pv.pv.pv.swap:not(.ontitle) .controls .barb { left: calc(2 * var(--U)) !important; }
+html body.pv.pv.pv.pv.swap:not(.ontitle) .controls .rkb { left: calc(22.8 * var(--U)) !important; }
+html body.pv.pv.pv.pv.swap:not(.ontitle) .controls .mine { left: calc(43.6 * var(--U)) !important; }
+html body.pv.pv.pv.pv.swap:not(.ontitle) .padinfo > .misbox { left: calc(2 * var(--U)) !important; }
+html body.pv.pv.pv.pv.swap:not(.ontitle) #slotBox { left: calc(52 * var(--U)) !important; }
+}
+/* (設定: the four switches say what they are in their names; their longer notes would only shrink everything) */
+html body.pv.pv.pv.pv #setScreen:not(#pvz):not(#pvz) #setList > .setrow[role="switch"] small { display: none !important; }
+html body.pv.pv.pv.pv #setScreen:not(#pvz):not(#pvz) #setList > .setrow[role="switch"] { align-items: center !important; align-content: center !important; }
+html body.pv.pv.pv.pv #setScreen:not(#pvz):not(#pvz) #setList > .setrow.setq { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: calc(1.2 * var(--aU)) !important; }
+html body.pv.pv.pv.pv #setScreen:not(#pvz):not(#pvz) #setList > .setrow.setq > .seg { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: calc(1.2 * var(--aU)) !important; width: auto !important; }
+html body.pv.pv.pv.pv #setScreen:not(#pvz):not(#pvz) #setList > .setrow.setq > small { width: auto !important; max-width: none !important; position: static !important; order: 3 !important; flex: none !important; white-space: normal !important; transform: none !important; }
+
 /*PV3END*/
 </style>
 <!--/THEME-C-->
@@ -2771,6 +2862,57 @@ html body.pv.pv.pv.pv #shopScreen:not(#pvz):not(#pvz) .shophead > .ghost { paddi
       for (const e of o.querySelectorAll('#titlesList .tn')) pv3Fit(e, 8);
     });
   }
+  // ---- the framed screens: what is on them grows or shrinks to fill the panel, so nothing is ever scrolled ----
+  {
+    const fit = card => {
+      if (!card.clientHeight) return;
+      // (what is clipped inside counts too: a row whose switch is cut off at the edge does not fit)
+      const clip = [...card.querySelectorAll('*')].filter(e => e.children.length && getComputedStyle(e).overflowX !== 'visible');
+      const fits = z => { card.style.setProperty('--pz', z); return card.scrollHeight <= card.clientHeight + 1 && card.scrollWidth <= card.clientWidth + 1 && clip.every(e => !e.clientWidth || e.scrollWidth <= e.clientWidth + 1); };
+      let lo = .45, hi = 2;
+      if (fits(hi)) return;
+      for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; if (fits(m)) lo = m; else hi = m; }
+      card.style.setProperty('--pz', lo.toFixed(3));
+    };
+    const cards = () => [...document.querySelectorAll('.pvgen > .card')];
+    const run = () => { for (const c of cards()) if (!c.closest('.overlay').hidden) fit(c); };
+    let t = 0; const soon = () => { cancelAnimationFrame(t); t = requestAnimationFrame(run); };
+    const mo = new MutationObserver(soon);
+    for (const c of cards()) { mo.observe(c.closest('.overlay'), { attributes: true, attributeFilter: ['hidden'] }); mo.observe(c, { childList: true, subtree: true, characterData: true }); }
+    addEventListener('resize', soon);
+    if (document.fonts) document.fonts.ready.then(soon);
+  }
+  // ---- 称号: five plates a page, turned with the arrows in the band (no scrolling) ----
+  {
+    const o = $('titlesScreen'), L = pv3Layer(o), list = $('titlesList'), PER = 5; let pg = 0;
+    const band = pv3Text(L, [15, 22, 70, 4.8], 'pv3band');
+    pv3Text(L, [4.5, 22.2, 10, 4.4], 'pv3arrow', '◀'); pv3Text(L, [85.5, 22.2, 10, 4.4], 'pv3arrow', '▶');
+    const items = () => [...list.children];
+    const paint = () => {
+      const n = Math.max(1, Math.ceil(items().length / PER)); pg = Math.min(Math.max(pg, 0), n - 1);
+      items().forEach((li, i) => { li.hidden = Math.floor(i / PER) !== pg; });
+      const c = $('titlesCount'); band.innerHTML = ''; const a = document.createElement('span'), b = document.createElement('small');
+      a.textContent = c ? c.textContent.replace(/ ・ .*/, '') : ''; b.textContent = `${pg + 1} / ${n} ページ`; band.append(a, b);
+    };
+    pvHit(L, [3.5, 21.8, 12, 5.2], '前のページ', () => { pg--; paint(); }); pvHit(L, [84.5, 21.8, 12, 5.2], '次のページ', () => { pg++; paint(); });
+    let opened = false;
+    new MutationObserver(() => { if (!opened) { const s = items().findIndex(li => li.querySelector('.sel')); pg = s > 0 ? Math.floor(s / PER) : 0; } opened = true; paint(); }).observe(list, { childList: true });
+    new MutationObserver(() => { if (o.hidden) opened = false; }).observe(o, { attributes: true, attributeFilter: ['hidden'] });
+    let sx = null; list.addEventListener('pointerdown', e => { sx = e.clientX; }); list.addEventListener('pointerup', e => { if (sx != null && Math.abs(e.clientX - sx) > 40) { pg += e.clientX < sx ? 1 : -1; paint(); } sx = null; });
+  }
+  // ---- 装備 and the shop: three cards a page, the arrows (or a swipe) turn the page; the dots say which ----
+  for (const [oid, lid] of [['equipScreen', 'equipList'], ['shopScreen', 'shopList']]) {
+    const o = $(oid), L = pv3Layer(o), list = $(lid), dots = pv3Text(L, [20, 60.6, 60, 2.4], 'pv3dots');
+    const page = () => { const w = list.clientWidth || 1; return { at: Math.round(list.scrollLeft / w), n: Math.max(1, Math.ceil((list.scrollWidth - 2) / w)) }; };
+    const go = d => { const { at, n } = page(); const to = Math.min(Math.max(at + d, 0), n - 1); list.scrollTo({ left: to * list.clientWidth, behavior: 'smooth' }); setTimeout(paint, 380); };
+    const paint = () => { const { at, n } = page(); dots.textContent = n > 1 ? Array.from({ length: n }, (_, i) => i === at ? '●' : '○').join(' ') : ''; };
+    for (const h of L.querySelectorAll('.pvhit')) if (/^(前へ|次へ)$/.test(h.getAttribute('aria-label'))) { const d = h.getAttribute('aria-label') === '前へ' ? -1 : 1; const n = h.cloneNode(true); h.replaceWith(n); n.addEventListener('click', ev => { ev.stopPropagation(); go(d); }); }
+    let sx = null; list.addEventListener('pointerdown', e => { sx = e.clientX; }); list.addEventListener('pointerup', e => { if (sx != null && Math.abs(e.clientX - sx) > 40) go(e.clientX < sx ? 1 : -1); sx = null; });
+    new MutationObserver(() => { list.scrollLeft = 0; requestAnimationFrame(paint); }).observe(list, { childList: true, subtree: true });
+    pvTick.push(() => { if (!o.hidden) paint(); });
+  }
+  // ---- play: a number too long for its box (practice's endless 次の鬼) gets smaller rather than cut ----
+  pvTick.push(() => { for (const b of document.querySelectorAll('.padinfo > .pi > b')) pv3Fit(b, 7); });
 
   /*PV3JSEND*/
 
