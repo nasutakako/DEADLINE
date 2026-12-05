@@ -31,20 +31,18 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; oversc
 html.nl { --R: 0px; } html.nr { --L: 0px; }
 #g { position: fixed; left: 0; top: 0; border: 0; display: block; transform-origin: 0 0; background: #000;
   width: calc(100vw - var(--L) - var(--R)); height: calc(var(--vh) - var(--t) - var(--b)); transform: translate(var(--L), var(--t)); }
-/* an upright phone: the game laid on its side, its top toward the right edge, its left edge clear of the status bar
-   and the island */
-html.up #g { width: calc(var(--vh) - var(--t) - var(--b)); height: 100vw; transform: translate(100vw, var(--t)) rotate(90deg); }
 </style>
 </head>
 <body>
-<iframe id="g" src="game.html?v=2900247011" title="DEADLiNE Pixi" allow="fullscreen; autoplay; clipboard-write; clipboard-read; web-share"></iframe>
+<iframe id="g" src="game.html?v=3132183104" title="DEADLiNE Pixi" allow="fullscreen; autoplay; clipboard-write; clipboard-read; web-share"></iframe>
 <script>
 (() => {
   const g = document.getElementById('g'), root = document.documentElement;
   const coarse = matchMedia('(pointer: coarse)'), portrait = matchMedia('(orientation: portrait)');
   // (script only says which way the phone is held; the sizes are all in the style above)
   function fit() {
-    const up = coarse.matches && portrait.matches;
+    // the game is upright now: never laid on its side
+    const up = false;
     const ang = typeof window.orientation === 'number' ? window.orientation : screen.orientation ? (screen.orientation.angle > 180 ? -90 : screen.orientation.angle) : 0;
     root.classList.toggle('up', up);
     root.classList.toggle('nl', !up && ang === 90); root.classList.toggle('nr', !up && ang === -90);
