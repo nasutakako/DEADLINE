@@ -2258,6 +2258,10 @@ html body.pv.pv.pv.pv:not(.ontitle) .controls .mine { top: calc(var(--Y2) + 82 *
 #titleScreen .pvmotes { pointer-events: none; mix-blend-mode: screen; }
 @media (prefers-reduced-motion: reduce) { #titleScreen .pvcrown { animation: none; } }
 /*HOMEFXEND*/
+/* ---- the map from just under DEADLINE to just over ダッシュ (its frame, 1.4U out, clear of both) ---- */
+html body.pv.pv.pv.pv:not(.ontitle) #stage { top: calc(var(--Y1) + 17.4 * var(--U)) !important; height: calc(var(--Y3) - var(--Y1) + 88.4 * var(--U)) !important; }
+/* (the side columns start level with the map's top) */
+html body.pv.pv.pv.pv:not(.ontitle) { --Y2: calc(var(--Y1) - 1.6 * var(--U)); }
 
 /*PV3END*/
 </style>
@@ -5519,6 +5523,18 @@ html body.pv.pv.pv.pv:not(.ontitle) .controls .mine { top: calc(var(--Y2) + 82 *
   let mapSkin = 'd1';
   let courts = [], posts = [], goalT = new Uint8Array(0);
   let W = 0, H = 0, dpr = 1, T = 32, TX = 32, TY = 32, ox = 0, oy = 0;   // (TX, TY: a tile's width and height on screen)
+  // (the upright map's tiles are taller than wide: a circle drawn in tile units under exactly that stretch is drawn
+  // round on the screen instead — the runner, the oni, warps, pits, items — while an oval drawn on purpose stays one)
+  {
+    const P2 = CanvasRenderingContext2D.prototype, arc0 = P2.arc;
+    P2.arc = function (x, y, r, a0, a1, ccw) {
+      if (TX !== TY && r > 0) {
+        const m = this.getTransform();
+        if (Math.abs(m.b) < 1e-6 && Math.abs(m.c) < 1e-6 && m.d && Math.abs(m.a / m.d - TX / TY) < 0.02) return this.ellipse(x, y, r, r * m.a / m.d, 0, a0, a1, ccw);
+      }
+      return arc0.call(this, x, y, r, a0, a1, ccw);
+    };
+  }
   // drawn as finely as the screen (iPhone: 3 to a point); if a run can't keep its frames up at that, back to 2 for the rest of the visit
   // (設定の画質: 自動 as above, 高画質 always 3, 標準 always 2)
   let dprMax = settings.q === 'std' ? 2 : 3, fpsN = 0, fpsT = 0, fpsSlow = 0;
@@ -5786,7 +5802,9 @@ html body.pv.pv.pv.pv:not(.ontitle) .controls .mine { top: calc(var(--Y2) + 82 *
     T = Math.min(W / COLS, H / ROWS);
     // the tiles stay square (buildings and players never look stretched): the map is as big as fits, centred; behind a
     // stand-by screen it is only a backdrop, so there it covers the whole screen instead (its edges cut off, no bands)
-    TX = TY = document.body.classList.contains('picking') ? Math.max(W / COLS, H / ROWS) : T;
+    // (DEADLiNE Pixi, upright: the map fills its panel from under the crest to over ダッシュ, its tiles taller than wide)
+    const pick = document.body.classList.contains('picking'), tall = !pick && document.body.classList.contains('pv');
+    TX = pick ? Math.max(W / COLS, H / ROWS) : tall ? W / COLS : T; TY = pick ? TX : tall ? H / ROWS : T;
     // 画質 ドット: every tile drawn 16 dots wide and shown blown up dot for dot (the lightest; everything drawn goes
     // through it, so every map, skin and effect comes out in dots)
     const dot = settings.q === 'dot';
