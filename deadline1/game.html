@@ -4405,7 +4405,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const mapStage = () => stageN === 3 && town ? town.n : stageN === 3 && repN != null ? repN : stageN === 3 && special ? specialN : stageN === 4 && daily && dailyLook ? dailyLook.n : stageN === 3 && rankRun ? (testLate && testN ? testN : weekStage()) : stageN;
   function rollDailyMap() {
     const all = [];
-    for (const skin of MAP_CHOICE ? ALL_SKINS : ['d1']) for (const n of [1, 2, 3]) if (skin === 'd1' || mapOpen(n, skin)) all.push({ skin, n });
+    for (const skin of MAP_CHOICE ? ALL_SKINS : ['d1']) { const n = RANK_N[skin] || 3; if (skin === 'd1' || mapOpen(n, skin)) all.push({ skin, n }); }   // (STAGE1-4 only: the old maps put away)
     dailyLook = all[Math.floor(Math.random() * all.length)];
     return dailyLook;
   }
@@ -4697,9 +4697,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // lights on them stay as they were against it)
   // (STAGE1's and STAGE4's starting towns: the same, to the colours of STAGE3's starting town as it comes out)
   const S3_ROAD0 = [52, 49, 66], S3_BLOCK0 = [17, 15, 26], S1_ROAD0 = [45, 42, 58];   // (S1_ROAD0: STAGE1's own streets, a little darker again)
+  const GRASS4 = [22, 50, 28];
   const GRASS0 = [34, 72, 40], RIVER_LIFT = [14, 18, 34];   // (the starting towns' grass, one even deep green)   // (the streets a shade darker than STAGE3's own [66,63,83], asked for)
   const baseMatch = () => stageN === 3 && !special && mapStage() === 3 && (mapSkin === 'd1' || mapSkin === 'd4');
   function matchStage3(road = S3_ROAD, block = S3_BLOCK, green = 0) {
+    const GZ = mapSkin === 'd4' ? GRASS4 : GRASS0;   // (STAGE4's grass darker than STAGE1's: in its dark night it stood out)
     const c = mapCache.getContext('2d'), Wd = mapCache.width, Hd = mapCache.height, im = c.getImageData(0, 0, Wd, Hd), d = im.data;
     const tw = Wd / COLS, th = Hd / ROWS, cls = new Uint8Array(Wd * Hd);
     for (let py = 0; py < Hd; py++) { const ty = Math.min(ROWS - 1, Math.floor(py / th)); const rv = green && riverOn && ty >= 3 && ty <= 6; for (let px = 0; px < Wd; px++) cls[py * Wd + px] = rv ? 2 : grid[idx(Math.min(COLS - 1, Math.floor(px / tw)), ty)] === 1 ? 1 : 0; }   // (2: STAGE4's river in its starting town, a class of its own)
@@ -4734,8 +4736,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (let i = 0; i < cls.length; i++) {
       let s = cls[i] === 2 ? sv : cls[i] ? sb : sr; const o = i * 4;
       if (gsh && !cls[i]) { const px = i % Wd, py = (i / Wd) | 0; if (gt[idx(Math.min(COLS - 1, Math.floor(px / tw)), Math.min(ROWS - 1, Math.floor(py / th)))]) { const dr = d[o] - gsh[0], dg = d[o + 1] - gsh[1], db = d[o + 2] - gsh[2], g0 = d0[o + 1], nb = (d0[o + 9] + d0[o - 7] + d0[o + Wd * 8 + 1] + d0[o - Wd * 8 + 1]) / 4, blade = dg > 4 && dg >= dr && dg >= db && g0 - nb > 5;   // (a blade is a thin bright stroke: brighter than the grass 2 px round it, not a lamp's soft pool)
-          if (blade) { const k = Math.min(1, dg / 30); d[o] = Math.min(255, Math.round(GRASS0[0] + dg * 1.1 + 6 * k)); d[o + 1] = Math.min(255, Math.round(GRASS0[1] + dg * 1.6)); d[o + 2] = Math.min(255, Math.round(GRASS0[2] + dg * 0.3)); }   // (the short blades: a bright yellow-green, as they were)
-          else for (let k = 0; k < 3; k++) d[o + k] = Math.max(0, Math.min(255, Math.round(GRASS0[k] + (d[o + k] - gsh[k]) * 0.35)));
+          if (blade) { const k = Math.min(1, dg / 30); d[o] = Math.min(255, Math.round(GZ[0] + dg * 1.1 + 6 * k)); d[o + 1] = Math.min(255, Math.round(GZ[1] + dg * 1.6)); d[o + 2] = Math.min(255, Math.round(GZ[2] + dg * 0.3)); }   // (the short blades: a bright yellow-green, as they were)
+          else for (let k = 0; k < 3; k++) d[o + k] = Math.max(0, Math.min(255, Math.round(GZ[k] + (d[o + k] - gsh[k]) * 0.35)));
           continue; } }   // (the rest of it, and the light over it, kept faint: the green even)
       d[o] = Math.max(0, Math.min(255, d[o] + s[0])); d[o + 1] = Math.max(0, Math.min(255, d[o + 1] + s[1])); d[o + 2] = Math.max(0, Math.min(255, d[o + 2] + s[2]));
     }
@@ -5590,9 +5592,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // Two rows of bays back to back with an aisle between: each bay a white line down either side, and a concrete
     // wheel stop just inside the back
     let deal = -1;
+    // (a plaza with a line shut across it is drawn whole, as one car park, lawn or court — the shut line goes on top as a
+    // block below — so its two halves never come out as two different things)
+    const sealPl = new Set(); for (const q of seals) if (q.on && q.was) q.tiles.forEach((i, n) => { if (q.was[n] === 2) sealPl.add(i); });
+    const pl = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS && (grid[idx(x, y)] === 2 || sealPl.has(idx(x, y)));
     for (let by = 1; by < ROWS - 2; by++) for (let bx = 1; bx < COLS - 2; bx++) {
-      if (grid[idx(bx, by)] !== 2 || grid[idx(bx - 1, by)] === 2 || grid[idx(bx, by - 1)] === 2) continue;   // a plaza's top-left tile
-      let w = 0, h = 0; while (grid[idx(bx + w, by)] === 2) w++; while (grid[idx(bx, by + h)] === 2) h++;
+      if (!pl(bx, by) || pl(bx - 1, by) || pl(bx, by - 1)) continue;   // a plaza's top-left tile
+      let w = 0, h = 0; while (pl(bx + w, by)) w++; while (pl(bx, by + h)) h++;
       // a car park, a lawn or a basketball court, dealt in turn from a random start so the three come up alike
       if (deal < 0) deal = Math.floor(rnd() * 3);
       const kind = ['park', 'lawn', 'court'][deal++ % 3];
@@ -5618,6 +5624,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         }
       }
     }
+    // (the shut line across a plaza: a block on top of it, as the other roofs)
+    for (const i of sealPl) { const x = i % COLS, y = (i / COLS) | 0;
+      m.fillStyle = 'hsl(258, 16%, 14%)'; m.fillRect(x, y, 1.002, 1.002);
+      m.fillStyle = 'hsl(258, 14%, 23%)';
+      if (walk(x, y - 1)) m.fillRect(x, y, 1, 0.07);
+      if (walk(x - 1, y)) m.fillRect(x, y, 0.07, 1);
+      if (walk(x + 1, y)) m.fillRect(x + 0.93, y, 0.07, 1);
+      if (walk(x, y + 1)) m.fillRect(x, y + 0.93, 1, 0.07); }
     // the river (rows 3-6): dark water catching the fireworks, the grass bank below it (row 7)
     if (riverOn) {
       const g = m.createLinearGradient(0, 3, 0, 7); g.addColorStop(0, '#050a1c'); g.addColorStop(1, '#0c1a38');
@@ -6543,7 +6557,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // STAGE1 and STAGE4: the city by day and at dusk (by the river); STAGE2: 1-2's green vault and the black neon of
   // 黒鬼ラッシュ; STAGE3: 2-3's evening stone)
   const DAYTOWN = { skin: 'd3', n: 1, look: 'day' }, DUSKTOWN = { skin: 'd3', n: 1, look: 'dusk' };
-  const CHANGE_POOL = { d1: [DAYTOWN, DUSKTOWN], d2: [{ skin: 'd2', n: 1, look: 'vault' }, { skin: 'd2', n: 3, look: 'black' }], d3: [{ skin: 'd3', n: 2, look: 'sunset' }], d4: [DAYTOWN, DUSKTOWN] };
+  const CHANGE_POOL = {};   // (the old looks put away: a マップチェンジ is the town as it began (built anew) or the one 8:00 turns it to — never another stage's map)
   function changeTown() {
     const base = townBase || mapSkin, all = [null, TOWN_OF[base], ...(CHANGE_POOL[base] || [])].filter(x => x !== undefined);
     const same = x => x ? !!town && town.skin === x.skin && town.n === x.n && town.look === x.look : !town;
@@ -6593,7 +6607,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const out = o => { if (inWall(o)) { const n = nearOpen(o.x, o.y); o.x = n.x; o.y = n.y; } };
     // (a roulette's マップチェンジ: the oni stay, each put back on the street nearest where it stood, and the warned ones come
     // as warned; for the first second after it every oni goes at Lv1's pace, so none is on the runner the moment it starts again)
-    if (q.free) { for (const e of enemies) { out(e); e.fd = null; e.lfd = null; e.vx = e.vy = 0; const cur = e.black ? runnerSpeed() * BLACK_MULT : e.bomber ? bomberSpeed() : enemySpeed(); e.slowT = 1; e.slowK = Math.min(1, waveSpd(1) / Math.max(1e-6, cur)); } for (const w of pending) out(w); }
+    if (q.free) { for (const e of enemies) { out(e); e.fd = null; e.lfd = null; e.vx = e.vy = 0; const cur = e.black ? runnerSpeed() * BLACK_MULT : e.bomber ? bomberSpeed() : enemySpeed(); e.slowT = 1; e.slowK = Math.min(1, waveSpd(1) * 0.5 / Math.max(1e-6, cur)); } for (const w of pending) out(w); }   // (Lv0.5, as after every show)
     else {
     for (const e of enemies) if (!e.dead) { const pal = oniPal(e); popAt(e.x, e.y, [pal[0], pal[1], pal[0]], 32, 1.5, 6.5); e.dead = true; }
     enemies = []; pending = [];
@@ -7019,7 +7033,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // special mission comes (so many oni stopped or knocked down in so many seconds); made, and a roulette turns: a map
   // change, bombs, a barrier, a launcher, nothing — or one of the big ones (every oni on the map gone, 10 s untouchable,
   // everything at once) ----------
-  const SLOT_SYM = ['7', '★', '鬼', '!', '爆'], SLOT_EVERY = 7, SLOT_HIT = 0.14;
+  const SLOT_SYM = ['7', '★', '鬼', '!', '爆'], SLOT_EVERY = 7, SLOT_HIT = 0.14, SLOT_SURE = [40, 95, 150], SLOT_SURE_END = 180;
   const SLOT_MIS = [
     { k: 'stomp', n: 3, T: 20, say: '20秒以内に「!」を3回阻止せよ' },
     { k: 'kill', n: 10, T: 30, say: '30秒以内に鬼を10体倒せ' },
@@ -7070,8 +7084,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (s.phase === 'spin') {
       const k = t - s.at;
       if (!s.res) {
-        const N = SLOT_SYM.length, hit = Math.random() < SLOT_HIT, c = Math.floor(Math.random() * N), other = () => (c + 1 + Math.floor(Math.random() * (N - 1))) % N;
-        if (t >= 360) s.res = [c, hit ? c : other(), c];   // (from 6:00 the left and right always match: a reach, the middle to decide)
+        // (by 3:00 three hits at least: whenever the race passes 0:40, 1:35, 2:30 with fewer than 1, 2, 3 hits so far, the
+        // next spin is one; from 3:00 the left and right always match (a reach) and the middle decides at random)
+        const due = t < SLOT_SURE_END && (s.hitsN || 0) < SLOT_SURE.length && t >= SLOT_SURE[s.hitsN || 0];
+        const N = SLOT_SYM.length, hit = due || Math.random() < SLOT_HIT, c = Math.floor(Math.random() * N), other = () => (c + 1 + Math.floor(Math.random() * (N - 1))) % N;
+        if (t >= SLOT_SURE_END) s.res = [c, hit ? c : other(), c];
         else if (hit) s.res = [c, c, c];
         else { do { s.res = [0, 1, 2].map(() => Math.floor(Math.random() * N)); } while (s.res[0] === s.res[1] && s.res[1] === s.res[2]); }
       }
@@ -7099,7 +7116,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (k >= s.stopsAt + 0.3) {
         s.fin = s.plan.map(q => q.tg); s.plan = null; b.classList.remove('reach');
         if (s.res[0] === s.res[1] && s.res[1] === s.res[2]) {
-          const m = SLOT_MIS[Math.floor(Math.random() * SLOT_MIS.length)];
+          const m = SLOT_MIS[Math.floor(Math.random() * SLOT_MIS.length)]; s.hitsN = (s.hitsN || 0) + 1;
           s.mis = Object.assign({ end: t + m.T, st: P.stompN || 0, kl: kills, ds: S3 ? S3.dashes : 0 }, m); s.phase = 'mis';
           tone(880, 0.1, 'square', 0.05); setTimeout(() => tone(1175, 0.1, 'square', 0.05), 110); setTimeout(() => tone(1568, 0.18, 'square', 0.05), 220);
         } else { s.phase = 'wait'; s.at = t; }
@@ -7132,13 +7149,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         if (r.medal) { s.phase = 'medal'; s.mAt = performance.now(); medalRain(typeof r.medal === 'number' ? r.medal : MEDAL_PER); }   // (メダル: the play still standing, 500枚獲得 and the coins pouring down)
         else if (r.wipe) { s.phase = 'wipe'; wipeShow(() => { slotWipe(); s.phase = 'wait'; s.at = t; s.res = null; }); }   // (鬼全滅: its own show, the play still standing, till the burst)
         else if (s.mwins >= MEDAL_WINS) { s.mwins = 0; s.phase = 'shop'; medalShop(); }   // (the third メダル: the shop, the play still standing)
-        else { s.phase = 'wait'; s.at = t; s.res = null; oniEase(); }
+        else { s.phase = 'wait'; s.at = t; s.res = null; oniEase(TB[r.pick] && TB[r.pick][0] === 'マップチェンジ' ? 1.6 : 1); }   // (マップチェンジ: slow till the swap, then its own second at Lv0.5)
       }
     } else if (s.phase === 'clear') {
       if ((performance.now() - s.cAt) / 1000 > CLEAR_SHOW) { const cb = $('misClear'); if (cb) cb.hidden = true; s.phase = 'rou'; s.rou = stgRou(false, 0); }
     } else if (s.phase === 'medal') {
       if ((performance.now() - s.mAt) / 1000 > MEDAL_SHOW) {
-        if (s.rou && s.rou.wipe && !s.rou.wiped) { s.rou.wiped = true; s.phase = 'wipe'; wipeShow(() => { slotWipe(); s.phase = 'wait'; s.at = t; s.res = null; }); }
+        if (s.rou && s.rou.wipe && !s.rou.wiped) { s.rou.wiped = true; s.phase = 'wipe'; wipeShow(() => { slotWipe(); s.phase = 'wait'; s.at = t; s.res = null; oniEase(); }); }
         else if (s.rou && s.rou.stg != null && s.rou.stg < 2) { s.phase = 'rou'; s.rou = stgRou(s.rou.paid, s.rou.stg + 1); }   // (当たり: そのまま次の段のルーレットへ)
         else if (s.mwins >= MEDAL_WINS) { s.mwins = 0; s.phase = 'shop'; medalShop(); }   // (the third メダル: the shop, the play still standing)
         else { s.phase = 'wait'; s.at = t; s.res = null; oniEase(); }
@@ -12540,6 +12557,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function previewMap(n, force) {
     if (!force && stageN === n && grid) return;
     stageN = n; if (n !== 4) daily = null;
+    town = null; townBase = null;   // (the town a run ended in is not the standby's)
     pickDims(); genMap(); resize();
   }
 
