@@ -1706,7 +1706,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     <div class="pi" id="pSpd"><span class="label">次の鬼</span><b id="pNext">--</b><div class="pirow"><div class="meter"><i id="pMeter"></i></div><span class="pilv" id="pLv" title="鬼の速さ">Lv1</span></div></div>
     <div class="pi kill"><span class="label">撃破</span><b id="pKills">0</b></div>
     <div class="pi oni"><span class="label">阻止</span><b id="pCount">0</b></div>
-    <div class="pi medal" id="pMedal" hidden><span class="label">メダル</span><b id="pMedalN">0</b><div class="pmst" id="pMedalSt"><i></i><i></i><i></i></div><button type="button" class="pspin" id="pSpin" disabled>ルーレット <small>300枚</small></button></div>
+    <div class="pi medal" id="pMedal" hidden><span class="label">メダル</span><b id="pMedalN">0</b><div class="pmst" id="pMedalSt"><i></i><i></i><i></i></div><button type="button" class="pspin" id="pSpin" disabled>ルーレット <small>1500枚</small></button></div>
     <div class="misbox" id="misBox" hidden></div>
   </div>
   <div class="padbase"><div class="padcross" id="padCross"></div><div class="padshaft" id="padShaft"></div><div class="padknob" id="padKnob"></div></div>
@@ -6998,7 +6998,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   // every 5 ! stamped out: a barrier. One at most in the items; with one already there it is put on at once (worn
   // already as well: nothing more)
-  const STOMP_PRIZE = 10;
+  const STOMP_PRIZE = 20;   // (「!」20回阻止ごとにバリア1つ)
   const STOMP_R = 0.75;
   const ITEM_GRAB = 0.75;   // (how close the runner's middle must come to a box or a launcher on the road to take it; it was 0.6)
   // a box or a launcher dropping on the road: the same chime as the launcher after a blackout
@@ -7022,10 +7022,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const SLOT_SYM = ['7', '★', '鬼', '!', '爆'], SLOT_EVERY = 7, SLOT_HIT = 0.14;
   const SLOT_MIS = [
     { k: 'stomp', n: 3, T: 20, say: '20秒以内に「!」を3回阻止せよ' },
-    { k: 'stomp', n: 5, T: 30, say: '30秒以内に「!」を5回阻止せよ' },
-    { k: 'kill', n: 3, T: 10, say: '10秒以内に鬼を3体倒せ' },
-    { k: 'kill', n: 5, T: 15, say: '15秒以内に鬼を5体倒せ' },
-    { k: 'nodash', T: 15, say: '15秒間ダッシュを使わずに逃げ切れ' },
+    { k: 'kill', n: 10, T: 30, say: '30秒以内に鬼を10体倒せ' },
+    { k: 'nokill', T: 15, say: '15秒間鬼を倒さずに逃げ切れ' },
   ];
   const SLOT_ROU = [   // [name, weight, big]: 鬼全滅 the rarest of all, マップチェンジ a little more likely
     ['爆弾', 1, false], ['ランチャー', 0.5, false], ['ハズレ', 2, false], ['メダル', 1.5, false], ['マップチェンジ', 1.3, false], ['鬼全滅', 0.3, true],   // (バリア gone from it: bought with メダル now)
@@ -7111,17 +7109,17 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     } else if (s.phase === 'mis') {
       const m = s.mis, left = Math.max(0, m.end - t);
       const got = m.k === 'stomp' ? (P.stompN || 0) - m.st : m.k === 'kill' ? kills - m.kl : 0;
-      const broke = m.k === 'nodash' && S3 && S3.dashes > m.ds;
+      const broke = (m.k === 'nodash' && S3 && S3.dashes > m.ds) || (m.k === 'nokill' && kills > m.kl);
       b.classList.add('hit');
-      const short = m.k === 'stomp' ? `「!」${m.n}回阻止 ${Math.min(got, m.n)}/${m.n}` : m.k === 'kill' ? `鬼${m.n}体撃破 ${Math.min(got, m.n)}/${m.n}` : 'ダッシュ禁止';
+      const short = m.k === 'stomp' ? `「!」${m.n}回阻止 ${Math.min(got, m.n)}/${m.n}` : m.k === 'kill' ? `鬼${m.n}体撃破 ${Math.min(got, m.n)}/${m.n}` : m.k === 'nokill' ? '撃破禁止' : 'ダッシュ禁止';
       mis.textContent = b.classList.contains('tight') ? short + ' 残' + Math.ceil(left) + '秒' : (m.T - left < 2.5 ? m.say : short) + '\n残り' + Math.ceil(left) + '秒';   // (the whole of it for the first moments, then short; one short line where there is little room)
-      const ok = m.k === 'nodash' ? left <= 0 && !broke : got >= m.n;
+      const ok = m.k === 'nodash' || m.k === 'nokill' ? left <= 0 && !broke : got >= m.n;
       if (ok) { s.phase = 'clear'; s.cAt = performance.now(); slotClearShow(); }   // (ミッション成功 first, the play standing, then the wheel)
       else if (left <= 0 || broke) { mis.textContent = 'ミッション失敗'; s.phase = 'wait'; s.at = t - 2; s.res = null; tone(220, 0.25, 'sawtooth', 0.04); }
     } else if (s.phase === 'rou') {
       // (the roulette: the play stands still and a wheel turns in the middle of the screen, slowing onto what it gives)
       const r = s.rou, k = (performance.now() - r.at) / 1000, w = rouWheel(), spin = (w._dur || 4400) / 1000;
-      mis.textContent = r.paid ? 'メダルでルーレット!' : 'ミッション成功!'; rou.textContent = '';
+      mis.textContent = r.stg ? `当たり! ${r.stg + 1}段目へ` : r.paid ? 'メダルでルーレット!' : 'ミッション成功!'; rou.textContent = '';
       const TB = r.table || SLOT_ROU;
       if (!r.shown) { r.shown = true; rouShow(w, r.pick, TB); }
       if (k < spin) { const a = rouAngle(w); if (r.lastSeg !== a) { r.lastSeg = a; tone(700, 0.025, 'square', 0.025); } }
@@ -7137,10 +7135,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         else { s.phase = 'wait'; s.at = t; s.res = null; oniEase(); }
       }
     } else if (s.phase === 'clear') {
-      if ((performance.now() - s.cAt) / 1000 > CLEAR_SHOW) { const cb = $('misClear'); if (cb) cb.hidden = true; s.phase = 'rou'; s.rou = stgRou(false); }
+      if ((performance.now() - s.cAt) / 1000 > CLEAR_SHOW) { const cb = $('misClear'); if (cb) cb.hidden = true; s.phase = 'rou'; s.rou = stgRou(false, 0); }
     } else if (s.phase === 'medal') {
       if ((performance.now() - s.mAt) / 1000 > MEDAL_SHOW) {
         if (s.rou && s.rou.wipe && !s.rou.wiped) { s.rou.wiped = true; s.phase = 'wipe'; wipeShow(() => { slotWipe(); s.phase = 'wait'; s.at = t; s.res = null; }); }
+        else if (s.rou && s.rou.stg != null && s.rou.stg < 2) { s.phase = 'rou'; s.rou = stgRou(s.rou.paid, s.rou.stg + 1); }   // (当たり: そのまま次の段のルーレットへ)
         else if (s.mwins >= MEDAL_WINS) { s.mwins = 0; s.phase = 'shop'; medalShop(); }   // (the third メダル: the shop, the play still standing)
         else { s.phase = 'wait'; s.at = t; s.res = null; oniEase(); }
       }
@@ -7349,10 +7348,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // (1段目 当たり4・マップチェンジ4・爆弾2, 2段目 3・4・3, 3段目 2・4・4)。当たりでメダルとその段の景品 (1段目 爆弾×2,
   // 2段目 ランチャー, 3段目 鬼全滅とバリア) をもらって次の段へ (3段目の次は1段目)。
   // ミッション成功で1回、それとは別にメダル SPIN_COST 枚でいつでも1回 (左の「メダル」の欄から) ----------
-  const SPIN_COST = 300, STG_PAY = [200, 200, 350], STG_N = 10;
+  const SPIN_COST = 1500, STG_PAY = [200, 200, 350], STG_N = 10;
   const STG_LAY = ['hphbphpbhp', 'hpbhpbhpbp', 'hpbpbhpbpb'];
   const STG_TB = STG_LAY.map((L, st) => { const tb = [...L].map(k => [k === 'h' ? '当たり' : k === 'p' ? 'マップチェンジ' : '爆弾', 1, st === 2 && k === 'h']); tb.stg = st; return tb; });
-  function stgRou(paid) { const st = slot.stage || 0; return { at: performance.now(), pick: Math.floor(Math.random() * STG_N), table: STG_TB[st], stg: st, paid }; }
+  function stgRou(paid, st0) { const st = slot.stage = st0 || 0; return { at: performance.now(), pick: Math.floor(Math.random() * STG_N), table: STG_TB[st], stg: st, paid }; }
   const medalSpinOk = () => !!(slot && state === 'play' && (slot.phase === 'spin' || slot.phase === 'wait') && (slot.medals || 0) >= SPIN_COST);
   // (左の欄: 持っているメダル、いまの段、メダルで回すボタン)
   function medalPanel() {
@@ -7365,7 +7364,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function medalSpin() {
     if (!medalSpinOk()) return; tap();
     slot.medals -= SPIN_COST; slot.plan = null; slot.res = null; $('slotBox') && $('slotBox').classList.remove('reach');
-    slot.phase = 'rou'; slot.rou = stgRou(true); medalPanel();
+    slot.phase = 'rou'; slot.rou = stgRou(true, 0); medalPanel();
   }
   { const sb = $('pSpin'); if (sb) { const stop = e => e.stopPropagation(); sb.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); medalSpin(); }); for (const ev of ['pointerup', 'pointermove', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'click']) sb.addEventListener(ev, stop); } }   // (the pad round it must not take the touch for the stick)
   // (every oni on the map bursts as at a town swap, in its own colour)
@@ -7551,6 +7550,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (st === 0) { bomb(); flyItem('bomb', ui.mine, 2); }
       else if (st === 1) { rk(); flyItem('rk', $('rkBtn') && $('rkBtn').offsetParent ? $('rkBtn') : ui.item, 1); }
       else { barrier(); slot.rou.wipe = true; } }
+    if (slot && slot.rou && slot.rou.stg != null && name !== '当たり') slot.stage = 0;   // (爆弾・マップチェンジ: 次はまた1段目から)
     if (name !== 'ハズレ') { flash = Math.max(flash, 0.25); tone(988, 0.12, 'triangle', 0.06); setTimeout(() => tone(1319, 0.2, 'triangle', 0.06), 120); }
     else tone(196, 0.2, 'square', 0.04);
   }
