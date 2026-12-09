@@ -6479,8 +6479,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // each rank race map in three looks (as it was, as 8:00 once turned it, and an old look of it); a way through an exit
   // lands on one of the next map's three at random. Stages 1 and 2: マップ1's by day (the brightest) and its alarm night (the darkest)
   const DAYTOWN = { skin: 'd3', n: 1, look: 'day' }, DUSKTOWN = { skin: 'd3', n: 1, look: 'dusk' };
-  const LOOKS3 = { d1: [null, TOWN_OF.d1, DAYTOWN], d2: [null, TOWN_OF.d2, { skin: 'd2', n: 1, look: 'vault' }], d3: [null, TOWN_OF.d3, { skin: 'd3', n: 2, look: 'sunset' }], d4: [null, TOWN_OF.d4, DUSKTOWN] };
-  const liteTown = n => n === 1 ? DAYTOWN : n === 2 ? TOWN_OF.d1 : null;
+  const LOOKS3 = { d1: [null, TOWN_OF.d1, DAYTOWN, DUSKTOWN], d2: [null, TOWN_OF.d2, { skin: 'd2', n: 1, look: 'vault' }, { skin: 'd2', n: 3, look: 'black' }], d3: [null, TOWN_OF.d3, { skin: 'd3', n: 2, look: 'sunset' }], d4: [null, TOWN_OF.d4, DAYTOWN, DUSKTOWN] };
+  const liteTown = n => n === 1 ? DAYTOWN : null;   // stage 2: マップ1's own base look (the second darkest of its four)
   const townOn = () => (stageN === 3 || stLite()) && !!town;
   const recSkin = n => n <= 2 && townBase ? townBase : mapSkin;   // (stages 1 and 2: kept and named as マップ1's (1-1, 2-1), whatever look)
   const townRiver = () => townOn() && town.look === 'dusk';
@@ -6511,7 +6511,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     booms = []; mines = []; rockets = []; beams = []; zaps = []; fxp = []; sparks = []; items = []; decoys = []; orbs = []; P.trail = []; P.ddAt = null;
     for (const o of seals) if (o.on) o.tiles = [];
     for (const o of carves) if (o.on) o.tiles = [];
-    const lk = LOOKS3[next][Math.floor(Math.random() * 3)];
+    const lk = LOOKS3[next][Math.floor(Math.random() * LOOKS3[next].length)];
     townBase = next; town = lk ? Object.assign({ from: next }, lk) : null; mapSkin = next;
     recEv(['m', t, seed, town ? town.skin : next, town ? town.n : RANK_N[next] || 3, town ? 'hop:' + town.look : 'hop', next]);
     if (t >= 480) P.clash = true;   // (the 8:00 music from the way through at 8:00 or after, to the end)
