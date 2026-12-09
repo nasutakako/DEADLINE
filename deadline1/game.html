@@ -6479,7 +6479,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // each rank race map in three looks (as it was, as 8:00 once turned it, and an old look of it); a way through an exit
   // lands on one of the next map's three at random. Stages 1 and 2: マップ1's by day (the brightest) and its alarm night (the darkest)
   const DAYTOWN = { skin: 'd3', n: 1, look: 'day' }, DUSKTOWN = { skin: 'd3', n: 1, look: 'dusk' };
-  const LOOKS3 = { d1: [null, TOWN_OF.d1, DAYTOWN, DUSKTOWN], d2: [null, TOWN_OF.d2, { skin: 'd2', n: 1, look: 'vault' }, { skin: 'd2', n: 3, look: 'black' }], d3: [null, TOWN_OF.d3, { skin: 'd3', n: 2, look: 'sunset' }], d4: [null, TOWN_OF.d4, DAYTOWN, DUSKTOWN] };
+  // the rank race's looks: the week's map only, in its own looks (never another map's: its gimmicks would come with it); マップ4's both with the river
+  const LOOKS3 = { d1: [null, TOWN_OF.d1], d2: [null, TOWN_OF.d2, { skin: 'd2', n: 1, look: 'vault' }, { skin: 'd2', n: 3, look: 'black' }], d3: [null, TOWN_OF.d3, { skin: 'd3', n: 2, look: 'sunset' }], d4: [null, TOWN_OF.d4] };
   // stages 1 and 2: four maps each (1-1..1-4, 2-1..2-4), マップ1-4 with their own gimmicks; each opens once the one before is escaped
   // (1-1 day, 1-2 the green vault, 1-3 sunset, 1-4 day; 2-1 マップ1's own, 2-2 the blue neon, 2-3 the bright stone, 2-4 the faded, darkest)
   const LITE = {
@@ -6513,12 +6514,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const oniPal = e => e.shoot ? METAL.shoot : e.shade || e.shLook ? METAL.shade : e.bomber ? METAL.bomber : e.black ? METAL.black : e.amb ? METAL.amb : METAL.oni;
   function popAt(x, y, cols, n, v0, v1, fd = 0.9) { for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI * 2, v = v0 + Math.random() * (v1 - v0); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1.1 + Math.random() * 0.6, c: cols[k % cols.length], up: 1, fd }); } }
   function doHop() {
-    const y = exitY, next = hopOrder()[(hopN + 1) % 4], seed = (Math.random() * 4294967296) >>> 0;
+    const y = exitY, next = townBase || mapSkin, seed = (Math.random() * 4294967296) >>> 0;   // (the same map: another of its looks, new streets)
     hopN++; exitOpen = false; exitY = -1; keyPos = null;
     booms = []; mines = []; rockets = []; beams = []; zaps = []; fxp = []; sparks = []; items = []; decoys = []; orbs = []; P.trail = []; P.ddAt = null;
     for (const o of seals) if (o.on) o.tiles = [];
     for (const o of carves) if (o.on) o.tiles = [];
-    const lk = LOOKS3[next][Math.floor(Math.random() * LOOKS3[next].length)];
+    const curLook = town ? town.look : null, opts = LOOKS3[next].filter(x => (x ? x.look : null) !== curLook);
+    const lk = opts[Math.floor(Math.random() * opts.length)];
     townBase = next; town = lk ? Object.assign({ from: next }, lk) : null; mapSkin = next;
     recEv(['m', t, seed, town ? town.skin : next, town ? town.n : RANK_N[next] || 3, town ? 'hop:' + town.look : 'hop', next]);
     if (t >= 480) P.clash = true;   // (the 8:00 music from the way through at 8:00 or after, to the end)
@@ -11409,7 +11411,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { pit: true, say: '開いた穴に[鬼を誘い込もう]。|通った鬼は落ちる', set: () => tutOni({ at: tutBeyond(tut.hole) }), go: () => S3.pit > 0 },
       { pit: true, say: '一度使うと[40秒]ふさがる。|使えるとふたが光る。少し待ってみよう', go: () => tut.coolSeen && !(tut.hole.cool > 0) && !(tut.hole.flash > 0.6) },
       { pit: true, say: '[自分が落ちても確保]になるので注意', info: true },
-      { say: MAP_CHOICE ? 'ストーリーは[6分30秒]で出口が開く。|ランクレースは[2分ごと]の出口で次のマップへ' : '出口はない。|捕まるまで逃げ続けよう', end: true },
+      { say: MAP_CHOICE ? 'ストーリーは[6分30秒]で出口が開く。|ランクレースは[2分ごと]の出口で見た目が変わる' : '出口はない。|捕まるまで逃げ続けよう', end: true },
     ],
     '3h': [
       { tail: true, say: '2分から毎分補給が届く', info: true },
@@ -11486,7 +11488,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { say: '停電の間は[道を覚えて]逃げよう', info: true, set: () => { tut.outAt = null; } });
     if (!own.length) return [];
     return [{ say: `このマップ(${MAP_NAMES[sk][2]})の仕掛けを練習しよう`, info: true }, ...own,
-      { say: 'ランクレースは[2分ごと]に出口が開く。|くぐると次のマップへ(鬼はリセット)', end: true }];
+      { say: 'ランクレースは[2分ごと]に出口が開く。|くぐると見た目と道が変わる(鬼はリセット)', end: true }];
   }
   // the first time the game is opened: the basics (1-1's practice and 2-1's, run as one on 2-1's map), then 練習場
   const FIRST_KEY = 'dl_first_v1';
@@ -13070,7 +13072,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       shadow: ['影分身ダッシュが自動で使える。ダッシュした場所に影の分身が残り、近くの鬼が分身を追う', '落とし穴が2か所(使うと40秒使えない)', '先回りの鬼(黄色)は近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる。建物の影に入っても追ってくる'],
       fuse: ['落とし穴が2か所(使うと40秒使えない)', '自爆鬼(橙色)が出る。だんだん黒い鬼より速くなる。近づくと点滅して1秒後に爆発する(点滅中は逃走者の0.9倍の速さ)。爆発の範囲は爆弾の1.5倍', '自爆鬼の「!」は輪がオレンジ色で、逃走者からいちばん遠い場所に出る(「!」が出ている間に近づくと、近くで出てくる)', ...(weekStage() === 3 ? ['マップの上は川。橋は3本'] : weekStage() === 2 ? ['マップの真ん中にやぐら'] : [])] }[route] || [];
     $('rankInfoBody').innerHTML = `
-      <section><h3>ランクレース</h3>${li(['捕まるまでの逃走時間で競う', '2分ごとに右端に出口が30秒だけ開く(鍵はいらない)。くぐると次のマップへ。鬼は全部いなくなり、次の鬼は10秒後', `今週のマップの順番: ${hopOrder().map(k => MAP_NAMES[k][(RANK_N[k] || 3) - 1]).join(' → ')} → (くり返し)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる'])}</section>
+      <section><h3>ランクレース</h3>${li(['捕まるまでの逃走時間で競う', '2分ごとに右端に出口が30秒だけ開く(鍵はいらない)。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は10秒後', `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる'])}</section>
       <section><h3>報酬(★)</h3>${li(['週が終わったときの順位で★がもらえる(週明けに✉️(メール)に届く)', '順位は名前を登録してランキングに載った記録で決まる', `101位以下・名前なしでも、その週に1回遊べば★${RANK_PRIZE_LOW}`])}<table><tr><th>順位</th><th>★</th></tr>${RANK_PRIZE.map(([r, n], i) => `<tr><td>${r <= 3 ? r + '位' : (RANK_PRIZE[i - 1][0] + 1) + '〜' + r + '位'}</td><td>★${n}</td></tr>`).join('')}<tr><td>101位以下</td><td>★${RANK_PRIZE_LOW}</td></tr></table></section>
       <section><h3>補給</h3>${li(['2分から毎分届く: 爆弾2個', `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
       <section><h3>拾えるもの</h3>${li([`爆弾の箱: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
@@ -13078,7 +13080,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, route === 'fuse'), '鬼はLv15から始まり、1分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>
       <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '2分から: '+'砲台鬼(青): とても遅い。縦か横の一直線で見えると1秒ためて球を撃つ。当たると5秒間巨大化し、捕まる距離が1.5倍に(バリアで1回防げる。爆弾で球も消せる)' + '。マップに1体はいるように出てくる', '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
       <section><h3>時間で変わること</h3>${li(['3分から毎分: 通路か広場が2か所ふさがり、建物が2か所削れて道になる(マップ4は1か所ずつ。赤と水色に光って予告)', 'ふさがる道は10秒前から赤く点滅、最後の3秒は数字が出る。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前から水色に点滅。3秒前に先に道になり、その3秒だけ加速レーン(逃走者だけ速くなる)', '6分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。マップ1にいる間だけ', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
-      <section><h3>最初のマップ(${weekMapName()})</h3>${li([...own, '加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'])}</section>
+      <section><h3>今週のマップ(${weekMapName()})</h3>${li([...own, '加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'])}</section>
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
     $('rankInfoTitle').textContent = 'ステージ詳細'; $('rankInfoScreen').hidden = false;
   }
@@ -13212,7 +13214,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ui.title.hidden = true; ui.over.hidden = true; ui.clear.hidden = true; ui.pause.hidden = true;
     $('spMis').hidden = true; $('spMaps').hidden = true;
     $('spKicker').textContent = `ランクレース ${weekMapName()}`; bestLine('spBest', 3); rkStat(); $('spRankBtn').hidden = false; $('spTestBtn').hidden = $('spTest2Btn').hidden = $('spTest3Btn').hidden = $('spTest4Btn').hidden = !ART_ONLY; for (let k = 1; k <= 4; k++) $('spTry' + k).hidden = true; $('spMapSel').hidden = true; testSkin = null; testLate = 0;
-    $('spMsg').textContent = `ランクレース。今週は${hopOrder().map(k => MAP_NAMES[k][(RANK_N[k] || 3) - 1]).join('→')}の順。\n・捕まるまでの逃走時間を世界と競う\n・2分ごとに出口が30秒開く。くぐると次のマップへ(鬼はリセット)\n・報酬: 週の終わりの順位で★(1位★40〜100位以内★10、それ以外も1回遊べば★5)${MAP_CHOICE && ROUTE[mapSkin] === 'shadow' ? '\n・このマップでは影分身ダッシュが自動で使える(装備に関係なく)' : ''}\n補給アイテムを1つ選ぶと始まる。`;
+    $('spMsg').textContent = `ランクレース。今週は${weekMapName()}。\n・捕まるまでの逃走時間を世界と競う\n・2分ごとに出口が30秒開く。くぐると同じマップの別の見た目へ(鬼はリセット)\n・報酬: 週の終わりの順位で★(1位★40〜100位以内★10、それ以外も1回遊べば★5)${MAP_CHOICE && ROUTE[mapSkin] === 'shadow' ? '\n・このマップでは影分身ダッシュが自動で使える(装備に関係なく)' : ''}\n補給アイテムを1つ選ぶと始まる。`;
     $('startPickScreen').hidden = false;
     mono('spMono', 3, 'standby');
     fitStandby();
