@@ -2160,7 +2160,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const mapRecKey = (n, skin) => 'm' + skin + n;
   // the record list a run is judged against: on stages 1 and 2 the map's own (2-1 against 2-1's runs, not 1-1's), as
   // the stand-by screen's 自己ベスト shows it; 1-1's runs from before maps had their own lists are on the stage's
-  const ownRecKey = n => { if (n > 2) return recKey(n); const k = mapRecKey(n, mapSkin); return !stageBest(k) && mapSkin === 'd1' ? n : k; };
+  const ownRecKey = n => { if (n > 2) return recKey(n); const k = mapRecKey(n, recSkin(n)); return !stageBest(k) && recSkin(n) === 'd1' ? n : k; };
   // the rank race was reset part-way through week 2969 (its rules changed): that week's runs from before the reset no
   // longer count, here or on the board (so they are not sent up again)
   const RANK_RESET = { key: 'wk2969', at: '2026-11-26T13:22:22.000Z' };
@@ -3333,7 +3333,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const bombFx = () => { const v = EQ('bomb'); return v === 'bomb_grav' ? 'bomb_big' : v; };   // (電脳の檻 no longer lends the EMP bomb: it is a look in the shop like the others)
   // 影踏み: the shadow dash from 黄昏通り on (not in the weekly ranking); the yellow oni's shadows on every stage of it
   // (not in the rank race's turned towns that are 3-1 by day or at dusk (1-3's and 4-3's): those have no 影分身, runner or oni)
-  const shadowStory = () => MAP_CHOICE && ROUTE[mapSkin] === 'shadow' && stageN <= 3 && !daily && state !== 'title' && !(stageN === 3 && town && (town.look === 'day' || town.look === 'dusk'));
+  const shadowStory = () => MAP_CHOICE && ROUTE[mapSkin] === 'shadow' && stageN <= 3 && !daily && state !== 'title' && !(town && (town.look === 'day' || town.look === 'dusk'));
   // 導火線: every stage of it has bomber oni (the weekly ranking on its map too; not the survival nights)
   const fuseStory = () => MAP_CHOICE && ROUTE[mapSkin] === 'fuse' && stageN <= 3 && !daily && state !== 'title';
   // a bomber lights up within this distance of the runner and goes off a bomb's fuse later, as big as a bomb
@@ -4315,7 +4315,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // 生存課題: a map drawn at random from the ones open (any story's stage 1, 2 or 3), rolled on each stand-by screen;
   // the map is drawn and laid out as that stage, the night itself runs as 生存課題
   let dailyLook = null;
-  const mapStage = () => stageN === 3 && town ? town.n : stageN === 3 && repN != null ? repN : stageN === 3 && special ? specialN : stageN === 4 && daily && dailyLook ? dailyLook.n : stageN === 3 && rankRun ? (testLate && testN ? testN : RANK_N[mapSkin] || 3) : stageN;
+  const mapStage = () => (stageN === 3 || stLite()) && town ? town.n : stageN === 3 && repN != null ? repN : stageN === 3 && special ? specialN : stageN === 4 && daily && dailyLook ? dailyLook.n : stageN === 3 && rankRun ? (testLate && testN ? testN : RANK_N[mapSkin] || 3) : stageN;
   function rollDailyMap() {
     const all = [];
     for (const skin of MAP_CHOICE ? ALL_SKINS : ['d1']) { const n = RANK_N[skin] || 3; if (skin === 'd1' || mapOpen(n, skin)) all.push({ skin, n }); }   // (the four rank maps only: the old maps put away)
@@ -4780,17 +4780,17 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   function renderMapLook(m) {
     alarmSpills = [];
-    if (stageN === 3 && town && town.look === 'alarm') { alarmSpills = []; nightHue = 'yellow'; try { renderNight(m); } finally { nightHue = ''; } alarmPass(m); matchStage3(); return; }   // (the blocks' light as ever; the red emergency lamps over it)
-    if (stageN === 3 && town && town.look === 'deep') { renderShadow(m); deepPass(m); return; }
-    if (stageN === 3 && town && town.look === 'fade') { festHue = true; try { renderFest(m); } finally { festHue = false; } fadePass(m); matchStage3(); grassTo(S1_GRASS_T); fadeBuildLight(m); fadeBankLight(m); fadeLanternBodies(m); return; }   // (STAGE4's turned town: the festival over, its lights going out)   // (STAGE3's turned town: its own night, darker)   // (STAGE1's turned town: the same night, the lights gone to the red emergency ones)
+    if (townOn() && town.look === 'alarm') { alarmSpills = []; nightHue = 'yellow'; try { renderNight(m); } finally { nightHue = ''; } alarmPass(m); matchStage3(); return; }   // (the blocks' light as ever; the red emergency lamps over it)
+    if (townOn() && town.look === 'deep') { renderShadow(m); deepPass(m); return; }
+    if (townOn() && town.look === 'fade') { festHue = true; try { renderFest(m); } finally { festHue = false; } fadePass(m); matchStage3(); grassTo(S1_GRASS_T); fadeBuildLight(m); fadeBankLight(m); fadeLanternBodies(m); return; }   // (STAGE4's turned town: the festival over, its lights going out)   // (STAGE3's turned town: its own night, darker)   // (STAGE1's turned town: the same night, the lights gone to the red emergency ones)
     // (黒鬼ラッシュ: series 2's neon city in black and grey, on all three of its maps)
     if (mapSkin === 'd2' && stageN === 3 && special && special.look === 'black') { renderNeon(m, 'black'); return; }
-    if (stageN === 3 && town && (town.look === 'black' || town.look === 'white' || town.look === 'dim')) { renderNeon(m, town.look); return; }
-    if (stageN === 3 && town && town.look === 'stone') { renderShadow(m); return; }   // (its stage-1 colours: pale stone in the sun)
+    if (townOn() && (town.look === 'black' || town.look === 'white' || town.look === 'dim')) { renderNeon(m, town.look); return; }
+    if (townOn() && town.look === 'stone') { renderShadow(m); return; }   // (its stage-1 colours: pale stone in the sun)
     if (mapSkin === 'd2') { if (mapStage() === 1) renderVault(m); else renderNeon(m); return; }
     // (3-1: the pale stone 影の街 by day (renderShadow's stage-1 colours); the city by day is now only 1-3's turned town
     // in the rank race, and 4-3's at dusk)
-    if (mapSkin === 'd3') { if (mapStage() === 1 && stageN === 3 && town && (town.look === 'day' || town.look === 'dusk')) renderNight(m, town.look); else renderShadow(m); return; }
+    if (mapSkin === 'd3') { if (mapStage() === 1 && townOn() && (town.look === 'day' || town.look === 'dusk')) renderNight(m, town.look); else renderShadow(m); return; }
     if (mapSkin === 'd4') { renderFest(m); if (mapStage() === 2) comicPass(m); if (baseMatch()) matchStage3(S3_ROAD0, S3_BLOCK0, 2.5); return; }   // (4-2 only: 4-1 back to its own look)
     if (mapStage() === 1) { renderIndoor(m); return; }
     renderNight(m);
@@ -6320,7 +6320,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function outageAt(T) {   // (seconds into the outage going on at T, or -1)
     if (tut) { if (tut.outAt == null) return -1; const u = T - tut.outAt; return u >= 0 && u < OUTAGE_LEN ? u : -1; }   // (the practice's one)
     const A = outAt(); if ((stageN !== 3 && !stLite()) || T < A || plainRun()) return -1;
-    if ((rp ? repHead && repHead.hop : rankRun) && mapSkin !== 'd1') return -1;   // (blackouts on マップ1 only, whichever map the run is on)
+    if ((rp ? repHead && repHead.hop : rankRun) && (townBase || mapSkin) !== 'd1') return -1;   // (blackouts on マップ1 only, whichever map the run is on)
     // (none in the minute the town is built again: the new streets are seen)
     if (swaps.some(q => q.seed && T >= q.at && T < q.at + OUTAGE_LEN)) return -1;
     const E = outEvery(), k = Math.floor((T - A) / E), u = T - A - k * E;
@@ -6476,7 +6476,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // across the top (no tall blocks, no shade); at 14:00 (26:00, ...) back to the town the run began in (built anew)
   const TOWN_OF = { d1: { skin: 'd1', n: 3, look: 'alarm' }, d2: { skin: 'd2', n: 3, look: 'dim' }, d3: { skin: 'd3', n: 3, look: 'deep' }, d4: { skin: 'd4', n: 3, look: 'fade' } };
   let town = null, townBase = null;   // { skin, n, look, from }; the map the run began in
-  const townRiver = () => stageN === 3 && !!town && town.look === 'dusk';
+  // each rank race map in three looks (as it was, as 8:00 once turned it, and an old look of it); a way through an exit
+  // lands on one of the next map's three at random. Stages 1 and 2: マップ1's by day (the brightest) and its alarm night (the darkest)
+  const DAYTOWN = { skin: 'd3', n: 1, look: 'day' }, DUSKTOWN = { skin: 'd3', n: 1, look: 'dusk' };
+  const LOOKS3 = { d1: [null, TOWN_OF.d1, DAYTOWN], d2: [null, TOWN_OF.d2, { skin: 'd2', n: 1, look: 'vault' }], d3: [null, TOWN_OF.d3, { skin: 'd3', n: 2, look: 'sunset' }], d4: [null, TOWN_OF.d4, DUSKTOWN] };
+  const liteTown = n => n === 1 ? DAYTOWN : n === 2 ? TOWN_OF.d1 : null;
+  const townOn = () => (stageN === 3 || stLite()) && !!town;
+  const recSkin = n => n <= 2 && townBase ? townBase : mapSkin;   // (stages 1 and 2: kept and named as マップ1's (1-1, 2-1), whatever look)
+  const townRiver = () => townOn() && town.look === 'dusk';
   function buildTown(seed) {
     if (town) mapSkin = town.skin;
     seeded(seed, genMap);
@@ -6504,8 +6511,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     booms = []; mines = []; rockets = []; beams = []; zaps = []; fxp = []; sparks = []; items = []; decoys = []; orbs = []; P.trail = []; P.ddAt = null;
     for (const o of seals) if (o.on) o.tiles = [];
     for (const o of carves) if (o.on) o.tiles = [];
-    town = null; townBase = null; mapSkin = next;
-    recEv(['m', t, seed, next, RANK_N[next] || 3, 'hop']);
+    const lk = LOOKS3[next][Math.floor(Math.random() * 3)];
+    townBase = next; town = lk ? Object.assign({ from: next }, lk) : null; mapSkin = next;
+    recEv(['m', t, seed, town ? town.skin : next, town ? town.n : RANK_N[next] || 3, town ? 'hop:' + town.look : 'hop', next]);
+    if (t >= 480) P.clash = true;   // (the 8:00 music from the way through at 8:00 or after, to the end)
     buildTown(seed); flowKey = -1; shadeKey = ''; resize(); renderMapCache();
     for (const o of seals) if (!o.on) { o.tiles = planSeal(o.at).tiles; o.was = null; }
     for (const o of carves) if (!o.on) o.tiles = planCarve(o.at).tiles;
@@ -6515,7 +6524,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     P.x = 0.5; P.y = y + 0.5; if (!walk(0, y)) { const n = nearOpen(0.5, y + 0.5); P.x = n.x; P.y = n.y; }
     P.vx = P.vy = 0; P.inv = Math.max(P.inv, HOP_INV); P.ambT = null; P.warpAway = null; P.bigT = 0;
     flow(Math.floor(P.x), Math.floor(P.y));
-    hopFx = { at: performance.now() / 1000, name: MAP_NAMES[next][(RANK_N[next] || 3) - 1] };
     flash = 1; shake = reduceMotion ? 0 : Math.max(shake, 0.3);
     tone(392, 0.12, 'triangle', 0.06); setTimeout(() => tone(523, 0.12, 'triangle', 0.06), 100); setTimeout(() => tone(784, 0.3, 'triangle', 0.06), 200);
   }
@@ -6913,6 +6921,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // a fresh map for each stage (one bomb in hand: nothing is carried over from the stage before)
   function newStage(stock) {
     placeWho(); pickDims(); waveTally = {};
+    town = stLite() && !tutReplay ? liteTown(stageN) : null; townBase = town ? 'd1' : null; if (town) mapSkin = town.skin;   // (a map's own tutorial from the list keeps its map)
     // a ranking run's map comes from a seed kept with it, so its replay can build the same streets
     if (rankRun && stageN === 3) { repSeed = (Math.random() * 4294967296) >>> 0; seeded(repSeed, genMap); } else genMap();
     resize();
@@ -6923,7 +6932,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     revRun = false; t = 0; level = stageN === 3 && special && !special.plain ? WAVE_MAXLV : (rankRun && stageN === 3) || stLite() ? RAMP_FROM : rankLike() ? RANK_LV0 : 1; waveLvN = 0; shake = 0; flash = 0; caughtTimer = 0; beatTimer = 0; contUsed = false; contPending = false; $('contScreen').hidden = true;
     spawnGap = 10; nextSpawn = spawnGap; nextItem = ITEM_FIRST;
     stageKillStart = kills; S3 = newRun();
-    shift = null; seals = []; carves = []; orbs = []; swaps = []; hopN = 0; hopAt = -1; hopFx = null; swapFx = null; glassFly = null; overBase = null; overSwaps = 0; bomberWave = false; swapClimb = null; town = null; townBase = null; exitOpen = false; exitY = -1; keyPos = null; hasKey = false; beams = []; rockets = []; P.boostT = 0; P.jumpT = 0; P.saveT = 0; zaps = []; perim = null; decoys = []; elems = []; P.flT = 0; P.iceAt = null;
+    shift = null; seals = []; carves = []; orbs = []; swaps = []; hopN = 0; hopAt = -1; hopFx = null; swapFx = null; glassFly = null; overBase = null; overSwaps = 0; bomberWave = false; swapClimb = null; exitOpen = false; exitY = -1; keyPos = null; hasKey = false; beams = []; rockets = []; P.boostT = 0; P.jumpT = 0; P.saveT = 0; zaps = []; perim = null; decoys = []; elems = []; P.flT = 0; P.iceAt = null;
     flow(Math.floor(P.x), Math.floor(P.y));
     for (let i = 0; i < (stageN === 3 && rankRun ? 5 : Math.min(3, stageN)); i++) queueSpawn();  // stage 3 opens with 3 oni (the rank race with 5)
     if (rankPace()) waveLvN++;   // (the rank race: those three are Lv1, so the first wave after them is already Lv2)
@@ -7215,6 +7224,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const kp = randomRoad(8); keyPos = { x: kp.x, y: kp.y };
       tone(523, 0.1, 'square', 0.05); setTimeout(() => tone(659, 0.1, 'square', 0.05), 110); setTimeout(() => tone(784, 0.2, 'square', 0.05), 220);
     }
+    if (hopRun() && t >= 480 && !overSwaps) { overSwaps = 1; overBase = waveLvN; swapClimb = { next: t + 1 }; }   // (8:00: the top Lv30, climbed a level a second)
     if (hopRun()) {
       const k = Math.floor(t / HOP_EVERY);
       if (!exitOpen && k >= 1 && t - k * HOP_EVERY < HOP_OPEN && hopAt !== k * HOP_EVERY) {
@@ -7694,13 +7704,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('cTime').textContent = 'ステージ' + stageN;   // (the same four as the caught screen: 到達 撃破 阻止 ベスト)
     $('cKills').textContent = kills + '体';
     $('cTotal').textContent = (P && P.stompN || 0) + '回';
-    const fcFirst = !mapCleared(stageN, mapSkin);   // (asked before this clear is written down)
+    const fcFirst = !mapCleared(stageN, recSkin(stageN));   // (asked before this clear is written down)
     records.cleared = Object.assign(records.cleared || {}, { [stageN]: true });
-    if (mapSkin in MCLEAR) records.mclear = Object.assign(records.mclear || {}, { [MCLEAR[mapSkin] + stageN]: true });
-    const fcStars = fcFirst ? firstClearPrize(stageN, mapSkin) : 0;
+    if (recSkin(stageN) in MCLEAR) records.mclear = Object.assign(records.mclear || {}, { [MCLEAR[recSkin(stageN)] + stageN]: true });
+    const fcStars = fcFirst ? firstClearPrize(stageN, recSkin(stageN)) : 0;
     const ownKey = ownRecKey(stageN);   // (asked before this run is written down)
     let crank = addRecord(recKey(stageN), { time: +t.toFixed(1), kills: kills - stageKillStart, stomps: P && P.stompN || 0, escaped: true, at: new Date().toISOString() });
-    if (stageN <= 2) { const mr = addRecord(mapRecKey(stageN, mapSkin), { time: +t.toFixed(1), kills: kills - stageKillStart, stomps: P && P.stompN || 0, escaped: true, at: new Date().toISOString() }); if (ownKey !== recKey(stageN)) crank = mr; }
+    if (stageN <= 2) { const mr = addRecord(mapRecKey(stageN, recSkin(stageN)), { time: +t.toFixed(1), kills: kills - stageKillStart, stomps: P && P.stompN || 0, escaped: true, at: new Date().toISOString() }); if (ownKey !== recKey(stageN)) crank = mr; }
     mono('cMono', stageN, 'clear');
     showTitles('cTitles', awardTitles(+t.toFixed(1), kills - stageKillStart, false, false));
     $('cScoreLabel').textContent = `ステージ${stageN} 逃走時間`;
@@ -7947,7 +7957,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     records.plays++;
     const ownKey = ownRecKey(stageN);
     let rank = addRecord(recKey(stageN), { time: +t.toFixed(1), kills: kills - stageKillStart, stomps: P && P.stompN || 0, escaped: false, at: new Date().toISOString() });
-    if (stageN <= 2) { const mr = addRecord(mapRecKey(stageN, mapSkin), { time: +t.toFixed(1), kills: kills - stageKillStart, stomps: P && P.stompN || 0, escaped: false, at: new Date().toISOString() }); if (ownKey !== recKey(stageN)) rank = mr; }
+    if (stageN <= 2) { const mr = addRecord(mapRecKey(stageN, recSkin(stageN)), { time: +t.toFixed(1), kills: kills - stageKillStart, stomps: P && P.stompN || 0, escaped: false, at: new Date().toISOString() }); if (ownKey !== recKey(stageN)) rank = mr; }
     overCele = rank === 1 && ((stageN === 3 && (rankRun || special)) || stageN === 4);   // (a race's new best is celebrated; caught on a story stage is not)
     if (stageN >= 3) Rank.sync();
     recEnd();
@@ -10821,10 +10831,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     3: { bpm: 120, vol: 0.55, step: stepFinale, setup: b => cyberFx(b, 60 / 120 * 0.75, 0.3, 3.4) },
   };
   // (生存課題 plays the music of the map it drew)
-  const songFor = n => (mapSkin === 'd2' ? SONGS2 : mapSkin === 'd3' ? SONGS3 : mapSkin === 'd4' ? SONGS4 : SONGS)[Math.min(3, Math.max(1, n === 4 && daily && dailyLook ? dailyLook.n : n))];
+  const songFor = n => { const sk = townBase || mapSkin; return (sk === 'd2' ? SONGS2 : sk === 'd3' ? SONGS3 : sk === 'd4' ? SONGS4 : SONGS)[Math.min(3, Math.max(1, n === 4 && daily && dailyLook ? dailyLook.n : n))]; };
   const titleSong = () => mapSkin === 'd2' ? SONGS2.title : SONGS.title;
   // after the first town swap (the rank race, the specials): the battle theme
-  const playSong = () => stageN === 3 && (rankRun || special) && !tut && swaps.some(q => q.on && q.seed) ? SONG_CLASH : t >= (stageN >= 3 ? 360 : stageN === 2 ? 240 : 120) ? titleSong() : songFor(stageN === 3 ? 1 + Math.floor(t / 120) : stageN);
+  const playSong = () => stageN === 3 && ((rankRun && !special) ? P && P.clash : (rankRun || special) && swaps.some(q => q.on && q.seed)) && !tut ? SONG_CLASH : t >= (stageN >= 3 ? 360 : stageN === 2 ? 240 : 120) ? titleSong() : songFor(stageN === 3 ? 1 + Math.floor(t / 120) : stageN);
 
   // tutorial: "practice run" (112 BPM, D dorian). Bright but still electro: a tight kick on 1 and 3,
   // a rim on 2 and 4, a 16th shaker, a plucked bass and a bouncing arpeggio with a dotted echo;
@@ -11093,7 +11103,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const tutSeen = () => { try { return JSON.parse(localStorage.getItem(TUT_KEY)) || {}; } catch (_) { return {}; } };
   // the tutorial a stage starts with: its own, or on 隔離区画 the warp points ('w')
   // (the DEADLINE2 maps: only 隔離区画 has one, the warp points; 電脳都市 and 無限回路 bring nothing new)
-  const tutKeyOf = n => n === 4 ? n : mapSkin === 'd4' ? (n === 1 ? 'b1' : n === 2 ? 'b2' : n) : mapSkin === 'd3' ? (n <= 3 ? 'k' + n : n) : mapSkin === 'd2' ? (n === 1 ? 'w' : n === 2 ? 'c2' : null) : n;
+  const tutKeyOf = n => { const sk = n <= 2 && townBase ? townBase : mapSkin; return n === 4 ? n : sk === 'd4' ? (n === 1 ? 'b1' : n === 2 ? 'b2' : n) : sk === 'd3' ? (n <= 3 ? 'k' + n : n) : sk === 'd2' ? (n === 1 ? 'w' : n === 2 ? 'c2' : null) : n; };
   // a story's stage 3 has its own: its prize, then the pits (if not seen yet), then the way out at 6:30
   const tutKey = n => tutReplay === 'first' ? 'first' : typeof tutReplay === 'string' && tutReplay.startsWith('rk_') ? tutReplay : n === 3 && rankRun && !tutReplay ? 'rk_' + mapSkin : n === 3 && MAP_CHOICE && !rankRun && tutReplay !== 3 && ROUTE[mapSkin] !== 'shadow' ? ({ home: '3h', cyber: '3c', fuse: '3b' })[ROUTE[mapSkin]] : tutKeyOf(n);
   // (a ランクレース never stops for a practice, whatever map it runs on)
@@ -11806,7 +11816,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const MAP_LOCKS = { d2: ['3-1をクリアで解放', '1-2をクリアで解放', '2-2をクリアで解放'], d3: ['3-2をクリアで解放', '1-3をクリアで解放', '2-3をクリアで解放'], d4: ['3-3をクリアで解放', '1-4をクリアで解放', '2-4をクリアで解放'] };
   const mapPicks = () => { try { return JSON.parse(localStorage.getItem(MAP_KEY)) || {}; } catch (_) { return {}; } };
   const mapPick = n => { const k = mapPicks()[n]; return MAP_CHOICE && n === 3 && k in MCLEAR && mapOpen(n, k) ? k : 'd1'; };
-  const mapName = (n, skin = mapSkin) => MAP_NAMES[skin][Math.min(3, Math.max(1, n)) - 1];
+  const mapName = (n, skin = recSkin(n)) => MAP_NAMES[skin][Math.min(3, Math.max(1, n)) - 1];
   function mapChoose(n, skin) {
     const p = mapPicks(); p[n] = skin; try { localStorage.setItem(MAP_KEY, JSON.stringify(p)); } catch (_) {}
     mapSkin = mapPick(n); bgmStart(songFor(n)); mapRow(n); previewMap(n, true);
@@ -12054,7 +12064,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function previewMap(n, force) {
     if (!force && stageN === n && grid) return;
     stageN = n; if (n !== 4) daily = null;
-    town = null; townBase = null;   // (the town a run ended in is not the standby's)
+    town = stLite() && !tutReplay ? liteTown(n) : null; townBase = town ? 'd1' : null; if (town) mapSkin = town.skin;   // (the town a run ended in is not the standby's; stages 1 and 2 their own look)
     pickDims(); genMap(); resize();
   }
 
@@ -12263,7 +12273,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function bestLine(id, n) {
     const el = $(id); if (!el) return;
     let key = recKey(n);
-    if (n <= 2) { key = mapRecKey(n, mapSkin); if (!stageBest(key) && mapSkin === 'd1') key = n; }
+    if (n <= 2) { key = mapRecKey(n, recSkin(n)); if (!stageBest(key) && recSkin(n) === 'd1') key = n; }
     const r = stageBest(key);
     el.textContent = '';
     if (!r) el.textContent = '自己ベスト まだ記録なし';
@@ -12785,7 +12795,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     shake = 0; flash = 0; danger = 0; exitOpen = false; keyPos = null; stageKillStart = 0;
     seals = (h.ev || []).filter(e => e[1] === 's').map(e => ({ at: +e[2], tiles: String(e[3]).split(',').filter(v => v !== '').map(Number), on: false }));
     carves = (h.ev || []).filter(e => e[1] === 'c').map(e => ({ at: +e[2], tiles: String(e[3]).split(',').filter(v => v !== '').map(Number), on: false }));
-    swaps = (h.ev || []).filter(e => e[1] === 'm').map(e => ({ at: +e[2], seed: +e[3] >>> 0, skin: e[4] || '', n: +e[5] || 0, look: e[6] || '' })); repTown = 0; repHead = h; town = null;
+    swaps = (h.ev || []).filter(e => e[1] === 'm').map(e => ({ at: +e[2], seed: +e[3] >>> 0, skin: e[4] || '', n: +e[5] || 0, look: e[6] || '', base: e[7] || '' })); repTown = 0; repHead = h; town = null;
     { const g = (h.ev || []).find(e => e[1] === 'g'); shift = g ? { at: g[0] / 100, block: String(g[2]).split(',').filter(v => v !== '').map(Number), open: String(g[3]).split(',').filter(v => v !== '').map(Number), on: false } : null; }
     state = 'replay';
     rp.map = MAP_NAMES[h.skin] ? MAP_NAMES[h.skin][(h.n || 3) - 1] : '';
@@ -12857,7 +12867,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (tn !== repTown) {
       repTown = tn; const h = repHead, w = tn ? swaps[tn - 1] : null;
       // (the town it turned into, if this replay says; else the one it began in)
-      if (w && w.look === 'hop') { town = null; mapSkin = w.skin; repN = w.n; } else if (w && w.skin) town = { skin: w.skin, n: w.n, look: w.look, from: h.skin }; else { town = null; mapSkin = h.skin; repN = h.n || 3; }
+      townBase = null;
+      if (w && w.look === 'hop') { town = null; mapSkin = w.skin; repN = w.n; townBase = w.base || null; } else if (w && w.look.startsWith('hop:')) { town = { skin: w.skin, n: w.n, look: w.look.slice(4), from: w.base }; townBase = w.base || null; } else if (w && w.skin) town = { skin: w.skin, n: w.n, look: w.look, from: h.skin }; else { town = null; mapSkin = h.skin; repN = h.n || 3; }
       mapGen = h.g || 1; repTutPit = !!h.tp; try { buildTown(w ? w.seed : h.seed); } finally { repTutPit = null; mapGen = 2; }
       for (const q of seals) { q.on = false; q.was = null; } for (const q of carves) q.on = false;
       flowKey = -1; shadeKey = ''; resize(); renderMapCache();
@@ -12973,18 +12984,18 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   new MutationObserver(() => { if (!ui.title.hidden) memoSub(); }).observe(ui.title, { attributes: true, attributeFilter: ['hidden'] });
   memoSub();
   function monoText(n, kind) {
-    const k = n === 4 && daily ? daily.key : Math.min(3, n), m = (n <= 3 && mapSkin === 'd2' ? MONO2 : n <= 3 && mapSkin === 'd3' ? MONO3 : n <= 3 && mapSkin === 'd4' ? MONO4 : MONO)[k], l = m && m[kind];
+    const k = n === 4 && daily ? daily.key : Math.min(3, n), m = (n <= 3 && recSkin(n) === 'd2' ? MONO2 : n <= 3 && recSkin(n) === 'd3' ? MONO3 : n <= 3 && recSkin(n) === 'd4' ? MONO4 : MONO)[k], l = m && m[kind];
     // stages 1-3 tell the story in order, each kind on its own count (kept on this device); the daily nights pick at random
     // the first time a stage opens (or the first night of 生存課題): a line of its own, once, before the stage's story
     if (kind === 'standby') {
       const first = typeof k === 'number' ? m && m.first : (MAP_CHOICE || mapSkin === 'd1') && MONO.dfirst;
-      const fk = (typeof k === 'number' ? (mapSkin === 'd2' ? 'm' : mapSkin === 'd3' ? 'k' : mapSkin === 'd4' ? 'b' : 's') + k : 'daily') + 'first';
+      const fk = (typeof k === 'number' ? (recSkin(n) === 'd2' ? 'm' : recSkin(n) === 'd3' ? 'k' : recSkin(n) === 'd4' ? 'b' : 's') + k : 'daily') + 'first';
       let at = {}; try { at = JSON.parse(localStorage.getItem(REC_KEY + '-story') || '{}') || {}; } catch (e) {}
       if (first && !at[fk]) { at[fk] = 1; try { localStorage.setItem(REC_KEY + '-story', JSON.stringify(at)); } catch (e) {} return first; }
     }
     let s = null;
     if (l && typeof k === 'number') {
-      const key = (mapSkin === 'd2' ? 'm' : mapSkin === 'd3' ? 'k' : mapSkin === 'd4' ? 'b' : 's') + k + kind;
+      const key = (recSkin(n) === 'd2' ? 'm' : recSkin(n) === 'd3' ? 'k' : recSkin(n) === 'd4' ? 'b' : 's') + k + kind;
       let at = {}; try { at = JSON.parse(localStorage.getItem(REC_KEY + '-story') || '{}') || {}; } catch (e) {}
       const i = at[key] | 0; s = l[i % l.length]; at[key] = i + 1;
       try { localStorage.setItem(REC_KEY + '-story', JSON.stringify(at)); } catch (e) {}
@@ -13067,7 +13078,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const ringLine = (black, bomber) => black && bomber ? '黒い鬼の「!」はまわりの輪が黒、自爆鬼の「!」は輪がオレンジ色' : black ? '黒い鬼の「!」はまわりの輪が黒' : bomber ? '自爆鬼の「!」は輪がオレンジ色' : '';
   function stageInfo(n) {
     const li = a => '<ul>' + a.filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>', sec = (h, a) => `<section><h3>${h}</h3>${li(a)}</section>`;
-    const route = MAP_CHOICE ? ROUTE[mapSkin] : 'home', ms = n === 4 ? (dailyLook ? dailyLook.n : 3) : n;
+    const route = MAP_CHOICE ? ROUTE[recSkin(n)] : 'home', ms = n === 4 ? (dailyLook ? dailyLook.n : 3) : n;
     const tbl = rows => `<table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${rows.map(([a, k]) => `<tr><td>${a}〜</td><td>${k}</td></tr>`).join('')}</table>`;
     const mmss = sec => `${Math.floor(sec / 60)}分${sec % 60 ? sec % 60 + '秒' : ''}`;
     const prize = STORY_PRIZE[route];
