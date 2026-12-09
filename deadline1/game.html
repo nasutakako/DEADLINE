@@ -81,19 +81,6 @@ body #shopTabs button.railtab, body #equipTabs button.railtab { position: relati
 .railtab[aria-selected="true"]::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: var(--lamp); box-shadow: 0 0 6px rgba(255,207,90,.6); }
 body #shopTabs, body #equipTabs { gap: 2px !important; border-right: 1px solid var(--line); padding-right: 4px; }
 </style>
-<style>
-/* ---- the medal box under 阻止 (beside the stick): the medals held, the roulette's stage, and a button to turn it for medals ---- */
-.padinfo > .pi.medal[hidden] { display: none !important; }
-.pi.medal { grid-template-columns: auto 1fr; row-gap: 4px; }
-.pi.medal b { color: #ffd76a; }
-.pi.medal .pmst { grid-column: 1 / -1; display: flex; gap: 6px; justify-content: center; }
-.pi.medal .pmst i { width: 10px; height: 10px; border-radius: 50%; background: #555; opacity: .45; }
-.pi.medal .pmst i:nth-child(1) { background: #c06a2a; } .pi.medal .pmst i:nth-child(2) { background: #b8c0cc; } .pi.medal .pmst i:nth-child(3) { background: #e8b030; }
-.pi.medal .pmst i.on { opacity: 1; transform: scale(1.3); box-shadow: 0 0 6px rgba(255,220,120,.9); }
-.pi.medal .pspin { grid-column: 1 / -1; font: 800 11px/1.2 sans-serif; white-space: nowrap; padding: 4px 2px; border-radius: 5px; border: 1px solid #ffd76a; color: #2a1400; background: linear-gradient(180deg, #ffe9a0, #e8a828); cursor: pointer; }
-.pi.medal .pspin small { font-size: 10px; }
-.pi.medal .pspin:disabled { filter: grayscale(.85) brightness(.5); cursor: default; }
-</style>
 </head>
 <body>
 <style>
@@ -327,83 +314,6 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 /* (the welcome on the very first opening: over the whole screen, the title faint behind it) */
 #welcomeScreen { position: fixed !important; inset: 0 !important; z-index: 300 !important; background: rgba(5,6,10,.9) !important; display: flex !important; align-items: center; justify-content: center; }
 #welcomeScreen[hidden] { display: none !important; }
-/* (the slot over the map, the rank race only) */
-#slotBox { position: fixed; z-index: 40; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 6px; box-sizing: border-box; border-radius: 8px; background: rgba(8,8,14,.82); border: 1px solid rgba(255,207,90,.55); box-shadow: 0 2px 10px rgba(0,0,0,.6); pointer-events: none; white-space: normal; text-align: center; font-family: var(--f-num); }
-#slotBox[hidden] { display: none !important; }
-#slotBox .sreels { position: relative; display: flex; gap: 3px; padding: 3px; border-radius: 6px; background: linear-gradient(180deg, #4a4f5c, #1b1d24 45%, #2c2f38 55%, #0e0f13); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(0,0,0,.6), 0 2px 4px rgba(0,0,0,.6); }
-#slotBox .reel { position: relative; width: 28px; height: 38px; overflow: hidden; border-radius: 3px; background: linear-gradient(90deg, #d9d2c0, #fffaf0 30%, #fffdf6 55%, #e6dfcc 100%); box-shadow: inset 0 0 0 1px rgba(0,0,0,.55); }
-#slotBox .reel::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.72) 0%, rgba(0,0,0,.18) 26%, rgba(255,255,255,.12) 44%, rgba(255,255,255,0) 52%, rgba(0,0,0,.18) 74%, rgba(0,0,0,.72) 100%); }
-#slotBox .reel i { position: absolute; left: 0; right: 0; top: 0; text-align: center; font-style: normal; font-weight: 900; font-size: 17px; font-family: "Arial Black", var(--f-num), sans-serif; }
-#slotBox .reel i.s7 { color: #d4140c; text-shadow: 0 1px 0 #6a0000; } #slotBox .reel i.sst { color: #e0a000; text-shadow: 0 1px 0 #6a4800; } #slotBox .reel i.soni { color: #2a1f3a; } #slotBox .reel i.sex { color: #e0281c; } #slotBox .reel i.sbo { color: #e8620a; text-shadow: 0 1px 0 #6a2a00; }
-
-#slotBox .sline { position: absolute; left: 1px; right: 1px; top: 50%; height: 1px; background: rgba(255,40,30,.45); box-shadow: 0 0 3px rgba(255,40,30,.5); pointer-events: none; }
-#slotBox.hit .reel { background: linear-gradient(90deg, #e8c860, #fff3b8 35%, #ffe680 60%, #d8b040); }
-#slotBox.reach .reel:nth-child(2) { box-shadow: inset 0 0 0 2px #ff3b30, 0 0 8px rgba(255,59,48,.8); }
-#slotBox.tight .reel { width: 24px; height: 30px; } #slotBox.tight .reel i { font-size: 14px; }
-/* (two looks to try for the slot: サイバー and 電光掲示板 — chosen by a class on #slotBox) */
-#slotBox.sk-cyber { background: linear-gradient(180deg, rgba(4,16,28,.92), rgba(2,6,14,.94)); border: 1px solid #00e5ff; border-radius: 4px; box-shadow: 0 0 12px rgba(0,229,255,.55), inset 0 0 12px rgba(0,229,255,.18); }
-#slotBox.sk-cyber .sreels { background: linear-gradient(180deg, #0a1a2a, #02060c); border-radius: 0; box-shadow: inset 0 0 0 1px rgba(0,229,255,.6), 0 0 8px rgba(0,229,255,.35); }
-#slotBox.sk-cyber .reel { border-radius: 0; background: linear-gradient(90deg, #020812, #07182a 40%, #07182a 60%, #020812); box-shadow: inset 0 0 0 1px rgba(0,229,255,.35); }
-#slotBox.sk-cyber .reel::after { background: linear-gradient(180deg, rgba(0,0,0,.85) 0%, rgba(0,0,0,.1) 30%, rgba(0,0,0,0) 50%, rgba(0,0,0,.1) 70%, rgba(0,0,0,.85) 100%), repeating-linear-gradient(0deg, rgba(0,229,255,.07) 0 1px, transparent 1px 3px); }
-#slotBox.sk-cyber .reel i { color: #00e5ff !important; text-shadow: 0 0 4px #00e5ff, 0 0 10px rgba(0,229,255,.7) !important; font-family: "Share Tech Mono", var(--f-num), monospace; }
-#slotBox.sk-cyber .reel i.s7, #slotBox.sk-cyber .reel i.sex { color: #ff2bd6 !important; text-shadow: 0 0 4px #ff2bd6, 0 0 10px rgba(255,43,214,.8) !important; }
-#slotBox.sk-cyber .reel i.sst { color: #fff36a !important; text-shadow: 0 0 4px #fff36a, 0 0 10px rgba(255,243,106,.7) !important; }
-#slotBox.sk-cyber .sline { display: none; }   /* (no payline) */
-#slotBox.sk-cyber .smis { color: #00e5ff; text-shadow: 0 0 6px rgba(0,229,255,.7); font-family: "Share Tech Mono", var(--f-num), monospace; }
-#slotBox.sk-cyber.hit .reel { background: linear-gradient(90deg, #12002a, #3a0a5a 50%, #12002a); }
-#slotBox.sk-led { background: linear-gradient(180deg, #2a2c31, #111215); border: 1px solid #555a64; border-radius: 4px; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 2px 6px rgba(0,0,0,.7); }
-#slotBox.sk-led .sreels { background: #050505; border-radius: 2px; box-shadow: inset 0 0 0 2px #222, inset 0 2px 6px rgba(0,0,0,.9); }
-#slotBox.sk-led .reel { border-radius: 0; background-color: #080402; background-image: radial-gradient(circle, rgba(255,140,0,.13) 0.8px, transparent 1.2px); background-size: 3px 3px; box-shadow: none; }
-#slotBox.sk-led .reel::after { background: radial-gradient(circle, transparent 0.9px, rgba(0,0,0,.55) 1.4px) 0 0 / 3px 3px, linear-gradient(180deg, rgba(0,0,0,.8), rgba(0,0,0,0) 30%, rgba(0,0,0,0) 70%, rgba(0,0,0,.8)); }
-#slotBox.sk-led .reel i { color: #ff9a1a !important; text-shadow: 0 0 3px #ff7a00, 0 0 8px rgba(255,120,0,.75) !important; font-family: "Share Tech Mono", var(--f-num), monospace; }
-#slotBox.sk-led .reel i.s7, #slotBox.sk-led .reel i.sex { color: #ff5a40 !important; text-shadow: 0 0 2px #fff0e0, 0 0 4px #ff2000, 0 0 10px rgba(255,40,0,.9) !important; }
-#slotBox.sk-led .reel i.sst { color: #ffd000 !important; text-shadow: 0 0 3px #ffb000, 0 0 8px rgba(255,190,0,.75) !important; }
-#slotBox.sk-led .reel i.soni { color: #3cff5a !important; text-shadow: 0 0 3px #20e040, 0 0 8px rgba(40,240,80,.7) !important; }
-#slotBox.sk-led .sline { background: rgba(255,60,20,.5); box-shadow: none; height: 1px; }
-#slotBox.sk-led .smis { color: #ff9a1a; text-shadow: 0 0 5px rgba(255,120,0,.8); font-family: "Share Tech Mono", var(--f-num), monospace; letter-spacing: .04em; }
-#slotBox.sk-led.hit .reel { background-color: #1a0a00; }
-#slotBox.tight { padding: 3px 4px; gap: 2px; }
-#slotBox.tight .smis { font-size: 9px !important; white-space: nowrap; }
-#slotBox .smis { font-size: 10px; line-height: 1.3; font-weight: 700; color: #ffe08a; letter-spacing: 0; white-space: pre-line; }
-#slotBox .smis:empty, #slotBox .srou:empty { display: none; }
-#slotBox .srou { font-size: 12px; font-weight: 900; color: #fff; }
-#slotBox .srou.big { color: #ffd24a; text-shadow: 0 0 8px rgba(255,200,60,.8); }
-#misClear { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); pointer-events: none; }
-#misClear[hidden] { display: none !important; }
-#misClear .mcb { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 34px; border-radius: 14px; background: linear-gradient(180deg, #3a2400, #120a00); border: 3px solid #ffd24a; box-shadow: 0 0 30px rgba(255,200,60,.6), inset 0 1px 0 rgba(255,255,255,.3); }
-#misClear .mcb b { font: 900 clamp(26px, 9vh, 44px)/1 "Arial Black", sans-serif; background: linear-gradient(180deg, #fff6c0, #ffc830 50%, #b06a00); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 #3a2400); }
-#misClear .mcb span { font-weight: 900; font-size: clamp(13px, 4vh, 18px); color: #fff; letter-spacing: .2em; }
-#wipeFx { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 46; pointer-events: none; }
-#wipeFx[hidden] { display: none; }
-.flyicon { position: fixed; left: 0; top: 0; z-index: 49; pointer-events: none; margin: -14px 0 0 -14px; width: 28px; height: 28px; }
-.flyicon.bomb { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #8a8f9c, #2a2c33 45%, #07080a); box-shadow: 0 0 10px rgba(255,140,40,.9); }
-.flyicon.bomb::after { content: ''; position: absolute; right: -2px; top: -5px; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle, #fff, #ffd24a 40%, #ff5a1a 70%, rgba(255,60,0,0)); box-shadow: 0 0 8px #ffb020; }
-.flyicon.rk { width: 34px; height: 14px; margin: -7px 0 0 -17px; border-radius: 7px 10px 10px 7px; background: linear-gradient(180deg, #e8ecf4, #8a93a8); box-shadow: -10px 0 12px rgba(255,150,40,.95), 0 0 8px rgba(120,220,255,.8); }
-.flyicon.rk::before { content: ''; position: absolute; left: -12px; top: 3px; width: 12px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 80% 50%, #fff, #ffb020 50%, rgba(255,60,0,0)); }
-#medalRain { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 47; pointer-events: none; }
-#medalRain[hidden] { display: none; }
-#hud .label.goal, .label.goal { letter-spacing: -.02em !important; white-space: nowrap; font-size: 10px !important; }   /* (the corner over the timer kept to one line) */
-#slotBox .smed { font-size: 9px; font-weight: 700; color: #d4dae4; }
-#slotBox .smed:empty { display: none; }
-#medalShop { position: fixed; inset: 0; z-index: 48; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
-#medalShop[hidden] { display: none !important; }
-#medalShop .mcard { width: min(92vw, 420px); padding: 14px 16px; border-radius: 12px; background: #15121c; border: 2px solid #cfd5df; box-shadow: 0 0 24px rgba(207,213,223,.35); display: flex; flex-direction: column; gap: 8px; }
-#medalShop h3 { margin: 0; color: #cfd5df; font-size: 18px; letter-spacing: .08em; }
-#medalShop .mhave { margin: 0; color: #fff; font-weight: 700; }
-#medalShop .mitems { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-#medalShop .mitem { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px; border-radius: 8px; border: 1px solid rgba(242,192,64,.6); background: #221c2c; color: #fff; font: inherit; }
-#medalShop .mitem b { font-size: 14px; } #medalShop .mitem small { font-size: 10px; color: #b8b0c8; } #medalShop .mitem span { font-size: 13px; color: #cfd5df; font-weight: 700; }
-#medalShop .mitem:disabled { opacity: .4; }
-#medalShop .mdone { align-self: center; padding: 8px 18px; border-radius: 8px; border: 0; background: #cfd5df; color: #1a1206; font: inherit; font-weight: 900; }
-#rouBox { position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(0,0,0,.45); pointer-events: none; }
-#rouBox[hidden] { display: none !important; }
-#rouBox .rwrap { position: relative; width: min(94vw, 128vh, 560px); aspect-ratio: 880 / 600; }
-#rouBox .rdisc { position: absolute; inset: 0; border-radius: 50%; border: 5px solid #ffe08a; box-shadow: 0 0 0 3px #3a2400, 0 0 24px rgba(255,200,60,.5), inset 0 0 18px rgba(0,0,0,.45); }
-#rouBox canvas.rdisc { width: 100%; height: 100%; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: none !important; }
-#rouBox .rptr { position: absolute; left: 50%; top: -10px; transform: translateX(-50%); width: 0; height: 0; border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 22px solid #fff; filter: drop-shadow(0 2px 2px rgba(0,0,0,.7)); z-index: 2; }
-#rouBox .rhub { position: absolute; left: 50%; top: 50%; width: 18%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff6d0, #e0a020 60%, #7a4a08); box-shadow: 0 2px 6px rgba(0,0,0,.6); }
-#rouBox .rres { min-height: 1.3em; font: 900 clamp(18px, 6vh, 30px)/1.2 var(--f-say, sans-serif); color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.9); }
-#rouBox.big .rres { color: #ffd24a; text-shadow: 0 0 14px rgba(255,200,60,.9), 0 2px 6px rgba(0,0,0,.9); }
 /* title on a short (landscape phone) screen: the stage buttons and the tutorial list two to a row, so all four fit */
 @media (max-height: 520px) { #titleScreen .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #titleScreen .row .go { align-self: stretch; padding: 10px 8px; font-size: 15px; letter-spacing: .02em; white-space: nowrap; } }
 .tutbar .tstep { flex: none; font-size: 11px; font-weight: 800; letter-spacing: .06em; color: var(--lamp); }
@@ -1706,7 +1616,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     <div class="pi" id="pSpd"><span class="label">次の鬼</span><b id="pNext">--</b><div class="pirow"><div class="meter"><i id="pMeter"></i></div><span class="pilv" id="pLv" title="鬼の速さ">Lv1</span></div></div>
     <div class="pi kill"><span class="label">撃破</span><b id="pKills">0</b></div>
     <div class="pi oni"><span class="label">阻止</span><b id="pCount">0</b></div>
-    <div class="pi medal" id="pMedal" hidden><span class="label">メダル</span><b id="pMedalN">0</b><div class="pmst" id="pMedalSt"><i></i><i></i><i></i></div><button type="button" class="pspin" id="pSpin" disabled>ルーレット <small>1500枚</small></button></div>
     <div class="misbox" id="misBox" hidden></div>
   </div>
   <div class="padbase"><div class="padcross" id="padCross"></div><div class="padshaft" id="padShaft"></div><div class="padknob" id="padKnob"></div></div>
@@ -1740,7 +1649,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <div class="records" id="records" role="button" tabindex="0" aria-label="各ステージの記録を見る"></div>
       <p class="rotate">横向きがおすすめ。スマホを横にすると画面いっぱいで遊べます。</p>
       <span class="label bgmhint" id="bgmHint">♪ 画面をタップするとBGMが流れます</span>
-      <div class="row"><button class="go" id="practiceBtn" type="button">練習場</button><button class="go alt tutl" id="tutListBtn" type="button">チュートリアル一覧</button><button class="go alt" id="rankPlayBtn" type="button">ランクレース</button><button class="go alt special" id="specialBtn" type="button">スペシャル</button><button class="go" id="startBtn" type="button" hidden>ステージ1</button><button class="go alt" id="start2Btn" type="button" hidden>ステージ2</button><button class="go alt" id="start3Btn" type="button" hidden>ステージ3</button></div>
+      <div class="row"><button class="go" id="startBtn" type="button">ステージ1</button><button class="go alt" id="start2Btn" type="button">ステージ2</button><button class="go" id="practiceBtn" type="button" hidden>練習場</button><button class="go alt tutl" id="tutListBtn" type="button">チュートリアル一覧</button><button class="go alt" id="rankPlayBtn" type="button">ランクレース</button><button class="go alt special" id="specialBtn" type="button">スペシャル</button><button class="go alt" id="start3Btn" type="button" hidden>ステージ3</button></div>
     </div>
   </div>
 
@@ -1871,11 +1780,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     <div class="card">
       <span class="kicker" id="briefKicker">1-1</span>
       <span class="pbest" id="briefBest" hidden></span>
-      <h2 class="clear">マップ選択</h2>
+      <h2 class="clear">ステージ1</h2>
       <div class="mapsel" id="briefMaps" hidden></div>
       <p class="mono" id="briefMono" hidden></p>
-      <p id="briefMsg" style="white-space: pre-line">2分30秒で出口が開く。鍵を拾って脱出せよ。
-・2分で爆弾1個が支給される</p>
+      <p id="briefMsg" style="white-space: pre-line">1分で出口が開く。鍵を拾って脱出せよ。
+・鬼はLv15から1分で最高速のLv25に
+・30秒ごとに道がふさがり、建物が削れる
+・1分から毎分10秒の停電、黒い鬼が1体いるように出てくる</p>
       <div class="row sprow"><button class="go" id="briefGoBtn" type="button">スタート</button><button class="ghost" id="briefInfoBtn" type="button">ステージ詳細</button><button class="ghost toright" id="briefBackBtn" type="button">タイトルへ</button></div>
     </div>
   </div>
@@ -1897,10 +1808,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         <button class="pick" data-tut="first1" type="button"><b>基本1 基本操作</b><span><i>走る・ダッシュ・</i><i>爆弾・</i><i>「!」を踏む・</i><i>ランチャー</i></span></button>
         <button class="pick" data-tut="first2" type="button"><b>基本2 マップの仕掛け</b><span><i>加速装置・</i><i>封鎖と開通・</i><i>落とし穴</i></span></button>
         <button class="pick" data-tut="first3" type="button"><b>基本3 鬼の種類</b><span><i>黄色い鬼・</i><i>バリア鬼・</i><i>黒い鬼</i></span></button>
-        <button class="pick" data-tut="rk_d1" type="button"><b>STAGE1</b><span><i>停電</i></span></button>
-        <button class="pick" data-tut="rk_d2" type="button"><b>STAGE2</b><span><i>ワープポイント</i></span></button>
-        <button class="pick" data-tut="rk_d3" type="button"><b>STAGE3</b><span><i>分裂する黄色い鬼・</i><i>影の鬼・</i><i>影分身ダッシュ</i></span></button>
-        <button class="pick" data-tut="rk_d4" type="button"><b>STAGE4</b><span><i>自爆鬼・</i><i>誘爆</i></span></button>
+        <button class="pick" data-tut="rk_d1" type="button"><b>マップ1</b><span><i>停電</i></span></button>
+        <button class="pick" data-tut="rk_d2" type="button"><b>マップ2</b><span><i>ワープポイント</i></span></button>
+        <button class="pick" data-tut="rk_d3" type="button"><b>マップ3</b><span><i>分裂する黄色い鬼・</i><i>影の鬼・</i><i>影分身ダッシュ</i></span></button>
+        <button class="pick" data-tut="rk_d4" type="button"><b>マップ4</b><span><i>自爆鬼・</i><i>誘爆</i></span></button>
       </div>
       <div class="row"><button class="ghost" id="tutBackBtn" type="button">タイトルへ</button></div>
     </div>
@@ -2058,7 +1969,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const RK_GAP = [60, 120], RK_LIFE = 10;   // a launcher lies in the street every 1 to 2 minutes (the first between 1:00 and 2:00; lying 10 s, as a bomb box); none on 1-1
   const STICK_R = 34;
   // the exit opens at 2:30 on stage 1, 4:30 on stage 2 (stage 3: STORY_EXIT)
-  const BARRIER_AT = 120, EXIT_AT = 150, EXIT_AT2 = 270, INV_TIME = 1.5;
+  const BARRIER_AT = 120, EXIT_AT = 60, EXIT_AT2 = 120, INV_TIME = 1.5;
   // the barrier breaks: a short burst of speed (apart from the dash) for as long as the runner cannot be caught, so an
   // oni stuck to the runner is left behind before that runs out
   const SAVE_MULT = 1.25;
@@ -2165,7 +2076,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   ];
   let special = null, specialN = 3;   // the special being played (stage 3), or null; and which of its series' maps
   const plainRun = () => stageN === 3 && !!special && !!special.plain;   // (ノーギミック)
-  const rankLike = () => rankRun || plainRun();   // (the rank race's oni: its kinds, from Lv10 up)
+  const rankLike = () => rankRun || plainRun();
+  // ステージ1・2 (1-1 / 2-1): the rank race's speed (Lv15 up to Lv25 in a minute), a street shut and a block cut every 30 s, a blackout every minute from 1:00, one black oni always about from 1:00
+  const stLite = () => (stageN === 1 || stageN === 2) && !rankRun && !special && !practice;   // (the rank race's oni: its kinds, from Lv10 up)
   const specialOpen = () => true;   // (open to all: the stories are put away for now; it was once 3-1 is escaped)
   // ---------- weekly ranking: stage 3 with no way out, on one map a week (Japan time, the week from Monday) ----------
   let rankRun = false;
@@ -4405,7 +4318,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const mapStage = () => stageN === 3 && town ? town.n : stageN === 3 && repN != null ? repN : stageN === 3 && special ? specialN : stageN === 4 && daily && dailyLook ? dailyLook.n : stageN === 3 && rankRun ? (testLate && testN ? testN : weekStage()) : stageN;
   function rollDailyMap() {
     const all = [];
-    for (const skin of MAP_CHOICE ? ALL_SKINS : ['d1']) { const n = RANK_N[skin] || 3; if (skin === 'd1' || mapOpen(n, skin)) all.push({ skin, n }); }   // (STAGE1-4 only: the old maps put away)
+    for (const skin of MAP_CHOICE ? ALL_SKINS : ['d1']) { const n = RANK_N[skin] || 3; if (skin === 'd1' || mapOpen(n, skin)) all.push({ skin, n }); }   // (the four rank maps only: the old maps put away)
     dailyLook = all[Math.floor(Math.random() * all.length)];
     return dailyLook;
   }
@@ -4701,7 +4614,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const GRASS0 = [34, 72, 40], RIVER_LIFT = [14, 18, 34];   // (the starting towns' grass, one even deep green)   // (the streets a shade darker than STAGE3's own [66,63,83], asked for)
   const baseMatch = () => stageN === 3 && !special && mapStage() === 3 && (mapSkin === 'd1' || mapSkin === 'd4');
   function matchStage3(road = S3_ROAD, block = S3_BLOCK, green = 0) {
-    const GZ = mapSkin === 'd4' ? GRASS4 : GRASS0;   // (STAGE4's grass darker than STAGE1's: in its dark night it stood out)
+    const GZ = mapSkin === 'd4' ? GRASS4 : GRASS0;   // (STAGE4's grass darker than STAGE1's)
     const c = mapCache.getContext('2d'), Wd = mapCache.width, Hd = mapCache.height, im = c.getImageData(0, 0, Wd, Hd), d = im.data;
     const tw = Wd / COLS, th = Hd / ROWS, cls = new Uint8Array(Wd * Hd);
     for (let py = 0; py < Hd; py++) { const ty = Math.min(ROWS - 1, Math.floor(py / th)); const rv = green && riverOn && ty >= 3 && ty <= 6; for (let px = 0; px < Wd; px++) cls[py * Wd + px] = rv ? 2 : grid[idx(Math.min(COLS - 1, Math.floor(px / tw)), ty)] === 1 ? 1 : 0; }   // (2: STAGE4's river in its starting town, a class of its own)
@@ -6401,12 +6314,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // run's (the old ones: from 10:00, every 2 min)
   const RANK_OUTAGE_AT = 360, RANK_OUTAGE_EVERY = 60;
   let repOutAt = null, repOutEvery = null;
-  const outAt = () => rp ? (repOutAt ?? OUTAGE_AT) : stage1Out() ? RANK_OUTAGE_AT : 1e9;   // (blackouts on STAGE1 only, its own gimmick (in the town it turns into too); a replay plays its own run's)
+  const outAt = () => rp ? (repOutAt ?? OUTAGE_AT) : stLite() ? 60 : stage1Out() ? RANK_OUTAGE_AT : 1e9;   // (blackouts on STAGE1 only, its own gimmick (in the town it turns into too); a replay plays its own run's)
   const stage1Out = () => rankRun && stageN === 3 && (townBase || mapSkin) === 'd1';
-  const outEvery = () => rp ? (repOutEvery ?? OUTAGE_EVERY) : RANK_OUTAGE_EVERY;   // (pitch dark over the streets; the runner, the oni and their lights drawn on top)
+  const outEvery = () => rp ? (repOutEvery ?? OUTAGE_EVERY) : stLite() ? 60 : RANK_OUTAGE_EVERY;   // (pitch dark over the streets; the runner, the oni and their lights drawn on top)
   function outageAt(T) {   // (seconds into the outage going on at T, or -1)
     if (tut) { if (tut.outAt == null) return -1; const u = T - tut.outAt; return u >= 0 && u < OUTAGE_LEN ? u : -1; }   // (the practice's one)
-    const A = outAt(); if (stageN !== 3 || T < A || plainRun()) return -1;
+    const A = outAt(); if ((stageN !== 3 && !stLite()) || T < A || plainRun()) return -1;
     // (none in the minute the town is built again: the new streets are seen)
     if (swaps.some(q => q.seed && T >= q.at && T < q.at + OUTAGE_LEN)) return -1;
     const E = outEvery(), k = Math.floor((T - A) / E), u = T - A - k * E;
@@ -6415,7 +6328,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function outageLevel(T) {
     // (the SWAP_WARN s before the whole town goes: 2 s of the lights clicking, then pitch dark, only the purple of the
     // buildings about to burst showing; lit again for the last SWAP_SLOW s)
-    { const q = swaps.find(o => o.seed && !o.free && T >= o.at - SWAP_WARN && T < o.at);
+    { const q = swaps.find(o => o.seed && T >= o.at - SWAP_WARN && T < o.at);
       if (q) { const u = T - (q.at - SWAP_WARN); if (T >= q.at - SWAP_SLOW) return 0; if (u >= 2) return 1; const seg = Math.floor(u * 9), h = Math.abs(Math.sin(seg * 12.9898 + q.at * 0.731) * 43758.5453) % 1; return seg % 2 === 0 ? (h < 0.75 ? 0 : 1) : (h < 0.25 ? 0 : 1); } }
     const u = outageAt(T); if (u < 0) return 0;
     // (three rounds of 1 s clicking (the lights stuttering on and off) then 2 s pitch dark, and a last 1 s of clicking as
@@ -6437,7 +6350,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // first). Picked at random among those; there is always one
   let carves = [];   // { at, tiles: [tile index, ...], on }
   const carveTimes = () => sealTimes();   // (one for each street that shuts: two a minute on stage 3, one on stage 2)
-  const sealRun = () => (stageN === 2 || stageN === 3) && !tut && !plainRun();   // (stage 2 too, from the same 3:00)
+  const sealRun = () => (stageN === 2 || stageN === 3 || stLite()) && !tut && !plainRun();   // (stage 2 too, from the same 3:00)
   // 地形総入れ替え (the rank race and the specials): at 8:00 and every 6 min after, the whole town is pulled down and
   // built again: a new layout in the same look (a siren and every building lit purple for SWAP_WARN s first). Every
   // building bursts; every oni bursts and is gone; the runner is moved to the nearest street. The streets shut and cut so far go with the old town; those still to come are
@@ -6553,17 +6466,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // across the top (no tall blocks, no shade); at 14:00 (26:00, ...) back to the town the run began in (built anew)
   const TOWN_OF = { d1: { skin: 'd1', n: 3, look: 'alarm' }, d2: { skin: 'd2', n: 3, look: 'dim' }, d3: { skin: 'd3', n: 3, look: 'deep' }, d4: { skin: 'd4', n: 3, look: 'fade' } };
   let town = null, townBase = null;   // { skin, n, look, from }; the map the run began in
-  // (the roulette's マップチェンジ: besides the town as it was and the one 8:00 turns it to, the looks these maps once had —
-  // STAGE1 and STAGE4: the city by day and at dusk (by the river); STAGE2: 1-2's green vault and the black neon of
-  // 黒鬼ラッシュ; STAGE3: 2-3's evening stone)
-  const DAYTOWN = { skin: 'd3', n: 1, look: 'day' }, DUSKTOWN = { skin: 'd3', n: 1, look: 'dusk' };
-  const CHANGE_POOL = {};   // (the old looks put away: a マップチェンジ is the town as it began (built anew) or the one 8:00 turns it to — never another stage's map)
-  function changeTown() {
-    const base = townBase || mapSkin, all = [null, TOWN_OF[base], ...(CHANGE_POOL[base] || [])].filter(x => x !== undefined);
-    const same = x => x ? !!town && town.skin === x.skin && town.n === x.n && town.look === x.look : !town;
-    const pick = all.filter(x => !same(x));
-    return pick.length ? pick[Math.floor(Math.random() * pick.length)] : null;
-  }
   const townRiver = () => stageN === 3 && !!town && town.look === 'dusk';
   function buildTown(seed) {
     if (town) mapSkin = town.skin;
@@ -6574,14 +6476,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the last 2 s before a town swap: the music cut with a プツッ at the start of them, the lights back on, the oni and the
   // runner slowed to Lv1's pace (the board still showing the level as it was)
   const SWAP_SLOW = 2;
-  const swapSlow = () => swaps.some(q => q.seed && !q.free && !q.on && t >= q.at - SWAP_SLOW && t < q.at);
+  const swapSlow = () => swaps.some(q => q.seed && !q.on && t >= q.at - SWAP_SLOW && t < q.at);
   const isSwapAt = m => m >= SWAP_FIRST && (m - SWAP_FIRST) % SWAP_EVERY === 0;
   const swapTimes = () => { const a = []; for (let m = SWAP_FIRST; m <= t + SWAP_WARN; m += SWAP_EVERY) a.push(m); return a; };
   const oniPal = e => e.shade || e.shLook ? METAL.shade : e.bomber ? METAL.bomber : e.black ? METAL.black : e.amb ? METAL.amb : METAL.oni;
   function popAt(x, y, cols, n, v0, v1, fd = 0.9) { for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI * 2, v = v0 + Math.random() * (v1 - v0); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1.1 + Math.random() * 0.6, c: cols[k % cols.length], up: 1, fd }); } }
   function doSwap(q) {
     q.on = true;
-    if (!q.free) { overSwaps++; overBase = waveLvN; swapClimb = { next: t + 1 }; } if (!q.free && overSwaps === 1 && (townBase || mapSkin) === 'd4') bomberWave = true;   // (STAGE4: the first wave after it all self-destructing, out of one huddle)   // (the top: Lv30 from 8:00 on)
+    overSwaps++; overBase = waveLvN; swapClimb = { next: t + 1 }; if (overSwaps === 1 && (townBase || mapSkin) === 'd4') bomberWave = true;   // (STAGE4: the first wave after it all self-destructing, out of one huddle)   // (the top: Lv30 from 8:00 on)
     // the bombs, launchers and dashes held still in the glass go with it (they are in the shards now): the explosions, the
     // bombs lying ticking, the launchers in flight and their beams, the dash's trail and every particle; a barrier stays on
     booms = []; mines = []; rockets = []; beams = []; zaps = []; fxp = []; sparks = []; P.trail = []; P.ddAt = null;
@@ -6593,9 +6495,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (const o of seals) if (o.on) o.tiles = [];
     for (const o of carves) if (o.on) o.tiles = [];
     if (!townBase) townBase = mapSkin;
-    const turn = swaps.filter(o => o.on && o.seed && !o.free).length % 2 === 1;   // (this one counted: the 1st, 3rd, ... turn it; a roulette's マップチェンジ is not counted: 8:00 still turns it)
-    if (q.free) town = q.town ? Object.assign({ from: townBase }, q.town) : null;   // (マップチェンジ: the town it drew)
-    else town = turn && TOWN_OF[townBase] ? Object.assign({ from: townBase }, TOWN_OF[townBase]) : null;
+    const turn = swaps.filter(o => o.on && o.seed).length % 2 === 1;   // (this one counted: the 1st, 3rd, ... turn it)
+    town = turn && TOWN_OF[townBase] ? Object.assign({ from: townBase }, TOWN_OF[townBase]) : null;
     if (!town) mapSkin = townBase;
     recEv(['m', q.at, q.seed, town ? town.skin : '', town ? town.n : 0, town ? town.look : '']);
     buildTown(q.seed); flowKey = -1; shadeKey = ''; resize(); renderMapCache();
@@ -6604,21 +6505,16 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // every oni bursts with the old town, in its own colour (as a boost pad's burst), and is gone; the ones warned go too
     // (none of them counted as knocked out)
     const inWall = o => !walk(Math.floor(o.x), Math.floor(o.y));
-    const out = o => { if (inWall(o)) { const n = nearOpen(o.x, o.y); o.x = n.x; o.y = n.y; } };
-    // (a roulette's マップチェンジ: the oni stay, each put back on the street nearest where it stood, and the warned ones come
-    // as warned; for the first second after it every oni goes at Lv1's pace, so none is on the runner the moment it starts again)
-    if (q.free) { for (const e of enemies) { out(e); e.fd = null; e.lfd = null; e.vx = e.vy = 0; const cur = e.black ? runnerSpeed() * BLACK_MULT : e.bomber ? bomberSpeed() : enemySpeed(); e.slowT = 1; e.slowK = Math.min(1, waveSpd(1) * 0.5 / Math.max(1e-6, cur)); } for (const w of pending) out(w); }   // (Lv0.5, as after every show)
-    else {
     for (const e of enemies) if (!e.dead) { const pal = oniPal(e); popAt(e.x, e.y, [pal[0], pal[1], pal[0]], 32, 1.5, 6.5); e.dead = true; }
     enemies = []; pending = [];
     nextSpawn = t + 7;   // (and then 7 s of quiet after the show: the next "!" not before)
-    }
+    const out = o => { if (inWall(o)) { const n = nearOpen(o.x, o.y); o.x = n.x; o.y = n.y; } };
     out(P); for (const w of items) out(w); for (const w of mines) out(w); for (const w of decoys) out(w);
     P.ambT = null; P.trail = []; P.warpAway = null;   // (no time without being caught: every oni is gone anyway)
     // (the dark before it was a blackout too: as each blackout ends, one launcher drops in the street of the new town)
-    if (!q.free) bag.push('launcher');   // (マップには落とさず手持ちへ)   // (a roulette's マップリセット: no launcher, no barrier)
+    { const r = randomRoad(4); items.push({ x: r.x, y: r.y, born: t, rk: true, ex: true }); setTimeout(dropChime, 300); }
     // and a barrier, the glass once broken: put on, or into the items if one is on already (none if both are full)
-    if (!q.free) { if (!P.barrier) P.barrier = true; else if (!bag.includes('barrier')) bag.push('barrier'); }
+    if (!P.barrier) P.barrier = true; else if (!bag.includes('barrier')) bag.push('barrier');
     flow(Math.floor(P.x), Math.floor(P.y));
     shake = reduceMotion ? 0 : Math.max(shake, 0.7);   // (no yellow flash: the white is going off it already)
     noise(0.5, 0.06); tone(70, 0.8, 'sawtooth', 0.08, 30); sfx.shatter();   // (no rising chirp after it: the light's sound runs to the burst and the glass is all)
@@ -6638,8 +6534,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
 
   // (none at a minute the whole town is built again (the rank race, the specials): that is change enough)
-  const sealPer = () => stageN === 3 && (townBase || mapSkin) !== 'd4' ? 2 : 1;   // (STAGE4, few blocks: one each)   // (streets shut, and blocks cut, a minute: two each on stage 3 (the rank race, the specials), one on stage 2)
-  const sealTimes = () => { const a = [], n = sealPer(); for (let m = SEAL_EVERY_FROM; m <= t + SEAL_WARN; m += 60) if (!(swapRun() && isSwapAt(m))) for (let k = 0; k < n; k++) a.push(m); return a; };
+  const sealPer = () => stLite() ? 1 : stageN === 3 && (townBase || mapSkin) !== 'd4' ? 2 : 1;   // (STAGE4, few blocks: one each)   // (streets shut, and blocks cut, a minute: two each on stage 3 (the rank race, the specials), one on stage 2)
+  const sealTimes = () => { const a = [], n = sealPer(); for (let m = stLite() ? 30 : SEAL_EVERY_FROM, st = stLite() ? 30 : 60; m <= t + SEAL_WARN; m += st) if (!(swapRun() && isSwapAt(m))) for (let k = 0; k < n; k++) a.push(m); return a; };
   // every open tile reachable from every other (the streets must stay one piece)
   function allJoined() {
     let start = -1, total = 0; for (let i = 0; i < COLS * ROWS; i++) if (grid[i] !== 1) { total++; if (start < 0) start = i; }
@@ -6963,10 +6859,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const sx = Math.floor(COLS / 2 / 4) * 4, sy = Math.floor(ROWS / 2 / 4) * 4;
     P = { x: (yagura ? yagura.x + 1 : sx) + 0.5, y: yagura ? yagura.y + 4.5 : sy + 0.5, r: R_PLAYER, vx: 0, vy: 0, mx: 0, my: 0, dashT: 0, cd: 0, fx: 0, fy: 1, trail: [], stock, barrier: false, inv: 0 };
     enemies = []; pending = []; items = []; mines = []; booms = []; sparks = []; falls = []; fxp = [];
-    revRun = false; t = 0; level = stageN === 3 && special && !special.plain ? WAVE_MAXLV : rankRun && stageN === 3 ? RAMP_FROM : rankLike() ? RANK_LV0 : 1; waveLvN = 0; shake = 0; flash = 0; caughtTimer = 0; beatTimer = 0; contUsed = false; contPending = false; $('contScreen').hidden = true;
+    revRun = false; t = 0; level = stageN === 3 && special && !special.plain ? WAVE_MAXLV : (rankRun && stageN === 3) || stLite() ? RAMP_FROM : rankLike() ? RANK_LV0 : 1; waveLvN = 0; shake = 0; flash = 0; caughtTimer = 0; beatTimer = 0; contUsed = false; contPending = false; $('contScreen').hidden = true;
     spawnGap = 10; nextSpawn = spawnGap; nextItem = ITEM_FIRST;
     stageKillStart = kills; S3 = newRun();
-    shift = null; seals = []; carves = []; swaps = []; swapFx = null; glassFly = null; overBase = null; overSwaps = 0; bomberWave = false; slot = null; swapClimb = null; town = null; townBase = null; exitOpen = false; exitY = -1; keyPos = null; hasKey = false; beams = []; rockets = []; P.boostT = 0; P.jumpT = 0; P.saveT = 0; zaps = []; perim = null; decoys = []; elems = []; P.flT = 0; P.iceAt = null;
+    shift = null; seals = []; carves = []; swaps = []; swapFx = null; glassFly = null; overBase = null; overSwaps = 0; bomberWave = false; swapClimb = null; town = null; townBase = null; exitOpen = false; exitY = -1; keyPos = null; hasKey = false; beams = []; rockets = []; P.boostT = 0; P.jumpT = 0; P.saveT = 0; zaps = []; perim = null; decoys = []; elems = []; P.flT = 0; P.iceAt = null;
     flow(Math.floor(P.x), Math.floor(P.y));
     for (let i = 0; i < (stageN === 3 && rankRun ? 5 : Math.min(3, stageN)); i++) queueSpawn();  // stage 3 opens with 3 oni (the rank race with 5)
     if (rankPace()) waveLvN++;   // (the rank race: those three are Lv1, so the first wave after them is already Lv2)
@@ -7012,7 +6908,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   // every 5 ! stamped out: a barrier. One at most in the items; with one already there it is put on at once (worn
   // already as well: nothing more)
-  const STOMP_PRIZE = 20;   // (「!」20回阻止ごとにバリア1つ)
+  const STOMP_PRIZE = 10;
   const STOMP_R = 0.75;
   const ITEM_GRAB = 0.75;   // (how close the runner's middle must come to a box or a launcher on the road to take it; it was 0.6)
   // a box or a launcher dropping on the road: the same chime as the launcher after a blackout
@@ -7029,549 +6925,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   // a bomber steps out as far from the runner as the streets go (by the way round, not as the crow flies), so it never
   // comes out and goes off right in front of them: one of the farthest road tiles, not on another warning
-  // ---------- スロット (a try, the rank race only): a slot above the map spinning all race long; three alike and a
-  // special mission comes (so many oni stopped or knocked down in so many seconds); made, and a roulette turns: a map
-  // change, bombs, a barrier, a launcher, nothing — or one of the big ones (every oni on the map gone, 10 s untouchable,
-  // everything at once) ----------
-  const SLOT_SYM = ['7', '★', '鬼', '!', '爆'], SLOT_EVERY = 7, SLOT_HIT = 0.14, SLOT_SURE = [40, 95, 150], SLOT_SURE_END = 180;
-  const SLOT_MIS = [
-    { k: 'stomp', n: 3, T: 20, say: '20秒以内に「!」を3回阻止せよ' },
-    { k: 'kill', n: 10, T: 30, say: '30秒以内に鬼を10体倒せ' },
-    { k: 'nokill', T: 15, say: '15秒間鬼を倒さずに逃げ切れ' },
-  ];
-  const SLOT_ROU = [   // [name, weight, big]: 鬼全滅 the rarest of all, マップチェンジ a little more likely
-    ['爆弾', 1, false], ['ランチャー', 0.5, false], ['ハズレ', 2, false], ['メダル', 1.5, false], ['マップチェンジ', 1.3, false], ['鬼全滅', 0.3, true],   // (バリア gone from it: bought with メダル now)
-  ];
-  let slot = null;
-  const slotOn = () => stageN === 3 && rankRun && !special && !tut && !prWalk();
-  function slotBox() {
-    let b = $('slotBox');
-    if (!b) {
-      b = document.createElement('div'); b.id = 'slotBox'; b.className = 'sk-cyber'; b.hidden = true;   // (the cyber look)
-      b.innerHTML = '<div class="sreels">' + '<div class="reel"><i></i><i></i><i></i><i></i></div>'.repeat(3) + '<b class="sline"></b></div><div class="smis"></div><div class="srou"></div><div class="smed"></div>';
-      document.body.append(b);
-    }
-    return b;
-  }
-  // (right under 全画面 and 停止, as wide as the two of them: never over the map)
-  // a reel's window: the symbol at the payline whole, the ones above and below it half showing round the drum
-  const SYM_CLASS = { '7': 's7', '★': 'sst', '鬼': 'soni', '!': 'sex', '爆': 'sbo' };
-  function reelDraw(el, pos) {
-    const N = SLOT_SYM.length, H = el.clientHeight * 0.58, base = Math.floor(pos), f = pos - base;
-    el.querySelectorAll('i').forEach((c, j) => {
-      const idx = base + 2 - j, y = (pos - idx) * H;   // (j 0..3: the one coming in from above, down to the one leaving below)
-      const sym = SLOT_SYM[((idx % N) + N) % N];
-      if (c.textContent !== sym) { c.textContent = sym; c.className = SYM_CLASS[sym] || ''; }
-      c.style.transform = `translateY(${Math.round(y - H / 2 + el.clientHeight / 2)}px)`;   // (whole pixels: sharp while it spins) c.style.height = H + 'px'; c.style.lineHeight = H + 'px';
-    });
-    el.classList.toggle('blur', !!(slot && slot.plan && slot.phase === 'spin'));
-  }
-  function slotPlace(b) {
-    const nav = document.querySelector('nav.sys'); if (!nav) return; const r = nav.getBoundingClientRect();
-    b.style.top = (r.bottom + 6) + 'px'; b.style.left = (r.left + r.width / 2) + 'px'; b.style.width = Math.max(110, r.width) + 'px';
-    // (how much room before the first control below: little (the plain panels' item row) and the mission keeps to one short line)
-    let below = innerHeight; for (const el of document.querySelectorAll('footer.controls .act, footer.controls #itemRow, footer.controls .itemrow')) { if (!el.offsetParent) continue; const q = el.getBoundingClientRect(); if (q.top > r.bottom && q.right > r.left && q.left < r.right) below = Math.min(below, q.top); }
-    b.classList.toggle('tight', below - r.bottom < 80);
-  }
-  function slotTick(dt) {
-    const b = slotBox();
-    if (!slotOn()) { b.hidden = true; slot = null; medalPanel(); return; }
-    if (!slot) slot = { phase: 'spin', at: t, res: null, mis: null, rou: null };
-    b.hidden = false; slotPlace(b);
-    const reels = b.querySelectorAll('.sreels .reel'), mis = b.querySelector('.smis'), rou = b.querySelector('.srou');
-    if (slot.phase !== 'spin' && slot.fin) reels.forEach((el, i) => reelDraw(el, slot.fin[i]));
-    const s = slot;
-    if (s.phase === 'spin') {
-      const k = t - s.at;
-      if (!s.res) {
-        // (by 3:00 three hits at least: whenever the race passes 0:40, 1:35, 2:30 with fewer than 1, 2, 3 hits so far, the
-        // next spin is one; from 3:00 the left and right always match (a reach) and the middle decides at random)
-        const due = t < SLOT_SURE_END && (s.hitsN || 0) < SLOT_SURE.length && t >= SLOT_SURE[s.hitsN || 0];
-        const N = SLOT_SYM.length, hit = due || Math.random() < SLOT_HIT, c = Math.floor(Math.random() * N), other = () => (c + 1 + Math.floor(Math.random() * (N - 1))) % N;
-        if (t >= SLOT_SURE_END) s.res = [c, hit ? c : other(), c];
-        else if (hit) s.res = [c, c, c];
-        else { do { s.res = [0, 1, 2].map(() => Math.floor(Math.random() * N)); } while (s.res[0] === s.res[1] && s.res[1] === s.res[2]); }
-      }
-      // (each reel runs at full speed, then slows onto its symbol: left, then right, then the middle, slowest of all — slower
-      // still when the two outer ones match)
-      if (!s.plan) {
-        const N = SLOT_SYM.length, reach = s.res[0] === s.res[2], V = 16;
-        s.plan = [0, 1, 2].map(i => {
-          const st = [0.9, 1.9, 1.35][i], du = i === 1 ? (reach ? 2.2 : 1.3) : 0.55, p0 = (s.fin ? s.fin[i] : 0) + V * st;
-          let tg = Math.ceil(p0 + V * du / 3); while (((tg % N) + N) % N !== s.res[i]) tg++;
-          return { st, du, p0, tg, base: s.fin ? s.fin[i] : 0, V };
-        });
-        s.stopsAt = Math.max(...s.plan.map(q => q.st + q.du));
-      }
-      s.plan.forEach((q, i) => {
-        let pos, done = false;
-        if (k < q.st) pos = q.base + q.V * k;
-        else if (k < q.st + q.du) { const u = (k - q.st) / q.du; pos = q.p0 + (q.tg - q.p0) * (1 - Math.pow(1 - u, 3)); }
-        else { pos = q.tg; done = true; }
-        reelDraw(reels[i], pos);
-        if (done && !q.rang) { q.rang = true; tone(i === 1 ? 760 : 560, 0.06, 'square', 0.035); if (i === 2 && s.res[0] === s.res[2]) { tone(1046, 0.08, 'triangle', 0.04); setTimeout(() => tone(1318, 0.1, 'triangle', 0.04), 90); } }
-      });
-      b.classList.toggle('reach', k >= s.plan[2].st + s.plan[2].du && s.res[0] === s.res[2] && k < s.stopsAt);
-      b.classList.remove('hit'); mis.textContent = ''; rou.textContent = '';
-      if (k >= s.stopsAt + 0.3) {
-        s.fin = s.plan.map(q => q.tg); s.plan = null; b.classList.remove('reach');
-        if (s.res[0] === s.res[1] && s.res[1] === s.res[2]) {
-          const m = SLOT_MIS[Math.floor(Math.random() * SLOT_MIS.length)]; s.hitsN = (s.hitsN || 0) + 1;
-          s.mis = Object.assign({ end: t + m.T, st: P.stompN || 0, kl: kills, ds: S3 ? S3.dashes : 0 }, m); s.phase = 'mis';
-          tone(880, 0.1, 'square', 0.05); setTimeout(() => tone(1175, 0.1, 'square', 0.05), 110); setTimeout(() => tone(1568, 0.18, 'square', 0.05), 220);
-        } else { s.phase = 'wait'; s.at = t; }
-      }
-    } else if (s.phase === 'wait') {
-      if (t - s.at >= SLOT_EVERY - 2) { s.phase = 'spin'; s.at = t; s.res = null; }
-    } else if (s.phase === 'mis') {
-      const m = s.mis, left = Math.max(0, m.end - t);
-      const got = m.k === 'stomp' ? (P.stompN || 0) - m.st : m.k === 'kill' ? kills - m.kl : 0;
-      const broke = (m.k === 'nodash' && S3 && S3.dashes > m.ds) || (m.k === 'nokill' && kills > m.kl);
-      b.classList.add('hit');
-      const short = m.k === 'stomp' ? `「!」${m.n}回阻止 ${Math.min(got, m.n)}/${m.n}` : m.k === 'kill' ? `鬼${m.n}体撃破 ${Math.min(got, m.n)}/${m.n}` : m.k === 'nokill' ? '撃破禁止' : 'ダッシュ禁止';
-      mis.textContent = b.classList.contains('tight') ? short + ' 残' + Math.ceil(left) + '秒' : (m.T - left < 2.5 ? m.say : short) + '\n残り' + Math.ceil(left) + '秒';   // (the whole of it for the first moments, then short; one short line where there is little room)
-      const ok = m.k === 'nodash' || m.k === 'nokill' ? left <= 0 && !broke : got >= m.n;
-      if (ok) { s.phase = 'clear'; s.cAt = performance.now(); slotClearShow(); }   // (ミッション成功 first, the play standing, then the wheel)
-      else if (left <= 0 || broke) { mis.textContent = 'ミッション失敗'; s.phase = 'wait'; s.at = t - 2; s.res = null; tone(220, 0.25, 'sawtooth', 0.04); }
-    } else if (s.phase === 'rou') {
-      // (the roulette: the play stands still and a wheel turns in the middle of the screen, slowing onto what it gives)
-      const r = s.rou, k = (performance.now() - r.at) / 1000, w = rouWheel(), spin = (w._dur || 4400) / 1000;
-      mis.textContent = r.stg ? `当たり! ${r.stg + 1}段目へ` : r.paid ? 'メダルでルーレット!' : 'ミッション成功!'; rou.textContent = '';
-      const TB = r.table || SLOT_ROU;
-      if (!r.shown) { r.shown = true; rouShow(w, r.pick, TB); }
-      if (k < spin) { const a = rouAngle(w); if (r.lastSeg !== a) { r.lastSeg = a; tone(700, 0.025, 'square', 0.025); } }
-      else if (!r.done) {
-        r.done = true; const it = TB[r.pick];
-        w.querySelector('.rres').textContent = r.stg != null ? (it[0] === '当たり' ? (r.stg === 2 ? '大当たり! ' : '当たり! ') + 'メダル' + STG_PAY[r.stg] + '枚 + ' + ['爆弾×2', 'ランチャー', '鬼全滅 + バリア'][r.stg] : it[0] === '爆弾' ? '爆弾×2' : it[0]) : (it[2] ? '大当たり! ' : '') + it[0]; w.classList.add('done'); w.classList.toggle('big', it[2]);
-        slotGive(it[0]);
-      } else if (k > spin + 1.6) {
-        w.hidden = true; w.classList.remove('done', 'big'); mis.textContent = '';
-        if (r.medal) { s.phase = 'medal'; s.mAt = performance.now(); medalRain(typeof r.medal === 'number' ? r.medal : MEDAL_PER); }   // (メダル: the play still standing, 500枚獲得 and the coins pouring down)
-        else if (r.wipe) { s.phase = 'wipe'; wipeShow(() => { slotWipe(); s.phase = 'wait'; s.at = t; s.res = null; }); }   // (鬼全滅: its own show, the play still standing, till the burst)
-        else if (s.mwins >= MEDAL_WINS) { s.mwins = 0; s.phase = 'shop'; medalShop(); }   // (the third メダル: the shop, the play still standing)
-        else { s.phase = 'wait'; s.at = t; s.res = null; oniEase(TB[r.pick] && TB[r.pick][0] === 'マップチェンジ' ? 1.6 : 1); }   // (マップチェンジ: slow till the swap, then its own second at Lv0.5)
-      }
-    } else if (s.phase === 'clear') {
-      if ((performance.now() - s.cAt) / 1000 > CLEAR_SHOW) { const cb = $('misClear'); if (cb) cb.hidden = true; s.phase = 'rou'; s.rou = stgRou(false, 0); }
-    } else if (s.phase === 'medal') {
-      if ((performance.now() - s.mAt) / 1000 > MEDAL_SHOW) {
-        if (s.rou && s.rou.wipe && !s.rou.wiped) { s.rou.wiped = true; s.phase = 'wipe'; wipeShow(() => { slotWipe(); s.phase = 'wait'; s.at = t; s.res = null; oniEase(); }); }
-        else if (s.rou && s.rou.stg != null && s.rou.stg < 2) { s.phase = 'rou'; s.rou = stgRou(s.rou.paid, s.rou.stg + 1); }   // (当たり: そのまま次の段のルーレットへ)
-        else if (s.mwins >= MEDAL_WINS) { s.mwins = 0; s.phase = 'shop'; medalShop(); }   // (the third メダル: the shop, the play still standing)
-        else { s.phase = 'wait'; s.at = t; s.res = null; oniEase(); }
-      }
-    } else if (s.phase === 'shop') {
-      mis.textContent = '';
-    }
-    const md = b.querySelector('.smed'); if (md) md.textContent = `メダル ${s.medals || 0}枚 ・ ${(s.stage || 0) + 1}段目`;
-    medalPanel();
-  }
-  const ROU_COL = { '当たり': '#f0b828', '爆弾': '#ff8a2a', 'バリア': '#d64bff', 'ランチャー': '#3fbf5a', 'ハズレ': '#5a5f6e', 'メダル': '#c3c9d4', 'マップチェンジ': '#7a5cff', '鬼全滅': '#ff3b30' };
-  const rouHold = () => !!(slot && (slot.phase === 'rou' || slot.phase === 'shop' || slot.phase === 'wipe' || slot.phase === 'medal' || slot.phase === 'clear'));
-  function rouWheel() {
-    let w = $('rouBox');
-    if (!w) {
-      w = document.createElement('div'); w.id = 'rouBox'; w.hidden = true;
-      w.innerHTML = '<div class="rwrap"><canvas class="rdisc" width="880" height="600"></canvas></div><div class="rres"></div>';
-      document.body.append(w);
-    }
-    return w;
-  }
-  // the wheel, as a real one standing on a table seen from the front and above: its face (each slice as wide as its chance,
-  // brass dividers, a ring of bulbs round a brass rim, a domed brass hub) painted once, then each frame turned, squashed
-  // into the tilt, set on its wooden side with its shadow under it, glass-like shine over it, the pointer at the front
-  const RW = { S: 640, tilt: 0.46, thick: 46, lip: 30, cx: 440, cy: 262, R: 360 };
-  // (the face, in texture units: the brass rim outermost, inside it the sloping wooden track the ball runs round, then the
-  // ring of pockets — sunk, each between two raised brass frets, coloured by the slice it belongs to — then the slices
-  // themselves, sloping in to the domed hub)
-  const RF = { rim: 312, track: 278, pocketO: 236, pocketI: 192, n: 36 };
-  function rouFace(TB) {
-    const S = RW.S, C = S / 2, cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d');
-    const tot = TB.reduce((a, x) => a + x[1], 0), shade = (hex, f) => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, m = v => Math.max(0, Math.min(255, Math.round(v * f))); return `rgb(${m(r)},${m(g)},${m(b)})`; };
-    const sliceAt = deg => { let a = 0; for (const [n, wt] of TB) { a += wt / tot * 360; if (deg < a) return n; } return TB[TB.length - 1][0]; };
-    const rad = d => (d - 90) * Math.PI / 180;
-    // the slices, sloping in towards the hub (lighter there)
-    let a = 0;
-    TB.forEach(([n, wt]) => { const d = wt / tot * 360, col = ROU_COL[n] || '#777', g = c.createRadialGradient(C, C, 30, C, C, RF.pocketI);
-      g.addColorStop(0, shade(col, 1.4)); g.addColorStop(0.7, col); g.addColorStop(1, shade(col, 0.55));
-      c.fillStyle = g; c.beginPath(); c.moveTo(C, C); c.arc(C, C, RF.pocketI, rad(a), rad(a + d)); c.closePath(); c.fill(); a += d; });
-    a = 0; c.lineCap = 'round';
-    TB.forEach(([, wt]) => { const r = rad(a), x = Math.cos(r), y = Math.sin(r);
-      c.strokeStyle = '#4a2e06'; c.lineWidth = 7; c.beginPath(); c.moveTo(C + x * 46, C + y * 46); c.lineTo(C + x * RF.pocketI, C + y * RF.pocketI); c.stroke();
-      c.strokeStyle = '#ffe08a'; c.lineWidth = 3; c.beginPath(); c.moveTo(C + x * 46, C + y * 46); c.lineTo(C + x * RF.pocketI, C + y * RF.pocketI); c.stroke();
-      a += wt / tot * 360; });
-    // the pockets: each sunk (dark at its walls, its colour showing at the bottom), between raised frets
-    const pw = 360 / RF.n;
-    for (let i = 0; i < RF.n; i++) {
-      const d0 = i * pw, d1 = d0 + pw, col = ROU_COL[sliceAt(d0 + pw / 2)] || '#777';
-      const g = c.createRadialGradient(C, C, RF.pocketI, C, C, RF.pocketO); g.addColorStop(0, shade(col, 0.35)); g.addColorStop(0.35, shade(col, 0.85)); g.addColorStop(0.65, shade(col, 0.75)); g.addColorStop(1, shade(col, 0.25));
-      c.fillStyle = g; c.beginPath(); c.arc(C, C, RF.pocketO, rad(d0), rad(d1)); c.arc(C, C, RF.pocketI, rad(d1), rad(d0), true); c.closePath(); c.fill();
-      // the side walls' shade, as the pocket goes down
-      c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 6; c.beginPath(); c.arc(C, C, RF.pocketO - 3, rad(d0), rad(d1)); c.stroke();
-    }
-    for (let i = 0; i < RF.n; i++) { const r = rad(i * pw), x = Math.cos(r), y = Math.sin(r);
-      c.strokeStyle = 'rgba(0,0,0,0.55)'; c.lineWidth = 7; c.beginPath(); c.moveTo(C + x * RF.pocketI + 3, C + y * RF.pocketI + 4); c.lineTo(C + x * RF.pocketO + 3, C + y * RF.pocketO + 4); c.stroke();   // (each fret's shadow)
-      c.strokeStyle = '#8a5a10'; c.lineWidth = 6; c.beginPath(); c.moveTo(C + x * RF.pocketI, C + y * RF.pocketI); c.lineTo(C + x * RF.pocketO, C + y * RF.pocketO); c.stroke();
-      c.strokeStyle = '#fff0b0'; c.lineWidth = 2; c.beginPath(); c.moveTo(C + x * RF.pocketI, C + y * RF.pocketI); c.lineTo(C + x * RF.pocketO, C + y * RF.pocketO); c.stroke(); }
-    // brass rings either side of the pockets
-    for (const [rr, lw] of [[RF.pocketI, 6], [RF.pocketO, 6]]) { c.strokeStyle = '#7a4e0a'; c.lineWidth = lw; c.beginPath(); c.arc(C, C, rr, 0, Math.PI * 2); c.stroke(); c.strokeStyle = 'rgba(255,236,170,0.8)'; c.lineWidth = 1.5; c.beginPath(); c.arc(C, C, rr - 1, 0, Math.PI * 2); c.stroke(); }
-    // the domed hub
-    c.fillStyle = 'rgba(0,0,0,0.5)'; c.beginPath(); c.arc(C, C, 58, 0, Math.PI * 2); c.fill();   // (the turret's shadow round its foot)
-    return cv;
-  }
-  // the bowl stands still — its brass lip raised well above the wheel, the sloping wooden track the ball runs round inside
-  // it — and only the wheel in the middle (the pockets and the slices) turns
-  function rouDraw(w, ang) {
-    const disc = w.querySelector('.rdisc'), c = disc.getContext('2d'), face = w._face; if (!face) return;
-    const { cx, cy, R, tilt, thick } = RW, H = RW.lip, Rt = R * RF.track / RF.rim, Rp = R * RF.pocketO / RF.rim, ell = (y, r, a0, a1, ccw) => c.ellipse(cx, y, r, r * tilt, 0, a0, a1, ccw);
-    c.clearRect(0, 0, disc.width, disc.height);
-    // its shadow on the table
-    c.save(); c.translate(cx, cy + thick + 16); c.scale(1, tilt); const sh = c.createRadialGradient(0, 0, R * 0.3, 0, 0, R * 1.18); sh.addColorStop(0, 'rgba(0,0,0,0.6)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = sh; c.beginPath(); c.arc(0, 0, R * 1.18, 0, Math.PI * 2); c.fill(); c.restore();
-    // the outside of the bowl: from the lip down to the table, dark polished wood with brass bands
-    const side = c.createLinearGradient(cx - R, 0, cx + R, 0); side.addColorStop(0, '#160802'); side.addColorStop(0.22, '#4a220c'); side.addColorStop(0.42, '#8a4a1e'); side.addColorStop(0.58, '#5a2c10'); side.addColorStop(1, '#120602');
-    c.fillStyle = side; c.beginPath(); ell(cy + thick, R, 0, Math.PI); c.lineTo(cx - R, cy - H); ell(cy - H, R, Math.PI, 0, true); c.closePath(); c.fill();
-    for (const [yy, a] of [[cy + thick - 6, 1], [cy - H + 10, 0.8]]) { c.strokeStyle = `rgba(200,146,42,${a})`; c.lineWidth = 4; c.beginPath(); ell(yy, R, 0, Math.PI); c.stroke(); }
-    // the inside of the lip, at the back: a wall standing up from the track to the lip
-    const iw = c.createLinearGradient(0, cy - H - Rt * tilt, 0, cy); iw.addColorStop(0, '#2a1206'); iw.addColorStop(0.5, '#6a3414'); iw.addColorStop(1, '#1a0a03');
-    c.fillStyle = iw; c.beginPath(); ell(cy - H, Rt, Math.PI, Math.PI * 2); ell(cy, Rt, Math.PI * 2, Math.PI, true); c.closePath(); c.fill();
-    // the track: polished wood sloping down to the wheel, standing still
-    c.save(); c.translate(cx, cy); c.scale(1, tilt);
-    const tr = c.createRadialGradient(0, 0, Rp, 0, 0, Rt); tr.addColorStop(0, '#120602'); tr.addColorStop(0.45, '#4a220c'); tr.addColorStop(0.75, '#8a4a1e'); tr.addColorStop(1, '#3a1a08');
-    c.fillStyle = tr; c.beginPath(); c.arc(0, 0, Rt, 0, Math.PI * 2); c.arc(0, 0, Rp, 0, Math.PI * 2, true); c.fill();
-    // the wheel, turning
-    c.rotate(ang * Math.PI / 180); { const sc = R / RF.rim; c.drawImage(face, -RW.S / 2 * sc, -RW.S / 2 * sc, RW.S * sc, RW.S * sc); }
-    c.restore();
-    // a dark ring where the wheel sits down in the bowl
-    c.strokeStyle = 'rgba(0,0,0,0.55)'; c.lineWidth = 4; c.beginPath(); ell(cy, Rp + 2, 0, Math.PI * 2); c.stroke();
-    // the names, upright wherever their slice has turned to, a little smaller towards the back
-    { const TB = w._tb || [], tot = TB.reduce((a, x) => a + x[1], 0); let a = 0; const Rin = R * RF.pocketI / RF.rim;
-      for (const [n, wt] of TB) { const d = wt / tot * 360, ph = (a + d / 2 - 90 + ang) * Math.PI / 180, rr = Rin * (d < 40 ? 0.72 : 0.6), x = cx + Math.cos(ph) * rr, y = cy + Math.sin(ph) * rr * tilt, depth = 0.78 + 0.22 * (Math.sin(ph) + 1) / 2;
-        const fs = Math.round(Math.min(34, Math.max(15, d * 0.55)) * depth); c.font = `900 ${fs}px "Arial Black", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.lineWidth = 6; c.strokeStyle = 'rgba(0,0,0,0.75)'; c.strokeText(n, x, y); c.fillStyle = '#fff'; c.fillText(n, x, y); a += d; } }
-    // shine over the wheel, as off glass (standing still while it turns)
-    c.save(); c.beginPath(); ell(cy, Rt, 0, Math.PI * 2); c.clip();
-    const gl = c.createLinearGradient(0, cy - Rt * tilt, 0, cy + Rt * tilt); gl.addColorStop(0, 'rgba(255,255,255,0.22)'); gl.addColorStop(0.4, 'rgba(255,255,255,0.04)'); gl.addColorStop(0.55, 'rgba(255,255,255,0)'); gl.addColorStop(1, 'rgba(0,0,0,0.25)');
-    c.fillStyle = gl; c.fillRect(cx - Rt, cy - Rt * tilt, Rt * 2, Rt * 2 * tilt); c.restore();
-    // the turret in the middle: a brass drum, a dome swelling up from it, a spindle with a knob, and a cross of four arms
-    // with ball ends turning with the wheel (the far arms behind the dome, the near ones in front)
-    { const hs = R / RF.rim, hr = 54 * hs, dh = 12, top = cy - dh, dome = 44, ya = top - dome * 0.62, L = hr * 1.45;
-      const brass = (x0, x1) => { const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, '#4a2e02'); g.addColorStop(0.3, '#c8901c'); g.addColorStop(0.45, '#fff2b0'); g.addColorStop(0.62, '#d9a432'); g.addColorStop(1, '#3a2200'); return g; };
-      const knob = (x, y, r) => { const g = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r); g.addColorStop(0, '#fffbe0'); g.addColorStop(0.4, '#f0c040'); g.addColorStop(1, '#5a3a04'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); };
-      const arm = k => { const a = (ang + k * 90) * Math.PI / 180, ex = cx + Math.cos(a) * L, ey = ya + Math.sin(a) * L * tilt;
-        c.lineCap = 'round'; c.strokeStyle = '#3a2200'; c.lineWidth = 9; c.beginPath(); c.moveTo(cx, ya); c.lineTo(ex, ey); c.stroke();
-        c.strokeStyle = '#e8b848'; c.lineWidth = 5; c.beginPath(); c.moveTo(cx, ya); c.lineTo(ex, ey); c.stroke();
-        c.strokeStyle = 'rgba(255,245,200,0.8)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx, ya - 1.5); c.lineTo(ex, ey - 1.5); c.stroke();
-        knob(ex, ey, 7 + 2 * (Math.sin(a) + 1) / 2); };
-      const far = [0, 1, 2, 3].filter(k => Math.sin((ang + k * 90) * Math.PI / 180) < 0), near = [0, 1, 2, 3].filter(k => !far.includes(k));
-      // the drum
-      c.fillStyle = brass(cx - hr, cx + hr); c.beginPath(); c.ellipse(cx, cy, hr, hr * tilt, 0, 0, Math.PI); c.lineTo(cx - hr, top); c.ellipse(cx, top, hr, hr * tilt, 0, Math.PI, 0, true); c.closePath(); c.fill();
-      c.strokeStyle = 'rgba(40,24,0,0.8)'; c.lineWidth = 2; c.beginPath(); c.ellipse(cx, cy, hr, hr * tilt, 0, 0, Math.PI); c.stroke();
-      const tp = c.createRadialGradient(cx - hr * 0.3, top - hr * tilt * 0.4, 2, cx, top, hr); tp.addColorStop(0, '#fff6c8'); tp.addColorStop(0.6, '#d9a432'); tp.addColorStop(1, '#6a4208');
-      c.fillStyle = tp; c.beginPath(); c.ellipse(cx, top, hr, hr * tilt, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = 'rgba(60,36,0,0.9)'; c.lineWidth = 2; c.stroke();
-      far.forEach(arm);
-      // the dome
-      const dr = hr * 0.78, dg = c.createRadialGradient(cx - dr * 0.35, top - dome * 0.7, 3, cx, top - dome * 0.3, dr * 1.25);
-      dg.addColorStop(0, '#fffbe6'); dg.addColorStop(0.25, '#ffe27a'); dg.addColorStop(0.6, '#c88a10'); dg.addColorStop(1, '#4a2e02');
-      c.fillStyle = dg; c.beginPath(); c.moveTo(cx - dr, top); c.bezierCurveTo(cx - dr, top - dome * 0.75, cx - dr * 0.45, top - dome, cx, top - dome); c.bezierCurveTo(cx + dr * 0.45, top - dome, cx + dr, top - dome * 0.75, cx + dr, top); c.ellipse(cx, top, dr, dr * tilt, 0, 0, Math.PI); c.closePath(); c.fill();
-      c.strokeStyle = 'rgba(60,36,0,0.7)'; c.lineWidth = 1.5; c.stroke();
-      // the spindle and its knob
-      c.fillStyle = brass(cx - 5, cx + 5); c.fillRect(cx - 5, top - dome - 20, 10, 22);
-      knob(cx, top - dome - 22, 11);
-      near.forEach(arm);
-    }
-    // the ball
-    const bl = w._ball; if (bl) {
-      const ph = (bl.a - 90) * Math.PI / 180, x = cx + Math.cos(ph) * bl.r, y = cy + Math.sin(ph) * bl.r * tilt, dp = 0.82 + 0.18 * (Math.sin(ph) + 1) / 2, br = 13 * dp;
-      c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.ellipse(x + 3, y + 4, br * 1.05, br * 0.5, 0, 0, Math.PI * 2); c.fill();
-      const by = y - (bl.hop || 0) - br * 0.55, bg = c.createRadialGradient(x - br * 0.35, by - br * 0.4, br * 0.1, x, by, br);
-      bg.addColorStop(0, '#fffbe0'); bg.addColorStop(0.35, '#ffd84a'); bg.addColorStop(0.75, '#c88a10'); bg.addColorStop(1, '#5a3a04');
-      c.fillStyle = bg; c.beginPath(); c.arc(x, by, br, 0, Math.PI * 2); c.fill();
-    }
-    // the lip: a broad brass ring standing up round it all (its front edge over the near side of the track), bulbs along it
-    c.save(); c.translate(cx, cy - H); c.scale(1, tilt);
-    const lp = c.createLinearGradient(-R, -R, R, R); lp.addColorStop(0, '#fff2b8'); lp.addColorStop(0.3, '#d9a432'); lp.addColorStop(0.55, '#7a4e0a'); lp.addColorStop(0.8, '#e8b848'); lp.addColorStop(1, '#6a4208');
-    c.fillStyle = lp; c.beginPath(); c.arc(0, 0, R, 0, Math.PI * 2); c.arc(0, 0, Rt, 0, Math.PI * 2, true); c.fill();
-    c.lineWidth = 3; c.strokeStyle = 'rgba(40,24,0,0.85)'; c.beginPath(); c.arc(0, 0, Rt, 0, Math.PI * 2); c.stroke(); c.beginPath(); c.arc(0, 0, R, 0, Math.PI * 2); c.stroke();
-    c.strokeStyle = 'rgba(255,240,190,0.7)'; c.lineWidth = 1.5; c.beginPath(); c.arc(0, 0, R - 3, Math.PI * 1.05, Math.PI * 1.95); c.stroke();
-    const tw = performance.now() / 160;
-    for (let i = 0; i < 28; i++) { const r = i / 28 * Math.PI * 2, rr = (R + Rt) / 2, x = Math.cos(r) * rr, y = Math.sin(r) * rr, on = (Math.floor(tw) + i) % 2;
-      const bg = c.createRadialGradient(x - 2, y - 2, 0, x, y, 11); bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.4, on ? '#ffe680' : '#fff8d8'); bg.addColorStop(1, 'rgba(255,170,40,0.15)');
-      c.fillStyle = bg; c.beginPath(); c.arc(x, y, on ? 9 : 7, 0, Math.PI * 2); c.fill(); }
-    c.restore();
-  }
-  // a real roulette: the wheel turning one way, the ball thrown round the outer track the other; the ball slows, falls in off
-  // the track, hops a few times across the pockets and settles in the slice drawn, then rides round with the wheel as it slows
-  function rouShow(w, pick, TB = SLOT_ROU) {
-    const tot = TB.reduce((a, x) => a + x[1], 0); let a = 0, mid = 0, wd = 0; TB.forEach(([, wt], i) => { const d = wt / tot * 360; if (i === pick) { mid = a + d / 2; wd = d; } a += d; });
-    { const pw = 360 / RF.n, cs = []; for (let i = 0; i < RF.n; i++) { const pc = (i + 0.5) * pw; if (pc >= mid - wd / 2 && pc < mid + wd / 2) cs.push(pc); } if (cs.length) mid = cs[Math.floor(Math.random() * cs.length)]; }   // (into one of its slice's pockets)
-    w._face = rouFace(TB); w._tb = TB; w._slices = TB.map(x => x[1] / tot * 360);
-    w.querySelector('.rres').textContent = ''; w.classList.remove('done', 'big'); w.hidden = false;
-    const dur = 4400, land = 3500, W0 = Math.random() * 360, WT = 360 * 1.6 + Math.random() * 120, LAPS = 360 * 4, t0 = performance.now(), R = RW.R, rOut = R * (RF.track + RF.pocketO) / 2 / RF.rim, rIn = R * (RF.pocketO + RF.pocketI) / 2 / RF.rim;
-    w._dur = dur; w._ang = W0; w._phi = mid + LAPS; w._ball = { a: W0 + mid + LAPS, r: rOut, hop: 0 };
-    const step = now => {
-      if (w.hidden) return;
-      const ms = now - t0, u = Math.min(1, ms / dur), v = Math.min(1, ms / land);
-      w._ang = W0 + WT * (1 - Math.pow(1 - u, 3));
-      w._phi = mid + LAPS * Math.pow(1 - v, 2.6);   // (the ball against the face: going the other way round, slowing to rest in its slice)
-      // falling in: off the outer track from 60% on, hopping across the pockets, settled at the landing
-      const f = v < 0.6 ? 0 : Math.min(1, (v - 0.6) / 0.4), r = rOut + (rIn - rOut) * (1 - Math.pow(1 - f, 2));
-      const hop = f > 0 && f < 1 ? Math.abs(Math.sin(f * Math.PI * 4)) * 18 * (1 - f) : 0;
-      if (f > 0 && f < 1) { const hb = Math.floor(f * 4); if (hb !== w._hb) { w._hb = hb; tone(1500 - hb * 150, 0.03, 'triangle', 0.04); } }
-      w._ball = { a: w._ang + w._phi, r, hop };
-      rouDraw(w, w._ang);
-      // the ball's roll: louder and higher while it races round the track, falling away as it slows, gone once it sits
-      if (w._roll) { const sp = v < 0.6 ? 1 - v * 0.9 : Math.max(0, 0.46 * (1 - (v - 0.6) / 0.4)); try { w._roll.g.gain.setTargetAtTime(sp > 0.01 && v < 1 ? 0.06 * sp + 0.012 : 0.0001, ac.currentTime, 0.05); w._roll.f.frequency.setTargetAtTime(500 + 1700 * sp, ac.currentTime, 0.05); } catch (_) {} }
-      if (u < 1) requestAnimationFrame(step); else { rollStop(w); rouMusic(false); }
-    };
-    w._hb = -1; rouDraw(w, W0); rollStart(w); rouMusic(true); requestAnimationFrame(step);
-  }
-  // the ball rolling: a loop of noise through a band filter, steered by rouShow's step
-  function rollStart(w) {
-    rollStop(w); if (!ac || muted) return;
-    const len = ac.sampleRate, b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0); let last = 0;
-    for (let i = 0; i < len; i++) { last = last * 0.9 + (Math.random() * 2 - 1) * 0.1; d[i] = last * 4 + (Math.random() < 0.002 ? (Math.random() * 2 - 1) : 0); }
-    const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = b; src.loop = true; f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.value = 2000; g.gain.value = 0.0001;
-    src.connect(f).connect(g).connect(ac.destination); src.start(); w._roll = { src, f, g };
-  }
-  function rollStop(w) { const r = w && w._roll; if (!r) return; w._roll = null; try { r.g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.04); r.src.stop(ac.currentTime + 0.3); } catch (_) {} }
-  // the roulette's own music while it turns: the race's music ducked, a quick bright loop over it — a pulsing bass, a
-  // rising arpeggio and a hi-hat, in the casino's major, speeding the ear along
-  let rouMus = null;
-  function rouMusic(on) {
-    if (!on) { if (rouMus) { clearInterval(rouMus.timer); try { rouMus.out.gain.setTargetAtTime(0.0001, ac.currentTime, 0.15); } catch (_) {} if (bgm && bgm.out) try { bgm.out.gain.setTargetAtTime(bgm.song.vol, ac.currentTime, 0.4); } catch (_) {} rouMus = null; } return; }
-    if (rouMus || !ac || bgmMuted) return;
-    const out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination);
-    if (bgm && bgm.out) try { bgm.out.gain.setTargetAtTime(0.0001, ac.currentTime, 0.1); } catch (_) {}
-    const BPM = 168, SPS = 60 / BPM / 4, ROOT = [60, 65, 67, 60], ARP = [0, 4, 7, 12, 16, 12, 7, 4];
-    const note = (m, at, d, type, v) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = 440 * 2 ** ((m - 69) / 12); g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(0.0001, at + d); o.connect(g).connect(out); o.start(at); o.stop(at + d + 0.02); };
-    const hat = at => { const len = Math.floor(ac.sampleRate * 0.04), b = ac.createBuffer(1, len, ac.sampleRate), dd = b.getChannelData(0); for (let i = 0; i < len; i++) dd[i] = (Math.random() * 2 - 1) * (1 - i / len); const s2 = ac.createBufferSource(), hp = ac.createBiquadFilter(), g = ac.createGain(); s2.buffer = b; hp.type = 'highpass'; hp.frequency.value = 7000; g.gain.value = 0.05; s2.connect(hp).connect(g).connect(out); s2.start(at); };
-    rouMus = { out, step: 0, next: ac.currentTime + 0.05 };
-    rouMus.timer = setInterval(() => { if (!rouMus) return; while (rouMus.next < ac.currentTime + 0.1) { const st = rouMus.step, at = rouMus.next, bar = Math.floor(st / 16) % 4, r = ROOT[bar], k = st % 16;
-      if (k % 4 === 0) note(r - 24, at, 0.18, 'triangle', 0.16); if (k % 4 === 2) note(r - 12, at, 0.1, 'triangle', 0.08);
-      note(r + ARP[k % 8], at, 0.09, 'square', 0.035); if (k % 2) hat(at);
-      rouMus.step++; rouMus.next += SPS; } }, 25);
-  }
-  // (which slice is under the pointer now, for the tick as each goes by)
-  function rouAngle(w) {
-    const sl = w._slices || []; const at = (((w._phi || 0) % 360) + 360) % 360;   // (the slice the ball is over) let acc = 0; for (let i = 0; i < sl.length; i++) { acc += sl[i]; if (at < acc) return i; } return 0;
-  }
-  // ---------- メダル: a roulette's メダル rains coins down the screen; the third time, a shop where they buy items ----------
-  const MEDAL_PER = 500, MEDAL_WINS = 3, MEDAL_SHOW = 3.2;
-  const MEDAL_SHOP = [   // [name, price, note]: one of the three for the 1500
-    ['バリア', 1500, '爆発や確保を1回防ぐ'], ['ランチャー', 1500, '1本'], ['ルーレット', 1500, '20%で鬼全滅'],
-  ];
-  const SP_ROU = [['鬼全滅', 1, true], ['ハズレ', 4, false]];   // (the shop's roulette: 鬼全滅 one time in five, else nothing)
-  // ---------- ルーレットは3段 (1段目 → 2段目 → 3段目)。ハズレは無し: どれも 当たり / マップチェンジ / 爆弾×2 の10マス
-  // (1段目 当たり4・マップチェンジ4・爆弾2, 2段目 3・4・3, 3段目 2・4・4)。当たりでメダルとその段の景品 (1段目 爆弾×2,
-  // 2段目 ランチャー, 3段目 鬼全滅とバリア) をもらって次の段へ (3段目の次は1段目)。
-  // ミッション成功で1回、それとは別にメダル SPIN_COST 枚でいつでも1回 (左の「メダル」の欄から) ----------
-  const SPIN_COST = 1500, STG_PAY = [200, 200, 350], STG_N = 10;
-  const STG_LAY = ['hphbphpbhp', 'hpbhpbhpbp', 'hpbpbhpbpb'];
-  const STG_TB = STG_LAY.map((L, st) => { const tb = [...L].map(k => [k === 'h' ? '当たり' : k === 'p' ? 'マップチェンジ' : '爆弾', 1, st === 2 && k === 'h']); tb.stg = st; return tb; });
-  function stgRou(paid, st0) { const st = slot.stage = st0 || 0; return { at: performance.now(), pick: Math.floor(Math.random() * STG_N), table: STG_TB[st], stg: st, paid }; }
-  const medalSpinOk = () => !!(slot && state === 'play' && (slot.phase === 'spin' || slot.phase === 'wait') && (slot.medals || 0) >= SPIN_COST);
-  // (左の欄: 持っているメダル、いまの段、メダルで回すボタン)
-  function medalPanel() {
-    const box = $('pMedal'); if (!box) return;
-    const on = slotOn() && !!slot; box.hidden = !on; if (!on) return;
-    $('pMedalN').textContent = String(slot.medals || 0);
-    $('pMedalSt').querySelectorAll('i').forEach((el, i) => el.classList.toggle('on', i === (slot.stage || 0)));
-    $('pSpin').disabled = !medalSpinOk();
-  }
-  function medalSpin() {
-    if (!medalSpinOk()) return; tap();
-    slot.medals -= SPIN_COST; slot.plan = null; slot.res = null; $('slotBox') && $('slotBox').classList.remove('reach');
-    slot.phase = 'rou'; slot.rou = stgRou(true, 0); medalPanel();
-  }
-  { const sb = $('pSpin'); if (sb) { const stop = e => e.stopPropagation(); sb.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); medalSpin(); }); for (const ev of ['pointerup', 'pointermove', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'click']) sb.addEventListener(ev, stop); } }   // (the pad round it must not take the touch for the stick)
-  // (every oni on the map bursts as at a town swap, in its own colour)
-  function slotWipe() { for (const e of enemies) if (!e.dead) { const pal = oniPal(e); popAt(e.x, e.y, [pal[0], pal[1], pal[0]], 32, 1.5, 6.5); e.dead = true; } enemies = []; shake = reduceMotion ? 0 : Math.max(shake, 0.9); flash = Math.max(flash, 0.6); noise(0.5, 0.07); tone(60, 0.7, 'sawtooth', 0.08, 30); }
-  // 爆弾 / ランチャー won: each flies off the wheel in an arc and into its button, which jumps as it lands
-  function flyItem(kind, to, n) {
-    const w = $('rouBox'), wr = w && w.querySelector('.rwrap'); if (!wr || !to || !to.offsetParent) return;
-    const a = wr.getBoundingClientRect(), b = to.getBoundingClientRect(), x0 = a.left + a.width / 2, y0 = a.top + a.height / 2, x1 = b.left + b.width / 2, y1 = b.top + b.height / 2;
-    for (let i = 0; i < n; i++) setTimeout(() => {
-      const d = document.createElement('div'); d.className = 'flyicon ' + kind; document.body.append(d);
-      const mx = (x0 + x1) / 2 + (i ? 40 : -30), my = Math.min(y0, y1) - 90;
-      const an = d.animate([
-        { transform: `translate(${x0}px,${y0}px) scale(.3) rotate(0deg)`, opacity: 0 },
-        { transform: `translate(${x0}px,${y0 - 30}px) scale(1.5) rotate(-20deg)`, opacity: 1, offset: 0.18 },
-        { transform: `translate(${mx}px,${my}px) scale(1.2) rotate(${kind === 'rk' ? 25 : 200}deg)`, opacity: 1, offset: 0.55 },
-        { transform: `translate(${x1}px,${y1}px) scale(.8) rotate(${kind === 'rk' ? 45 : 360}deg)`, opacity: 1 }], { duration: 1000, easing: 'ease-in', fill: 'forwards' });
-      tone(kind === 'rk' ? 520 : 330, 0.12, 'triangle', 0.04, kind === 'rk' ? 1200 : 660);
-      an.onfinish = () => { d.remove(); tone(988, 0.08, 'square', 0.05); to.animate([{ transform: to.style.transform || 'none', filter: 'brightness(2)' }, { filter: 'brightness(1)' }], { duration: 350 }); };
-    }, 250 + i * 200);
-  }
-  // 鬼全滅's show (as long as a town swap's): the screen dims, 鬼全滅 slams in, every oni locked on one after another with a
-  // sight closing on it, the whine rising — then the burst, a white flash, and the play goes on
-  function wipeShow(done) {
-    let cv = $('wipeFx'); if (!cv) { cv = document.createElement('canvas'); cv.id = 'wipeFx'; document.body.append(cv); }
-    const k = Math.min(2, devicePixelRatio || 1), W = cv.width = innerWidth * k, H = cv.height = innerHeight * k, c = cv.getContext('2d'); cv.hidden = false;
-    const me = $('mapEdge') ? $('mapEdge').getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight }, tile = me.width / COLS;
-    const oni = enemies.filter(e => !e.dead).map(e => ({ x: (me.left + e.x * tile) * k, y: (me.top + e.y * tile) * k, black: e.black }));
-    const LOCK0 = 0.7, LOCK1 = 2.3, BOOM = 2.8, END = 3.6, t0 = performance.now(); let lit = 0, burst = false, whine = false;
-    const step = now => {
-      const e = (now - t0) / 1000; c.clearRect(0, 0, W, H);
-      // the dark, deepening, a red rim beating
-      const dk = Math.min(0.62, e / 0.5 * 0.62) * (e > BOOM ? Math.max(0, 1 - (e - BOOM) / 0.5) : 1);
-      c.fillStyle = `rgba(0,0,0,${dk})`; c.fillRect(0, 0, W, H);
-      if (e < BOOM) { const v = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.7), pu = 0.25 + 0.15 * Math.sin(e * 12); v.addColorStop(0, 'rgba(255,0,0,0)'); v.addColorStop(1, `rgba(255,20,10,${pu})`); c.fillStyle = v; c.fillRect(0, 0, W, H); }
-      // the sights, each oni in turn
-      oni.forEach((o, i) => {
-        const at = LOCK0 + (LOCK1 - LOCK0) * (oni.length > 1 ? i / (oni.length - 1) : 0); if (e < at || e > BOOM) return;
-        if (i >= lit) { lit = i + 1; tone(1400 + i * 40, 0.05, 'square', 0.03); }
-        const u = Math.min(1, (e - at) / 0.25), R = tile * k * (2.4 - 1.7 * u), pulse = e > LOCK1 ? 0.5 + 0.5 * Math.sin(e * 30) : 1;
-        c.strokeStyle = `rgba(255,${o.black ? 220 : 60},40,${0.95 * pulse})`; c.lineWidth = 2.2 * k;
-        c.beginPath(); c.arc(o.x, o.y, R, 0, Math.PI * 2); c.stroke();
-        c.beginPath(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.moveTo(o.x + dx * R * 0.55, o.y + dy * R * 0.55); c.lineTo(o.x + dx * R * 1.35, o.y + dy * R * 1.35); } c.stroke();
-      });
-      if (e > LOCK1 && !whine) { whine = true; tone(300, BOOM - LOCK1, 'sawtooth', 0.05, 1800); }
-      // 鬼全滅, slammed in big and red-gold, shaking a little
-      if (e > 0.15 && e < BOOM + 0.2) {
-        const u = Math.min(1, (e - 0.15) / 0.2), sc = 2.4 - 1.4 * u, jx = e > LOCK1 ? (Math.random() - 0.5) * 6 * k : 0;
-        c.save(); c.translate(W / 2 + jx, H * 0.2); c.scale(sc, sc); c.globalAlpha = u * (e > BOOM ? Math.max(0, 1 - (e - BOOM) / 0.2) : 1);
-        c.font = `900 ${48 * k}px "Arial Black", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.lineWidth = 8 * k; c.strokeStyle = '#3a0000'; c.strokeText('鬼全滅', 0, 0);
-        const g = c.createLinearGradient(0, -24 * k, 0, 24 * k); g.addColorStop(0, '#fff2a0'); g.addColorStop(0.5, '#ffb020'); g.addColorStop(1, '#d01808'); c.fillStyle = g; c.fillText('鬼全滅', 0, 0);
-        c.restore();
-      }
-      if (e >= BOOM && !burst) { burst = true; done(); }
-      if (e >= BOOM) { const f = Math.max(0, 1 - (e - BOOM) / 0.6); c.fillStyle = `rgba(255,250,235,${f})`; c.fillRect(0, 0, W, H); }
-      if (e < END) requestAnimationFrame(step); else { c.clearRect(0, 0, W, H); cv.hidden = true; }
-    };
-    tone(90, 0.5, 'sawtooth', 0.06, 50);
-    requestAnimationFrame(step);
-  }
-  // ジャラジャラ: a pour of coins — a hiss of metal under it, and hundreds of little clinks, each a pair of bright
-  // inharmonic partials ringing short, thick at first and thinning out
-  function medalJangle(dur = 2.6) {
-    if (!ac || muted) return;
-    const t0 = ac.currentTime, out = ac.createGain(); out.gain.value = 0.9; out.connect(ac.destination);
-    { const len = Math.floor(ac.sampleRate * dur), b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-      const src = ac.createBufferSource(), hp = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = b; hp.type = 'highpass'; hp.frequency.value = 5200;
-      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.05, t0 + 0.08); g.gain.setValueAtTime(0.05, t0 + dur * 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      src.connect(hp).connect(g).connect(out); src.start(t0); src.stop(t0 + dur); }
-    for (let i = 0; i < 260; i++) {
-      const at = t0 + Math.pow(Math.random(), 1.7) * dur, f = 2600 + Math.random() * 3800, v = 0.012 + Math.random() * 0.02;
-      for (const [m, vv] of [[1, 1], [2.76, 0.5]]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f * m;
-        g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(v * vv, at + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.05 + Math.random() * 0.07);
-        o.connect(g).connect(out); o.start(at); o.stop(at + 0.14); }
-    }
-  }
-  function medalRain(n = 500) {
-    let cv = $('medalRain'); if (!cv) { cv = document.createElement('canvas'); cv.id = 'medalRain'; document.body.append(cv); }
-    const W = cv.width = innerWidth * Math.min(2, devicePixelRatio || 1), H = cv.height = innerHeight * Math.min(2, devicePixelRatio || 1), k = W / innerWidth, c = cv.getContext('2d');
-    cv.hidden = false;
-    // a real silver medal: a milled edge, a raised rim, a sunken field brushed in rings, a star struck in relief with its
-    // facets lit from the top left, MEDAL round it, and a sheen across it; seen edge-on, the coin's thickness shows
-    const COUNT = Math.max(n, 1400), SPR = 128, spr = document.createElement('canvas'); spr.width = spr.height = SPR; { const g = spr.getContext('2d'), C = SPR / 2, r = C - 3;
-      const metal = (x0, y0, x1, y1, a, b2, c2) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, a); gr.addColorStop(0.5, b2); gr.addColorStop(1, c2); return gr; };
-      // milled edge
-      g.fillStyle = metal(0, 0, SPR, SPR, '#f4f6f9', '#9aa1ad', '#4a505c'); g.beginPath(); g.arc(C, C, r, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = 'rgba(30,34,42,0.55)'; g.lineWidth = 1.2; for (let k = 0; k < 90; k++) { const a = k / 90 * Math.PI * 2; g.beginPath(); g.moveTo(C + Math.cos(a) * (r - 5), C + Math.sin(a) * (r - 5)); g.lineTo(C + Math.cos(a) * r, C + Math.sin(a) * r); g.stroke(); }
-      // raised rim
-      g.fillStyle = metal(0, 0, SPR, SPR, '#ffffff', '#b8bec9', '#5a616d'); g.beginPath(); g.arc(C, C, r - 5, 0, Math.PI * 2); g.fill();
-      // sunken field, lit from below-right (its far wall in light), brushed in rings
-      const f = g.createRadialGradient(C - 10, C - 12, 4, C, C, r - 12); f.addColorStop(0, '#e9edf2'); f.addColorStop(0.6, '#b4bbc6'); f.addColorStop(1, '#8a919d');
-      g.fillStyle = metal(SPR, SPR, 0, 0, '#ffffff', '#8c939f', '#3c424d'); g.beginPath(); g.arc(C, C, r - 11, 0, Math.PI * 2); g.fill();
-      g.fillStyle = f; g.beginPath(); g.arc(C, C, r - 13, 0, Math.PI * 2); g.fill();
-      for (let k = 0; k < 14; k++) { g.strokeStyle = `rgba(255,255,255,${0.05 + (k % 2) * 0.05})`; g.lineWidth = 1; g.beginPath(); g.arc(C, C, 8 + k * 3.4, 0, Math.PI * 2); g.stroke(); }
-      // the star in relief: each of its ten facets lit or shaded by which way it faces
-      const pts = []; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 13 : 30; pts.push([C + Math.cos(a) * rr, C - 3 + Math.sin(a) * rr]); }
-      g.fillStyle = 'rgba(20,24,30,0.35)'; g.beginPath(); pts.forEach(([x, y], k) => k ? g.lineTo(x + 2, y + 2.5) : g.moveTo(x + 2, y + 2.5)); g.closePath(); g.fill();
-      for (let k = 0; k < 10; k++) { const [x1, y1] = pts[k], [x2, y2] = pts[(k + 1) % 10], mx = (x1 + x2) / 2 - C, my = (y1 + y2) / 2 - (C - 3), lit = (-mx - my) / Math.hypot(mx, my);
-        const v = Math.round(150 + 100 * lit); g.fillStyle = `rgb(${v},${v + 4},${v + 10})`; g.beginPath(); g.moveTo(C, C - 3); g.lineTo(x1, y1); g.lineTo(x2, y2); g.closePath(); g.fill(); }
-      g.strokeStyle = 'rgba(40,44,52,0.6)'; g.lineWidth = 1; g.beginPath(); pts.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.stroke();
-      // MEDAL along the bottom of the field
-      g.save(); g.font = '900 11px "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      'MEDAL'.split('').forEach((ch, k) => { const a = Math.PI / 2 + (2 - k) * 0.26; g.save(); g.translate(C + Math.cos(a) * 38, C + Math.sin(a) * 38); g.rotate(a - Math.PI / 2); g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillText(ch, 0.6, 0.8); g.fillStyle = '#4a505c'; g.fillText(ch, 0, 0); g.restore(); });
-      g.restore();
-      // the sheen across it
-      g.save(); g.beginPath(); g.arc(C, C, r, 0, Math.PI * 2); g.clip(); const sh = g.createLinearGradient(0, 0, SPR, SPR); sh.addColorStop(0.25, 'rgba(255,255,255,0)'); sh.addColorStop(0.38, 'rgba(255,255,255,0.55)'); sh.addColorStop(0.46, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(0, 0, SPR, SPR); g.restore(); }
-    // the coin's edge, seen as it turns: a band of milled silver
-    const edge = document.createElement('canvas'); edge.width = 32; edge.height = SPR; { const g = edge.getContext('2d'), gr = g.createLinearGradient(0, 0, 32, 0); gr.addColorStop(0, '#5a606c'); gr.addColorStop(0.5, '#c8ced8'); gr.addColorStop(1, '#5a606c'); g.fillStyle = gr; g.beginPath(); g.ellipse(16, SPR / 2, 16, SPR / 2 - 2, 0, 0, Math.PI * 2); g.fill(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(20,24,30,0.35)'; for (let y = 4; y < SPR - 4; y += 3) g.fillRect(0, y, 32, 1); }
-    medalJangle();
-    const coins = []; for (let i = 0; i < COUNT; i++) coins.push({ x: Math.random() * W, y: -Math.random() * H * 1.6 - 20 * k, vy: (180 + Math.random() * 220) * k, vx: (Math.random() - 0.5) * 60 * k, r: (11 + Math.random() * 7) * k, ph: Math.random() * 6.28, sp: 6 + Math.random() * 8 });
-    const t0 = performance.now(); let lastChime = 0;
-    const draw = now => {
-      const e = (now - t0) / 1000; c.clearRect(0, 0, W, H);
-      for (const o of coins) {
-        const y = o.y + o.vy * e + 260 * k * e * e, x = o.x + o.vx * e, sx = Math.abs(Math.cos(o.ph + e * o.sp));
-        if (y > H + 30 * k) continue;
-        const cs = Math.cos(o.ph + e * o.sp), ww = o.r * 2 * Math.max(0.06, Math.abs(cs)), th = o.r * 0.16 * Math.sqrt(1 - cs * cs);
-        if (th > 0.5) { const ex = cs > 0 ? x - ww / 2 - th : x - ww / 2; c.drawImage(edge, ex, y - o.r * 0.96, ww + th, o.r * 1.92); }   // (the edge: a band as wide as the face and its thickness, behind it, so only the thickness shows)   // (its thickness beside the face)
-        c.drawImage(spr, x - ww / 2, y - o.r, ww, o.r * 2);
-      }
-      // (500枚獲得 in the middle, silver, over the coins)
-      if (e < MEDAL_SHOW - 0.2) { const u = Math.min(1, e / 0.25), sc = 1.8 - 0.8 * u, al = e > MEDAL_SHOW - 0.6 ? Math.max(0, (MEDAL_SHOW - 0.2 - e) / 0.4) : u;
-        c.save(); c.translate(W / 2, H / 2); c.scale(sc, sc); c.globalAlpha = al; c.font = `900 ${44 * k}px "Arial Black", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.lineWidth = 8 * k; c.strokeStyle = '#3a2400'; c.strokeText(n + '枚獲得', 0, 0);
-        const tg = c.createLinearGradient(0, -22 * k, 0, 22 * k); tg.addColorStop(0, '#fff6c0'); tg.addColorStop(0.5, '#ffc830'); tg.addColorStop(1, '#b06a00'); c.fillStyle = tg; c.fillText(n + '枚獲得', 0, 0); c.restore(); }   // (the words gold, the coins silver)
-      if (e < MEDAL_SHOW + 0.6) requestAnimationFrame(draw); else { c.clearRect(0, 0, W, H); cv.hidden = true; }
-    };
-    requestAnimationFrame(draw);
-  }
-  function medalShop() {
-    let w = $('medalShop');
-    if (!w) {
-      w = document.createElement('div'); w.id = 'medalShop';
-      w.innerHTML = '<div class="mcard"><h3>メダルショップ</h3><p class="mhave"></p><div class="mitems"></div><button type="button" class="mdone">ゲームにもどる</button></div>';
-      document.body.append(w);
-      w.querySelector('.mdone').addEventListener('click', () => { if (!slot || slot.phase !== 'shop') return; tap(); w.hidden = true; slot.phase = 'wait'; slot.at = t; slot.res = null; oniEase(); });
-    }
-    const paint = () => {
-      w.querySelector('.mhave').textContent = `メダル ${slot.medals || 0}枚`;
-      const box = w.querySelector('.mitems'); box.textContent = '';
-      for (const [n, price, note] of MEDAL_SHOP) {
-        const full = n === 'バリア' && P.barrier && bag.includes('barrier');
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'mitem';
-        b.innerHTML = `<b></b><small></small><span></span>`; b.querySelector('b').textContent = n; b.querySelector('small').textContent = full ? 'これ以上持てない' : note; b.querySelector('span').textContent = price + '枚';
-        b.disabled = full || (slot.medals || 0) < price;
-        b.addEventListener('click', () => {
-          if (b.disabled || !slot) return; slot.medals -= price; tone(1320, 0.08, 'triangle', 0.05);
-          if (n === 'バリア') { if (!P.barrier) P.barrier = true; else if (!bag.includes('barrier')) bag.push('barrier'); }
-          else if (n === 'ランチャー') bag.push('launcher');
-          if (n === 'ルーレット') { w.hidden = true; slot.phase = 'rou'; slot.rou = { at: performance.now(), pick: Math.random() < 0.2 ? 0 : 1, table: SP_ROU }; return; }
-          if (!MEDAL_SHOP.some(x => (slot.medals || 0) >= x[1])) { w.hidden = true; slot.phase = 'wait'; slot.at = t; slot.res = null; oniEase(); return; }   // (nothing more it could buy: back to the race)
-          paint();
-        });
-        box.append(b);
-      }
-    };
-    paint(); w.hidden = false;
-  }
-  // (back to the race from a reward: for its first second every oni goes at Lv1's pace, so none is on the runner at once)
-  function oniEase(dur = 1, f = 0.5) { for (const e of enemies) { if (e.dead) continue; const cur = e.black ? runnerSpeed() * BLACK_MULT : e.bomber ? bomberSpeed() : enemySpeed(); e.slowT = Math.max(e.slowT || 0, dur); e.slowK = Math.min(1, waveSpd(1) * f / Math.max(1e-6, cur)); } }   // (f 0.5: half Lv1's pace, about 'Lv0.5'; f 1: Lv1's)
-  // ミッション成功: the play standing, a banner swings in, the fanfare, then on to the wheel
-  const CLEAR_SHOW = 1.9;
-  function slotClearShow() {   // (not misClear: that one is the daily missions')
-    let w = $('misClear'); if (!w) { w = document.createElement('div'); w.id = 'misClear'; w.innerHTML = '<div class="mcb"><b>ミッション成功!</b><span>ルーレットチャンス</span></div>'; document.body.append(w); }
-    w.hidden = false; const c = w.querySelector('.mcb');
-    c.animate([{ transform: 'scale(2.4) rotate(-8deg)', opacity: 0 }, { transform: 'scale(.92) rotate(0deg)', opacity: 1, offset: 0.25 }, { transform: 'scale(1.04)', offset: 0.4 }, { transform: 'scale(1)', offset: 0.55 }, { transform: 'scale(1)', opacity: 1, offset: 0.85 }, { transform: 'scale(1.1)', opacity: 0 }], { duration: CLEAR_SHOW * 1000, easing: 'ease-out', fill: 'forwards' });
-    [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => tone(f, i === 3 ? 0.3 : 0.11, 'square', 0.05), i * 110));
-  }
-  function slotPick() { const tot = SLOT_ROU.reduce((a, x) => a + x[1], 0); let r = Math.random() * tot; for (let i = 0; i < SLOT_ROU.length; i++) { r -= SLOT_ROU[i][1]; if (r <= 0) return i; } return 0; }
-  function slotGive(name) {
-    const bomb = () => { P.stock = Math.min(MINE_MAX, (P.stock || 0) + 2); };   // (two bombs, up to what can be held)
-    const barrier = () => { if (!P.barrier) P.barrier = true; else if (!bag.includes('barrier')) bag.push('barrier'); };
-    const rk = () => { bag.push('launcher'); };
-    // (マップチェンジ: the town swapped as at 8:00 — the warning, the glass, the burst — into the other town, as at 8:00)
-    const reset = () => { if (swapFx || swaps.some(q => !q.on)) return; if (!townBase) townBase = mapSkin; swaps.push({ at: t + 1.5, seed: (Math.random() * 4294967296) >>> 0, on: false, free: true, town: changeTown() }); };   // (no warning, no dark: the glass in 1.5 s)
-    // (鬼全滅: every oni on the map bursts as at a town swap, in its own colour)
-    const wipe = () => { for (const e of enemies) if (!e.dead) { const pal = oniPal(e); popAt(e.x, e.y, [pal[0], pal[1], pal[0]], 32, 1.5, 6.5); e.dead = true; } enemies = []; shake = reduceMotion ? 0 : Math.max(shake, 0.4); };
-    if (name === '爆弾') { bomb(); flyItem('bomb', ui.mine, 2); } else if (name === 'バリア') barrier(); else if (name === 'ランチャー') { rk(); flyItem('rk', $('rkBtn') && $('rkBtn').offsetParent ? $('rkBtn') : ui.item, 1); } else if (name === 'マップチェンジ') reset();
-    else if (name === '鬼全滅') { if (slot && slot.rou) slot.rou.wipe = true; else wipe(); }   // (the show first: see wipeShow)
-    else if (name === 'メダル') { slot.medals = (slot.medals || 0) + MEDAL_PER; slot.mwins = (slot.mwins || 0) + 1; slot.rou.medal = true; }
-    else if (name === '当たり') { const st = slot.rou.stg || 0, pay = STG_PAY[st];
-      slot.medals = (slot.medals || 0) + pay; slot.rou.medal = pay; slot.stage = (st + 1) % 3;
-      if (st === 0) { bomb(); flyItem('bomb', ui.mine, 2); }
-      else if (st === 1) { rk(); flyItem('rk', $('rkBtn') && $('rkBtn').offsetParent ? $('rkBtn') : ui.item, 1); }
-      else { barrier(); slot.rou.wipe = true; } }
-    if (slot && slot.rou && slot.rou.stg != null && name !== '当たり') slot.stage = 0;   // (爆弾・マップチェンジ: 次はまた1段目から)
-    if (name !== 'ハズレ') { flash = Math.max(flash, 0.25); tone(988, 0.12, 'triangle', 0.06); setTimeout(() => tone(1319, 0.2, 'triangle', 0.06), 120); }
-    else tone(196, 0.2, 'square', 0.04);
-  }
-  setInterval(() => { if (state === 'play' || state === 'pause') return; for (const id of ['slotBox', 'rouBox', 'medalShop', 'wipeFx', 'misClear']) { const e = $(id); if (e) e.hidden = true; } }, 300);
   // (STAGE4, the first wave after the 8:00 swap: every oni a self-destructing one, all out of one huddle far from the runner)
   let bomberWave = false;
   function bomberPack(n) {
@@ -7699,10 +7052,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let waveLvN = 0;   // (waves queued so far this run)
   const RANK_LV0 = 10;   // (ノーギミック: the oni start at Lv10, about the runner's own pace, not Lv1; the rank race at the top, Lv25)
   // (the rank race: the oni from Lv15, a level every 6 s, at the top (Lv25) at 1:00)
-  const RAMP_TO = 60, RAMP_FROM = 15, rankRamp = () => stageN === 3 && rankRun && !special && !tut;
+  const RAMP_TO = 60, RAMP_FROM = 15, rankRamp = () => ((stageN === 3 && rankRun && !special) || stLite()) && !tut;
   const rampLv = tt => Math.min(lvCap(), WAVE_MAXLV, RAMP_FROM + Math.floor(Math.max(0, tt) * (WAVE_MAXLV - RAMP_FROM) / RAMP_TO));
   const nextWaveLv = () => overOn() ? lvCap() : rankRamp() ? rampLv(t + SPAWN_WARN) : (special && !special.plain) || rankRun ? Math.min(WAVE_MAXLV, lvCap()) : Math.min(WAVE_MAXLV, (rankLike() ? RANK_LV0 : 1) + WAVE_LV * waveLvN);
-  const rankPace = () => stageN === 3 && (rankRun || !!special);   // (a special runs at the rank race's pace)
+  const rankPace = () => (stageN === 3 && (rankRun || !!special)) || stLite();   // (a special runs at the rank race's pace)
   const enemyStep = () => rankPace() ? RANK_STEP : storyPace() ? storyStep() : ENEMY_STEP_LONG;
   const enemyTop = () => rankPace() ? WAVE_TOP : storyPace() ? 3.05 + 24 * storyStep() : ENEMY_MAX;
   // the oni at the top speed this run can reach (shown as MAX rather than a level that only counts on)
@@ -7741,7 +7094,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
 
   function update(dt) {
-    if (rouHold()) { try { slotTick(0); } catch (_) {} return; }   // (the roulette turning: everything stands still)
     if (swapFx) {   // (the 2 s before the burst: nothing moves, the clock stands)
       swapFx.k += dt;
       if (!swapFx.cr) { swapFx.cr = true; glassCrack(); }
@@ -7750,8 +7102,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       return;
     }
     t += dt; total += dt;
-    try { slotTick(dt); } catch (_) {}
-    if (swaps.some(q => q.free && !q.on)) oniEase(0.1, 1);   // (マップチェンジ won: every oni at Lv1's pace till the town goes)
     if (prWalk()) { enemies.length = 0; pending.length = 0; }   // (練習場 散歩: no oni ever on the map)
     // past a town swap: the level climbs to the new top a step a second (25 -> 30), done before the first oni of the new town
     if (swapClimb && t >= swapClimb.next) { if (level < lvCap()) { level++; swapClimb.next += 1; tone(660 + (level - 25) * 90, 0.07, 'square', 0.035); } else swapClimb = null; }
@@ -7813,7 +7163,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (P.alarmT <= 0) { klaxon(2, 0.018); P.alarmT = hasKey ? 1.4 : 2.4; }
     }
     // stage 2: when the exit opens, one black oni (faster than you) joins the chase
-    if (stageN === 2 && t >= EXIT_AT2 && !P.black2) { P.black2 = true; queueSpawn(0); pending[pending.length - 1].black = true; }
+    if (stLite()) { if (t >= 60 && !tut && !enemies.some(e => e.black) && !pending.some(p => p.black)) { queueSpawn(0); pending[pending.length - 1].black = true; } }   // (ステージ1・2: from 1:00 one black oni always about)
+    else if (stageN === 2 && t >= EXIT_AT2 && !P.black2) { P.black2 = true; queueSpawn(0); pending[pending.length - 1].black = true; }
     { const lv = outageLevel(t); if (lv !== (P.outLv ?? 0)) { if (!(P.outLv > 0) && lv > 0 && outageAt(t) < 0.2) { noise(0.25, 0.06); tone(60, 0.4, 'sawtooth', 0.04, 40); } tone(lv > 0.5 ? 1400 : 2100, 0.02, 'square', 0.03); P.outLv = lv; } }
     // as each blackout ends, one launcher drops in the street, besides the usual ones (it lies as long as they do)
     if (outageAt(t) >= 0) P.inOutage = true;
@@ -7825,7 +7176,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         else { swaps.push({ at, seed: (Math.random() * 4294967296) >>> 0, on: false }); klaxon(3, 0.04); }
       }
       // (from the moment it goes white everything stands still, oni and runner where they are, till the burst)
-      for (const q of swaps) if (q.seed && !q.free && !q.on && !q.cut && t >= q.at - SWAP_SLOW) { q.cut = true; bgmCut(); glitchCut(); }
+      for (const q of swaps) if (q.seed && !q.on && !q.cut && t >= q.at - SWAP_SLOW) { q.cut = true; bgmCut(); glitchCut(); }
       for (const q of swaps) if (!q.on && t >= q.at && !swapFx) { swapFx = { q, k: 0, cr: false, img: mapCache, shards: makeShards() }; flash = 0; bgmCut(); }
     }
     if (sealRun()) {
@@ -7874,7 +7225,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (a drop due with one still lying waits for it to go; the next is reckoned from when this one drops)
     const rkGap = () => RK_GAP[0] + Math.random() * (RK_GAP[1] - RK_GAP[0]);
     if (P.nextRk == null) P.nextRk = rkGap();
-    if (false && !tut && t >= P.nextRk && !items.some(it => it.rk && !it.ex)) {   // (メダル版: マップにランチャーは落とさない — ルーレット2段目と撃破/阻止の補給だけ)
+    if (!tut && t >= P.nextRk && !items.some(it => it.rk && !it.ex)) {
       P.nextRk = t + rkGap();
       { const p = randomRoad(4); items.push({ x: p.x, y: p.y, born: t, rk: true }); if (!tut) dropChime(); }
     }
@@ -10492,7 +9843,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     hudKey = key;
     ui.time.textContent = fmt(t || 0);
     ui.stageNo.textContent = sN;
-    const SN = tut && tutReplay === 'first' ? 'チュートリアル 基本' + (tutPart || '') : tut && String(tut.n).startsWith('rk_') && !rankRun ? 'チュートリアル ' + MAP_NAMES[mapSkin][2] : sN === 4 && daily ? '生存課題 ' + daily.name : sN === 3 && special ? special.name :   /* (the HUD's corner: the special's name alone, so it keeps to two lines) */ sN === 3 && rankRun ? (practice ? '練習中' : 'ランクレース') :   /* (short: the map's name left off, so it keeps to one line) */ `ステージ${sN} ${mapName(sN)}`;
+    const SN = tut && tutReplay === 'first' ? 'チュートリアル 基本' + (tutPart || '') : tut && String(tut.n).startsWith('rk_') && !rankRun ? 'チュートリアル ' + MAP_NAMES[mapSkin][2] : sN === 4 && daily ? '生存課題 ' + daily.name : sN === 3 && special ? special.name :   /* (the HUD's corner: the special's name alone, so it keeps to two lines) */ sN === 3 && rankRun ? `${practice ? '練習' : 'ランクレース'} ${testLate && testSkin ? MAP_NAMES[testSkin][(testN || 3) - 1] : weekMapName()}` : `ステージ${sN} ${mapName(sN)}`;
     { const k = itemCur(), n = bag.filter(x => x === k).length, kinds = ITEM_KINDS.filter(x => bag.includes(x)).length;
       $('itemLabel').textContent = bag.length ? ITEM_SHORT[k] : 'アイテム'; $('itemLabel').className = bag.length ? k : '';
       ui.itemName.textContent = bag.length ? `×${n}` : 'なし'; ui.itemName.className = bag.length ? k : '';
@@ -10504,7 +9855,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ui.item.setAttribute('aria-disabled', bag.length && state === 'play' && !(itemCur() === 'barrier' && P && P.barrier) ? 'false' : 'true');
     if (playing && P) {
       const toB = BARRIER_AT - t, toE = exitAt() - t;
-      if (stageN >= 3 && !storyExit()) { ui.goal.textContent = `${SN}・補給 ${fmt(Math.max(0, (P.nextR ?? BARRIER_AT) - t)).slice(0, 5)}`; ui.goal.className = 'label goal'; }
+      if (stageN >= 3 && !storyExit()) { ui.goal.textContent = `${SN} ・ 次の補給まで ${fmt(Math.max(0, (P.nextR ?? BARRIER_AT) - t)).slice(0, 5)}`; ui.goal.className = 'label goal'; }
       else if (exitOpen && !hasKey) { ui.goal.textContent = `${SN} ・ 鍵を拾え`; ui.goal.className = 'label goal key'; }
       else if (exitOpen) { ui.goal.textContent = `${SN} ・ 出口へ →`; ui.goal.className = 'label goal exit'; }
       else if (stageN === 3) { ui.goal.textContent = `${SN} ・ 出口まで ${fmt(toE).slice(0, 5)}`; ui.goal.className = 'label goal'; }
@@ -11868,7 +11219,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     w: [
       { warp: true, say: '[ワープポイント]を踏むと|もう1つへ飛ぶ。乗ってみよう', set: () => tutWarpPlace(), go: () => tut.warped },
       { warp: true, say: '一度使うと[1分30秒]使えない。|使えると光る。少し待ってみよう', set: tutWarpBar, go: () => tut.wcool && !(warps[0].cool > 0) && !(warps[0].flash > 0.6) },
-      { say: '[2分30秒]で出口が開く。|ワープで振り切って[鍵]を拾おう', end: true },
+      { say: '[1分]で出口が開く。|ワープで振り切って[鍵]を拾おう', end: true },
     ],
     1: [
       { btn: 'pad', say: '[スティック]を動かして走ってみよう', go: () => tut.run > 6 * TUT_U },
@@ -11882,7 +11233,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { say: '[!]を10回踏むと[バリア]が届く。|バリアが埋まっていたら[爆弾2個]が届く', info: true },
       { btn: 'item', say: '[ランチャー]はボタンに触れて、|撃ちたい方向へ[はじく]と撃てる。|撃ってみよう', set: () => { if (!bag.includes('launcher')) bag.push('launcher'); itemSel = 'launcher'; }, go: () => S3.items > 0 },
       { say: '[◀ ▶]で使うアイテムを切り替えられる。|道に落ちるランチャーは10秒で消える', info: true },
-      { say: '[2分30秒]で右端に出口が開く。|[鍵]を拾って出口へ', end: true },
+      { say: '[1分]で右端に出口が開く。|[鍵]を拾って出口へ', end: true },
     ],
     2: [
       { say: '[加速装置]を踏むと加速する。|一度使うと25秒使えない。踏んでみよう', set: tutPadPlace, go: () => tut.padUsed },
@@ -11895,7 +11246,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { own: true, say: '[3分から]毎分、[赤く光った]道がふさがり、|[水色に光った]建物が削れて道になる', set: tutSealDemo, go: tutSealGo },
       { own: true, say: 'ふさがった道は通れなくなる。|削れた建物は[新しい道]になる', info: true },
       { tail: true, say: '2分から爆弾が支給される', info: true },
-      { say: '[4分30秒]で出口が開く。|開くと[黒い鬼]も現れる', end: true },
+      { say: '[2分]で出口が開く。|1分から[黒い鬼]が1体現れる', end: true },
     ],
     3: [
       { pit: true, say: '[落とし穴]のふたに乗って離れると開く。|乗ってみよう', set: () => tutHolePlace(tut.hole), go: () => { const h = holes.find(q => q.open); if (h) tut.hole = h; return !!h; } },
@@ -11921,7 +11272,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { say: '爆弾で倒すと[誘爆]して、|まわりの鬼も吹き飛ぶ', info: true },
       { btn: 'mine', say: '点滅する前に、[爆弾]で倒してみよう', set: () => { tut.refill = true; tutOni({ bomber: true }); }, go: tutDown },
       { say: '[バリア]は自爆も1回防ぐ', info: true },
-      { say: '[2分30秒]で右端に出口が開く。|[鍵]を拾って出口へ', end: true },
+      { say: '[1分]で右端に出口が開く。|[鍵]を拾って出口へ', end: true },
     ],
     k1: [
       { say: '[黄色い鬼]が近づくと[影の鬼]と分裂する。|影の鬼は別の道から追ってくる', info: true },
@@ -11933,7 +11284,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { say: '[影の鬼]が点線のルートで回り込んでくる。|このままだと挟み撃ちになる', info: true, set: tutPincer },
       { btn: 'dash', say: '[光る角]まで走って、|角で[ダッシュ]して分身を置こう', set: tutPincer, go: tutPincerGo },
       { say: '影の鬼が分身に釣られた。|挟まれそうなら[手前の道に分身]を置こう', info: true, set: () => { P.inv = 1e9; } },
-      { say: '[2分30秒]で右端に出口が開く。|[鍵]を拾って出口へ', end: true, set: () => { enemies.length = 0; tut.oni = []; } },
+      { say: '[1分]で右端に出口が開く。|[鍵]を拾って出口へ', end: true, set: () => { enemies.length = 0; tut.oni = []; } },
     ],
     k3: [
       { tail: true, say: '2分から毎分補給が届く', info: true },
@@ -11942,16 +11293,16 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // 電脳都市 and 縁日通り: no new rule of their own, only the stage's times (and stage 2's lessons, the first time)
     c2: [
       { tail: true, say: '2分から爆弾が支給される', info: true },
-      { say: '[4分30秒]で出口が開く。|開くと[黒い鬼]も現れる', end: true },
+      { say: '[2分]で出口が開く。|1分から[黒い鬼]が1体現れる', end: true },
     ],
     b2: [
       { tail: true, say: '2分から爆弾が支給される', info: true },
-      { say: '[4分30秒]で出口が開く。|開くと[黒い鬼]も現れる', end: true },
+      { say: '[2分]で出口が開く。|1分から[黒い鬼]が1体現れる', end: true },
     ],
     k2: [
       // (the practice's oni go, and with them the cover that kept the runner from being caught while reading)
       { tail: true, say: '2分から爆弾が支給される', info: true, set: () => { enemies.length = 0; tut.oni = []; tut.pinc = null; P.inv = 0; } },
-      { say: '[4分30秒]で出口が開く。|開くと[黒い鬼]も現れる', end: true },
+      { say: '[2分]で出口が開く。|1分から[黒い鬼]が1体現れる', end: true },
     ],
     '3c': [
       { tail: true, say: '2分から毎分補給が届く', info: true },
@@ -11966,7 +11317,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const firstPart = x => /黄色い鬼|角で挟まれる|バリア鬼|割れた鬼|黒い鬼/.test(x.say) ? 3 : x.pit || /加速装置|ふさが|削れ/.test(x.say) ? 2 : 1;
   const firstSteps = () => {
     const all = [...TUT[1].filter(x => !x.end && !x.tail), ...TUT[2].filter(x => !x.end && !x.tail), ...TUT[3].filter(x => x.pit && !x.end)];
-    if (!tutPart) return [...all, { say: 'これで基本はおしまい。|[練習場]で走ってみよう', end: true }];
+    if (!tutPart) return [...all, { say: 'これで基本はおしまい。|[ステージ1]で1分逃げ切ろう', end: true }];
     return [...all.filter(x => firstPart(x) === tutPart), { say: `基本${tutPart}はおしまい`, end: true }];
   };
   function rankTutSteps(sk) {
@@ -11990,7 +11341,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('welcomeScreen').hidden = false; state = 'welcome';   // (first a word of welcome: はじめる, or とばす for one who knows the game)
   }
   $('welGoBtn').addEventListener('click', () => { if (state !== 'welcome') return; tap(); $('welcomeScreen').hidden = true; state = 'title'; rankRun = false; special = null; tutReplay = 'first'; tutPart = 0; tutFromList = false; start(3, undefined, 'd1'); });
-  $('welSkipBtn').addEventListener('click', () => { if (state !== 'welcome') return; tap(); $('welcomeScreen').hidden = true; tutMark(1); tutMark(2); tutMark(3); toTitle(); beginPractice(); });
+  $('welSkipBtn').addEventListener('click', () => { if (state !== 'welcome') return; tap(); $('welcomeScreen').hidden = true; tutMark(1); tutMark(2); tutMark(3); toTitle(); });
   function tutBegin() {
     tutSave = { stock: P.stock, kills, total, bag: bag.slice(), rk: rocketKills };
     let hole = null, hd = 1e9;
@@ -12027,7 +11378,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;');
     $('tutSay').innerHTML = st.say.split('|').map(l => '<i>' + esc(l).replace(/\[([^\]]+)\]/g, '<b>$1</b>') + '</i>').join('');
     $('tutNext').hidden = !st.info && !st.end;
-    $('tutNext').textContent = st.end ? (tutReplay === 'first' && !tutFromList ? '練習場へ' : tutReplay ? '一覧へ戻る' : '本番スタート') : '次へ';
+    $('tutNext').textContent = st.end ? (tutReplay === 'first' && !tutFromList ? 'ステージ1へ' : tutReplay ? '一覧へ戻る' : '本番スタート') : '次へ';
     tutGlow(st.btn);
     // the closing words (supplies, the exit): the practice's oni are done with, and so is any cover from being caught
     if (st.tail || st.end) { enemies.length = 0; tut.oni = []; tut.pinc = null; tut.feint = null; P.inv = 0; }
@@ -12074,7 +11425,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     tutGlow('');
     const s = tutSave;
     tutMark(tut.n); if (tut.pre) tutMark(tut.pre);
-    if (tutReplay === 'first' && !tutFromList) { tutMark(1); tutMark(2); tutMark(3); bgmStop(); toTitle(); beginPractice(); return; }   // (the first one after install: on to 練習場)
+    if (tutReplay === 'first' && !tutFromList) { tutMark(1); tutMark(2); tutMark(3); bgmStop(); tutQuit(); toTitle(); start(1, undefined, 'd1'); return; }   // (the first one after install: on to ステージ1)
     if (tutReplay) { bgmStop(); toTitle(); openTutList(); return; }
     tut = null; $('tutBar').hidden = true;
     kills = s.kills; total = s.total; bag = s.bag; rocketKills = s.rk;
@@ -12132,12 +11483,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ],
     1: [
       '2分経過で爆弾1個が支給される',
-      '2分30秒で右端に出口が開く。鍵を拾ってから出口へ',
+      '1分で右端に出口が開く。鍵を拾ってから出口へ',
       '出口が開くと鬼が一度に5体出て、30秒後からは6体',
     ],
     2: [
       '2分から爆弾が支給される',
-      '4分30秒で出口が開くと、自分より速い黒い鬼が現れる',
+      '2分で出口が開く。1分から自分より速い黒い鬼が1体現れる',
       '4分から鬼が一度に4体出る。5分からは5体',
     ],
     mid: [
@@ -12275,7 +11626,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
 
   // ---------- map choice (stages 1-3): this game's map or the DEADLINE2 one ----------
-  const MAP_NAMES = { d1: ['1-1', '2-1', 'STAGE1'], d2: ['1-2', 'STAGE2', 'STAGE2'], d3: ['1-3', '2-3', 'STAGE3'], d4: ['1-4', '2-4', 'STAGE4'] };   // (the four maps the game is played on now: STAGE1-4; the others are put away)
+  const MAP_NAMES = { d1: ['1-1', '2-1', 'マップ1'], d2: ['1-2', 'マップ2', 'マップ2'], d3: ['1-3', '2-3', 'マップ3'], d4: ['1-4', '2-4', 'マップ4'] };   // (the four maps the game is played on now: STAGE1-4; the others are put away)
   // the two stories, named under each map on the stand-by screens
   const ROUTE = { d1: 'home', d2: 'cyber', d3: 'shadow', d4: 'fuse' };
   const STORY_LAST = { home: '3-1', cyber: '3-2', shadow: '3-3', fuse: '3-4' };
@@ -12308,7 +11659,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const mapCleared = (n, skin) => !!(records.mclear || {})[MCLEAR[skin] + n] || (skin === 'd1' && (n === 3 ? storyDone('d1') : !!(records.cleared || {})[n]));
   const MAP_LOCKS = { d2: ['3-1をクリアで解放', '1-2をクリアで解放', '2-2をクリアで解放'], d3: ['3-2をクリアで解放', '1-3をクリアで解放', '2-3をクリアで解放'], d4: ['3-3をクリアで解放', '1-4をクリアで解放', '2-4をクリアで解放'] };
   const mapPicks = () => { try { return JSON.parse(localStorage.getItem(MAP_KEY)) || {}; } catch (_) { return {}; } };
-  const mapPick = n => { const k = mapPicks()[n]; return MAP_CHOICE && n >= 1 && n <= 3 && k in MCLEAR && mapOpen(n, k) ? k : 'd1'; };
+  const mapPick = n => { const k = mapPicks()[n]; return MAP_CHOICE && n === 3 && k in MCLEAR && mapOpen(n, k) ? k : 'd1'; };
   const mapName = (n, skin = mapSkin) => MAP_NAMES[skin][Math.min(3, Math.max(1, n)) - 1];
   function mapChoose(n, skin) {
     const p = mapPicks(); p[n] = skin; try { localStorage.setItem(MAP_KEY, JSON.stringify(p)); } catch (_) {}
@@ -12319,8 +11670,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the two map cards on a stand-by screen
   function mapRow(n) {
     const box = $(n === 1 ? 'briefMaps' : 'spMaps'); if (!box) return;
-    box.textContent = ''; box.hidden = !MAP_CHOICE;
-    if (!MAP_CHOICE) return;
+    box.textContent = ''; box.hidden = !MAP_CHOICE || n < 3;
+    if (!MAP_CHOICE || n < 3) return;   // (ステージ1・2: 1-1 and 2-1 only)
     for (const skin of ['d1', 'd2', 'd3', 'd4']) {
       const lock = skin !== 'd1' && !mapOpen(n, skin), on = mapSkin === skin;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'mapcard' + (on ? ' on' : '') + (lock ? ' locked' : '');
@@ -13500,7 +12851,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function spSel(k) { spItem = k; for (const b of document.querySelectorAll('#startPicks .pick')) b.classList.toggle('sel', b.dataset.item === k); }
   function spStep(step) {
     const sc = $('startPickScreen'); sc.dataset.step = step;
-    $('spHead').textContent = step === 'item' ? 'アイテム選択' : special ? 'スペシャル' : practice ? '練習場' : rankRun ? '今週のマップ' : daily ? '今日のマップ' : 'マップ選択';
+    $('spHead').textContent = step === 'item' ? 'アイテム選択' : special ? 'スペシャル' : practice ? '練習場' : rankRun ? '今週のマップ' : daily ? '今日のマップ' : pendingStart <= 2 ? 'ステージ' + pendingStart : 'マップ選択';
     misOpen = false; $('misPanel').hidden = true;
     if (step === 'item') { spSel(spItem); misList(); }
     sc.scrollTop = 0; const c = sc.querySelector('.card'); if (c) c.scrollTop = 0;
@@ -13542,7 +12893,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (and what is supplied when; on 3-1 to 3-3, the shadow dash)
     const shadow = MAP_CHOICE && ROUTE[mapSkin] === 'shadow' ? '\n・影分身ダッシュ: ダッシュした場所に分身が残り、鬼が追う' : '';
     $('spMsg').textContent = n === 3 ? (MAP_CHOICE ? `${mmss(STORY_EXIT)}で出口が開く。鍵を拾って脱出せよ。\n・2分から毎分、爆弾2個が補給される` + shadow : '出口なし。捕まるまで逃げ続けるステージ。\n・2分から毎分、爆弾2個が補給される')
-      : `${mmss(EXIT_AT2)}で出口が開く。鍵を拾って脱出せよ。\n・2分で爆弾1個、3分と4分で爆弾2個ずつが支給される` + shadow;
+      : `${mmss(EXIT_AT2)}で出口が開く。鍵を拾って脱出せよ。\n・鬼はLv15から1分で最高速のLv25に\n・30秒ごとに道がふさがり、建物が削れる\n・1分から毎分10秒の停電、黒い鬼が1体いるように出てくる`;
   }
   // the weekly ranking's details: what comes when, from the game's own numbers
   function rankInfo() {
@@ -13560,7 +12911,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
         ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, route === 'fuse'), '鬼はLv15から始まり、1分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>
       <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
-      <section><h3>時間で変わること</h3>${li([`3分から毎分: 通路か広場が${sk === 'd4' ? 1 : 2}か所ふさがり、建物が${sk === 'd4' ? 1 : 2}か所削れて道になる(赤と水色に光って予告)`, sk === 'd1' ? '6分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。STAGE1だけ' : '', '8分から6分ごと: 街がまるごと入れ替わる。紫に光って予告し、直前は真っ暗に。鬼は全部弾けて消え(次の鬼まで7秒あく)。明けるとランチャーが1つ落ちる', '8分の入れ替えのあと、鬼はLv30(速さ7.4)まで速くなる。入れ替えのたびに黒い鬼も1体ずつ増え、どんどんしんどくなる', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
+      <section><h3>時間で変わること</h3>${li([`3分から毎分: 通路か広場が${sk === 'd4' ? 1 : 2}か所ふさがり、建物が${sk === 'd4' ? 1 : 2}か所削れて道になる(赤と水色に光って予告)`, sk === 'd1' ? '6分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。マップ1だけ' : '', '8分から6分ごと: 街がまるごと入れ替わる。紫に光って予告し、直前は真っ暗に。鬼は全部弾けて消え(次の鬼まで7秒あく)。明けるとランチャーが1つ落ちる', '8分の入れ替えのあと、鬼はLv30(速さ7.4)まで速くなる。入れ替えのたびに黒い鬼も1体ずつ増え、どんどんしんどくなる', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
       <section><h3>このマップ</h3>${li([...own, '加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'])}</section>
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
     $('rankInfoTitle').textContent = 'ステージ詳細'; $('rankInfoScreen').hidden = false;
@@ -13585,8 +12936,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       : [['0:00', '3体'], ['4:00', '4体'], ['5:00', '5体'], ['6:00', '6体']];   // (until the exit opens: after it, see the line under the table)
     const kinds = n === 4 ? [daily ? daily.rule.split('\n')[0].replace(/^・/, '') : '']
       : n === 1 ? ['ふつうの鬼(赤)がほとんど', '先回りの鬼(黄色): まれにまざる(約6%)。逃走者の行く先に回り込む']
-      : n === 2 ? ['先回りの鬼(黄色): ときどきまざる(約13%)', 'バリア鬼: 爆発に1回耐える。マップにいないとき、ときどきまざる', `${mmss(EXIT_AT2)}(出口が開くとき): 逃走者より速い黒い鬼が1体現れる`]
+      : n === 2 ? ['先回りの鬼(黄色): ときどきまざる(約13%)', 'バリア鬼: 爆発に1回耐える。マップにいないとき、ときどきまざる']
       : ['先回りの鬼(黄色)とバリア鬼がよくまざる', '2分〜4分: 1分ごとに黒い鬼(逃走者より速い)が1体まざる', '4分から: 黒い鬼が、マップに必ず1体はいるように出てくる', '4分から: バリア鬼が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず2体はいるように出てくる'];
+    if (n <= 2) kinds.push('1分から: 逃走者より速い黒い鬼が、マップに必ず1体はいるように出てくる', '鬼はLv15から始まり、1分で最高速のLv25になる(ランクレースと同じ)', '30秒ごと: 通路か広場が1か所ふさがり、建物が1か所削れて道になる', '1分から毎分: 10秒の停電');
     const own = [];
     if (n === 4 && daily && daily.key === 'd1') own.push('加速装置が10か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'); else if (ms >= 2) own.push('加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない');
     // (the survival nights always have their two pits, on whichever map they are played)
@@ -13659,7 +13011,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('spMis').hidden = true; $('spMaps').hidden = true; $('spRk').hidden = true; $('spRankBtn').hidden = !S.ranked; $('spTestBtn').hidden = $('spTest2Btn').hidden = $('spTest3Btn').hidden = $('spTest4Btn').hidden = true; for (let k = 1; k <= 4; k++) $('spTry' + k).hidden = true; $('spMapSel').hidden = true;
     $('spBackBtn').textContent = 'スペシャル一覧へ';
     $('spKicker').textContent = `スペシャル ${S.name} ・ ${MAP_NAMES[S.skin][specialN - 1]}`; bestLine('spBest', 3); rkStat(S);
-    $('spMsg').textContent = S.plain ? `${S.tag}\n・鬼の出方はランクレースと同じ(Lv10から鬼が出るたびに1つずつ上がる)\n・出口は開かない。捕まるまで逃げ続ける\n・マップはSTAGE1。仕掛けはなし` : `${S.tag}\n・出てくる鬼はすべて、自分より速い黒い鬼(4分からはまれに黒いバリア鬼)\n・出口は開かない。捕まるまで逃げ続ける\n・マップはSTAGE2。仕掛けは落とし穴、ワープポイント、加速装置${S.pads}か所`;
+    $('spMsg').textContent = S.plain ? `${S.tag}\n・鬼の出方はランクレースと同じ(Lv10から鬼が出るたびに1つずつ上がる)\n・出口は開かない。捕まるまで逃げ続ける\n・マップはマップ1。仕掛けはなし` : `${S.tag}\n・出てくる鬼はすべて、自分より速い黒い鬼(4分からはまれに黒いバリア鬼)\n・出口は開かない。捕まるまで逃げ続ける\n・マップはマップ2。仕掛けは落とし穴、ワープポイント、加速装置${S.pads}か所`;
     $('startPickScreen').hidden = false;
     mono('spMono', 3, 'standby');
     fitStandby();
@@ -13671,7 +13023,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       $('rankInfoBody').innerHTML = `
       <section><h3>スペシャル ${S.name}</h3>${li([S.tag, '出口は開かない。捕まるまでの逃走時間が記録になる', '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる'])}</section>
       <section><h3>鬼</h3>${li(['鬼の出方と種類はランクレースと同じ', `鬼はLv10から、出るたびに1つずつ速くなる(Lv${WAVE_MAXLV}・速さ${WAVE_TOP}まで)`, '2分から黒い鬼(逃走者より速い)が1体、4分から2体、6分から3体いるように出てくる', '4分から、バリア鬼(爆発に1回耐える)が2体いるように出てくる', '鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない'])}</section>
-      <section><h3>このマップ</h3>${li(['マップはSTAGE1', '加速装置・落とし穴・ワープポイントはない'])}</section>
+      <section><h3>このマップ</h3>${li(['マップはマップ1', '加速装置・落とし穴・ワープポイントはない'])}</section>
       <section><h3>時間で変わること</h3>${li(['なし。通路がふさがる・建物が削れる・街の入れ替えは起きない'])}</section>
       <section><h3>補給</h3>${li(['2分から毎分届く: 爆弾2個', `爆弾は${MINE_MAX}個まで持てる`])}</section>
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
@@ -13681,7 +13033,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <section><h3>スペシャル ${S.name}</h3>${li([S.tag, '出口は開かない。捕まるまでの逃走時間が記録になる', '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる'])}</section>
       <section><h3>鬼</h3>${li(['出てくる鬼はすべて黒い鬼(逃走者より速い)', '鬼の出方はランクレースと同じ', '鬼の速さは最初からランクレースの最高速', '4分からは、まれに爆発に1回耐える黒いバリア鬼がまざる(マップに1体まで)', '鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない'])}
         <table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table></section>
-      <section><h3>このマップ</h3>${li(['マップはSTAGE2', 'ワープポイントが2つ。触れるともう一方へ飛ぶ。一度使うと1分30秒使えない', `加速装置が${S.pads}か所${S.lane ? `(必ず1本の横の通路に${S.lane}つ並ぶ)` : ''}。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない`, '落とし穴が2か所。ふたに乗って離れると開き、通った鬼をまとめて落とす(自分が落ちても確保)。一度使うと40秒使えない'])}</section>
+      <section><h3>このマップ</h3>${li(['マップはマップ2', 'ワープポイントが2つ。触れるともう一方へ飛ぶ。一度使うと1分30秒使えない', `加速装置が${S.pads}か所${S.lane ? `(必ず1本の横の通路に${S.lane}つ並ぶ)` : ''}。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない`, '落とし穴が2か所。ふたに乗って離れると開き、通った鬼をまとめて落とす(自分が落ちても確保)。一度使うと40秒使えない'])}</section>
       <section><h3>時間で変わること</h3>${li(['3分から毎分: 通路か広場が2か所ふさがる(赤く光って予告)', '3分から毎分: 建物が2か所削れて道になる(水色に光って予告)', '8分から6分ごと: 街がまるごと入れ替わる。紫に光って予告し、直前は真っ暗に。鬼は全部弾けて消え(次の鬼まで7秒あく)。明けるとランチャーが1つ落ちる', '8分の入れ替えのあと、鬼はLv30(速さ7.4)まで速くなる'])}</section>
       <section><h3>補給</h3>${li(['2分から毎分届く: 爆弾2個', '街の入れ替え(ガラスが割れたあと)でバリアが1個届く(装着中とアイテム欄の両方が埋まっていたら届かない)', `爆弾は${MINE_MAX}個まで持てる`])}</section>
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
@@ -13714,7 +13066,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const pickingOn = () => { const on = !$('startPickScreen').hidden || !$('briefScreen').hidden; if (document.body.classList.contains('picking') === on) return; document.body.classList.toggle('picking', on); if (grid) resize(); };   // (the map: a full-screen backdrop behind them)
   for (const id of ['startPickScreen', 'briefScreen']) new MutationObserver(pickingOn).observe($(id), { attributes: true, attributeFilter: ['hidden'] });
   for (const id of ['startPickScreen', 'briefScreen']) new MutationObserver(() => { if (!$(id).hidden) { setTimeout(refitStandby, 300); setTimeout(refitStandby, 1200); } }).observe($(id), { attributes: true, attributeFilter: ['hidden'] });
-  $('startBtn').addEventListener('click', showBrief);
+  $('startBtn').addEventListener('click', () => { const sn = tutSeen(); if (!sn.first && !sn[1]) { tap(); rankRun = false; special = null; tutReplay = 'first'; tutPart = 0; tutFromList = false; start(3, undefined, 'd1'); return; } showBrief(); });   // (ステージ1: the basics first, then the minute's run)
   $('briefGoBtn').addEventListener('click', () => { tap(); start(1); });
   $('briefBackBtn').addEventListener('click', () => { tap(); toTitle(); });
   $('start2Btn').addEventListener('click', () => unlocked(2) ? begin(2) : lockedTap(2));
