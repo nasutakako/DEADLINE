@@ -1785,7 +1785,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <p class="mono" id="briefMono" hidden></p>
       <p id="briefMsg" style="white-space: pre-line">1分で出口が開く。鍵を拾って脱出せよ。
 ・鬼はLv15から1分で最高速のLv25に
-・30秒ごとに道がふさがり、建物が削れる
+・30秒ごとに道がふさがり(中の鬼は潰れる)、建物が削れる(3秒だけ加速レーン)
 ・1分から毎分10秒の停電、黒い鬼が1体いるように出てくる</p>
       <div class="row sprow"><button class="go" id="briefGoBtn" type="button">スタート</button><button class="ghost" id="briefInfoBtn" type="button">ステージ詳細</button><button class="ghost toright" id="briefBackBtn" type="button">タイトルへ</button></div>
     </div>
@@ -6342,7 +6342,16 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // stage 3: from 3:00, every minute one stretch shuts for good: a street (joining the blocks beside it, or along a plaza)
   // or a line across a plaza (not one with a warp point or a pit in it); a red glow on it for SEAL_WARN s first (a
   // story's stage 3 never by the right edge, where the way out opens)
-  const SEAL_EVERY_FROM = 180, SEAL_WARN = 3;
+  // (warned 10 s ahead: a faint blink, then for the last SEAL_COUNT s a strong one with 3-2-1 on it; every oni in it as it
+  // shuts is crushed, the runner caught. A block to be cut: the same 10 s of cyan, then CARVE_EARLY s before its time it
+  // opens as a speed lane (the runner only, while it blinks), plain street after)
+  const SEAL_EVERY_FROM = 180, SEAL_WARN = 10, SEAL_COUNT = 3, CARVE_EARLY = 3;
+  // 砲台鬼 (blue): very slow; seeing the runner straight down a street, it charges 1 s and shoots an orb (4 s between);
+  // an orb on the runner makes it giant for 5 s (the catch 1.5 times as far); a barrier takes one
+  const SHOOT_MULT = 0.5, SHOOT_CHARGE = 1, SHOOT_COOL = 4, SHOOT_RANGE = 12, ORB_MULT = 0.85, ORB_LIFE = 6, ORB_R = 0.16, BIG_T = 5, BIG_K = 1.5, SHOOT_GAP = 8;
+  let orbs = [];
+  const shooterFrom = () => stageN === 3 && rankRun && !special ? 120 : stLite() && stageN === 2 ? 60 : 1e9;
+  const bigK = () => P && P.bigT > 0 ? BIG_K : 1;
   let seals = [];   // { at, tiles: [tile index, ...], on }
   // and at each of those times (once per time) a building is cut through into street, three tiles in a line opening a way
   // between two streets: down (or across) the middle of a block (a joined one too), one half of a block with an alley
@@ -6479,7 +6488,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const swapSlow = () => swaps.some(q => q.seed && !q.on && t >= q.at - SWAP_SLOW && t < q.at);
   const isSwapAt = m => m >= SWAP_FIRST && (m - SWAP_FIRST) % SWAP_EVERY === 0;
   const swapTimes = () => { const a = []; for (let m = SWAP_FIRST; m <= t + SWAP_WARN; m += SWAP_EVERY) a.push(m); return a; };
-  const oniPal = e => e.shade || e.shLook ? METAL.shade : e.bomber ? METAL.bomber : e.black ? METAL.black : e.amb ? METAL.amb : METAL.oni;
+  const oniPal = e => e.shoot ? METAL.shoot : e.shade || e.shLook ? METAL.shade : e.bomber ? METAL.bomber : e.black ? METAL.black : e.amb ? METAL.amb : METAL.oni;
   function popAt(x, y, cols, n, v0, v1, fd = 0.9) { for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI * 2, v = v0 + Math.random() * (v1 - v0); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1.1 + Math.random() * 0.6, c: cols[k % cols.length], up: 1, fd }); } }
   function doSwap(q) {
     q.on = true;
@@ -6679,6 +6688,18 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (!setSeal(q, true) || !q.tiles.length) return;
     flowKey = -1; shadeKey = ''; renderMapCache();
     recEv(['s', q.at, q.tiles.join(',')]);
+    // everything standing in it as it shuts: the oni crushed (the warned ones never come), the runner caught
+    { const inq = o => q.tiles.includes(idx(Math.floor(o.x), Math.floor(o.y)));
+      let n = 0;
+      for (const e of enemies) if (!e.dead && inq(e)) { e.dead = true; kills++; tally(e); n++; bomberPop(e);
+        for (let k = 0; k < 18; k++) { const a = Math.random() * Math.PI * 2, v = 1 + Math.random() * 4; sparks.push({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1, c: k % 2 ? '#ff6a5e' : '#2e0604' }); } }
+      if (n) { enemies = enemies.filter(e => !e.dead); P.crushN = (P.crushN || 0) + n; tone(220, 0.25, 'square', 0.07, 60); if (n >= 2) { flash = Math.max(flash, 0.45); setTimeout(() => tone(880, 0.12, 'triangle', 0.06, 1320), 120); } }
+      pending = pending.filter(w => !inq(w)); orbs = orbs.filter(o => !inq(o));
+      if (state === 'play' && inq(P) && !(P.inv > 0) && !(P.jumpT > 0)) {
+        if (tut) tutCaught();
+        else { caught(); document.querySelector('#overScreen h2').textContent = '封鎖'; $('rMsg').textContent = `${stageLabel(stageN)}でふさがる道に閉じ込められた。`; }
+        return;
+      } }
     const out = o => { if (!walk(Math.floor(o.x), Math.floor(o.y))) { const n = nearOpen(o.x, o.y); o.x = n.x; o.y = n.y; } };
     out(P); for (const e of enemies) out(e); for (const w of pending) out(w); for (const w of items) out(w); for (const w of mines) out(w); for (const w of decoys) out(w);
     flow(Math.floor(P.x), Math.floor(P.y));
@@ -6790,18 +6811,29 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function drawSeals(now) {
     const T = rp ? rp.time : t, wt = whiteTown();
     for (const q of carves) {   // (the building about to be cut away: a cyan glow and outline, pulsing)
-      if (q.on || T < q.at - SEAL_WARN) continue;
-      const a = 0.45 + 0.35 * Math.abs(Math.sin(now * 8));
+      // (open: a speed lane, blinking bright, for CARVE_EARLY s; then plain street)
+      if (q.on) { if (T >= q.at + CARVE_EARLY) continue; const a = 0.5 + 0.5 * Math.abs(Math.sin(now * 10));
+        for (const i of q.tiles) { const x = i % COLS, y = Math.floor(i / COLS);
+          ctx.fillStyle = wt ? `rgba(0,150,215,${a * 0.55})` : `rgba(90,220,255,${a * 0.5})`; ctx.fillRect(x, y, 1, 1);
+          ctx.strokeStyle = `rgba(220,252,255,${0.4 + a * 0.6})`; ctx.lineWidth = 0.07; ctx.strokeRect(x + 0.06, y + 0.06, 0.88, 0.88); }
+        continue; }
+      if (T < q.at + CARVE_EARLY - SEAL_WARN) continue;
+      const late = T >= q.at - SEAL_COUNT, a = late ? 0.45 + 0.35 * Math.abs(Math.sin(now * 8)) : 0.12 + 0.3 * Math.max(0, Math.sin(now * 5));
       for (const i of q.tiles) { const x = i % COLS, y = Math.floor(i / COLS);
         ctx.fillStyle = wt ? `rgba(0,150,215,${a * 0.6})` : `rgba(90,220,255,${a * 0.45})`; ctx.fillRect(x, y, 1, 1);
         ctx.strokeStyle = wt ? `rgba(0,105,175,${0.6 + a * 0.4})` : `rgba(170,240,255,${0.5 + a * 0.5})`; ctx.lineWidth = 0.06; ctx.strokeRect(x + 0.08, y + 0.08, 0.84, 0.84); }
     }
     for (const q of seals) {
-      if (q.on || T < q.at - SEAL_WARN) continue;
-      const a = 0.45 + 0.35 * Math.abs(Math.sin(now * 8));
+      if (q.on || T < q.at - SEAL_WARN || !q.tiles.length) continue;
+      const left = q.at - T, late = left <= SEAL_COUNT, a = late ? 0.6 + 0.4 * Math.abs(Math.sin(now * 10)) : 0.12 + 0.3 * Math.max(0, Math.sin(now * 5));
       for (const i of q.tiles) { const x = i % COLS, y = Math.floor(i / COLS);
-        ctx.fillStyle = wt ? `rgba(225,25,20,${a * 0.6})` : `rgba(255,59,48,${a * 0.45})`; ctx.fillRect(x, y, 1, 1);
-        ctx.strokeStyle = wt ? `rgba(185,0,0,${0.6 + a * 0.4})` : `rgba(255,140,130,${0.5 + a * 0.5})`; ctx.lineWidth = 0.06; ctx.strokeRect(x + 0.08, y + 0.08, 0.84, 0.84); }
+        ctx.fillStyle = wt ? `rgba(225,25,20,${a * 0.6})` : `rgba(255,59,48,${a * (late ? 0.6 : 0.45)})`; ctx.fillRect(x, y, 1, 1);
+        ctx.strokeStyle = wt ? `rgba(185,0,0,${0.6 + a * 0.4})` : `rgba(255,140,130,${0.5 + a * 0.5})`; ctx.lineWidth = late ? 0.09 : 0.06; ctx.strokeRect(x + 0.08, y + 0.08, 0.84, 0.84); }
+      if (late) {   // (the last 3 s: 3-2-1 over the middle of it)
+        const m = q.tiles[q.tiles.length >> 1], x = m % COLS + 0.5, y = Math.floor(m / COLS) + 0.5, n = Math.max(1, Math.ceil(left)), pop = 1 + 0.25 * (Math.ceil(left) - left);
+        ctx.save(); ctx.translate(x, y); ctx.scale(pop / 100, pop / 100); ctx.font = '900 110px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 16; ctx.strokeStyle = 'rgba(40,0,0,0.9)'; ctx.strokeText(String(n), 0, 6); ctx.fillStyle = '#ffffff'; ctx.fillText(String(n), 0, 6); ctx.restore();
+      }
     }
   }
   function drawShift(now) {
@@ -6862,7 +6894,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     revRun = false; t = 0; level = stageN === 3 && special && !special.plain ? WAVE_MAXLV : (rankRun && stageN === 3) || stLite() ? RAMP_FROM : rankLike() ? RANK_LV0 : 1; waveLvN = 0; shake = 0; flash = 0; caughtTimer = 0; beatTimer = 0; contUsed = false; contPending = false; $('contScreen').hidden = true;
     spawnGap = 10; nextSpawn = spawnGap; nextItem = ITEM_FIRST;
     stageKillStart = kills; S3 = newRun();
-    shift = null; seals = []; carves = []; swaps = []; swapFx = null; glassFly = null; overBase = null; overSwaps = 0; bomberWave = false; swapClimb = null; town = null; townBase = null; exitOpen = false; exitY = -1; keyPos = null; hasKey = false; beams = []; rockets = []; P.boostT = 0; P.jumpT = 0; P.saveT = 0; zaps = []; perim = null; decoys = []; elems = []; P.flT = 0; P.iceAt = null;
+    shift = null; seals = []; carves = []; orbs = []; swaps = []; swapFx = null; glassFly = null; overBase = null; overSwaps = 0; bomberWave = false; swapClimb = null; town = null; townBase = null; exitOpen = false; exitY = -1; keyPos = null; hasKey = false; beams = []; rockets = []; P.boostT = 0; P.jumpT = 0; P.saveT = 0; zaps = []; perim = null; decoys = []; elems = []; P.flT = 0; P.iceAt = null;
     flow(Math.floor(P.x), Math.floor(P.y));
     for (let i = 0; i < (stageN === 3 && rankRun ? 5 : Math.min(3, stageN)); i++) queueSpawn();  // stage 3 opens with 3 oni (the rank race with 5)
     if (rankPace()) waveLvN++;   // (the rank race: those three are Lv1, so the first wave after them is already Lv2)
@@ -6873,7 +6905,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // at top speed); the 5:00 pair is warned as usual)
       if (testLate === 295 || testLate === 472 || (practice && testLate > SEAL_EVERY_FROM)) {   // (練習場 from 4:00 or 6:00 too) if (rankPace()) { waveLvN = 1e3; level = Math.min(WAVE_MAXLV, lvCap()); for (const w of pending) w.lv = level; }
         sealTimes().forEach((at, k) => { if (at >= testLate + SEAL_WARN) return; const q = planSeal(at); q.k = k; seals.push(q); setSeal(q, true); });
-        carveTimes().forEach((at, k) => { if (at < testLate + SEAL_WARN) { const q = planCarve(at); q.k = k; carves.push(q); setCarve(q, true); } });
+        carveTimes().forEach((at, k) => { if (at < testLate + SEAL_WARN) { const q = planCarve(at - CARVE_EARLY); q.k = k; carves.push(q); setCarve(q, true); } });
         flowKey = -1; shadeKey = ''; renderMapCache(); flow(Math.floor(P.x), Math.floor(P.y)); } }
   }
 
@@ -7163,6 +7195,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (P.alarmT <= 0) { klaxon(2, 0.018); P.alarmT = hasKey ? 1.4 : 2.4; }
     }
     // stage 2: when the exit opens, one black oni (faster than you) joins the chase
+    if (!tut && t >= shooterFrom() && !enemies.some(e => e.shoot) && !pending.some(w => w.shoot)) {   // (砲台鬼: one about, another SHOOT_GAP s after one goes)
+      if (P.shootAt == null) P.shootAt = P.shotOnce ? t + SHOOT_GAP : t;
+      if (t >= P.shootAt) { queueSpawn(0); pending[pending.length - 1].shoot = true; P.shootAt = null; P.shotOnce = true; }
+    }
     if (stLite()) { if (t >= 60 && !tut && !enemies.some(e => e.black) && !pending.some(p => p.black)) { queueSpawn(0); pending[pending.length - 1].black = true; } }   // (ステージ1・2: from 1:00 one black oni always about)
     else if (stageN === 2 && t >= EXIT_AT2 && !P.black2) { P.black2 = true; queueSpawn(0); pending[pending.length - 1].black = true; }
     { const lv = outageLevel(t); if (lv !== (P.outLv ?? 0)) { if (!(P.outLv > 0) && lv > 0 && outageAt(t) < 0.2) { noise(0.25, 0.06); tone(60, 0.4, 'sawtooth', 0.04, 40); } tone(lv > 0.5 ? 1400 : 2100, 0.02, 'square', 0.03); P.outLv = lv; } }
@@ -7183,8 +7219,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       sealTimes().forEach((at, k) => { if (t >= at - SEAL_WARN && !seals.some(q => q.k === k)) { const q = planSeal(at); q.k = k; seals.push(q);
         if (!seals.some(o => o !== q && o.at === at)) { tone(988, 0.08, 'square', 0.04); setTimeout(() => tone(988, 0.08, 'square', 0.04), 160); } } });
       for (const q of seals) if (!q.on && t >= q.at) fireSeal(q);
-      carveTimes().forEach((at, k) => { if (t >= at - SEAL_WARN && !carves.some(q => q.k === k)) { const q = planCarve(at); q.k = k; carves.push(q); } });
+      carveTimes().forEach((at, k) => { if (t >= at - SEAL_WARN && !carves.some(q => q.k === k)) { const q = planCarve(at - CARVE_EARLY); q.k = k; carves.push(q); } });
       for (const q of carves) if (!q.on && t >= q.at) fireCarve(q);
+      if (state !== 'play') return;   // (caught in a street as it shut)
     }
     if (SHIFT_ON && stageN === 3 && !tut) {
       if (!shift && t >= SHIFT_AT - SHIFT_WARN) { shift = planShift(); klaxon(2, 0.03); }
@@ -7211,7 +7248,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // if a kind is short (counting the map and the oni already warned), the next wave makes up the shortfall
     // (two barrier oni at once when there are none). Stomping a "!" still cancels it, and the wave after makes up again.
     if (stageN === 3 && t >= kindFrom() && pending.length) {
-      const free = pending.filter(p => !p.black && !p.tough && !p.amb && !p.bomber).sort(() => Math.random() - 0.5);
+      const free = pending.filter(p => !p.black && !p.tough && !p.amb && !p.bomber && !p.shoot).sort(() => Math.random() - 0.5);
       for (const k of ['black', 'tough']) {
         const have = enemies.filter(e => e[k]).length + pending.filter(p => p[k]).length;
         for (let n = kindNeed(k) - have; n > 0; n--) { const p = free.pop(); if (p) { p[k] = true; if (k === 'bomber') { const q = farRoad(); p.x = q.x; p.y = q.y; } } }
@@ -7245,7 +7282,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
     P.dashT = Math.max(0, P.dashT - dt); if (!(P.dashT > 0)) P.lucky = false;
     if (P.dashQ && !(P.dashT > 0)) { P.dashQ = false; dash(); }
-    P.boostT = Math.max(0, P.boostT - dt); P.saveT = Math.max(0, (P.saveT || 0) - dt);
+    P.boostT = Math.max(0, P.boostT - dt); P.saveT = Math.max(0, (P.saveT || 0) - dt); if (P.bigT > 0) P.bigT -= dt;
+    { const ti = idx(Math.floor(P.x), Math.floor(P.y)); if (carves.some(q => q.on && t < q.at + CARVE_EARLY && q.tiles.includes(ti))) P.boostT = Math.max(P.boostT, 0.12); }   // (a cut opening: a speed lane while it blinks)
     // ハイジャンプ: up in the air the runner flies (jumpStep) and nothing on the ground touches it
     const air = P.jumpT > 0;
     let bx = P.x, by = P.y;
@@ -7372,8 +7410,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const sx = s.x, sy = s.y;   // (every oni, a bomber too, steps out of its own !)
       if (s.tut) { black = !!s.black; tough = !!s.tough; amb = !!s.amb; bomber = !!s.bomber; }
       if (tough) toughWave = true;
+      if (s.shoot) black = tough = amb = bomber = false;   // (砲台鬼: its own kind alone)
       if (s.lv && rankPace()) level = Math.max(level || 1, s.lv);
-      enemies.push({ x: sx, y: sy, r: R_ENEMY, vx: 0, vy: 0, bias: Math.random(), var: 0.94 + Math.random() * 0.12, born: t, hp: tough ? 2 : 1, tough, armored: tough, amb, black, bomber, stun: 0 });
+      enemies.push({ x: sx, y: sy, r: R_ENEMY, vx: 0, vy: 0, bias: Math.random(), var: 0.94 + Math.random() * 0.12, born: t, hp: tough ? 2 : 1, tough, armored: tough, amb, black, bomber, shoot: !!s.shoot, stun: 0 });
       if (s.tut && tut) { enemies[enemies.length - 1].tut = true; tut.oni.push(enemies[enemies.length - 1]); }
       tone(140, 0.25, 'sawtooth', 0.05, 70);
     }
@@ -7407,6 +7446,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // 影踏み: near the runner, the yellow oni splits off its shadow (not while it stands in a building's shadow)
       // (only the yellow one: a black one that split as well was too strong)
       if (e.amb && !e.split && shadowStory() && Math.hypot(P.x - e.x, P.y - e.y) < SPLIT_D) shadeSplit(e);
+      if (e.shoot && e.chargeT != null) { e.vx *= 0.8; e.vy *= 0.8; continue; }   // (砲台鬼: stands still while it charges)
       if (e.kbT > 0) { const u = Math.min(1, e.kbT / (e.kbT0 || KB_T)); e.vx = e.kbx * u; e.vy = e.kby * u; move(e, e.vx, e.vy, dt); e.kbT -= dt; continue; }
       const tx = Math.floor(e.x), ty = Math.floor(e.y);
       // the yellow oni cuts ahead while it is still some way off; up close it chases like the rest
@@ -7471,7 +7511,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const dx = gx - e.x, dy = gy - e.y, dl = Math.hypot(dx, dy) || 1;
       // (a bomber runs faster still than the black one)
       // (while the runner is up in a ハイジャンプ, every oni slows right down)
-      const v = (e.black ? runnerSpeed() * BLACK_MULT : e.bomber ? (e.fuseT != null ? runnerSpeed() * BOMBER_LIT : bomberSpeed()) : Math.min(es * e.var, runnerSpeed() * PLAIN_MAX)) * (e.slowT > 0 ? e.slowK : 1) * (air ? JUMP_ONI : 1);
+      const v = (e.shoot ? runnerSpeed() * SHOOT_MULT : e.black ? runnerSpeed() * BLACK_MULT : e.bomber ? (e.fuseT != null ? runnerSpeed() * BOMBER_LIT : bomberSpeed()) : Math.min(es * e.var, runnerSpeed() * PLAIN_MAX)) * (e.slowT > 0 ? e.slowK : 1) * (air ? JUMP_ONI : 1);
       e.vx += (dx / dl * v - e.vx) * Math.min(1, dt * 12);
       e.vy += (dy / dl * v - e.vy) * Math.min(1, dt * 12);
       move(e, e.vx, e.vy, dt);
@@ -7482,6 +7522,35 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (d > 0 && d < 0.62 && !p.black && !q.black && !p.amb && !q.amb && !p.shade && !q.shade && !p.bomber && !q.bomber) { const k = (0.62 - d) / 2; p.x -= dx / d * k; p.y -= dy / d * k; q.x += dx / d * k; q.y += dy / d * k; collide(p); collide(q); }
     }
 
+    // 砲台鬼: the runner straight down the street from it, in sight and in range: 1 s charging, then an orb that way
+    for (const e of enemies) {
+      if (!e.shoot || e.dead) continue;
+      e.cool = Math.max(0, (e.cool || 0) - dt);
+      if (e.chargeT != null) {
+        if (e.stun > 0) { e.chargeT = null; continue; }
+        e.chargeT -= dt;
+        if (e.chargeT <= 0) { e.chargeT = null; e.cool = SHOOT_COOL; orbs.push({ x: e.x + e.aimX * 0.3, y: e.y + e.aimY * 0.3, dx: e.aimX, dy: e.aimY, t: 0 }); tone(520, 0.12, 'square', 0.05, 180); }
+        continue;
+      }
+      if (e.cool > 0 || e.stun > 0 || air) continue;
+      const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy);
+      if (d > SHOOT_RANGE || d < 0.8) continue;
+      const row = Math.abs(dy) < 0.45, col = Math.abs(dx) < 0.45;
+      if (!(row || col) || !clearLine(e.x, e.y, P.x, P.y)) continue;
+      e.aimX = row ? Math.sign(dx) : 0; e.aimY = row ? 0 : Math.sign(dy); e.chargeT = SHOOT_CHARGE;
+      tone(330, 0.5, 'sine', 0.04, 990);
+    }
+    for (const o of orbs) {
+      const v = runnerSpeed() * ORB_MULT; o.x += o.dx * v * dt; o.y += o.dy * v * dt; o.t += dt;
+      if (o.t > ORB_LIFE || !walk(Math.floor(o.x), Math.floor(o.y))) { o.gone = true; continue; }
+      if (state === 'play' && !air && Math.hypot(o.x - P.x, o.y - P.y) < ORB_R + P.r * bigK() && !(P.inv > 0)) {
+        o.gone = true;
+        for (let k = 0; k < 16; k++) { const a = Math.random() * Math.PI * 2, w = 1 + Math.random() * 4; sparks.push({ x: o.x, y: o.y, vx: Math.cos(a) * w, vy: Math.sin(a) * w, a: 1, c: k % 2 ? '#8fd0ff' : '#ffffff' }); }
+        if (P.barrier) { P.barrier = false; P.inv = INV_TIME; P.saveT = INV_TIME; buzz('barrier'); barrierSfx(); }
+        else if (!tut) { P.bigT = BIG_T; tone(160, 0.35, 'sawtooth', 0.06, 70); setTimeout(() => tone(110, 0.4, 'sawtooth', 0.05, 55), 160); shake = reduceMotion ? 0 : Math.max(shake, 0.2); }
+      }
+    }
+    orbs = orbs.filter(o => !o.gone);
     // 導火線: a bomber near the runner lights its fuse, blinks, and goes off
     for (const e of enemies) {
       if (!e.bomber || e.dead || air) continue;
@@ -7563,8 +7632,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (the heartbeat as an oni closed in is gone: it crackled)
     danger = clamp(1 - (nearestD - 0.6) / 3.4, 0, 1);
     // in the tutorial a catch sends the runner back to the start of that practice step
-    if (!air && nearestD < CATCH && P.inv <= 0 && tut) tutCaught();
-    else if (!air && nearestD < CATCH && P.inv <= 0 && !tut) {
+    if (!air && nearestD < CATCH * bigK() && P.inv <= 0 && tut) tutCaught();
+    else if (!air && nearestD < CATCH * bigK() && P.inv <= 0 && !tut) {
       if (P.barrier) {
         // the barrier takes the hit and blows away the one oni that touched it (only ever one, however many are close)
         P.barrier = false; P.inv = INV_TIME; P.saveT = INV_TIME; if (S3) S3.saves++; buzz('barrier'); barrierSfx();
@@ -7701,6 +7770,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 6;
       sparks.push({ x: m.x, y: m.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, a: 1, c: Math.random() < 0.5 ? '#ffcf5a' : '#ff6a3d' });
     }
+    orbs = orbs.filter(o => Math.hypot(o.x - m.x, o.y - m.y) >= blastR(m.fx));   // (an orb caught in the blast goes too)
     // every oni touching the circle goes, no cap
     let blast = 0; const chain = [];
     for (const e of enemies) {
@@ -9430,6 +9500,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     black: ['#878a91', '#222428', '#030304'],
     shade: ['#6e5a96', '#1e1430', '#040208'],
     bomber: ['#ffd29a', '#e0561a', '#3a1002'],
+    shoot: ['#a9d8ff', '#1f6fd6', '#04163a'],
   };
   // the oni's ball: drawn once per look and size and kept (a growing one is the full one drawn smaller)
   function metalBall(x, y, r, pal) { if (!silverOn) return metalBall0(x, y, r, pal); const s0 = silverOn; silverOn = 0; try { return metalBall0(x, y, r, pal); } finally { silverOn = s0; } }
@@ -9565,8 +9636,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const drawWarn = () => {
     for (const p of pending) {
       const k = 1 - p.t / SPAWN_WARN, pulse = 0.4 + 0.5 * Math.abs(Math.sin(now * 10)), rr = 0.9 - k * 0.5;
-      const kind = daily ? (daily.key === 'd1' ? 'black' : '') : p.black ? 'black' : p.bomber ? 'bomber' : '';
-      if (kind === 'black') {
+      const kind = daily ? (daily.key === 'd1' ? 'black' : '') : p.black ? 'black' : p.bomber ? 'bomber' : p.shoot ? 'shoot' : '';
+      if (kind === 'shoot') {
+        ctx.strokeStyle = `rgba(80,170,255,${0.5 + 0.5 * pulse})`; ctx.lineWidth = 0.11; ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, Math.PI * 2); ctx.stroke();
+      } else if (kind === 'black') {
         ctx.strokeStyle = `rgba(190,196,206,${0.5 + 0.4 * pulse})`; ctx.lineWidth = 0.16; ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, Math.PI * 2); ctx.stroke();
         ctx.strokeStyle = '#050506'; ctx.lineWidth = 0.11; ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, Math.PI * 2); ctx.stroke();
       } else if (kind === 'bomber') {
@@ -9695,6 +9768,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         ctx.fillStyle = `rgba(255,225,140,${0.95 * pu})`; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - r.dx * 0.32 + nx * 0.2, ey - r.dy * 0.32 + ny * 0.2); ctx.lineTo(ex - r.dx * 0.32 - nx * 0.2, ey - r.dy * 0.32 - ny * 0.2); ctx.closePath(); ctx.fill();
         ctx.restore(); }
       const acc = ACC[EQ('acc')];
+      const gz = !down && P.bigT > 0 ? (P.bigT < 1 && Math.sin(now * 24) < 0 ? 1 : BIG_K) : 1;   // (an orb's hit: giant, blinking back in its last second)
+      if (gz !== 1) { ctx.save(); ctx.translate(P.x, P.y); ctx.scale(gz, gz); ctx.translate(-P.x, -P.y); }
       if (!down) skinUnder(look, P.x, P.y, P.r, now, P.fx || P.fy ? Math.atan2(P.fy, P.fx) : -Math.PI / 2);
       if (!down && acc) skinUnder(acc, P.x, P.y, P.r, now, P.fx || P.fy ? Math.atan2(P.fy, P.fx) : -Math.PI / 2);
       // 瞬身: while dashing the runner is gone, and there for an instant now and then
@@ -9706,6 +9781,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (acc) skinOver(acc, P.x, P.y, P.r, now, P.fx || P.fy ? Math.atan2(P.fy, P.fx) : -Math.PI / 2);
       if (down) { ctx.fillStyle = 'rgba(70,76,86,0.55)'; ctx.beginPath(); ctx.arc(P.x, P.y, P.r * 1.02, 0, Math.PI * 2); ctx.fill(); }
       ctx.globalAlpha = 1;
+      if (gz !== 1) ctx.restore();
       if (blink && seen) { ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.arc(P.x, P.y, P.r * 1.35, 0, Math.PI * 2); ctx.stroke(); }
       // コミック: ZOOM! pops up where the dash began
       if (!down && dashFx() === 'dash_comic' && P.dashFrom && t - P.dashStart < 0.55 && t >= P.dashStart) {
@@ -9759,7 +9835,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         ctx.strokeStyle = 'rgba(255,120,60,0.8)'; ctx.lineWidth = 0.05; ctx.setLineDash([0.15, 0.12]); ctx.beginPath(); ctx.arc(e.x, e.y, bomberR(), 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
         ctx.strokeStyle = 'rgba(255,230,180,0.7)'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.arc(e.x, e.y, r + (bomberR() - r) * k, 0, Math.PI * 2); ctx.stroke();
       }
-      metalBall(e.x, e.y, r, e.shade || e.shLook ? METAL.shade : e.bomber ? METAL.bomber : e.black ? METAL.black : e.amb ? METAL.amb : METAL.oni);
+      metalBall(e.x, e.y, r, e.shoot ? METAL.shoot : e.shade || e.shLook ? METAL.shade : e.bomber ? METAL.bomber : e.black ? METAL.black : e.amb ? METAL.amb : METAL.oni);
       ctx.globalAlpha = 1;
       if (e.bomber) {
         // the fuse on top, its spark; lit, the whole oni flashes white faster and faster
@@ -9768,6 +9844,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         if (e.fuseT != null && Math.sin(now * (14 + (1 - e.fuseT / BOMBER_FUSE) * 30)) > 0) { ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.arc(e.x, e.y, r, 0, Math.PI * 2); ctx.fill(); }
       }
       drawOniElem(e, r, now);
+      if (e.shoot) {   // (a barrel the way it faces; charging, a growing white-blue glow at its mouth)
+        const fx = e.chargeT != null ? e.aimX : (Math.hypot(e.vx, e.vy) > 0.05 ? e.vx / Math.hypot(e.vx, e.vy) : 0), fy = e.chargeT != null ? e.aimY : (Math.hypot(e.vx, e.vy) > 0.05 ? e.vy / Math.hypot(e.vx, e.vy) : 1);
+        ctx.strokeStyle = '#0a2a5a'; ctx.lineWidth = 0.13; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(e.x + fx * r * 0.5, e.y + fy * r * 0.5); ctx.lineTo(e.x + fx * r * 1.35, e.y + fy * r * 1.35); ctx.stroke();
+        if (e.chargeT != null) { const k = 1 - e.chargeT / SHOOT_CHARGE, mx = e.x + fx * r * 1.4, my = e.y + fy * r * 1.4, g = ctx.createRadialGradient(mx, my, 0, mx, my, 0.2 + 0.35 * k);
+          g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.4, `rgba(110,190,255,${0.5 + 0.4 * k})`); g.addColorStop(1, 'rgba(60,140,255,0)');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(mx, my, 0.2 + 0.35 * k, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = `rgba(140,205,255,${0.35 + 0.4 * Math.abs(Math.sin(now * 14))})`; ctx.lineWidth = 0.04; ctx.setLineDash([0.12, 0.14]); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + fx * 3, my + fy * 3); ctx.stroke(); ctx.setLineDash([]); }
+      }
       if (e.tough) {
         // the same turning hexagon shield the runner gets
         ctx.strokeStyle = 'rgba(143,233,255,0.9)'; ctx.lineWidth = 0.06; ctx.fillStyle = 'rgba(143,233,255,0.12)';
@@ -9782,6 +9866,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ctx.beginPath(); ctx.arc(e.x + e.vx / vl * r * 0.4, e.y + e.vy / vl * r * 0.4, r * 0.24, 0, Math.PI * 2); ctx.fill();
     }
 
+    // 砲台鬼's orbs (bright, so they show in a blackout too)
+    for (const o of orbs) { const g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, ORB_R * 2.6);
+      g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(120,195,255,0.95)'); g.addColorStop(1, 'rgba(40,120,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, o.y, ORB_R * 2.6, 0, Math.PI * 2); ctx.fill(); }
     // the runner in the air: raised and grown with the height of the jump
     if (up) {
       const u = clamp(1 - P.jumpT / JUMP_T, 0, 1), k = Math.sin(Math.PI * u), sc = 1 + 0.6 * k;
@@ -11243,8 +11331,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { btn: 'mine', say: '[黒い鬼]は自分より速い。|[爆弾]を先に置いて待ち伏せしよう', set: () => { tut.refill = true; tutOni({ black: true }); }, go: tutDown },
       { say: '鬼を[100体]倒すごとに[ランチャー]が届く', info: true },
       // the streets changing (from stage 2; own: on 1-2's practice only, not brought into 2-2's, 3-2's or 4-2's): a stretch near by warned in red and shut, a block warned in cyan and cut
-      { own: true, say: '[3分から]毎分、[赤く光った]道がふさがり、|[水色に光った]建物が削れて道になる', set: tutSealDemo, go: tutSealGo },
-      { own: true, say: 'ふさがった道は通れなくなる。|削れた建物は[新しい道]になる', info: true },
+      { own: true, say: '[赤く光った]道がふさがる。|ふさがる瞬間、中の[鬼は潰れる](自分も捕まる)', set: tutSealDemo, go: tutSealGo },
+      { own: true, say: '[水色に光った]建物は3秒前に道になり、|その3秒だけ[加速レーン]になる', info: true },
       { tail: true, say: '2分から爆弾が支給される', info: true },
       { say: '[2分]で出口が開く。|1分から[黒い鬼]が1体現れる', end: true },
     ],
@@ -11553,7 +11641,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // few tiles off, in sight), warned now and changed SEAL_WARN s on; the step done a moment after
   function tutSealDemo() {
     enemies.length = 0; tut.oni = [];
-    const at = t + SEAL_WARN, d = q => { if (!q.tiles.length) return 1e9; const x = q.tiles.reduce((a, i) => a + i % COLS, 0) / q.tiles.length + 0.5, y = q.tiles.reduce((a, i) => a + Math.floor(i / COLS), 0) / q.tiles.length + 0.5, v = Math.hypot(x - P.x, y - P.y); return v < 2.5 ? 50 + v : v; };
+    const at = t + 4, d = q => { if (!q.tiles.length) return 1e9; const x = q.tiles.reduce((a, i) => a + i % COLS, 0) / q.tiles.length + 0.5, y = q.tiles.reduce((a, i) => a + Math.floor(i / COLS), 0) / q.tiles.length + 0.5, v = Math.hypot(x - P.x, y - P.y); return v < 2.5 ? 50 + v : v; };
     let sq = null, cq = null;
     for (let k = 0; k < 40; k++) { const q = planSeal(at); if (!sq || d(q) < d(sq)) sq = q; }
     seals.push(sq);
@@ -12567,7 +12655,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const g = [
       kills - stageKillStart,
       [q(P.x), q(P.y), Math.round(Math.atan2(P.fy || 0, P.fx || 0) * 10), pf, P.jumpT > 0 ? q(P.jumpT) : 0].join(','),
-      enemies.map(e => [id(e), q(e.x), q(e.y), (e.black ? 1 : 0) | (e.amb ? 2 : 0) | (e.tough ? 4 : 0) | (e.bomber ? 8 : 0) | (e.shade || e.shLook ? 16 : 0) | (e.stun > 0 ? 32 : 0), e.fuseT != null ? q(Math.max(0, e.fuseT)) : -1].join(',')).join('/'),
+      enemies.map(e => [id(e), q(e.x), q(e.y), (e.black ? 1 : 0) | (e.amb ? 2 : 0) | (e.tough ? 4 : 0) | (e.bomber ? 8 : 0) | (e.shade || e.shLook ? 16 : 0) | (e.stun > 0 ? 32 : 0) | (e.shoot ? 64 : 0), e.fuseT != null ? q(Math.max(0, e.fuseT)) : -1].join(',')).join('/'),
       mines.filter(m => !m.gone).map(m => [q(m.x), q(m.y), q(Math.max(0, m.fuse || 0)), fxi(m.fx)].join(',')).join('/'),
       booms.map(b => [q(b.x), q(b.y), q(b.r || BLAST), q(b.t), fxi(b.fx), b.barrier ? 1 : 0, q(b.life || 0.6), b.fw ? 1 : 0, Math.round((b.seed || 0) * 100), b.cols ? Math.max(0, FW_COLS.indexOf(b.cols)) : 0].join(',')).join('/'),
       items.map(it => [q(it.x), q(it.y), it.rk ? 1 : 0, q(t - it.born)].join(',')).join('/'),
@@ -12673,7 +12761,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     enemies = A.e.map(e => {
       const b = nextE.get(e[0]) || e, x = z(L(e[1], b[1])), y = z(L(e[2], b[2])), fl = e[3];
       return { x, y, r: R_ENEMY, vx: b[1] - e[1] || 0.001, vy: b[2] - e[2], born: rp.seen.get(e[0]) || 0, bias: (e[0] * 0.618) % 1, var: 1, hp: 1,
-        black: !!(fl & 1), amb: !!(fl & 2), tough: !!(fl & 4), armored: !!(fl & 4), bomber: !!(fl & 8), shade: !!(fl & 16), stun: fl & 32 ? 1 : 0, fuseT: e[4] >= 0 ? Math.max(0, z(e[4]) - u / h.hz) : null };
+        black: !!(fl & 1), amb: !!(fl & 2), tough: !!(fl & 4), armored: !!(fl & 4), bomber: !!(fl & 8), shade: !!(fl & 16), stun: fl & 32 ? 1 : 0, shoot: !!(fl & 64), fuseT: e[4] >= 0 ? Math.max(0, z(e[4]) - u / h.hz) : null };
     });
     mines = A.m.map(m => ({ x: z(m[0]), y: z(m[1]), fuse: Math.max(0, z(m[2]) - u / h.hz), fx: h.fx[m[3]] || '' }));
     booms = A.b.map(b => ({ x: z(b[0]), y: z(b[1]), r: z(b[2]), t: z(b[3]) + u / h.hz, fx: h.fx[b[4]] || '', barrier: !!b[5], life: z(b[6]), fw: !!b[7], seed: (b[8] || 0) / 100, cols: FW_COLS[b[9] || 0] })).filter(b => b.t < b.life);
@@ -12893,7 +12981,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (and what is supplied when; on 3-1 to 3-3, the shadow dash)
     const shadow = MAP_CHOICE && ROUTE[mapSkin] === 'shadow' ? '\n・影分身ダッシュ: ダッシュした場所に分身が残り、鬼が追う' : '';
     $('spMsg').textContent = n === 3 ? (MAP_CHOICE ? `${mmss(STORY_EXIT)}で出口が開く。鍵を拾って脱出せよ。\n・2分から毎分、爆弾2個が補給される` + shadow : '出口なし。捕まるまで逃げ続けるステージ。\n・2分から毎分、爆弾2個が補給される')
-      : `${mmss(EXIT_AT2)}で出口が開く。鍵を拾って脱出せよ。\n・鬼はLv15から1分で最高速のLv25に\n・30秒ごとに道がふさがり、建物が削れる\n・1分から毎分10秒の停電、黒い鬼が1体いるように出てくる`;
+      : `${mmss(EXIT_AT2)}で出口が開く。鍵を拾って脱出せよ。\n・鬼はLv15から1分で最高速のLv25に\n・30秒ごとに道がふさがり(中の鬼は潰れる)、建物が削れる(3秒だけ加速レーン)\n・1分から毎分10秒の停電、黒い鬼と砲台鬼(青・球を撃つ)が1体ずつ出てくる`;
   }
   // the weekly ranking's details: what comes when, from the game's own numbers
   function rankInfo() {
@@ -12910,8 +12998,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <section><h3>拾えるもの</h3>${li([`爆弾の箱: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
       <section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
         ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, route === 'fuse'), '鬼はLv15から始まり、1分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>
-      <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
-      <section><h3>時間で変わること</h3>${li([`3分から毎分: 通路か広場が${sk === 'd4' ? 1 : 2}か所ふさがり、建物が${sk === 'd4' ? 1 : 2}か所削れて道になる(赤と水色に光って予告)`, sk === 'd1' ? '6分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。マップ1だけ' : '', '8分から6分ごと: 街がまるごと入れ替わる。紫に光って予告し、直前は真っ暗に。鬼は全部弾けて消え(次の鬼まで7秒あく)。明けるとランチャーが1つ落ちる', '8分の入れ替えのあと、鬼はLv30(速さ7.4)まで速くなる。入れ替えのたびに黒い鬼も1体ずつ増え、どんどんしんどくなる', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
+      <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', '2分から: '+'砲台鬼(青): とても遅い。縦か横の一直線で見えると1秒ためて球を撃つ。当たると5秒間巨大化し、捕まる距離が1.5倍に(バリアで1回防げる。爆弾で球も消せる)' + '。マップに1体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
+      <section><h3>時間で変わること</h3>${li([`3分から毎分: 通路か広場が${sk === 'd4' ? 1 : 2}か所ふさがり、建物が${sk === 'd4' ? 1 : 2}か所削れて道になる(赤と水色に光って予告)`, 'ふさがる道は10秒前から赤く点滅、最後の3秒は数字が出る。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前から水色に点滅。3秒前に先に道になり、その3秒だけ加速レーン(逃走者だけ速くなる)', sk === 'd1' ? '6分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。マップ1だけ' : '', '8分から6分ごと: 街がまるごと入れ替わる。紫に光って予告し、直前は真っ暗に。鬼は全部弾けて消え(次の鬼まで7秒あく)。明けるとランチャーが1つ落ちる', '8分の入れ替えのあと、鬼はLv30(速さ7.4)まで速くなる。入れ替えのたびに黒い鬼も1体ずつ増え、どんどんしんどくなる', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
       <section><h3>このマップ</h3>${li([...own, '加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'])}</section>
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
     $('rankInfoTitle').textContent = 'ステージ詳細'; $('rankInfoScreen').hidden = false;
@@ -12938,7 +13026,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       : n === 1 ? ['ふつうの鬼(赤)がほとんど', '先回りの鬼(黄色): まれにまざる(約6%)。逃走者の行く先に回り込む']
       : n === 2 ? ['先回りの鬼(黄色): ときどきまざる(約13%)', 'バリア鬼: 爆発に1回耐える。マップにいないとき、ときどきまざる']
       : ['先回りの鬼(黄色)とバリア鬼がよくまざる', '2分〜4分: 1分ごとに黒い鬼(逃走者より速い)が1体まざる', '4分から: 黒い鬼が、マップに必ず1体はいるように出てくる', '4分から: バリア鬼が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず2体はいるように出てくる'];
-    if (n <= 2) kinds.push('1分から: 逃走者より速い黒い鬼が、マップに必ず1体はいるように出てくる', '鬼はLv15から始まり、1分で最高速のLv25になる(ランクレースと同じ)', '30秒ごと: 通路か広場が1か所ふさがり、建物が1か所削れて道になる', '1分から毎分: 10秒の停電');
+    if (n <= 2) kinds.push('1分から: 逃走者より速い黒い鬼が、マップに必ず1体はいるように出てくる', '鬼はLv15から始まり、1分で最高速のLv25になる(ランクレースと同じ)', '30秒ごと: 通路か広場が1か所ふさがり、建物が1か所削れて道になる', 'ふさがる道は10秒前から赤く点滅、最後の3秒は数字が出る。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前から水色に点滅。3秒前に先に道になり、その3秒だけ加速レーン(逃走者だけ速くなる)', '1分から毎分: 10秒の停電'); if (n === 2) kinds.push('1分から: '+'砲台鬼(青): とても遅い。縦か横の一直線で見えると1秒ためて球を撃つ。当たると5秒間巨大化し、捕まる距離が1.5倍に(バリアで1回防げる。爆弾で球も消せる)');
     const own = [];
     if (n === 4 && daily && daily.key === 'd1') own.push('加速装置が10か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'); else if (ms >= 2) own.push('加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない');
     // (the survival nights always have their two pits, on whichever map they are played)
@@ -12954,7 +13042,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ${sec('拾えるもの', [`爆弾の箱: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}
       <section><h3>鬼の出方</h3>${tbl(waves)}${li([n === 4 ? `一度に出る鬼は${ONI_WAVE_MAX}体まで。マップにいる鬼は最大${ONI_MAP_MAX}体` : `一度に出る鬼は${ONI_WAVE_MAX}体まで`, n <= 3 ? ('出口が開いたあとは、鬼が出るたびに1体ずつ増えて1レベルずつ速くなる(Lv25まで)。早めに脱出しよう') : '', '鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(n === 4 ? !!(daily && daily.key === 'd1') : n >= 2, n <= 3 && route === 'fuse'), '鬼は20秒ごとに速くなる。逃走者も鬼に合わせて速くなる'])}</section>
       ${sec('鬼の種類', kinds)}
-      ${n === 2 || n === 3 ? sec('時間で変わること', [`3分から毎分: 通路か広場が${n === 3 ? 2 : 1}か所ふさがる(赤く光って予告。出口の近くはふさがらない)`, `3分から毎分: 建物が${n === 3 ? 2 : 1}か所削れて道になる(水色に光って予告。出口の近くは削れない)`]) : ''}
+      ${n === 2 || n === 3 ? sec('時間で変わること', [`3分から毎分: 通路か広場が${n === 3 ? 2 : 1}か所ふさがる(赤く光って予告。出口の近くはふさがらない)`, `3分から毎分: 建物が${n === 3 ? 2 : 1}か所削れて道になる(水色に光って予告。出口の近くは削れない)`, 'ふさがる道は10秒前から赤く点滅、最後の3秒は数字が出る。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前から水色に点滅。3秒前に先に道になり、その3秒だけ加速レーン(逃走者だけ速くなる)']) : ''}
       ${own.filter(Boolean).length ? sec('このマップ', own) : ''}
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
     $('rankInfoTitle').textContent = 'ステージ詳細'; $('rankInfoScreen').hidden = false;
