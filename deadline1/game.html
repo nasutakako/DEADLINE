@@ -6562,7 +6562,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   function doSwap(q) {
     q.on = true;
-    overSwaps++; overBase = waveLvN; swapClimb = { next: t + 1 }; if (overSwaps === 1 && (townBase || mapSkin) === 'd4') bomberWave = true;   // (STAGE4: the first wave after it all self-destructing, out of one huddle)   // (the top: Lv30 from 8:00 on)
+    overSwaps++; overBase = waveLvN; swapClimb = { next: t + 1 };   // (the top: Lv30 from 8:00 on)
     // the bombs, launchers and dashes held still in the glass go with it (they are in the shards now): the explosions, the
     // bombs lying ticking, the launchers in flight and their beams, the dash's trail and every particle; a barrier stays on
     booms = []; mines = []; rockets = []; beams = []; zaps = []; fxp = []; sparks = []; P.trail = []; P.ddAt = null;
