@@ -7132,7 +7132,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const exitAt = () => stageN === 3 ? STORY_EXIT : stageN === 2 ? EXIT_AT2 : EXIT_AT;
   // stage 3's waves by the clock (stage 2 goes by them too from 4:00: four at once, five at 5:00, ...)
   const wave3 = () => t >= 720 ? 10 : t >= 660 ? 9 : t >= 600 ? 8 : t >= 420 ? 7 : t >= 360 ? 6 : t >= 300 ? 5 : t >= 240 ? 4 : 3;
-  const spawnBatch = () => stageN === 3 && rankRun ? Math.max(5, wave3()) : stageN === 1 && exitOpen ? 5 + Math.floor((t - alarmAt) / 30) : stageN >= 3 || (stageN === 2 && t >= 240) ? wave3() : Math.min(3, Math.max(stageN, 1 + Math.floor(t / 40)));
+  const spawnBatch = () => stLite() ? (stageN === 1 ? (liteIntro() ? 1 : 2) : 3) : stageN === 3 && rankRun ?   // (ステージ1: 2 a wave; ステージ2: 3, and 4 from 2:00 (its exit opening, below))
+     Math.max(5, wave3()) : stageN === 1 && exitOpen ? 5 + Math.floor((t - alarmAt) / 30) : stageN >= 3 || (stageN === 2 && t >= 240) ? wave3() : Math.min(3, Math.max(stageN, 1 + Math.floor(t / 40)));
   // stage 3 starts at the stage 2 speed
   // (the tutorial: the oni at stage 3's opening speed, whatever stage it is taught on)
   // how fast the oni speed up every 20 s. Stage 1 (every world) as ever. Stages 2 and 3 of a story start at 3.05 and climb
@@ -7332,7 +7333,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (stageN === 4) batch = Math.max(0, Math.min(batch, ONI_WAVE_MAX, ONI_MAP_MAX - enemies.length - pending.length));
       // a story stage with its exit open: the wave there was, one more at once and one more every 15 s after, no cap (no staying on)
       // (a story stage with its exit open: each wave one oni more than the last and the oni a level faster (to Lv25), so as not to stay on)
-      else if (stageN <= 3 && exitOpen && !rankRun && !special && !tut) { P.exitWaves = (P.exitWaves || 0) + 1; batch = [0, 3, 4, 6][stageN] + P.exitWaves; }
+      else if (stageN <= 3 && exitOpen && !rankRun && !special && !tut) { P.exitWaves = (P.exitWaves || 0) + 1; batch = (stLite() && stageN === 2 ? 3 : [0, 3, 4, 6][stageN]) + P.exitWaves; }   // (ステージ2: 4 at 2:00, then one more a wave)
       else if (stageN === 3 && rankRun) batch = (lateWave() || Math.min(wave3(), ONI_WAVE_MAX)) + 2;   // (the rank race opens with 5, not 3: every wave after two more as well — 6 at 4:00 … 10 at 8:00, 11 at 9:00, one more each minute)
       else batch = lateWave() || Math.min(batch, ONI_WAVE_MAX);   // (every stage: at most 6 a wave; stage 3 more from 7:00, one more each minute from 9:00)
       waveSeq++;
@@ -13201,8 +13202,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       : n === 3 ? [`${mmss(STORY_EXIT)}で右端に出口が開く。鍵を拾って出口から脱出`, MAP_CHOICE ? `初回クリアで★${FIRST_STARS[3]}` + (STORY_NOTE[route] ? '・' + STORY_NOTE[route].replace(/^クリアで/, '') : '') : '']
       : ['出口は開かない。捕まるまで逃げ続ける', '疾風の夜・先回りの夜・鉄壁の夜の3種類が日替わりで登場', 'マップは解放済みのマップからランダムに選ばれる', '1日10個のミッションがあり、1つ達成ごとに★1'];
     const supply = n === 1 ? ['2分: 爆弾1個'] : n === 2 ? ['2分: 爆弾1個', '3分: 爆弾2個', '4分: 爆弾2個'] : ['2分から毎分届く: 爆弾2個'];
-    const waves = n === 1 ? [['0:00', '1体'], ['0:40', '2体'], ['1:20', '3体'], ]
-      : n === 2 ? [['0:00', '2体'], ['1:20', '3体'], ['4:00', '4体']]
+    const waves = n === 1 ? [['0:00', '2体']]
+      : n === 2 ? [['0:00', '3体'], ['2:00', '4体']]
       : [['0:00', '3体'], ['4:00', '4体'], ['5:00', '5体'], ['6:00', '6体']];   // (until the exit opens: after it, see the line under the table)
     const kinds = n === 4 ? [daily ? daily.rule.split('\n')[0].replace(/^・/, '') : '']
       : n === 1 ? ['ふつうの鬼(赤)がほとんど', '先回りの鬼(黄色): まれにまざる(約6%)。逃走者の行く先に回り込む']
