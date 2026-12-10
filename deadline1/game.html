@@ -3345,7 +3345,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // stage opens with one the runner can outrun and it reaches its top speed as the oni get fast
   const bomberSpeed = () => Math.min(runnerSpeed() * bomberMult(), enemySpeed() * 1.5);
   const bomberR = () => BLAST * 1.5;   // (1.5 times a bomb's, on every stage)
-  const BOMBER_NEAR = 1.7, BOMBER_FUSE = 1, BOMBER_RATE = [0.15, 0.18, 0.22], BOMBER_MAX = [1, 1, 1];   // (never more than one on the map at a time)
+  const BOMBER_NEAR = 1.7, BOMBER_FUSE = 1, BOMBER_RATE = [0.15, 0.18, 0.10], BOMBER_MAX = [1, 1, 1];   // (never more than one on the map at a time)
   // once lit, a bomber slows to 0.9 of the runner's speed: running straight off gets clear on stages 1-2, hesitating or a
   // dead end doesn't; on 花火の夜 (its bigger blast) it takes a dash
   const BOMBER_LIT = 0.9;
