@@ -6356,7 +6356,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const SEAL_EVERY_FROM = 180, SEAL_WARN = 10, SEAL_COUNT = 3, CARVE_EARLY = 3;
   // 大砲鬼 (blue): very slow; seeing the runner straight down a street, it charges 0.3 s and shoots an orb (4 s between);
   // an orb on the runner makes it giant for 5 s (the catch 1.8 times as far); a barrier takes one
-  const SHOOT_MULT = 0.5, SHOOT_CHARGE = 0.3, SHOOT_COOL = 4, SHOOT_RANGE = 12, ORB_MULT = 1.5, ORB_LIFE = 8, ORB_TURNS = 4, ORB_R = 0.16, BIG_T = 5, BIG_K = 1.8, SHOOT_GAP = 15;
+  const SHOOT_MULT = 0.5, SHOOT_CHARGE = 0.3, SHOOT_COOL = 4, SHOOT_RANGE = 12, ORB_MULT = 1.5, ORB_LIFE = 8, ORB_TURNS = 4, ORB_R = 0.16, BIG_T = 20, BIG_K = 1.8, SHOOT_GAP = 15;
   let orbs = [];
   const shooterFrom = () => stageN === 3 && rankRun && !special ? 120 : stLite() && stageN === 2 ? 60 : 1e9;
   // growing as a certain plumber does: three flickers between sizes, each a little bigger, then giant; shrinking the same way back
@@ -6514,9 +6514,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const swapRun = () => stageN === 3 && !tut && !rankRun && !!special && !special.plain;   // (the rank race: no town swap any more; its way on is the 2-minute exits (hopRun))
   // the rank race: every 2 min an exit opens on the right edge for 30 s (no key). Through it, the next map of this week's
   // order, coming in at the left edge on the same street; every oni gone, the next "!" HOP_QUIET s on
-  const HOP_EVERY = 120, HOP_OPEN = 30, HOP_QUIET = 9, HOP_INV = 2, HOP_SHOW = 0.9;
+  const HOP_EVERY = 120, HOP_OPEN = 30, HOP_QUIET = 5, HOP_INV = 2, HOP_SHOW = 0.9;
   let hopShow = null, hopWhite = 0;   // (through the exit: all still while the runner shrinks away in three blinking steps (HOP_SHOW s); then the old town bursts into the new)
-  const hopScale = () => hopShow ? Math.max(0.08, 1 - 0.3 * (Math.floor(hopShow.k / 0.3) + Math.min(1, (hopShow.k % 0.3) / 0.12))) : 1;
+  const hopScale = () => hopShow ? Math.max(0, 1 - (1 / 3) * (Math.floor(hopShow.k / 0.3) + Math.min(1, (hopShow.k % 0.3) / 0.12))) : 1;
   let hopN = 0, hopAt = -1, hopFx = null;
   const hopRun = () => stageN === 3 && rankRun && !special && !tut;
   // (this week's order: its map first, the other three shuffled by the week, the same for everyone)
@@ -7615,7 +7615,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // 大砲鬼: the runner straight down the street from it, in sight and in range: 1 s charging, then an orb that way
     for (const e of enemies) {
       if (!e.shoot || e.dead) continue;
-      if (e.firedAt != null) { if (t - e.firedAt >= 0.5) { e.shoot = false; popAt(e.x, e.y, ['#3d5680', '#9fb6d8', '#7a5230'], 14, 1, 4); } continue; }   // (its one shot gone: the cannon dropped, a plain red oni from now on)
+      if (e.firedAt != null) { if (t - e.firedAt >= 0.5) { e.shoot = false; popAt(e.x, e.y, ['#3a3f5c', '#ff9a1f', '#ffc928', '#e8322a'], 14, 1, 4); } continue; }   // (its one shot gone: the cannon dropped, a plain red oni from now on)
       e.cool = Math.max(0, (e.cool || 0) - dt);
       if (e.chargeT != null) {
         if (e.stun > 0) { e.chargeT = null; continue; }
@@ -9606,28 +9606,34 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     shoot: ['#a9d8ff', '#1f6fd6', '#04163a'],
   };
   // the oni's ball: drawn once per look and size and kept (a growing one is the full one drawn smaller)
-  // 大砲鬼's cannon: two spoked wheels either side, and a thick iron barrel with bands and a dark bore
+  // 大砲鬼's cannon, drawn like a toy (flat colours, thick dark outlines, one gloss streak): two chunky orange wheels
+  // either side, a fat round-backed barrel with a red band and a gold lip round its mouth
+  const CN_INK = '#1a0f1e';
   function cannonWheels(e, r, [fx, fy]) {
     const nx = -fy, ny = fx;
     for (const sd of [-1, 1]) {
       const wx = e.x + nx * r * 1.0 * sd - fx * r * 0.15, wy = e.y + ny * r * 1.0 * sd - fy * r * 0.15;
       ctx.save(); ctx.translate(wx, wy); ctx.rotate(Math.atan2(fy, fx));
-      ctx.fillStyle = '#1e120a'; ctx.beginPath(); ctx.roundRect(-r * 0.72, -r * 0.3, r * 1.44, r * 0.6, r * 0.16); ctx.fill();
-      ctx.fillStyle = '#a8743f'; ctx.beginPath(); ctx.roundRect(-r * 0.62, -r * 0.2, r * 1.24, r * 0.4, r * 0.1); ctx.fill();
-      ctx.strokeStyle = '#4a2f18'; ctx.lineWidth = r * 0.09; ctx.beginPath(); for (const q of [-0.36, 0, 0.36]) { ctx.moveTo(r * q, -r * 0.2); ctx.lineTo(r * q, r * 0.2); } ctx.stroke();
-      ctx.fillStyle = '#dfe6f2'; ctx.beginPath(); ctx.arc(0, 0, r * 0.11, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = r * 0.14; ctx.strokeStyle = CN_INK; ctx.lineJoin = 'round';
+      ctx.fillStyle = '#ff9a1f'; ctx.beginPath(); ctx.roundRect(-r * 0.7, -r * 0.3, r * 1.4, r * 0.6, r * 0.3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffd23a'; ctx.beginPath(); ctx.roundRect(-r * 0.5, -r * 0.3 + r * 0.08, r * 0.6, r * 0.12, r * 0.06); ctx.fill();   // (gloss)
+      ctx.fillStyle = CN_INK; for (const q of [-0.36, 0.36]) { ctx.beginPath(); ctx.arc(r * q, 0, r * 0.07, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#fff3b0'; ctx.strokeStyle = CN_INK; ctx.lineWidth = r * 0.08; ctx.beginPath(); ctx.arc(0, 0, r * 0.13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.restore();
     }
   }
   function cannonBarrel(x, y, r, fx, fy, L, now) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(fy, fx));
-    const w0 = r * 0.62, w1 = r * 0.5;
-    const g = ctx.createLinearGradient(0, -w0, 0, w0); g.addColorStop(0, '#9fb6d8'); g.addColorStop(0.35, '#3d5680'); g.addColorStop(1, '#0e1a30');
-    ctx.fillStyle = g; ctx.strokeStyle = '#06101f'; ctx.lineWidth = r * 0.08;
-    ctx.beginPath(); ctx.moveTo(r * -0.1, -w0); ctx.lineTo(L, -w1); ctx.lineTo(L, w1); ctx.lineTo(r * -0.1, w0); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#16233c'; for (const q of [0.35, 0.75]) { const bx = L * q, bw = w0 + (w1 - w0) * q + r * 0.05; ctx.fillRect(bx - r * 0.06, -bw, r * 0.12, bw * 2); }
-    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(L - r * 0.08, -w1 - r * 0.12, r * 0.3, (w1 + r * 0.12) * 2, r * 0.06); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#02060e'; ctx.beginPath(); ctx.ellipse(L + r * 0.22, 0, r * 0.08, w1 * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+    const w0 = r * 0.46, w1 = r * 0.4, B = r * 0.55;   // (it sits on the front of the oni, the red body showing behind it)
+    ctx.lineWidth = r * 0.14; ctx.strokeStyle = CN_INK; ctx.lineJoin = 'round';
+    ctx.fillStyle = '#3a3f5c'; ctx.beginPath(); ctx.moveTo(B, -w0); ctx.lineTo(L - r * 0.15, -w1); ctx.lineTo(L - r * 0.15, w1); ctx.lineTo(B, w0); ctx.arc(B, 0, w0, Math.PI / 2, Math.PI * 1.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#7d86b3'; ctx.beginPath(); ctx.roundRect(B - w0 * 0.5, -w0 * 0.7, (L - B) * 0.8, w0 * 0.26, w0 * 0.13); ctx.fill();   // (gloss streak)
+    ctx.fillStyle = '#e8322a'; const bx = B + (L - B) * 0.4; ctx.beginPath(); ctx.roundRect(bx - r * 0.12, -w0 - r * 0.07, r * 0.24, (w0 + r * 0.07) * 2, r * 0.08); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ff8a7e'; ctx.fillRect(bx - r * 0.06, -w0 + r * 0.01, r * 0.06, w0 * 0.5);
+    // the gold lip and the dark bore
+    ctx.fillStyle = '#ffc928'; ctx.beginPath(); ctx.roundRect(L - r * 0.22, -w1 - r * 0.16, r * 0.4, (w1 + r * 0.16) * 2, r * 0.14); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff1a8'; ctx.fillRect(L - r * 0.12, -w1 - r * 0.06, r * 0.1, w1 * 0.7);
+    ctx.fillStyle = CN_INK; ctx.beginPath(); ctx.ellipse(L + r * 0.18, 0, r * 0.1, w1 * 0.78, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
   function metalBall(x, y, r, pal) { if (!silverOn) return metalBall0(x, y, r, pal); const s0 = silverOn; silverOn = 0; try { return metalBall0(x, y, r, pal); } finally { silverOn = s0; } }
@@ -9899,13 +9905,15 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         ctx.restore(); }
       const acc = ACC[EQ('acc')];
       const gz = !down ? bigScale() * hopScale() : 1;   // (an orb's hit: giant, growing and shrinking in three flickers)
-      if (gz !== 1) { ctx.save(); ctx.translate(P.x, P.y); ctx.scale(gz, gz); ctx.translate(-P.x, -P.y); }
+      const gone = hopShow && gz < 0.04;   // (fully shrunk into the exit: nothing left of it)
+      if (gone) ctx.globalAlpha = 0;
+      if (gz !== 1) { ctx.save(); ctx.translate(P.x, P.y); ctx.scale(Math.max(gz, 0.01), Math.max(gz, 0.01)); ctx.translate(-P.x, -P.y); }
       if (!down) skinUnder(look, P.x, P.y, P.r, now, P.fx || P.fy ? Math.atan2(P.fy, P.fx) : -Math.PI / 2);
       if (!down && acc) skinUnder(acc, P.x, P.y, P.r, now, P.fx || P.fy ? Math.atan2(P.fy, P.fx) : -Math.PI / 2);
       // 瞬身: while dashing the runner is gone, and there for an instant now and then
       const blink = !down && P.dashT > 0 && dashFx() === 'dash_blink', seen = Math.floor(now * 16) % 3 === 0;
       if (blink) ctx.globalAlpha = seen ? 1 : 0.18;
-      else if (hopShow && Math.floor(hopShow.k / 0.075) % 2 === 1) ctx.globalAlpha = 0.25;   // (through the exit: blinking as it shrinks)
+      else if (hopShow) ctx.globalAlpha = gone ? 0 : Math.floor(hopShow.k / 0.075) % 2 === 1 ? 0.25 : 1;   // (through the exit: blinking as it shrinks)
       // caught: the runner keeps its own skin, washed grey and dimmed (not the standard ball in grey)
       metalBall(P.x, P.y, P.r, look.m);
       skinOver(look, P.x, P.y, P.r, now, P.fx || P.fy ? Math.atan2(P.fy, P.fx) : -Math.PI / 2);
@@ -9981,7 +9989,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         const [fx, fy] = cAim, rec = e.firedAt != null && t - e.firedAt < 0.25 ? (1 - (t - e.firedAt) / 0.25) * r * 0.35 : 0, L = r * 2.1 - rec;
         cannonBarrel(e.x, e.y, r, fx, fy, L, now);
         if (e.firedAt != null && t - e.firedAt < 0.5) { const u = (t - e.firedAt) / 0.5, mx = e.x + fx * (L + r * 0.3), my = e.y + fy * (L + r * 0.3);
-          for (let k = 0; k < 3; k++) { ctx.fillStyle = `rgba(200,210,225,${0.45 * (1 - u)})`; ctx.beginPath(); ctx.arc(mx + fx * u * 0.5 + (k - 1) * fy * 0.18 * (1 + u), my + fy * u * 0.5 + (k - 1) * fx * 0.18 * (1 + u), 0.1 + 0.2 * u, 0, Math.PI * 2); ctx.fill(); } }
+          ctx.globalAlpha = 1 - u * u; ctx.lineWidth = 0.035; ctx.strokeStyle = CN_INK; ctx.fillStyle = '#ffffff';   // (cartoon puffs, outlined)
+          for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(mx + fx * u * 0.5 + (k - 1) * fy * 0.2 * (1 + u), my + fy * u * 0.5 + (k - 1) * fx * 0.2 * (1 + u), (0.1 + 0.16 * u) * (k === 1 ? 1.3 : 1), 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+          ctx.globalAlpha = 1; }
         if (e.chargeT != null) { const k = 1 - e.chargeT / SHOOT_CHARGE, mx = e.x + fx * (L + r * 0.15), my = e.y + fy * (L + r * 0.15), g = ctx.createRadialGradient(mx, my, 0, mx, my, 0.2 + 0.35 * k);
           g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.4, `rgba(110,190,255,${0.5 + 0.4 * k})`); g.addColorStop(1, 'rgba(60,140,255,0)');
           ctx.fillStyle = g; ctx.beginPath(); ctx.arc(mx, my, 0.2 + 0.35 * k, 0, Math.PI * 2); ctx.fill();
@@ -11481,7 +11491,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { btn: 'mine', say: '割れた鬼はしばらく怯み、触れても平気。|[もう一度爆弾]で倒そう', set: () => { tut.refill = true; for (const e of tut.oni) if (!e.dead) e.stun = 1e9; }, go: tutDown },
       { btn: 'mine', say: '[黒い鬼]は自分より速い。|[爆弾]を先に置いて待ち伏せしよう', set: () => { tut.refill = true; tutOni({ black: true }); }, go: tutDown },
       { say: '[大砲鬼]は大砲を持った赤い鬼。|一直線に見えると[1発だけ球]を撃ってくる', set: tutShooter, go: () => { if (orbs.length) tut.orbOut = true; return !!tut.orbOut && !orbs.length; } },
-      { say: '球に当たると[5秒間巨大化]。|鬼に捕まりやすくなる(アイテムは取りやすい)', info: true, set: () => { enemies.length = 0; tut.oni = []; tut.want = null; orbs.length = 0; P.bigT = BIG_T; } },
+      { say: '球に当たると[20秒間巨大化]。|鬼に捕まりやすくなる(アイテムは取りやすい)', info: true, set: () => { enemies.length = 0; tut.oni = []; tut.want = null; orbs.length = 0; P.bigT = BIG_T; } },
       { say: '撃つ前に[0.3秒ためて]光る。球は[4回まで曲がって]追ってくる。|[爆弾の爆発]で消すこともできる', info: true },
       { btn: 'mine', say: '[爆弾]で大砲鬼を倒そう。|爆発に触れた[球も消える]', set: () => { tut.refill = true; P.bigT = 0; if (!tut.oni.some(e => !e.dead)) tutShooter(); }, go: tutDown },
       { say: '鬼を[100体]倒すごとに[ランチャー]が届く', info: true, set: () => { orbs.length = 0; } },
@@ -13157,13 +13167,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       shadow: ['影分身ダッシュが自動で使える。ダッシュした場所に影の分身が残り、近くの鬼が分身を追う', '落とし穴が2か所(使うと40秒使えない)', '先回りの鬼(黄色)は近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる。建物の影に入っても追ってくる'],
       fuse: ['落とし穴が2か所(使うと40秒使えない)', '自爆鬼(橙色)が出る。だんだん黒い鬼より速くなる。近づくと点滅して1秒後に爆発する(点滅中は逃走者の0.9倍の速さ)。爆発の範囲は爆弾の1.5倍', '自爆鬼の「!」は輪がオレンジ色で、逃走者からいちばん遠い場所に出る(「!」が出ている間に近づくと、近くで出てくる)', ...(weekStage() === 3 ? ['マップの上は川。橋は3本'] : weekStage() === 2 ? ['マップの真ん中にやぐら'] : [])] }[route] || [];
     $('rankInfoBody').innerHTML = `
-      <section><h3>ランクレース</h3>${li(['捕まるまでの逃走時間で競う', '2分ごとに右端に出口が30秒だけ開く(鍵はいらない)。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は10秒後', `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる'])}</section>
+      <section><h3>ランクレース</h3>${li(['捕まるまでの逃走時間で競う', '2分ごとに右端に出口が30秒だけ開く(鍵はいらない)。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後', `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる'])}</section>
       <section><h3>報酬(★)</h3>${li(['週が終わったときの順位で★がもらえる(週明けに✉️(メール)に届く)', '順位は名前を登録してランキングに載った記録で決まる', `101位以下・名前なしでも、その週に1回遊べば★${RANK_PRIZE_LOW}`])}<table><tr><th>順位</th><th>★</th></tr>${RANK_PRIZE.map(([r, n], i) => `<tr><td>${r <= 3 ? r + '位' : (RANK_PRIZE[i - 1][0] + 1) + '〜' + r + '位'}</td><td>★${n}</td></tr>`).join('')}<tr><td>101位以下</td><td>★${RANK_PRIZE_LOW}</td></tr></table></section>
       <section><h3>補給</h3>${li(['2分から毎分届く: 爆弾2個', `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
       <section><h3>拾えるもの</h3>${li([`爆弾の箱: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
       <section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
         ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, route === 'fuse'), '鬼はLv15から始まり、1分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>
-      <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '2分から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.3秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者より速く、4回まで曲がって追ってくる(その後は壁に当たると消える)。当たると5秒間巨大化し、捕まる距離が1.8倍に(バリアで1回防げる。爆弾で球も消せる)' + '。マップに1体はいるように出てくる', '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
+      <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '2分から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.3秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者より速く、4回まで曲がって追ってくる(その後は壁に当たると消える)。当たると20秒間巨大化し、捕まる距離が1.8倍に(バリアで1回防げる。爆弾で球も消せる)' + '。マップに1体はいるように出てくる', '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
       <section><h3>時間で変わること</h3>${li(['3分から毎分: 通路か広場が2か所ふさがり、建物が2か所削れて道になる(マップ4は1か所ずつ。赤と水色に光って予告)', 'ふさがる道は10秒前から赤く点滅、最後の3秒は数字が出る。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前から水色に点滅。3秒前に先に道になり、その3秒だけ加速レーン(逃走者だけ速くなる)', '6分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく。マップ1にいる間だけ', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
       <section><h3>今週のマップ(${weekMapName()})</h3>${li([...own, '加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'])}</section>
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
@@ -13191,7 +13201,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       : n === 1 ? ['ふつうの鬼(赤)がほとんど', '先回りの鬼(黄色): まれにまざる(約6%)。逃走者の行く先に回り込む']
       : n === 2 ? ['先回りの鬼(黄色): ときどきまざる(約13%)', 'バリア鬼: 爆発に1回耐える。マップにいないとき、ときどきまざる']
       : ['先回りの鬼(黄色)とバリア鬼がよくまざる', '2分〜4分: 1分ごとに黒い鬼(逃走者より速い)が1体まざる', '4分から: 黒い鬼が、マップに必ず1体はいるように出てくる', '4分から: バリア鬼が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず2体はいるように出てくる'];
-    if (n <= 2) kinds.push('1分から: 逃走者より速い黒い鬼が、マップに必ず1体はいるように出てくる', ...(n === 2 ? ['1分から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.3秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者より速く、4回まで曲がって追ってくる(その後は壁に当たると消える)。当たると5秒間巨大化し、捕まる距離が1.8倍に(バリアで1回防げる。爆弾で球も消せる)' + '。マップに1体はいるように出てくる'] : []), '鬼はLv15から始まり、1分で最高速のLv25になる(ランクレースと同じ)', );
+    if (n <= 2) kinds.push('1分から: 逃走者より速い黒い鬼が、マップに必ず1体はいるように出てくる', ...(n === 2 ? ['1分から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.3秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者より速く、4回まで曲がって追ってくる(その後は壁に当たると消える)。当たると20秒間巨大化し、捕まる距離が1.8倍に(バリアで1回防げる。爆弾で球も消せる)' + '。マップに1体はいるように出てくる'] : []), '鬼はLv15から始まり、1分で最高速のLv25になる(ランクレースと同じ)', );
     const own = [];
     if (n === 4 && daily && daily.key === 'd1') own.push('加速装置が10か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'); else if (ms >= 2) own.push('加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない');
     // (the survival nights always have their two pits, on whichever map they are played)
