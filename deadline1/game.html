@@ -1807,7 +1807,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <div class="picks" id="tutPicks">
         <button class="pick" data-tut="first1" type="button"><b>基本1 基本操作</b><span><i>走る・ダッシュ・</i><i>爆弾・</i><i>「!」を踏む・</i><i>ランチャー</i></span></button>
         <button class="pick" data-tut="first2" type="button"><b>基本2 マップの仕掛け</b><span><i>加速装置・</i><i>封鎖と開通・</i><i>落とし穴</i></span></button>
-        <button class="pick" data-tut="first3" type="button"><b>基本3 鬼の種類</b><span><i>黄色い鬼・</i><i>バリア鬼・</i><i>黒い鬼・</i><i>砲台鬼</i></span></button>
+        <button class="pick" data-tut="first3" type="button"><b>基本3 鬼の種類</b><span><i>黄色い鬼・</i><i>バリア鬼・</i><i>黒い鬼・</i><i>大砲鬼</i></span></button>
         <button class="pick" data-tut="rk_d1" type="button"><b>マップ1</b><span><i>停電</i></span></button>
         <button class="pick" data-tut="rk_d2" type="button"><b>マップ2</b><span><i>ワープポイント</i></span></button>
         <button class="pick" data-tut="rk_d3" type="button"><b>マップ3</b><span><i>分裂する黄色い鬼・</i><i>影の鬼・</i><i>影分身ダッシュ</i></span></button>
@@ -6347,12 +6347,18 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // shuts is crushed, the runner caught. A block to be cut: the same 10 s of cyan, then CARVE_EARLY s before its time it
   // opens as a speed lane (the runner only, while it blinks), plain street after)
   const SEAL_EVERY_FROM = 180, SEAL_WARN = 10, SEAL_COUNT = 3, CARVE_EARLY = 3;
-  // 砲台鬼 (blue): very slow; seeing the runner straight down a street, it charges 1 s and shoots an orb (4 s between);
-  // an orb on the runner makes it giant for 5 s (the catch 1.5 times as far); a barrier takes one
-  const SHOOT_MULT = 0.5, SHOOT_CHARGE = 1, SHOOT_COOL = 4, SHOOT_RANGE = 12, ORB_MULT = 1.3, ORB_LIFE = 6, ORB_R = 0.16, BIG_T = 5, BIG_K = 1.5, SHOOT_GAP = 8;
+  // 大砲鬼 (blue): very slow; seeing the runner straight down a street, it charges 0.5 s and shoots an orb (4 s between);
+  // an orb on the runner makes it giant for 5 s (the catch 1.8 times as far); a barrier takes one
+  const SHOOT_MULT = 0.5, SHOOT_CHARGE = 0.5, SHOOT_COOL = 4, SHOOT_RANGE = 12, ORB_MULT = 1.3, ORB_LIFE = 6, ORB_R = 0.16, BIG_T = 5, BIG_K = 1.8, SHOOT_GAP = 8;
   let orbs = [];
   const shooterFrom = () => stageN === 3 && rankRun && !special ? 120 : stLite() && stageN === 2 ? 60 : 1e9;
-  const bigK = () => P && P.bigT > 0 ? BIG_K : 1;
+  // growing as a certain plumber does: three flickers between sizes, each a little bigger, then giant; shrinking the same way back
+  const BIG_STEP = 0.12, BIG_SEQ = [1.27, 1, 1.53, 1.13, 1.8, 1.4, 1.8];
+  const bigScale = () => { if (!P || !(P.bigT > 0)) return 1; const T = BIG_SEQ.length * BIG_STEP, e = BIG_T - P.bigT;
+    if (e < T) return BIG_SEQ[Math.min(BIG_SEQ.length - 1, Math.floor(e / BIG_STEP))] * BIG_K / 1.8;
+    if (P.bigT < T) return BIG_SEQ[Math.min(BIG_SEQ.length - 1, Math.floor(P.bigT / BIG_STEP))] * BIG_K / 1.8;
+    return BIG_K; };
+  const bigK = () => bigScale();
   let seals = [];   // { at, tiles: [tile index, ...], on }
   // and at each of those times (once per time) a building is cut through into street, three tiles in a line opening a way
   // between two streets: down (or across) the middle of a block (a joined one too), one half of a block with an alley
@@ -7253,7 +7259,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (P.alarmT <= 0) { klaxon(2, 0.018); P.alarmT = hasKey ? 1.4 : 2.4; }
     }
     // stage 2: when the exit opens, one black oni (faster than you) joins the chase
-    if (!tut && t >= shooterFrom() && !enemies.some(e => e.shoot) && !pending.some(w => w.shoot)) {   // (砲台鬼: one about, another SHOOT_GAP s after one goes)
+    if (!tut && t >= shooterFrom() && !enemies.some(e => e.shoot) && !pending.some(w => w.shoot)) {   // (大砲鬼: one about, another SHOOT_GAP s after one goes)
       if (P.shootAt == null) P.shootAt = P.shotOnce ? t + SHOOT_GAP : t;
       if (t >= P.shootAt) { queueSpawn(0); pending[pending.length - 1].shoot = true; P.shootAt = null; P.shotOnce = true; }
     }
@@ -7468,7 +7474,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const sx = s.x, sy = s.y;   // (every oni, a bomber too, steps out of its own !)
       if (s.tut) { black = !!s.black; tough = !!s.tough; amb = !!s.amb; bomber = !!s.bomber; }
       if (tough) toughWave = true;
-      if (s.shoot) black = tough = amb = bomber = false;   // (砲台鬼: its own kind alone)
+      if (s.shoot) black = tough = amb = bomber = false;   // (大砲鬼: its own kind alone)
       if (s.lv && rankPace()) level = Math.max(level || 1, s.lv);
       enemies.push({ x: sx, y: sy, r: R_ENEMY, vx: 0, vy: 0, bias: Math.random(), var: 0.94 + Math.random() * 0.12, born: t, hp: tough ? 2 : 1, tough, armored: tough, amb, black, bomber, shoot: !!s.shoot, stun: 0 });
       if (s.tut && tut) { enemies[enemies.length - 1].tut = true; tut.oni.push(enemies[enemies.length - 1]); }
@@ -7504,7 +7510,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // 影踏み: near the runner, the yellow oni splits off its shadow (not while it stands in a building's shadow)
       // (only the yellow one: a black one that split as well was too strong)
       if (e.amb && !e.split && shadowStory() && Math.hypot(P.x - e.x, P.y - e.y) < SPLIT_D) shadeSplit(e);
-      if (e.shoot && e.chargeT != null) { e.vx *= 0.8; e.vy *= 0.8; continue; }   // (砲台鬼: stands still while it charges)
+      if (e.shoot && e.chargeT != null) { e.vx *= 0.8; e.vy *= 0.8; continue; }   // (大砲鬼: stands still while it charges)
       if (e.kbT > 0) { const u = Math.min(1, e.kbT / (e.kbT0 || KB_T)); e.vx = e.kbx * u; e.vy = e.kby * u; move(e, e.vx, e.vy, dt); e.kbT -= dt; continue; }
       const tx = Math.floor(e.x), ty = Math.floor(e.y);
       // the yellow oni cuts ahead while it is still some way off; up close it chases like the rest
@@ -7580,14 +7586,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (d > 0 && d < 0.62 && !p.black && !q.black && !p.amb && !q.amb && !p.shade && !q.shade && !p.bomber && !q.bomber) { const k = (0.62 - d) / 2; p.x -= dx / d * k; p.y -= dy / d * k; q.x += dx / d * k; q.y += dy / d * k; collide(p); collide(q); }
     }
 
-    // 砲台鬼: the runner straight down the street from it, in sight and in range: 1 s charging, then an orb that way
+    // 大砲鬼: the runner straight down the street from it, in sight and in range: 1 s charging, then an orb that way
     for (const e of enemies) {
       if (!e.shoot || e.dead) continue;
       e.cool = Math.max(0, (e.cool || 0) - dt);
       if (e.chargeT != null) {
         if (e.stun > 0) { e.chargeT = null; continue; }
         e.chargeT -= dt;
-        if (e.chargeT <= 0) { e.chargeT = null; e.cool = SHOOT_COOL; orbs.push({ x: e.x + e.aimX * 0.3, y: e.y + e.aimY * 0.3, dx: e.aimX, dy: e.aimY, t: 0 }); tone(520, 0.12, 'square', 0.05, 180); }
+        if (e.chargeT <= 0) { e.chargeT = null; e.cool = SHOOT_COOL; e.firedAt = t; orbs.push({ x: e.x + e.aimX * 0.3, y: e.y + e.aimY * 0.3, dx: e.aimX, dy: e.aimY, t: 0 }); tone(520, 0.12, 'square', 0.05, 180); tone(90, 0.18, 'sawtooth', 0.05, 50); }
         continue;
       }
       if (e.cool > 0 || e.stun > 0 || air) continue;
@@ -9572,6 +9578,30 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     shoot: ['#a9d8ff', '#1f6fd6', '#04163a'],
   };
   // the oni's ball: drawn once per look and size and kept (a growing one is the full one drawn smaller)
+  // 大砲鬼's cannon: two spoked wheels either side, and a thick iron barrel with bands and a dark bore
+  function cannonWheels(e, r, [fx, fy]) {
+    const nx = -fy, ny = fx;
+    for (const sd of [-1, 1]) {
+      const wx = e.x + nx * r * 1.0 * sd - fx * r * 0.15, wy = e.y + ny * r * 1.0 * sd - fy * r * 0.15;
+      ctx.save(); ctx.translate(wx, wy); ctx.rotate(Math.atan2(fy, fx));
+      ctx.fillStyle = '#1e120a'; ctx.beginPath(); ctx.roundRect(-r * 0.72, -r * 0.3, r * 1.44, r * 0.6, r * 0.16); ctx.fill();
+      ctx.fillStyle = '#a8743f'; ctx.beginPath(); ctx.roundRect(-r * 0.62, -r * 0.2, r * 1.24, r * 0.4, r * 0.1); ctx.fill();
+      ctx.strokeStyle = '#4a2f18'; ctx.lineWidth = r * 0.09; ctx.beginPath(); for (const q of [-0.36, 0, 0.36]) { ctx.moveTo(r * q, -r * 0.2); ctx.lineTo(r * q, r * 0.2); } ctx.stroke();
+      ctx.fillStyle = '#dfe6f2'; ctx.beginPath(); ctx.arc(0, 0, r * 0.11, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+  function cannonBarrel(x, y, r, fx, fy, L, now) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(fy, fx));
+    const w0 = r * 0.62, w1 = r * 0.5;
+    const g = ctx.createLinearGradient(0, -w0, 0, w0); g.addColorStop(0, '#9fb6d8'); g.addColorStop(0.35, '#3d5680'); g.addColorStop(1, '#0e1a30');
+    ctx.fillStyle = g; ctx.strokeStyle = '#06101f'; ctx.lineWidth = r * 0.08;
+    ctx.beginPath(); ctx.moveTo(r * -0.1, -w0); ctx.lineTo(L, -w1); ctx.lineTo(L, w1); ctx.lineTo(r * -0.1, w0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#16233c'; for (const q of [0.35, 0.75]) { const bx = L * q, bw = w0 + (w1 - w0) * q + r * 0.05; ctx.fillRect(bx - r * 0.06, -bw, r * 0.12, bw * 2); }
+    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(L - r * 0.08, -w1 - r * 0.12, r * 0.3, (w1 + r * 0.12) * 2, r * 0.06); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#02060e'; ctx.beginPath(); ctx.ellipse(L + r * 0.22, 0, r * 0.08, w1 * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
   function metalBall(x, y, r, pal) { if (!silverOn) return metalBall0(x, y, r, pal); const s0 = silverOn; silverOn = 0; try { return metalBall0(x, y, r, pal); } finally { silverOn = s0; } }
   function metalBall0(x, y, r, pal) {
     const R = Math.max(r, R_ENEMY), c = sprite('ball' + pal.join() + R.toFixed(3), R * 2 + 0.1, R * 2 + 0.1, g => metalBallDraw(g, 0, 0, R, pal)), k = r / R;
@@ -9837,7 +9867,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         ctx.fillStyle = `rgba(255,225,140,${0.95 * pu})`; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - r.dx * 0.32 + nx * 0.2, ey - r.dy * 0.32 + ny * 0.2); ctx.lineTo(ex - r.dx * 0.32 - nx * 0.2, ey - r.dy * 0.32 - ny * 0.2); ctx.closePath(); ctx.fill();
         ctx.restore(); }
       const acc = ACC[EQ('acc')];
-      const gz = !down && P.bigT > 0 ? (P.bigT < 1 && Math.sin(now * 24) < 0 ? 1 : BIG_K) : 1;   // (an orb's hit: giant, blinking back in its last second)
+      const gz = !down ? bigScale() : 1;   // (an orb's hit: giant, growing and shrinking in three flickers)
       if (gz !== 1) { ctx.save(); ctx.translate(P.x, P.y); ctx.scale(gz, gz); ctx.translate(-P.x, -P.y); }
       if (!down) skinUnder(look, P.x, P.y, P.r, now, P.fx || P.fy ? Math.atan2(P.fy, P.fx) : -Math.PI / 2);
       if (!down && acc) skinUnder(acc, P.x, P.y, P.r, now, P.fx || P.fy ? Math.atan2(P.fy, P.fx) : -Math.PI / 2);
@@ -9904,6 +9934,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         ctx.strokeStyle = 'rgba(255,120,60,0.8)'; ctx.lineWidth = 0.05; ctx.setLineDash([0.15, 0.12]); ctx.beginPath(); ctx.arc(e.x, e.y, bomberR(), 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
         ctx.strokeStyle = 'rgba(255,230,180,0.7)'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.arc(e.x, e.y, r + (bomberR() - r) * k, 0, Math.PI * 2); ctx.stroke();
       }
+      const cAim = e.shoot ? (e.chargeT != null ? [e.aimX, e.aimY] : Math.hypot(e.vx, e.vy) > 0.05 ? [e.vx / Math.hypot(e.vx, e.vy), e.vy / Math.hypot(e.vx, e.vy)] : [e.aimX || 0, e.aimY || 1]) : null;
+      if (e.shoot) cannonWheels(e, r, cAim);
       metalBall(e.x, e.y, r, e.shoot ? METAL.shoot : e.shade || e.shLook ? METAL.shade : e.bomber ? METAL.bomber : e.black ? METAL.black : e.amb ? METAL.amb : METAL.oni);
       ctx.globalAlpha = 1;
       if (e.bomber) {
@@ -9913,10 +9945,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         if (e.fuseT != null && Math.sin(now * (14 + (1 - e.fuseT / BOMBER_FUSE) * 30)) > 0) { ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.arc(e.x, e.y, r, 0, Math.PI * 2); ctx.fill(); }
       }
       drawOniElem(e, r, now);
-      if (e.shoot) {   // (a barrel the way it faces; charging, a growing white-blue glow at its mouth)
-        const fx = e.chargeT != null ? e.aimX : (Math.hypot(e.vx, e.vy) > 0.05 ? e.vx / Math.hypot(e.vx, e.vy) : 0), fy = e.chargeT != null ? e.aimY : (Math.hypot(e.vx, e.vy) > 0.05 ? e.vy / Math.hypot(e.vx, e.vy) : 1);
-        ctx.strokeStyle = '#0a2a5a'; ctx.lineWidth = 0.13; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(e.x + fx * r * 0.5, e.y + fy * r * 0.5); ctx.lineTo(e.x + fx * r * 1.35, e.y + fy * r * 1.35); ctx.stroke();
-        if (e.chargeT != null) { const k = 1 - e.chargeT / SHOOT_CHARGE, mx = e.x + fx * r * 1.4, my = e.y + fy * r * 1.4, g = ctx.createRadialGradient(mx, my, 0, mx, my, 0.2 + 0.35 * k);
+      if (e.shoot) {   // (a cannon's barrel the way it faces, kicking back as it fires; charging, a growing white-blue glow at its mouth)
+        const [fx, fy] = cAim, rec = e.firedAt != null && t - e.firedAt < 0.25 ? (1 - (t - e.firedAt) / 0.25) * r * 0.35 : 0, L = r * 2.1 - rec;
+        cannonBarrel(e.x, e.y, r, fx, fy, L, now);
+        if (e.firedAt != null && t - e.firedAt < 0.5) { const u = (t - e.firedAt) / 0.5, mx = e.x + fx * (L + r * 0.3), my = e.y + fy * (L + r * 0.3);
+          for (let k = 0; k < 3; k++) { ctx.fillStyle = `rgba(200,210,225,${0.45 * (1 - u)})`; ctx.beginPath(); ctx.arc(mx + fx * u * 0.5 + (k - 1) * fy * 0.18 * (1 + u), my + fy * u * 0.5 + (k - 1) * fx * 0.18 * (1 + u), 0.1 + 0.2 * u, 0, Math.PI * 2); ctx.fill(); } }
+        if (e.chargeT != null) { const k = 1 - e.chargeT / SHOOT_CHARGE, mx = e.x + fx * (L + r * 0.15), my = e.y + fy * (L + r * 0.15), g = ctx.createRadialGradient(mx, my, 0, mx, my, 0.2 + 0.35 * k);
           g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.4, `rgba(110,190,255,${0.5 + 0.4 * k})`); g.addColorStop(1, 'rgba(60,140,255,0)');
           ctx.fillStyle = g; ctx.beginPath(); ctx.arc(mx, my, 0.2 + 0.35 * k, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = `rgba(140,205,255,${0.35 + 0.4 * Math.abs(Math.sin(now * 14))})`; ctx.lineWidth = 0.04; ctx.setLineDash([0.12, 0.14]); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + fx * 3, my + fy * 3); ctx.stroke(); ctx.setLineDash([]); }
@@ -9932,10 +9966,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const vl = Math.hypot(e.vx, e.vy) || 1;
       // one eye looking where it runs; the black oni's is red
       ctx.fillStyle = e.black ? '#ff3b30' : e.shade || e.shLook ? '#f6e7a0' : '#0c0f16';
-      ctx.beginPath(); ctx.arc(e.x + e.vx / vl * r * 0.4, e.y + e.vy / vl * r * 0.4, r * 0.24, 0, Math.PI * 2); ctx.fill();
+      if (e.shoot && cAim) { ctx.beginPath(); ctx.arc(e.x - cAim[0] * r * 0.5, e.y - cAim[1] * r * 0.5, r * 0.22, 0, Math.PI * 2); ctx.fill(); }   // (大砲鬼: its eye behind the barrel)
+      else { ctx.beginPath(); ctx.arc(e.x + e.vx / vl * r * 0.4, e.y + e.vy / vl * r * 0.4, r * 0.24, 0, Math.PI * 2); ctx.fill(); }
     }
 
-    // 砲台鬼's orbs (bright, so they show in a blackout too)
+    // 大砲鬼's orbs (bright, so they show in a blackout too)
     for (const o of orbs) { const g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, ORB_R * 2.6);
       g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(120,195,255,0.95)'); g.addColorStop(1, 'rgba(40,120,255,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, o.y, ORB_R * 2.6, 0, Math.PI * 2); ctx.fill(); }
@@ -11407,16 +11442,16 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // the barrier just broke: hold the daze long enough to read about it
       { btn: 'mine', say: '割れた鬼はしばらく怯み、触れても平気。|[もう一度爆弾]で倒そう', set: () => { tut.refill = true; for (const e of tut.oni) if (!e.dead) e.stun = 1e9; }, go: tutDown },
       { btn: 'mine', say: '[黒い鬼]は自分より速い。|[爆弾]を先に置いて待ち伏せしよう', set: () => { tut.refill = true; tutOni({ black: true }); }, go: tutDown },
-      { say: '[砲台鬼](青)はとても遅いが、|一直線に見えると[球]を撃ってくる', set: tutShooter, go: () => { if (orbs.length) tut.orbOut = true; return !!tut.orbOut && !orbs.length; } },
+      { say: '[大砲鬼](青)はとても遅いが、|一直線に見えると[球]を撃ってくる', set: tutShooter, go: () => { if (orbs.length) tut.orbOut = true; return !!tut.orbOut && !orbs.length; } },
       { say: '球に当たると[5秒間巨大化]。|鬼に捕まりやすくなる(アイテムは取りやすい)', info: true, set: () => { enemies.length = 0; tut.oni = []; tut.want = null; orbs.length = 0; P.bigT = BIG_T; } },
-      { say: '撃つ前に[1秒ためて]光る。球は[1回だけ曲がって]追ってくる。|[角を2回曲がって]かわそう', info: true },
-      { btn: 'mine', say: '[爆弾]で砲台鬼を倒そう。|爆発に触れた[球も消える]', set: () => { tut.refill = true; P.bigT = 0; if (!tut.oni.some(e => !e.dead)) tutShooter(); }, go: tutDown },
+      { say: '撃つ前に[0.5秒ためて]光る。球は[1回だけ曲がって]追ってくる。|[角を2回曲がって]かわそう', info: true },
+      { btn: 'mine', say: '[爆弾]で大砲鬼を倒そう。|爆発に触れた[球も消える]', set: () => { tut.refill = true; P.bigT = 0; if (!tut.oni.some(e => !e.dead)) tutShooter(); }, go: tutDown },
       { say: '鬼を[100体]倒すごとに[ランチャー]が届く', info: true, set: () => { orbs.length = 0; } },
       // the streets changing (from stage 2; own: on 1-2's practice only, not brought into 2-2's, 3-2's or 4-2's): a stretch near by warned in red and shut, a block warned in cyan and cut
       { own: true, say: '[赤く光った]道がふさがる。|ふさがる瞬間、中の[鬼は潰れる](自分も捕まる)', set: tutSealDemo, go: tutSealGo },
       { own: true, say: '[水色に光った]建物は3秒前に道になり、|その3秒だけ[加速レーン]になる', info: true },
       { tail: true, say: '2分から爆弾が支給される', info: true },
-      { say: '[2分]で出口が開く。|1分から[黒い鬼]と[砲台鬼]が現れる', end: true },
+      { say: '[2分]で出口が開く。|1分から[黒い鬼]と[大砲鬼]が現れる', end: true },
     ],
     3: [
       { pit: true, say: '[落とし穴]のふたに乗って離れると開く。|乗ってみよう', set: () => tutHolePlace(tut.hole), go: () => { const h = holes.find(q => q.open); if (h) tut.hole = h; return !!h; } },
@@ -11463,16 +11498,16 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // 電脳都市 and 縁日通り: no new rule of their own, only the stage's times (and stage 2's lessons, the first time)
     c2: [
       { tail: true, say: '2分から爆弾が支給される', info: true },
-      { say: '[2分]で出口が開く。|1分から[黒い鬼]と[砲台鬼]が現れる', end: true },
+      { say: '[2分]で出口が開く。|1分から[黒い鬼]と[大砲鬼]が現れる', end: true },
     ],
     b2: [
       { tail: true, say: '2分から爆弾が支給される', info: true },
-      { say: '[2分]で出口が開く。|1分から[黒い鬼]と[砲台鬼]が現れる', end: true },
+      { say: '[2分]で出口が開く。|1分から[黒い鬼]と[大砲鬼]が現れる', end: true },
     ],
     k2: [
       // (the practice's oni go, and with them the cover that kept the runner from being caught while reading)
       { tail: true, say: '2分から爆弾が支給される', info: true, set: () => { enemies.length = 0; tut.oni = []; tut.pinc = null; P.inv = 0; } },
-      { say: '[2分]で出口が開く。|1分から[黒い鬼]と[砲台鬼]が現れる', end: true },
+      { say: '[2分]で出口が開く。|1分から[黒い鬼]と[大砲鬼]が現れる', end: true },
     ],
     '3c': [
       { tail: true, say: '2分から毎分補給が届く', info: true },
@@ -11484,7 +11519,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the basics: 1-1's and 2-1's practice and the pits, as one on STAGE1's map (the pits are on every map)
   // (from the list, in three: 1 the controls, 2 the map's gimmicks, 3 the kinds of oni; the first run after install: all three)
   let tutPart = 0;
-  const firstPart = x => /黄色い鬼|角で挟まれる|バリア鬼|割れた鬼|黒い鬼|砲台鬼|巨大化|射線/.test(x.say) ? 3 : x.pit || /加速装置|ふさが|削れ/.test(x.say) ? 2 : 1;
+  const firstPart = x => /黄色い鬼|角で挟まれる|バリア鬼|割れた鬼|黒い鬼|大砲鬼|巨大化|射線/.test(x.say) ? 3 : x.pit || /加速装置|ふさが|削れ/.test(x.say) ? 2 : 1;
   const firstSteps = () => {
     const all = [...TUT[1].filter(x => !x.end && !x.tail), ...TUT[2].filter(x => !x.end && !x.tail), ...TUT[3].filter(x => x.pit && !x.end)];
     if (!tutPart) return [...all, { say: 'これで基本はおしまい。|[ステージ1]で1分逃げ切ろう', end: true }];
@@ -11707,7 +11742,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const i = c[Math.floor(Math.random() * c.length)];
     return { x: i % COLS + 0.5, y: ((i / COLS) | 0) + 0.5 };
   }
-  // 砲台鬼's practice: one comes out down the longest straight street from the runner (up to 9 tiles), in its line of fire
+  // 大砲鬼's practice: one comes out down the longest straight street from the runner (up to 9 tiles), in its line of fire
   function tutShooter() {
     enemies.length = 0; tut.oni = []; orbs.length = 0; tut.orbOut = false;
     const px = Math.floor(P.x), py = Math.floor(P.y); let best = null;
@@ -13073,7 +13108,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (and what is supplied when; on 3-1 to 3-3, the shadow dash)
     const shadow = MAP_CHOICE && ROUTE[mapSkin] === 'shadow' ? '\n・影分身ダッシュ: ダッシュした場所に分身が残り、鬼が追う' : '';
     $('spMsg').textContent = n === 3 ? (MAP_CHOICE ? `${mmss(STORY_EXIT)}で出口が開く。鍵を拾って脱出せよ。\n・2分から毎分、爆弾2個が補給される` + shadow : '出口なし。捕まるまで逃げ続けるステージ。\n・2分から毎分、爆弾2個が補給される')
-      : `${mmss(EXIT_AT2)}で出口が開く。鍵を拾って脱出せよ。\n・鬼はLv15から1分で最高速のLv25に\n・30秒ごとに道がふさがり(中の鬼は潰れる)、建物が削れる(3秒だけ加速レーン)\n・1分から毎分10秒の停電、黒い鬼と砲台鬼(青・球を撃つ)が1体ずつ出てくる`;
+      : `${mmss(EXIT_AT2)}で出口が開く。鍵を拾って脱出せよ。\n・鬼はLv15から1分で最高速のLv25に\n・30秒ごとに道がふさがり(中の鬼は潰れる)、建物が削れる(3秒だけ加速レーン)\n・1分から毎分10秒の停電、黒い鬼と大砲鬼(青・球を撃つ)が1体ずつ出てくる`;
   }
   // the weekly ranking's details: what comes when, from the game's own numbers
   function rankInfo() {
@@ -13090,7 +13125,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <section><h3>拾えるもの</h3>${li([`爆弾の箱: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
       <section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
         ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, route === 'fuse'), '鬼はLv15から始まり、1分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>
-      <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '2分から: '+'砲台鬼(青): とても遅い。縦か横の一直線で見えると1秒ためて球を撃つ。球は逃走者より速く、逃走者の通りに来ると1回だけ曲がって追ってくる(その後は壁に当たると消える)。当たると5秒間巨大化し、捕まる距離が1.5倍に(バリアで1回防げる。爆弾で球も消せる)' + '。マップに1体はいるように出てくる', '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
+      <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '2分から: '+'大砲鬼(青): とても遅い。縦か横の一直線で見えると0.5秒ためて球を撃つ。球は逃走者より速く、逃走者の通りに来ると1回だけ曲がって追ってくる(その後は壁に当たると消える)。当たると5秒間巨大化し、捕まる距離が1.8倍に(バリアで1回防げる。爆弾で球も消せる)' + '。マップに1体はいるように出てくる', '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
       <section><h3>時間で変わること</h3>${li(['3分から毎分: 通路か広場が2か所ふさがり、建物が2か所削れて道になる(マップ4は1か所ずつ。赤と水色に光って予告)', 'ふさがる道は10秒前から赤く点滅、最後の3秒は数字が出る。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前から水色に点滅。3秒前に先に道になり、その3秒だけ加速レーン(逃走者だけ速くなる)', '6分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。マップ1にいる間だけ', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
       <section><h3>今週のマップ(${weekMapName()})</h3>${li([...own, '加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'])}</section>
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
@@ -13118,7 +13153,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       : n === 1 ? ['ふつうの鬼(赤)がほとんど', '先回りの鬼(黄色): まれにまざる(約6%)。逃走者の行く先に回り込む']
       : n === 2 ? ['先回りの鬼(黄色): ときどきまざる(約13%)', 'バリア鬼: 爆発に1回耐える。マップにいないとき、ときどきまざる']
       : ['先回りの鬼(黄色)とバリア鬼がよくまざる', '2分〜4分: 1分ごとに黒い鬼(逃走者より速い)が1体まざる', '4分から: 黒い鬼が、マップに必ず1体はいるように出てくる', '4分から: バリア鬼が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず2体はいるように出てくる'];
-    if (n <= 2) kinds.push('1分から: 逃走者より速い黒い鬼が、マップに必ず1体はいるように出てくる', ...(n === 2 ? ['1分から: '+'砲台鬼(青): とても遅い。縦か横の一直線で見えると1秒ためて球を撃つ。球は逃走者より速く、逃走者の通りに来ると1回だけ曲がって追ってくる(その後は壁に当たると消える)。当たると5秒間巨大化し、捕まる距離が1.5倍に(バリアで1回防げる。爆弾で球も消せる)' + '。マップに1体はいるように出てくる'] : []), '鬼はLv15から始まり、1分で最高速のLv25になる(ランクレースと同じ)', );
+    if (n <= 2) kinds.push('1分から: 逃走者より速い黒い鬼が、マップに必ず1体はいるように出てくる', ...(n === 2 ? ['1分から: '+'大砲鬼(青): とても遅い。縦か横の一直線で見えると0.5秒ためて球を撃つ。球は逃走者より速く、逃走者の通りに来ると1回だけ曲がって追ってくる(その後は壁に当たると消える)。当たると5秒間巨大化し、捕まる距離が1.8倍に(バリアで1回防げる。爆弾で球も消せる)' + '。マップに1体はいるように出てくる'] : []), '鬼はLv15から始まり、1分で最高速のLv25になる(ランクレースと同じ)', );
     const own = [];
     if (n === 4 && daily && daily.key === 'd1') own.push('加速装置が10か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'); else if (ms >= 2) own.push('加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない');
     // (the survival nights always have their two pits, on whichever map they are played)
