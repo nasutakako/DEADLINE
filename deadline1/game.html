@@ -6350,9 +6350,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // stage 3: from 3:00, every minute one stretch shuts for good: a street (joining the blocks beside it, or along a plaza)
   // or a line across a plaza (not one with a warp point or a pit in it); a red glow on it for SEAL_WARN s first (a
   // story's stage 3 never by the right edge, where the way out opens)
-  // (warned 10 s ahead: a faint blink, then for the last SEAL_COUNT s a strong one with 3-2-1 on it; every oni in it as it
-  // shuts is crushed, the runner caught. A block to be cut: the same 10 s of cyan, then CARVE_EARLY s before its time it
-  // opens as a speed lane (the runner only, while it blinks), plain street after)
+  // (warned 10 s ahead: a faint blink, then for the last SEAL_COUNT s a quick one; the runner going through it sets it off at
+  // once; every oni in it as it shuts is crushed, the runner caught. A block to be cut: the same 10 s of cyan, opened at once
+  // by the runner running against it, a speed lane (the runner only, while it blinks) for CARVE_EARLY s after, plain street after)
   const SEAL_EVERY_FROM = 180, SEAL_WARN = 10, SEAL_COUNT = 3, CARVE_EARLY = 3;
   // 大砲鬼 (blue): very slow; seeing the runner straight down a street, it charges 0.3 s and shoots an orb (4 s between);
   // an orb on the runner makes it giant for 5 s (the catch 1.8 times as far); a barrier takes one
@@ -6757,7 +6757,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function fireSeal(q) {
     if (!setSeal(q, true) || !q.tiles.length) return;
     flowKey = -1; shadeKey = ''; renderMapCache();
-    recEv(['s', q.at, q.tiles.join(',')]);
+    q.firedAt = t; recEv(['s', t, q.tiles.join(',')]);
     // everything standing in it as it shuts: the oni crushed (the warned ones never come), the runner caught
     { const inq = o => q.tiles.includes(idx(Math.floor(o.x), Math.floor(o.y)));
       let n = 0;
@@ -6837,7 +6837,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function fireCarve(q) {
     if (!setCarve(q, true) || !q.tiles.length) return;
     flowKey = -1; shadeKey = ''; renderMapCache();
-    recEv(['c', q.at, q.tiles.join(',')]);
+    q.openAt = t; recEv(['c', t, q.tiles.join(',')]);
     flow(Math.floor(P.x), Math.floor(P.y));
     shake = reduceMotion ? 0 : Math.max(shake, 0.3); flash = Math.max(flash, 0.25);
     noise(0.35, 0.08); tone(140, 0.3, 'triangle', 0.06, 300);
@@ -6882,28 +6882,23 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const T = rp ? rp.time : t, wt = whiteTown();
     for (const q of carves) {   // (the building about to be cut away: a cyan glow and outline, pulsing)
       // (open: a speed lane, blinking bright, for CARVE_EARLY s; then plain street)
-      if (q.on) { if (T >= q.at + CARVE_EARLY) continue; const a = 0.5 + 0.5 * Math.abs(Math.sin(now * 10));
+      if (q.on) { if (T >= (q.openAt ?? q.at) + CARVE_EARLY) continue; const a = 0.5 + 0.5 * Math.abs(Math.sin(now * 10));
         for (const i of q.tiles) { const x = i % COLS, y = Math.floor(i / COLS);
           ctx.fillStyle = wt ? `rgba(0,150,215,${a * 0.55})` : `rgba(90,220,255,${a * 0.5})`; ctx.fillRect(x, y, 1, 1);
           ctx.strokeStyle = `rgba(220,252,255,${0.4 + a * 0.6})`; ctx.lineWidth = 0.07; ctx.strokeRect(x + 0.06, y + 0.06, 0.88, 0.88); }
         continue; }
-      if (T < q.at + CARVE_EARLY - SEAL_WARN) continue;
-      const late = T >= q.at - SEAL_COUNT, a = late ? 0.45 + 0.35 * Math.abs(Math.sin(now * 8)) : 0.12 + 0.3 * Math.max(0, Math.sin(now * 5));
+      if (T < q.at - SEAL_WARN) continue;
+      const late = T >= q.at - SEAL_COUNT, a = late ? 0.15 + 0.65 * (Math.sin(now * 22) > 0 ? 1 : 0) : 0.12 + 0.3 * Math.max(0, Math.sin(now * 5));   // (the last 3 s: a quick on-off blink)
       for (const i of q.tiles) { const x = i % COLS, y = Math.floor(i / COLS);
         ctx.fillStyle = wt ? `rgba(0,150,215,${a * 0.6})` : `rgba(90,220,255,${a * 0.45})`; ctx.fillRect(x, y, 1, 1);
         ctx.strokeStyle = wt ? `rgba(0,105,175,${0.6 + a * 0.4})` : `rgba(170,240,255,${0.5 + a * 0.5})`; ctx.lineWidth = 0.06; ctx.strokeRect(x + 0.08, y + 0.08, 0.84, 0.84); }
     }
     for (const q of seals) {
       if (q.on || T < q.at - SEAL_WARN || !q.tiles.length) continue;
-      const left = q.at - T, late = left <= SEAL_COUNT, a = late ? 0.6 + 0.4 * Math.abs(Math.sin(now * 10)) : 0.12 + 0.3 * Math.max(0, Math.sin(now * 5));
+      const left = q.at - T, late = left <= SEAL_COUNT, a = late ? 0.2 + 0.8 * (Math.sin(now * 22) > 0 ? 1 : 0) : 0.12 + 0.3 * Math.max(0, Math.sin(now * 5));   // (the last 3 s: a quick on-off blink, no count)
       for (const i of q.tiles) { const x = i % COLS, y = Math.floor(i / COLS);
         ctx.fillStyle = wt ? `rgba(225,25,20,${a * 0.6})` : `rgba(255,59,48,${a * (late ? 0.6 : 0.45)})`; ctx.fillRect(x, y, 1, 1);
         ctx.strokeStyle = wt ? `rgba(185,0,0,${0.6 + a * 0.4})` : `rgba(255,140,130,${0.5 + a * 0.5})`; ctx.lineWidth = late ? 0.09 : 0.06; ctx.strokeRect(x + 0.08, y + 0.08, 0.84, 0.84); }
-      if (late) {   // (the last 3 s: 3-2-1 over the middle of it)
-        const m = q.tiles[q.tiles.length >> 1], x = m % COLS + 0.5, y = Math.floor(m / COLS) + 0.5, n = Math.max(1, Math.ceil(left)), pop = 1 + 0.25 * (Math.ceil(left) - left);
-        ctx.save(); ctx.translate(x, y); ctx.scale(pop / 100, pop / 100); ctx.font = '900 110px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.lineWidth = 16; ctx.strokeStyle = 'rgba(40,0,0,0.9)'; ctx.strokeText(String(n), 0, 6); ctx.fillStyle = '#ffffff'; ctx.fillText(String(n), 0, 6); ctx.restore();
-      }
     }
   }
   function drawShift(now) {
@@ -6976,7 +6971,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // at top speed); the 5:00 pair is warned as usual)
       if (testLate === 295 || testLate === 472 || (practice && testLate > SEAL_EVERY_FROM)) {   // (練習場 from 4:00 or 6:00 too) if (rankPace()) { waveLvN = 1e3; level = Math.min(WAVE_MAXLV, lvCap()); for (const w of pending) w.lv = level; }
         sealTimes().forEach((at, k) => { if (at >= testLate + SEAL_WARN) return; const q = planSeal(at); q.k = k; seals.push(q); setSeal(q, true); });
-        carveTimes().forEach((at, k) => { if (at < testLate + SEAL_WARN) { const q = planCarve(at - CARVE_EARLY); q.k = k; carves.push(q); setCarve(q, true); } });
+        carveTimes().forEach((at, k) => { if (at < testLate + SEAL_WARN) { const q = planCarve(at); q.k = k; q.openAt = at; carves.push(q); setCarve(q, true); } });
         flowKey = -1; shadeKey = ''; renderMapCache(); flow(Math.floor(P.x), Math.floor(P.y)); } }
   }
 
@@ -7316,8 +7311,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (sealRun()) {
       sealTimes().forEach((at, k) => { if (t >= at - SEAL_WARN && !seals.some(q => q.k === k)) { const q = planSeal(at); q.k = k; seals.push(q);
         if (!seals.some(o => o !== q && o.at === at)) { tone(988, 0.08, 'square', 0.04); setTimeout(() => tone(988, 0.08, 'square', 0.04), 160); } } });
+      // (warned: the runner going right through a stretch to shut, or running up against a block to be cut, sets it off
+      // there and then; otherwise it goes at its time)
+      const inT = q => q.tiles.includes(idx(Math.floor(P.x), Math.floor(P.y)));
+      for (const q of seals) if (!q.on && q.tiles.length && t >= q.at - SEAL_WARN && t < q.at) { const i = inT(q); if (i) q.wasIn = true; else if (q.wasIn) { q.at = t; } }
+      for (const q of carves) if (!q.on && q.tiles.length && t >= q.at - SEAL_WARN && t < q.at && q.tiles.some(i => { const x = i % COLS, y = Math.floor(i / COLS), cx = Math.max(x, Math.min(x + 1, P.x)), cy = Math.max(y, Math.min(y + 1, P.y)); return Math.hypot(P.x - cx, P.y - cy) < P.r + 0.06; })) q.at = t;
       for (const q of seals) if (!q.on && t >= q.at) fireSeal(q);
-      carveTimes().forEach((at, k) => { if (t >= at - SEAL_WARN && !carves.some(q => q.k === k)) { const q = planCarve(at - CARVE_EARLY); q.k = k; carves.push(q); } });
+      carveTimes().forEach((at, k) => { if (t >= at - SEAL_WARN && !carves.some(q => q.k === k)) { const q = planCarve(at); q.k = k; carves.push(q); } });
       for (const q of carves) if (!q.on && t >= q.at) fireCarve(q);
       if (state !== 'play') return;   // (caught in a street as it shut)
     }
@@ -7381,7 +7381,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     P.dashT = Math.max(0, P.dashT - dt); if (!(P.dashT > 0)) P.lucky = false;
     if (P.dashQ && !(P.dashT > 0)) { P.dashQ = false; dash(); }
     P.boostT = Math.max(0, P.boostT - dt); P.saveT = Math.max(0, (P.saveT || 0) - dt); if (P.bigT > 0) P.bigT -= dt;
-    { const ti = idx(Math.floor(P.x), Math.floor(P.y)); if (carves.some(q => q.on && t < q.at + CARVE_EARLY && q.tiles.includes(ti))) P.boostT = Math.max(P.boostT, 0.12); }   // (a cut opening: a speed lane while it blinks)
+    { const ti = idx(Math.floor(P.x), Math.floor(P.y)); if (carves.some(q => q.on && t < (q.openAt ?? q.at) + CARVE_EARLY && q.tiles.includes(ti))) P.boostT = Math.max(P.boostT, 0.12); }   // (a cut opening: a speed lane while it blinks)
     // ハイジャンプ: up in the air the runner flies (jumpStep) and nothing on the ground touches it
     const air = P.jumpT > 0;
     let bx = P.x, by = P.y;
@@ -11506,8 +11506,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { btn: 'mine', say: '[爆弾]で大砲鬼を倒そう。|爆発に触れた[球も消える]', set: () => { tut.refill = true; P.bigT = 0; if (!tut.oni.some(e => !e.dead)) tutShooter(); }, go: tutDown },
       { say: '鬼を[100体]倒すごとに[ランチャー]が届く', info: true, set: () => { orbs.length = 0; } },
       // the streets changing (from stage 2; own: on 1-2's practice only, not brought into 2-2's, 3-2's or 4-2's): a stretch near by warned in red and shut, a block warned in cyan and cut
-      { own: true, say: '[赤く光った]道がふさがる。|ふさがる瞬間、中の[鬼は潰れる](自分も捕まる)', set: tutSealDemo, go: tutSealGo },
-      { own: true, say: '[水色に光った]建物は3秒前に道になり、|その3秒だけ[加速レーン]になる', info: true },
+      { own: true, say: '[赤く光った]道は、[通り抜ける]か10秒たつとふさがる。|ふさがる瞬間、中の[鬼は潰れる](自分も捕まる)', set: tutSealDemo, go: tutSealGo },
+      { own: true, say: '[水色に光った]建物は、[ぶつかる]か10秒たつと道になり、|そこから3秒だけ[加速レーン]になる', info: true },
       { tail: true, say: '2分から爆弾が支給される', info: true },
       { say: '[2分]で出口が開く。|[大砲鬼]は最初から、[黒い鬼]は1分から現れる', end: true },
     ],
@@ -13184,7 +13184,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
         ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, route === 'fuse'), '鬼はLv15から始まり、1分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>
       <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.1秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者の1.5倍の速さでまっすぐ飛び、交差点で逃走者が見えたらそちらへ曲がる(何回でも)。見えなければまっすぐ進み、壁に当たるか5秒で弾けて消える。当たると10秒間巨大化し、捕まる距離が1.8倍に(バリアで1回防げる。爆弾で球も消せる)' + '。マップに1体はいるように出てくる', '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
-      <section><h3>時間で変わること</h3>${li(['3分から毎分: 通路か広場が2か所ふさがり、建物が2か所削れて道になる(マップ4は1か所ずつ。赤と水色に光って予告)', 'ふさがる道は10秒前から赤く点滅、最後の3秒は数字が出る。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前から水色に点滅。3秒前に先に道になり、その3秒だけ加速レーン(逃走者だけ速くなる)', '6分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく。マップ1にいる間だけ', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
+      <section><h3>時間で変わること</h3>${li(['3分から毎分: 通路か広場が2か所ふさがり、建物が2か所削れて道になる(マップ4は1か所ずつ。赤と水色に光って予告)', 'ふさがる道は10秒前から赤く点滅(最後の3秒は速く点滅)。10秒の間に逃走者が通り抜けると、その場でふさがる。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前から水色に点滅(最後の3秒は速く点滅)。10秒の間に逃走者がぶつかると、その場で道になる。道になってから3秒だけ加速レーン(逃走者だけ速くなる)', '6分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく。マップ1にいる間だけ', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
       <section><h3>今週のマップ(${weekMapName()})</h3>${li([...own, '加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'])}</section>
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
     $('rankInfoTitle').textContent = 'ステージ詳細'; $('rankInfoScreen').hidden = false;
@@ -13228,7 +13228,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ${sec('拾えるもの', [`爆弾の箱: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}
       <section><h3>鬼の出方</h3>${tbl(waves)}${li([n === 4 ? `一度に出る鬼は${ONI_WAVE_MAX}体まで。マップにいる鬼は最大${ONI_MAP_MAX}体` : `一度に出る鬼は${ONI_WAVE_MAX}体まで`, n <= 3 ? ('出口が開いたあとは、鬼が出るたびに1体ずつ増えて1レベルずつ速くなる(Lv25まで)。早めに脱出しよう') : '', '鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(n === 4 ? !!(daily && daily.key === 'd1') : n >= 2, n <= 3 && route === 'fuse'), '鬼は20秒ごとに速くなる。逃走者も鬼に合わせて速くなる'])}</section>
       ${sec('鬼の種類', kinds)}
-      ${n <= 2 ? sec('時間で変わること', ['30秒ごと: 通路か広場が1か所ふさがり、建物が1か所削れて道になる', 'ふさがる道は10秒前から赤く点滅、最後の3秒は数字が出る。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前から水色に点滅。3秒前に先に道になり、その3秒だけ加速レーン(逃走者だけ速くなる)', '1分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく']) : ''}${n === 3 ? sec('時間で変わること', [`3分から毎分: 通路か広場が${n === 3 ? 2 : 1}か所ふさがる(赤く光って予告。出口の近くはふさがらない)`, `3分から毎分: 建物が${n === 3 ? 2 : 1}か所削れて道になる(水色に光って予告。出口の近くは削れない)`, 'ふさがる道は10秒前から赤く点滅、最後の3秒は数字が出る。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前から水色に点滅。3秒前に先に道になり、その3秒だけ加速レーン(逃走者だけ速くなる)']) : ''}
+      ${n <= 2 ? sec('時間で変わること', ['30秒ごと: 通路か広場が1か所ふさがり、建物が1か所削れて道になる', 'ふさがる道は10秒前から赤く点滅(最後の3秒は速く点滅)。10秒の間に逃走者が通り抜けると、その場でふさがる。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前から水色に点滅(最後の3秒は速く点滅)。10秒の間に逃走者がぶつかると、その場で道になる。道になってから3秒だけ加速レーン(逃走者だけ速くなる)', '1分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく']) : ''}${n === 3 ? sec('時間で変わること', [`3分から毎分: 通路か広場が${n === 3 ? 2 : 1}か所ふさがる(赤く光って予告。出口の近くはふさがらない)`, `3分から毎分: 建物が${n === 3 ? 2 : 1}か所削れて道になる(水色に光って予告。出口の近くは削れない)`, 'ふさがる道は10秒前から赤く点滅(最後の3秒は速く点滅)。10秒の間に逃走者が通り抜けると、その場でふさがる。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前から水色に点滅(最後の3秒は速く点滅)。10秒の間に逃走者がぶつかると、その場で道になる。道になってから3秒だけ加速レーン(逃走者だけ速くなる)']) : ''}
       ${own.filter(Boolean).length ? sec('このマップ', own) : ''}
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
     $('rankInfoTitle').textContent = 'ステージ詳細'; $('rankInfoScreen').hidden = false;
