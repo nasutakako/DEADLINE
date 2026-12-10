@@ -6356,7 +6356,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const SEAL_EVERY_FROM = 180, SEAL_WARN = 10, SEAL_COUNT = 3, CARVE_EARLY = 3;
   // 大砲鬼 (blue): very slow; seeing the runner straight down a street, it charges 0.3 s and shoots an orb (4 s between);
   // an orb on the runner makes it giant for 5 s (the catch 1.8 times as far); a barrier takes one
-  const SHOOT_MULT = 0.5, SHOOT_CHARGE = 0.3, SHOOT_COOL = 4, SHOOT_RANGE = 12, ORB_MULT = 1.5, ORB_LIFE = 5, ORB_LOOK = 3, ORB_CORNER = 0.5, ORB_DECEL = 20, ORB_ACC = 10, ORB_GRIP = 56, ORB_TURNS = 4, ORB_R = 0.16, BIG_T = 10, BIG_K = 1.8, SHOOT_GAP = 15;
+  const SHOOT_MULT = 0.5, SHOOT_CHARGE = 0.1, SHOOT_COOL = 4, SHOOT_RANGE = 12, ORB_MULT = 1.5, ORB_LIFE = 5, ORB_R = 0.16, BIG_T = 10, BIG_K = 1.8, SHOOT_GAP = 15;
   let orbs = [];
   const shooterFrom = () => (stageN === 3 && rankRun && !special) || stLite() ? (liteIntro() ? 1e9 : 0) : 1e9;   // (大砲鬼 from the start; on 1-1 once its opening line-up is out)
   // growing as a certain plumber does: three flickers between sizes, each a little bigger, then giant; shrinking the same way back
@@ -7628,7 +7628,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (e.chargeT != null) {
         if (e.stun > 0) { e.chargeT = null; continue; }
         e.chargeT -= dt;
-        if (e.chargeT <= 0) { e.chargeT = null; e.cool = SHOOT_COOL; e.firedAt = t; orbs.push({ x: e.x + e.aimX * 0.3, y: e.y + e.aimY * 0.3, dx: e.aimX, dy: e.aimY, t: 0, turns: ORB_TURNS }); tone(520, 0.12, 'square', 0.05, 180); tone(90, 0.18, 'sawtooth', 0.05, 50); }
+        if (e.chargeT <= 0) { e.chargeT = null; e.cool = SHOOT_COOL; e.firedAt = t; orbs.push({ x: e.aimX ? e.x + e.aimX * 0.3 : Math.floor(e.x) + 0.5, y: e.aimY ? e.y + e.aimY * 0.3 : Math.floor(e.y) + 0.5, dx: e.aimX, dy: e.aimY, t: 0 }); tone(520, 0.12, 'square', 0.05, 180); tone(90, 0.18, 'sawtooth', 0.05, 50); }   // (the shot down the middle of the street)
         continue;
       }
       if (e.cool > 0 || e.stun > 0 || air) continue;
@@ -7640,31 +7640,21 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       tone(330, 0.5, 'sine', 0.04, 990);
     }
     for (const o of orbs) {
-      // (it chases as a red oni does, at its speed and down the streets by the shortest way, its heading easing round
-      // to the way it wants (no sharp turns); ORB_LIFE s on it bursts and is gone)
+      // (a shot down the streets: straight on at ORB_MULT the runner's speed; at a crossing where it sees the runner down the
+      // side street it turns their way, as often as that comes; seeing no one it keeps straight on, and bursts at a wall,
+      // or ORB_LIFE s on)
+      const pop = wall => { o.gone = true; o.wall = wall; for (let k = 0; k < 14; k++) { const a = Math.random() * Math.PI * 2, w = 1.5 + Math.random() * 3; sparks.push({ x: o.x, y: o.y, vx: Math.cos(a) * w, vy: Math.sin(a) * w, a: 1, c: k % 2 ? '#8fd0ff' : '#ffffff' }); } tone(900, 0.08, 'square', 0.04, 300); };
       o.t += dt;
-      if (o.t > ORB_LIFE) { o.gone = true; for (let k = 0; k < 14; k++) { const a = Math.random() * Math.PI * 2, w = 1.5 + Math.random() * 3; sparks.push({ x: o.x, y: o.y, vx: Math.cos(a) * w, vy: Math.sin(a) * w, a: 1, c: k % 2 ? '#8fd0ff' : '#ffffff' }); } tone(900, 0.08, 'square', 0.04, 300); continue; }
-      // (down the streets it looks a few tiles ahead and eases off for a corner coming; heading straight at a runner in
-      // sight it does not, so a runner cutting round a corner just in front of it sends it into the wall, and it bursts)
-      const vTop = runnerSpeed() * ORB_MULT, tx = Math.floor(o.x), ty = Math.floor(o.y);
-      if (o.sp == null) o.sp = vTop;
-      let gx = P.x, gy = P.y, slow = false; const d = walk(tx, ty) ? dist[idx(tx, ty)] : -1;
-      const sees = d <= 1 || clearLine(o.x, o.y, P.x, P.y);
-      if (!(d <= 1 || (sees && (Math.abs(P.y - o.y) < 0.45 || Math.abs(P.x - o.x) < 0.45)))) {   // (straight at the runner only down the same street; otherwise tile by tile, never across a corner)
-        const next = (x, y) => { const dd = dist[idx(x, y)]; let bs = 1e9, r = null;
-          for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) { if (!walk(nx, ny)) continue; const nd = dist[idx(nx, ny)]; if (nd < 0 || nd >= dd) continue;
-            const sc = Math.hypot(nx + 0.5 - P.x, ny + 0.5 - P.y); if (sc < bs) { bs = sc; r = [nx, ny]; } } return r; };
-        let cx = tx, cy = ty; const dirs = [];
-        for (let k = 0; k < ORB_LOOK; k++) { const n = next(cx, cy); if (!n) break; if (!k) { gx = n[0] + 0.5; gy = n[1] + 0.5; } dirs.push([n[0] - cx, n[1] - cy]); cx = n[0]; cy = n[1]; }
-        if (dirs.length) slow = dirs.some(q => q[0] !== dirs[0][0] || q[1] !== dirs[0][1]) || o.dx * dirs[0][0] + o.dy * dirs[0][1] < 0.9;
+      if (o.t > ORB_LIFE) { pop(false); continue; }
+      const v = runnerSpeed() * ORB_MULT, cx = Math.floor(o.x), cy = Math.floor(o.y), px = Math.floor(P.x), py = Math.floor(P.y), hz = o.dx !== 0;
+      if (state === 'play' && o.turnAt !== idx(cx, cy) && (hz ? (o.x - (cx + 0.5)) * o.dx >= 0 : (o.y - (cy + 0.5)) * o.dy >= 0) && (hz ? cx === px && cy !== py : cy === py && cx !== px)) {
+        const sy = hz ? Math.sign(py - cy) : 0, sx = hz ? 0 : Math.sign(px - cx); let clear = true;
+        if (hz) { for (let y = cy + sy; y !== py; y += sy) if (!walk(cx, y)) { clear = false; break; } } else { for (let x = cx + sx; x !== px; x += sx) if (!walk(x, cy)) { clear = false; break; } }
+        if (clear) { o.turnAt = idx(cx, cy); if (hz) { o.x = cx + 0.5; o.dx = 0; o.dy = sy; } else { o.y = cy + 0.5; o.dy = 0; o.dx = sx; } tone(700, 0.05, 'square', 0.03, 900); }
       }
-      o.sp += Math.max(-ORB_DECEL * dt, Math.min(ORB_ACC * dt, (slow ? vTop * ORB_CORNER : vTop) - o.sp));
-      { let h = Math.atan2(o.dy, o.dx), df = Math.atan2(gy - o.y, gx - o.x) - h; df = Math.atan2(Math.sin(df), Math.cos(df));   // (its heading easing round, no faster than its grip allows)
-        const tr = ORB_GRIP / Math.max(1, o.sp);   // (it grips the road like a car: the faster, the wider it turns)   // (going all out for a runner it sees, it turns wide)
-        h += Math.max(-tr * dt, Math.min(tr * dt, df)); o.dx = Math.cos(h); o.dy = Math.sin(h); }
-      const nx = o.x + o.dx * o.sp * dt, ny = o.y + o.dy * o.sp * dt;
-      if (!walk(Math.floor(nx), Math.floor(ny))) { o.gone = true; o.wall = true; for (let k = 0; k < 14; k++) { const a = Math.random() * Math.PI * 2, w = 1.5 + Math.random() * 3; sparks.push({ x: o.x, y: o.y, vx: Math.cos(a) * w, vy: Math.sin(a) * w, a: 1, c: k % 2 ? '#8fd0ff' : '#ffffff' }); } tone(900, 0.08, 'square', 0.04, 300); continue; }   // (into a wall: it bursts)
-      if (walk(Math.floor(nx), Math.floor(ny))) { o.x = nx; o.y = ny; } else if (walk(Math.floor(nx), ty)) o.x = nx; else if (walk(tx, Math.floor(ny))) o.y = ny;   // (following the streets, it slides along a wall)
+      const nx = o.x + o.dx * v * dt, ny = o.y + o.dy * v * dt;
+      if (!walk(Math.floor(nx), Math.floor(ny))) { pop(true); continue; }   // (into a wall: it bursts)
+      o.x = nx; o.y = ny;
       if (state === 'play' && !air && Math.hypot(o.x - P.x, o.y - P.y) < ORB_R + P.r * bigK() && !(P.inv > 0)) {
         o.gone = true;
         for (let k = 0; k < 16; k++) { const a = Math.random() * Math.PI * 2, w = 1 + Math.random() * 4; sparks.push({ x: o.x, y: o.y, vx: Math.cos(a) * w, vy: Math.sin(a) * w, a: 1, c: k % 2 ? '#8fd0ff' : '#ffffff' }); }
@@ -11512,7 +11502,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { btn: 'mine', say: '[黒い鬼]は自分より速い。|[爆弾]を先に置いて待ち伏せしよう', set: () => { tut.refill = true; tutOni({ black: true }); }, go: tutDown },
       { say: '[大砲鬼]は大砲を持った赤い鬼。|一直線に見えると[1発だけ球]を撃ってくる', set: tutShooter, go: () => { if (orbs.length) tut.orbOut = true; return !!tut.orbOut && !orbs.length; } },
       { say: '球に当たると[10秒間巨大化]。|鬼に捕まりやすくなる(アイテムは取りやすい)', info: true, set: () => { enemies.length = 0; tut.oni = []; tut.want = null; orbs.length = 0; P.bigT = BIG_T; } },
-      { say: '球は[逃走者の1.5倍の速さで追いかけ]、[5秒]で消える。|[曲がり角で切り返す]と壁で弾ける。[爆弾]でも消せる', info: true },
+      { say: '球は交差点で[逃走者が見えたら曲がって]追ってくる。|見えないと[まっすぐ進んで壁で弾ける]。[爆弾]でも消せる', info: true },
       { btn: 'mine', say: '[爆弾]で大砲鬼を倒そう。|爆発に触れた[球も消える]', set: () => { tut.refill = true; P.bigT = 0; if (!tut.oni.some(e => !e.dead)) tutShooter(); }, go: tutDown },
       { say: '鬼を[100体]倒すごとに[ランチャー]が届く', info: true, set: () => { orbs.length = 0; } },
       // the streets changing (from stage 2; own: on 1-2's practice only, not brought into 2-2's, 3-2's or 4-2's): a stretch near by warned in red and shut, a block warned in cyan and cut
@@ -13193,7 +13183,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <section><h3>拾えるもの</h3>${li([`爆弾の箱: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
       <section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
         ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, route === 'fuse'), '鬼はLv15から始まり、1分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>
-      <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.3秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者の1.5倍の速さで道をたどって逃走者を追いかけ(曲がり角の手前では減速する)、5秒で弾けて消える。近くまで迫られたところで曲がり角を切り返すと、曲がりきれずに壁に当たって弾ける。当たると10秒間巨大化し、捕まる距離が1.8倍に(バリアで1回防げる。爆弾で球も消せる)' + '。マップに1体はいるように出てくる', '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
+      <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.1秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者の1.5倍の速さでまっすぐ飛び、交差点で逃走者が見えたらそちらへ曲がる(何回でも)。見えなければまっすぐ進み、壁に当たるか5秒で弾けて消える。当たると10秒間巨大化し、捕まる距離が1.8倍に(バリアで1回防げる。爆弾で球も消せる)' + '。マップに1体はいるように出てくる', '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
       <section><h3>時間で変わること</h3>${li(['3分から毎分: 通路か広場が2か所ふさがり、建物が2か所削れて道になる(マップ4は1か所ずつ。赤と水色に光って予告)', 'ふさがる道は10秒前から赤く点滅、最後の3秒は数字が出る。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前から水色に点滅。3秒前に先に道になり、その3秒だけ加速レーン(逃走者だけ速くなる)', '6分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく。マップ1にいる間だけ', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
       <section><h3>今週のマップ(${weekMapName()})</h3>${li([...own, '加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'])}</section>
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
@@ -13221,7 +13211,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       : n === 1 ? ['ふつうの鬼(赤)がほとんど', '先回りの鬼(黄色): まれにまざる(約6%)。逃走者の行く先に回り込む']
       : n === 2 ? ['先回りの鬼(黄色): ときどきまざる(約13%)', 'バリア鬼: 爆発に1回耐える。マップにいないとき、ときどきまざる']
       : ['先回りの鬼(黄色)とバリア鬼がよくまざる', '2分〜4分: 1分ごとに黒い鬼(逃走者より速い)が1体まざる', '4分から: 黒い鬼が、マップに必ず1体はいるように出てくる', '4分から: バリア鬼が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず2体はいるように出てくる'];
-    if (n <= 2) kinds.push('1分から: 逃走者より速い黒い鬼が、マップに必ず1体はいるように出てくる', ...(n <= 2 ? ['最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.3秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者の1.5倍の速さで道をたどって逃走者を追いかけ(曲がり角の手前では減速する)、5秒で弾けて消える。近くまで迫られたところで曲がり角を切り返すと、曲がりきれずに壁に当たって弾ける。当たると10秒間巨大化し、捕まる距離が1.8倍に(バリアで1回防げる。爆弾で球も消せる)' + '。マップに1体はいるように出てくる'] : []), (n === 1 ? '鬼はLv1から始まり、1分で最高速のLv10になる' : '鬼はLv5から始まり、2分で最高速のLv20になる'), );
+    if (n <= 2) kinds.push('1分から: 逃走者より速い黒い鬼が、マップに必ず1体はいるように出てくる', ...(n <= 2 ? ['最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.1秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者の1.5倍の速さでまっすぐ飛び、交差点で逃走者が見えたらそちらへ曲がる(何回でも)。見えなければまっすぐ進み、壁に当たるか5秒で弾けて消える。当たると10秒間巨大化し、捕まる距離が1.8倍に(バリアで1回防げる。爆弾で球も消せる)' + '。マップに1体はいるように出てくる'] : []), (n === 1 ? '鬼はLv1から始まり、1分で最高速のLv10になる' : '鬼はLv5から始まり、2分で最高速のLv20になる'), );
     const own = [];
     if (n === 4 && daily && daily.key === 'd1') own.push('加速装置が10か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'); else if (ms >= 2) own.push('加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない');
     // (the survival nights always have their two pits, on whichever map they are played)
