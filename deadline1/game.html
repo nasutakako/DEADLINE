@@ -526,7 +526,6 @@ body.ontitle .padinfo, body.ontitle .padbase { display: none; }
 .pi .pilv { flex: none; font-family: var(--f-num); font-size: 10px; font-weight: 700; line-height: 1; letter-spacing: 0; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pi.max .pilv { color: #ff3b30 !important; }
 /* the oni's level no longer shown anywhere (they start at the top; a faster oni shows for itself). The tick at 8:00 stays */
-#pLv, #lvStat { display: none !important; }
 @media (min-aspect-ratio: 5/4) and (pointer: coarse) {
   body {
     --side: clamp(120px, 15vw, 140px);
@@ -1784,9 +1783,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <div class="mapsel" id="briefMaps" hidden></div>
       <p class="mono" id="briefMono" hidden></p>
       <p id="briefMsg" style="white-space: pre-line">1分で出口が開く。鍵を拾って脱出せよ。
-・鬼はLv15から1分で最高速のLv25に
+・鬼はLv1から1分で最高速のLv10に
 ・30秒ごとに道がふさがり(中の鬼は潰れる)、建物が削れる(3秒だけ加速レーン)
-・1分から毎分10秒の停電、黒い鬼が1体いるように出てくる</p>
+・1分から毎分10秒の停電、黒い鬼が1体いるように出てくる
+・大砲鬼(大砲を持った赤い鬼・1発撃つ)は最初から出てくる</p>
       <div class="row sprow"><button class="go" id="briefGoBtn" type="button">スタート</button><button class="ghost" id="briefInfoBtn" type="button">ステージ詳細</button><button class="ghost toright" id="briefBackBtn" type="button">タイトルへ</button></div>
     </div>
   </div>
@@ -6358,7 +6358,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // an orb on the runner makes it giant for 5 s (the catch 1.8 times as far); a barrier takes one
   const SHOOT_MULT = 0.5, SHOOT_CHARGE = 0.3, SHOOT_COOL = 4, SHOOT_RANGE = 12, ORB_MULT = 1.5, ORB_LIFE = 8, ORB_TURNS = 4, ORB_R = 0.16, BIG_T = 20, BIG_K = 1.8, SHOOT_GAP = 15;
   let orbs = [];
-  const shooterFrom = () => stageN === 3 && rankRun && !special ? 120 : stLite() && stageN === 2 ? 60 : 1e9;
+  const shooterFrom = () => (stageN === 3 && rankRun && !special) || stLite() ? (liteIntro() ? 1e9 : 0) : 1e9;   // (大砲鬼 from the start; on 1-1 once its opening line-up is out)
   // growing as a certain plumber does: three flickers between sizes, each a little bigger, then giant; shrinking the same way back
   const BIG_STEP = 0.12, BIG_SEQ = [1.27, 1, 1.53, 1.13, 1.8, 1.4, 1.8];
   const bigScale = () => { if (!P || !(P.bigT > 0)) return 1; const T = BIG_SEQ.length * BIG_STEP, e = BIG_T - P.bigT;
@@ -6962,7 +6962,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const sx = Math.floor(COLS / 2 / 4) * 4, sy = Math.floor(ROWS / 2 / 4) * 4;
     P = { x: (yagura ? yagura.x + 1 : sx) + 0.5, y: yagura ? yagura.y + 4.5 : sy + 0.5, r: R_PLAYER, vx: 0, vy: 0, mx: 0, my: 0, dashT: 0, cd: 0, fx: 0, fy: 1, trail: [], stock, barrier: false, inv: 0 };
     enemies = []; pending = []; items = []; mines = []; booms = []; sparks = []; falls = []; fxp = [];
-    revRun = false; t = 0; level = stageN === 3 && special && !special.plain ? WAVE_MAXLV : (rankRun && stageN === 3) || stLite() ? RAMP_FROM : rankLike() ? RANK_LV0 : 1; waveLvN = 0; shake = 0; flash = 0; caughtTimer = 0; beatTimer = 0; contUsed = false; contPending = false; $('contScreen').hidden = true;
+    revRun = false; t = 0; level = stageN === 3 && special && !special.plain ? WAVE_MAXLV : (rankRun && stageN === 3) ? RAMP_FROM : stLite() ? (stageN === 1 ? 1 : 5) : rankLike() ? RANK_LV0 : 1; waveLvN = 0; shake = 0; flash = 0; caughtTimer = 0; beatTimer = 0; contUsed = false; contPending = false; $('contScreen').hidden = true;
     spawnGap = 10; nextSpawn = spawnGap; nextItem = ITEM_FIRST;
     stageKillStart = kills; S3 = newRun();
     shift = null; seals = []; carves = []; orbs = []; swaps = []; hopN = 0; hopAt = -1; hopFx = null; hopShow = null; hopWhite = 0; swapFx = null; glassFly = null; overBase = null; overSwaps = 0; bomberWave = false; swapClimb = null; exitOpen = false; exitY = -1; keyPos = null; hasKey = false; beams = []; rockets = []; P.boostT = 0; P.jumpT = 0; P.saveT = 0; zaps = []; perim = null; decoys = []; elems = []; P.flT = 0; P.iceAt = null;
@@ -6982,7 +6982,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
 
   // inner: keep off the outermost ring of streets (spawn warnings there end up half off the screen)
   let spawnSide = 0, spawnSideTo = -1;
-  const SPAWN_LEAN = 0.5, SPAWN_SIDE_T = 15;
+  const SPAWN_LEAN = 2.2, SPAWN_SIDE_T = 15;   // (a weight of e^(LEAN cos): the side of the moment about 80 times the far side)
   function randomRoad(minDist, inner = false, lean = false) {
     flow(Math.floor(P.x), Math.floor(P.y));
     let maxD = 0;
@@ -6995,13 +6995,16 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     let c = cand[Math.floor(Math.random() * cand.length)];
     if (lean) {   // (weighted to the side of the moment: the "!" come more from one way, leaving the runner a way out the other)
       if (t >= spawnSideTo) { spawnSide = Math.random() * Math.PI * 2; spawnSideTo = t + SPAWN_SIDE_T; }
-      const w = cand.map(i => 1 + SPAWN_LEAN * Math.cos(Math.atan2(((i / COLS) | 0) + 0.5 - P.y, i % COLS + 0.5 - P.x) - spawnSide));
+      const w = cand.map(i => Math.exp(SPAWN_LEAN * Math.cos(Math.atan2(((i / COLS) | 0) + 0.5 - P.y, i % COLS + 0.5 - P.x) - spawnSide)));
       let sum = 0; for (const v of w) sum += v; let r = Math.random() * sum;
       for (let k = 0; k < cand.length; k++) { r -= w[k]; if (r <= 0) { c = cand[k]; break; } }
     }
     return { x: c % COLS + 0.5, y: ((c / COLS) | 0) + 0.5 };
   }
   // (never on the same spot as another warning: two oni out of one "!" would look like one that split)
+  // 1-1: the first four oni one of each, in order: a red one, a barrier one, a yellow one, a 大砲鬼
+  const LITE_INTRO = [{}, { tough: true }, { amb: true }, { shoot: true }];
+  const liteIntro = () => stLite() && stageN === 1 && (townBase || mapSkin) === 'd1' && !tut && (P ? (P.introN || 0) : 0) < LITE_INTRO.length;
   function queueSpawn(wave = waveSeq) {
     // (never on a warp point, where the "!" and the warp sat one over the other, and never in a pit's mouth)
     const onThing = p => warps.some(w => Math.hypot(w.x - p.x, w.y - p.y) < 1.2) || holes.some(h => Math.hypot(h.x - p.x, h.y - p.y) < 0.8);
@@ -7013,6 +7016,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const allBlack = stageN === 3 && special && special.key === 'sp1';   // (黒鬼ラッシュ: every "!" a black oni's from the start)
     const bomber = !allBlack && fuseStory() && enemies.filter(o => o.bomber).length + pending.filter(o => o.bomber).length < BOMBER_MAX[n] && Math.random() < BOMBER_RATE[n];
     if (bomber) { p = farRoad(); for (let k = 0; k < 8 && onThing(p); k++) p = farRoad(); }
+    if (liteIntro()) { const k = LITE_INTRO[P.introN || 0]; P.introN = (P.introN || 0) + 1; if (k.shoot) { P.shotOnce = true; P.shootAt = null; } pending.push({ x: p.x, y: p.y, t: SPAWN_WARN, bomber: false, wave, intro: true, ...k }); return; }
     pending.push(allBlack ? { x: p.x, y: p.y, t: SPAWN_WARN, bomber: false, black: true, wave } : { x: p.x, y: p.y, t: SPAWN_WARN, bomber, wave });
     if (rankPace()) pending[pending.length - 1].lv = nextWaveLv();
     if (wave) { const w = waveTally[wave] || (waveTally[wave] = { n: 0, st: 0 }); w.n++; }
@@ -7153,7 +7157,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (waves queued at the last town swap; town swaps so far)
   const overOn = () => rankPace() && overSwaps > 0;
   const capOf = n => n > 0 ? OVER_MAXLV : WAVE_MAXLV;   // (the top after n town swaps: Lv30 (7.4) from 8:00 on, no higher)
-  const lvCap = () => Math.min(overOn() ? capOf(overSwaps) : WAVE_MAXLV, prCap());
+  const lvCap = () => stLite() ? (stageN === 1 ? 10 : 20) : Math.min(overOn() ? capOf(overSwaps) : WAVE_MAXLV, prCap());   // (ステージ1 to Lv10, ステージ2 to Lv20)
   // (練習場's difficulty: ゆっくり the oni to Lv15, Lv20 past the swap; 普通 Lv20, then Lv25; 本番 as the race)
   const PR_DIFF = [['散歩', 99, 99], ['本番', 99, 99]];   // (散歩: no oni at all, nothing to catch the runner — just the map to walk)
   let prDiff = 1;
@@ -7163,8 +7167,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let waveLvN = 0;   // (waves queued so far this run)
   const RANK_LV0 = 10;   // (ノーギミック: the oni start at Lv10, about the runner's own pace, not Lv1; the rank race at the top, Lv25)
   // (the rank race: the oni from Lv15, a level every 6 s, at the top (Lv25) at 1:00)
-  const RAMP_TO = 60, RAMP_FROM = 15, rankRamp = () => ((stageN === 3 && rankRun && !special) || stLite()) && !tut;
-  const rampLv = tt => Math.min(lvCap(), WAVE_MAXLV, RAMP_FROM + Math.floor(Math.max(0, tt) * (WAVE_MAXLV - RAMP_FROM) / RAMP_TO));
+  const RAMP_TO = 60, RAMP_FROM = 15;
+  // ステージ1: Lv1 up to Lv10 over 1:00; ステージ2: Lv5 up to Lv20 over 2:00 (the rank race: Lv15 to Lv25 over 1:00)
+  const rampFrom = () => stLite() ? (stageN === 1 ? 1 : 5) : RAMP_FROM, rampTo = () => stLite() ? (stageN === 1 ? 60 : 120) : RAMP_TO, rampTop = () => stLite() ? (stageN === 1 ? 10 : 20) : WAVE_MAXLV;
+  const rankRamp = () => ((stageN === 3 && rankRun && !special) || stLite()) && !tut;
+  const rampLv = tt => Math.min(lvCap(), rampTop(), rampFrom() + Math.floor(Math.max(0, tt) * (rampTop() - rampFrom()) / rampTo()));
   const nextWaveLv = () => overOn() ? lvCap() : rankRamp() ? rampLv(t + SPAWN_WARN) : (special && !special.plain) || rankRun ? Math.min(WAVE_MAXLV, lvCap()) : Math.min(WAVE_MAXLV, (rankLike() ? RANK_LV0 : 1) + WAVE_LV * waveLvN);
   const rankPace = () => (stageN === 3 && (rankRun || !!special)) || stLite();   // (a special runs at the rank race's pace)
   const enemyStep = () => rankPace() ? RANK_STEP : storyPace() ? storyStep() : ENEMY_STEP_LONG;
@@ -7498,7 +7505,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       let bomber = !!s.bomber && !black && !daily;
       if (bomber) tough = amb = false;
       const sx = s.x, sy = s.y;   // (every oni, a bomber too, steps out of its own !)
-      if (s.tut) { black = !!s.black; tough = !!s.tough; amb = !!s.amb; bomber = !!s.bomber; }
+      if (s.tut || s.intro) { black = !!s.black; tough = !!s.tough; amb = !!s.amb; bomber = !!s.bomber; }
       if (tough) toughWave = true;
       if (s.shoot) black = tough = amb = bomber = false;   // (大砲鬼: its own kind alone)
       if (s.lv && rankPace()) level = Math.max(level || 1, s.lv);
@@ -10106,7 +10113,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       else { ui.goal.textContent = `${SN} ・ 出口まで ${fmt(toE).slice(0, 5)}`; ui.goal.className = 'label goal barrier'; }
     } else { ui.goal.textContent = tut ? SN + ' ・ 練習中' : SN; ui.goal.className = 'label goal'; }
     ui.count.textContent = P && P.stompN || 0;   // 阻止: the ! stamped out this run (every 10th brings a barrier)
-    ui.lv.textContent = 'Lv' + (level || 1);
+    ui.lv.textContent = `Lv${oniLvNow()}/${lvCap()}`;
     ui.kills.textContent = kills || 0;
     $('pKills').textContent = kills || 0; $('pCount').textContent = P && P.stompN || 0;
     { const mx = oniMaxed(); $('pLv').textContent = `Lv${oniLvNow()}/${lvCap()}`; $('pSpd').classList.toggle('max', mx); }
@@ -11499,7 +11506,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { own: true, say: '[赤く光った]道がふさがる。|ふさがる瞬間、中の[鬼は潰れる](自分も捕まる)', set: tutSealDemo, go: tutSealGo },
       { own: true, say: '[水色に光った]建物は3秒前に道になり、|その3秒だけ[加速レーン]になる', info: true },
       { tail: true, say: '2分から爆弾が支給される', info: true },
-      { say: '[2分]で出口が開く。|1分から[黒い鬼]と[大砲鬼]が現れる', end: true },
+      { say: '[2分]で出口が開く。|[大砲鬼]は最初から、[黒い鬼]は1分から現れる', end: true },
     ],
     3: [
       { pit: true, say: '[落とし穴]のふたに乗って離れると開く。|乗ってみよう', set: () => tutHolePlace(tut.hole), go: () => { const h = holes.find(q => q.open); if (h) tut.hole = h; return !!h; } },
@@ -11546,16 +11553,16 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // 電脳都市 and 縁日通り: no new rule of their own, only the stage's times (and stage 2's lessons, the first time)
     c2: [
       { tail: true, say: '2分から爆弾が支給される', info: true },
-      { say: '[2分]で出口が開く。|1分から[黒い鬼]と[大砲鬼]が現れる', end: true },
+      { say: '[2分]で出口が開く。|[大砲鬼]は最初から、[黒い鬼]は1分から現れる', end: true },
     ],
     b2: [
       { tail: true, say: '2分から爆弾が支給される', info: true },
-      { say: '[2分]で出口が開く。|1分から[黒い鬼]と[大砲鬼]が現れる', end: true },
+      { say: '[2分]で出口が開く。|[大砲鬼]は最初から、[黒い鬼]は1分から現れる', end: true },
     ],
     k2: [
       // (the practice's oni go, and with them the cover that kept the runner from being caught while reading)
       { tail: true, say: '2分から爆弾が支給される', info: true, set: () => { enemies.length = 0; tut.oni = []; tut.pinc = null; P.inv = 0; } },
-      { say: '[2分]で出口が開く。|1分から[黒い鬼]と[大砲鬼]が現れる', end: true },
+      { say: '[2分]で出口が開く。|[大砲鬼]は最初から、[黒い鬼]は1分から現れる', end: true },
     ],
     '3c': [
       { tail: true, say: '2分から毎分補給が届く', info: true },
@@ -13156,7 +13163,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (and what is supplied when; on 3-1 to 3-3, the shadow dash)
     const shadow = MAP_CHOICE && ROUTE[mapSkin] === 'shadow' ? '\n・影分身ダッシュ: ダッシュした場所に分身が残り、鬼が追う' : '';
     $('spMsg').textContent = n === 3 ? (MAP_CHOICE ? `${mmss(STORY_EXIT)}で出口が開く。鍵を拾って脱出せよ。\n・2分から毎分、爆弾2個が補給される` + shadow : '出口なし。捕まるまで逃げ続けるステージ。\n・2分から毎分、爆弾2個が補給される')
-      : `${mmss(EXIT_AT2)}で出口が開く。鍵を拾って脱出せよ。\n・鬼はLv15から1分で最高速のLv25に\n・30秒ごとに道がふさがり(中の鬼は潰れる)、建物が削れる(3秒だけ加速レーン)\n・1分から毎分10秒の停電、黒い鬼と大砲鬼(大砲を持った赤い鬼・1発撃つ)が1体ずつ出てくる`;
+      : `${mmss(EXIT_AT2)}で出口が開く。鍵を拾って脱出せよ。\n・鬼は${n === 1 ? 'Lv1から1分' : 'Lv5から2分'}で最高速の${n === 1 ? 'Lv10' : 'Lv20'}に\n・30秒ごとに道がふさがり(中の鬼は潰れる)、建物が削れる(3秒だけ加速レーン)\n・1分から毎分10秒の停電、黒い鬼が1体いるように出てくる\n・大砲鬼(大砲を持った赤い鬼・1発撃つ)は最初から出てくる`;
   }
   // the weekly ranking's details: what comes when, from the game's own numbers
   function rankInfo() {
@@ -13173,7 +13180,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <section><h3>拾えるもの</h3>${li([`爆弾の箱: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
       <section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
         ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, route === 'fuse'), '鬼はLv15から始まり、1分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>
-      <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '2分から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.3秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者より速く、4回まで曲がって追ってくる(その後は壁に当たると消える)。当たると20秒間巨大化し、捕まる距離が1.8倍に(バリアで1回防げる。爆弾で球も消せる)' + '。マップに1体はいるように出てくる', '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
+      <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.3秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者より速く、4回まで曲がって追ってくる(その後は壁に当たると消える)。当たると20秒間巨大化し、捕まる距離が1.8倍に(バリアで1回防げる。爆弾で球も消せる)' + '。マップに1体はいるように出てくる', '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
       <section><h3>時間で変わること</h3>${li(['3分から毎分: 通路か広場が2か所ふさがり、建物が2か所削れて道になる(マップ4は1か所ずつ。赤と水色に光って予告)', 'ふさがる道は10秒前から赤く点滅、最後の3秒は数字が出る。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前から水色に点滅。3秒前に先に道になり、その3秒だけ加速レーン(逃走者だけ速くなる)', '6分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく。マップ1にいる間だけ', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
       <section><h3>今週のマップ(${weekMapName()})</h3>${li([...own, '加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'])}</section>
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
@@ -13201,7 +13208,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       : n === 1 ? ['ふつうの鬼(赤)がほとんど', '先回りの鬼(黄色): まれにまざる(約6%)。逃走者の行く先に回り込む']
       : n === 2 ? ['先回りの鬼(黄色): ときどきまざる(約13%)', 'バリア鬼: 爆発に1回耐える。マップにいないとき、ときどきまざる']
       : ['先回りの鬼(黄色)とバリア鬼がよくまざる', '2分〜4分: 1分ごとに黒い鬼(逃走者より速い)が1体まざる', '4分から: 黒い鬼が、マップに必ず1体はいるように出てくる', '4分から: バリア鬼が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず2体はいるように出てくる'];
-    if (n <= 2) kinds.push('1分から: 逃走者より速い黒い鬼が、マップに必ず1体はいるように出てくる', ...(n === 2 ? ['1分から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.3秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者より速く、4回まで曲がって追ってくる(その後は壁に当たると消える)。当たると20秒間巨大化し、捕まる距離が1.8倍に(バリアで1回防げる。爆弾で球も消せる)' + '。マップに1体はいるように出てくる'] : []), '鬼はLv15から始まり、1分で最高速のLv25になる(ランクレースと同じ)', );
+    if (n <= 2) kinds.push('1分から: 逃走者より速い黒い鬼が、マップに必ず1体はいるように出てくる', ...(n <= 2 ? ['最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.3秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者より速く、4回まで曲がって追ってくる(その後は壁に当たると消える)。当たると20秒間巨大化し、捕まる距離が1.8倍に(バリアで1回防げる。爆弾で球も消せる)' + '。マップに1体はいるように出てくる'] : []), (n === 1 ? '鬼はLv1から始まり、1分で最高速のLv10になる' : '鬼はLv5から始まり、2分で最高速のLv20になる'), );
     const own = [];
     if (n === 4 && daily && daily.key === 'd1') own.push('加速装置が10か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'); else if (ms >= 2) own.push('加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない');
     // (the survival nights always have their two pits, on whichever map they are played)
