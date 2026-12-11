@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>html, body { margin: 0; }</style>
 <script src="../fb.js" data-game="deadline1"></script>
+<script async src="https://cdn.jsdelivr.net/npm/pixi.js@8.22.0/dist/pixi.min.js"></script>
 <title>DEADLiNE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -6913,6 +6914,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // (on 2-3's white town by day: the warnings deeper, so they stand out on the pale ground)
   const whiteTown = () => stageN === 3 && !!town && town.look === 'white' && !(special && special.look === 'black');
   function drawSeals(now) {
+    if (PX.on() && !whiteTown()) { pxSeals(now); return; }
     const T = rp ? rp.time : t, wt = whiteTown();
     for (const q of carves) {   // (the building about to be cut away: a cyan glow and outline, pulsing)
       // (cut through as it is warned: a speed lane in cyan till its time (the last SEAL_COUNT s a quick blink), or till the
@@ -8692,6 +8694,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function trailDot(q, now) { return silverRun(dashSilver(), () => trailDot0(q, now)); }
   function trailDot0(q, now) {
     if (q.luck) {
+      if (!silverOn && PX.on()) { pxTrail(q); return; }
       // 九死に一生: the dash's own trail, made big and bright, gold at its heart
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = `rgba(143,233,255,${q.a * 0.45})`; ctx.beginPath(); ctx.arc(q.x, q.y, P.r * 1.7, 0, Math.PI * 2); ctx.fill();
@@ -8798,6 +8801,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (sd > 0.6) { ctx.strokeStyle = `rgba(150,100,255,${q.a * 0.8})`; ctx.lineWidth = 0.04; ctx.beginPath(); ctx.arc(q.x, q.y, P.r * (0.6 + (1 - q.a) * 1.6), 0, Math.PI * 2); ctx.stroke(); }
       return;
     }
+    if (!silverOn && PX.on()) { pxTrail(q); return; }
     ctx.fillStyle = q.boost ? `rgba(255,179,71,${q.a * 0.4})` : `rgba(143,233,255,${q.a * 0.35})`; ctx.beginPath(); ctx.arc(q.x, q.y, P.r * 0.9, 0, Math.PI * 2); ctx.fill();
   }
   // a four-pointed twinkle (filled with the current fillStyle)
@@ -9152,6 +9156,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       return;
     }
     // a turning hexagon shield
+    if (!silverOn && PX.on()) { pxHex(x, y, now, 0.56, 0x8fe9ff, 0); return; }
     ctx.strokeStyle = 'rgba(143,233,255,0.9)'; ctx.lineWidth = 0.06;
     ctx.fillStyle = 'rgba(143,233,255,0.12)';
     ctx.beginPath();
@@ -9548,6 +9553,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ctx.strokeStyle = `rgba(255,255,255,${0.6 * (1 - k)})`; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(b.x, b.y, 0.6 + k * 0.5, 0, Math.PI * 2); ctx.stroke();
       return;
     }
+    if (!fx && !silverOn && PX.on()) { pxBoom(b, BR, k); return; }
     const elc = { bomb_ice: ['200,248,255', '90,200,255'], rk_ice: ['200,248,255', '90,200,255'], bomb_dark: ['200,160,255', '70,20,140'], bomb_water: ['190,230,255', '40,130,255'] }[fx] || ['255,207,90', '255,120,60'];
     ctx.strokeStyle = `rgba(${elc[0]},${1 - k})`; ctx.lineWidth = 0.18 * (1 - k);
     ctx.beginPath(); ctx.arc(b.x, b.y, BR * (0.3 + k * 0.8), 0, Math.PI * 2); ctx.stroke();
@@ -9624,6 +9630,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ctx.fillStyle = '#2a6bff'; ctx.beginPath(); ctx.arc(-0.06, 0, 0.055, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 0.03; ctx.stroke();
       ctx.restore(); return;
     }
+    if (!silverOn && PX.on()) { pxRocket(r, now); return; }
     ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(Math.atan2(r.dy, r.dx));
     const fg = ctx.createRadialGradient(-0.3, 0, 0, -0.3, 0, 0.5);
     fg.addColorStop(0, 'rgba(255,200,90,0.9)'); fg.addColorStop(1, 'rgba(255,90,40,0)');
@@ -9698,8 +9705,239 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = r * 0.12;
     ctx.beginPath(); ctx.arc(x, y, r * 0.95, 0, Math.PI * 2); ctx.stroke();
   }
+  // ---------- PixiJS: the effects ----------
+  // the items' effects, the map's devices and the special oni's effects are drawn by PixiJS (WebGL: soft additive glows,
+  // light that adds up where it overlaps) on a see-through canvas of its own laid over the game's, drawn once a frame
+  // (nothing copied back: the screen puts the two together). Being on top, it carries the light; what the runner and
+  // the oni must be seen over (a pit's lid, a warp's dark heart, smoke) stays on the 2D canvas under them. Till PixiJS
+  // has loaded (or where it cannot run, or in 画質 ドット) the effects are drawn on the 2D canvas as before
+  const PX_RES = 2;   // (no more than 2 pixels to a CSS pixel: soft light needs no more)
+  const PX = (() => {
+    let st = 'idle', app = null, root = null, used = false, shown = false, cx = 0, cy = 0;
+    const G = {}, P0 = {}, GS = 128;
+    const texOf = draw => { const c = document.createElement('canvas'); c.width = c.height = GS; draw(c.getContext('2d')); return PIXI.Texture.from(c); };
+    const pool = (parent, tex) => { const all = []; let n = 0; return { get() { let s = all[n]; if (!s) { s = new PIXI.Sprite(tex); s.anchor.set(0.5); parent.addChild(s); all.push(s); } s.visible = true; n++; return s; }, end() { for (let i = n; i < all.length; i++) all[i].visible = false; n = 0; } }; };
+    function build() {
+      const glow = texOf(g => { const r = g.createRadialGradient(GS / 2, GS / 2, 0, GS / 2, GS / 2, GS / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.22, 'rgba(255,255,255,0.62)'); r.addColorStop(0.55, 'rgba(255,255,255,0.18)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, GS, GS); });
+      const soft = texOf(g => { const r = g.createRadialGradient(GS / 2, GS / 2, 0, GS / 2, GS / 2, GS / 2); r.addColorStop(0, 'rgba(255,255,255,0.9)'); r.addColorStop(0.6, 'rgba(255,255,255,0.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, GS, GS); });
+      const star = texOf(g => { const h = GS / 2; g.translate(h, h); const r = g.createRadialGradient(0, 0, 0, 0, 0, h); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r;
+        g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, l = k % 2 ? h * 0.2 : h; g.lineTo(Math.cos(a) * l, Math.sin(a) * l); } g.closePath(); g.fill(); });
+      root = new PIXI.Container(); app.stage.addChild(root);
+      const under = new PIXI.Container(), add = new PIXI.Container(), over = new PIXI.Container(); add.blendMode = 'add';
+      root.addChild(under); root.addChild(add); root.addChild(over);
+      G.u = new PIXI.Graphics(); under.addChild(G.u); P0.n = pool(under, soft);
+      G.a = new PIXI.Graphics(); add.addChild(G.a); P0.a = pool(add, glow); P0.s = pool(add, star);
+      G.o = new PIXI.Graphics(); over.addChild(G.o);
+    }
+    function start() {
+      if (!window.PIXI || !PIXI.Application || !cv) return;
+      st = 'loading';
+      try {
+        app = new PIXI.Application();
+        app.init({ width: Math.max(1, cv.width), height: Math.max(1, cv.height), backgroundAlpha: 0, antialias: false, autoStart: false, sharedTicker: false, preference: 'webgl', resolution: 1, autoDensity: false })
+          .then(() => { try { app.ticker && app.ticker.stop(); build();
+            const c = app.canvas; c.id = 'pxcv'; Object.assign(c.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', pointerEvents: 'none', display: 'block' }); cv.after(c);
+            st = 'ready'; } catch (_) { st = 'off'; } }, () => { st = 'off'; });
+      } catch (_) { st = 'off'; }
+    }
+    const on = () => { if (st === 'idle') start(); return st === 'ready' && settings.q !== 'dot'; };
+    function clear() { for (const k in G) G[k].clear(); for (const k in P0) P0[k].end(); used = false; }
+    return {
+      on, get g() { used = true; return G; },
+      // where the map is on the canvas this frame (with the shake), in CSS px
+      cam(x, y) { cx = x; cy = y; },
+      begin() { if (st === 'ready' && used) clear(); },
+      glow(x, y, r, col, a) { if (a <= 0.003 || r <= 0) return; used = true; const s = P0.a.get(); s.position.set(x, y); s.scale.set(2 * r / GS); s.tint = col; s.alpha = Math.min(1, a); s.rotation = 0; },
+      dark(x, y, r, col, a) { if (a <= 0.003 || r <= 0) return; used = true; const s = P0.n.get(); s.position.set(x, y); s.scale.set(2 * r / GS); s.tint = col; s.alpha = Math.min(1, a); },
+      star(x, y, r, rot, col, a) { if (a <= 0.003 || r <= 0) return; used = true; const s = P0.s.get(); s.position.set(x, y); s.scale.set(2 * r / GS); s.rotation = rot; s.tint = col; s.alpha = Math.min(1, a); },
+      // the frame drawn: put it on the screen (once more with nothing, to wipe it, after the last frame that had any)
+      end() {
+        if (st !== 'ready' || (!used && !shown)) return;
+        try {
+          const q = Math.min(1, PX_RES / dpr), W = Math.max(1, Math.round(cv.width * q)), H = Math.max(1, Math.round(cv.height * q));
+          if (app.renderer.width !== W || app.renderer.height !== H) app.renderer.resize(W, H);
+          root.position.set(cx * dpr * q, cy * dpr * q); root.scale.set(TX * dpr * q, TY * dpr * q);
+          app.renderer.render(app.stage); shown = used;
+        } catch (_) { st = 'off'; try { app.canvas.style.display = 'none'; } catch (__) {} }
+        clear();
+      },
+    };
+  })();
+  const pxLine = (g, x1, y1, x2, y2, width, color, alpha) => { g.moveTo(x1, y1).lineTo(x2, y2).stroke({ width, color, alpha: Math.max(0, Math.min(1, alpha)), cap: 'round' }); };
+  const pxArc = (g, x, y, r, a0, a1, width, color, alpha) => { g.moveTo(x + Math.cos(a0) * r, y + Math.sin(a0) * r).arc(x, y, r, a0, a1).stroke({ width, color, alpha: Math.max(0, Math.min(1, alpha)), cap: 'round' }); };
+  const pxRing = (g, x, y, r, width, color, alpha) => { if (r > 0) g.circle(x, y, r).stroke({ width, color, alpha: Math.max(0, Math.min(1, alpha)) }); };
+  // (a convex polygon cut to the side of a line where a*x + b*y <= c)
+  const pxCut = (pts, a, b, c) => { const out = []; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length], dp = a * p[0] + b * p[1] - c, dq = a * q[0] + b * q[1] - c;
+    if (dp <= 0) out.push(p); if ((dp < 0) !== (dq < 0) && dp !== dq) { const k = dp / (dp - dq); out.push([p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]); } } return out; };
+  // a turning hexagon of light: the barrier, and the barrier oni's shield
+  function pxHex(x, y, now, r0, col, ph) {
+    const g = PX.g.a, pts = [], rr = r0 + Math.sin(now * 5 + ph) * 0.03;
+    for (let k = 0; k < 6; k++) { const a = now * 1.5 + ph + k * Math.PI / 3; pts.push(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    PX.glow(x, y, r0 * 1.5, col, 0.28);
+    g.poly(pts).fill({ color: col, alpha: 0.1 });
+    g.poly(pts).stroke({ width: 0.16, color: col, alpha: 0.16, join: 'round' });
+    g.poly(pts).stroke({ width: 0.05, color: col, alpha: 0.95, join: 'round' });
+    const e = Math.floor(now * 5 + ph) % 6, i = e * 2, j = (i + 2) % 12;   // (a glint running round its edges)
+    pxLine(g, pts[i], pts[i + 1], pts[j], pts[j + 1], 0.045, 0xffffff, 0.75);
+    for (let k = 0; k < 12; k += 2) PX.glow(pts[k], pts[k + 1], 0.09, 0xffffff, 0.55 + 0.35 * Math.sin(now * 8 + k));
+  }
+  // 封鎖 / 開通: the warned tiles
+  function pxSeals(now) {
+    const T = rp ? rp.time : t, ga = PX.g.a;
+    for (const q of carves) {
+      if (!q.on || T >= q.at) continue;
+      const a = T >= q.at - SEAL_COUNT ? (Math.sin(now * 22) > 0 ? 1 : 0.2) : 0.55 + 0.45 * Math.abs(Math.sin(now * 5));
+      for (const i of q.tiles) { const x = i % COLS, y = Math.floor(i / COLS);
+        const s = 0.5 + 0.5 * Math.sin((x + y) * 1.7 - now * 7);   // (a wave of light running down the lane)
+        ga.rect(x, y, 1, 1).fill({ color: 0x1aa8e0, alpha: a * 0.32 });
+        PX.glow(x + 0.5, y + 0.5, 0.8, 0x5adcff, a * (0.2 + 0.35 * s));
+        ga.rect(x + 0.06, y + 0.06, 0.88, 0.88).stroke({ width: 0.06, color: 0xdcfcff, alpha: 0.3 + a * 0.6 });
+        const h = Math.sin(i * 12.9898) * 43758.5453, u = (now * 0.9 + (h - Math.floor(h))) % 1;   // (motes rising off it)
+        PX.star(x + 0.2 + 0.6 * (((h * 7) % 1 + 1) % 1), y + 0.85 - 0.7 * u, 0.09, now * 3 + i, 0xe8fdff, a * Math.sin(Math.PI * u));
+      }
+    }
+    for (const q of seals) {
+      if (q.on || T < q.at - SEAL_WARN || !q.tiles.length) continue;
+      const late = q.at - T <= SEAL_COUNT, a = late ? (Math.sin(now * 22) > 0 ? 1 : 0.2) : 0.3 + 0.45 * Math.max(0, Math.sin(now * 5));
+      for (const i of q.tiles) { const x = i % COLS, y = Math.floor(i / COLS);
+        ga.rect(x, y, 1, 1).fill({ color: 0xff3b30, alpha: a * (late ? 0.45 : 0.3) });
+        // warning stripes sliding across it
+        const sq = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]], off = (now * 0.5) % 0.5;
+        for (let c = -1.5 + off; c < 1; c += 0.5) { const p = pxCut(pxCut(sq, 1, 1, x + y + 1 + c + 0.22), -1, -1, -(x + y + 1 + c)); if (p.length > 2) ga.poly(p.flat()).fill({ color: 0xff6a50, alpha: a * 0.35 }); }
+        PX.glow(x + 0.5, y + 0.5, 0.85, 0xff2a20, a * 0.35);
+        ga.rect(x + 0.08, y + 0.08, 0.84, 0.84).stroke({ width: late ? 0.09 : 0.06, color: 0xff8c82, alpha: 0.5 + a * 0.5 });
+      }
+    }
+  }
+  // the map's devices: warp points, boost pads, pits
+  function pxGimmicks(now) {
+    const gu = PX.g.u, ga = PX.g.a, wt = whiteTown();
+    for (const w of warps) {
+      const ready = !(w.cool > 0), fl = w.flash > 0 ? w.flash / PIT_FLASH : 0;
+      ctx.fillStyle = ready ? '#120a26' : '#16171f'; ctx.beginPath(); ctx.arc(w.x, w.y, WARP_R, 0, Math.PI * 2); ctx.fill();   // (its dark heart on the 2D canvas, under whoever steps on it)
+      if (ready) {
+        PX.glow(w.x, w.y, 1.05 + 0.6 * fl, 0x9a5aff, Math.min(1, 0.45 + 0.15 * Math.sin(now * 3) + 0.5 * fl));
+        PX.glow(w.x, w.y, 0.55, 0x3fe0ff, 0.3);
+        for (let i = 0; i < 3; i++) { const a0 = now * 2.6 + i * Math.PI * 2 / 3; pxArc(ga, w.x, w.y, WARP_R * (0.35 + 0.2 * i), a0, a0 + 2.2, 0.05, i % 2 ? 0xff4fd8 : 0x3fe0ff, 0.9); }
+        for (let k = 0; k < 7; k++) { const u = (now * 0.6 + k / 7) % 1, a = now * 2.2 + k * 2.4 + u * 5, rr = WARP_R * 1.25 * (1 - u);   // (motes drawn in, round and round)
+          PX.glow(w.x + Math.cos(a) * rr, w.y + Math.sin(a) * rr, 0.08, k % 2 ? 0xff4fd8 : 0x3fe0ff, 0.95 * Math.min(1, u * 4) * (1 - u * 0.6)); }
+        PX.glow(w.x, w.y, 0.2, 0xffffff, 0.55 + 0.3 * Math.sin(now * 6));
+        pxRing(ga, w.x, w.y, WARP_R, 0.06, 0x3fe0ff, 0.5 + 0.3 * Math.sin(now * 4));
+      } else {
+        pxRing(gu, w.x, w.y, WARP_R, 0.05, 0x7882a0, 0.35);
+        if (wt) { ctx.strokeStyle = 'rgba(0,120,195,0.95)'; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.arc(w.x, w.y, WARP_R - 0.08, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - w.cool / WARP_COOL)); ctx.stroke(); }
+        else pxArc(ga, w.x, w.y, WARP_R - 0.08, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - w.cool / WARP_COOL), 0.05, 0x3fe0ff, 0.5);
+      }
+      if (P && P.warpOn === w) pxArc(ga, w.x, w.y, WARP_R + 0.06, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, P.warpT / WARP_HOLD), 0.09, 0xffffff, 1);
+    }
+    for (const d of pads) {
+      const ready = !(d.cool > 0), fl = d.flash > 0 ? d.flash / PIT_FLASH : 0, at = (px, py) => d.h ? [d.x + px, d.y + py] : [d.x - py, d.y + px];
+      if (ready) { PX.glow(d.x, d.y, 0.85 + 0.5 * fl, 0x82e4f0, Math.min(1, 0.32 + 0.1 * Math.sin(now * 4) + 0.5 * fl)); }
+      for (const dir of [1, -1]) for (let k = 0; k < 2; k++) {
+        const ph = ready ? (now * 0.8 + k * 0.5) % 1 : 0.5, x0 = dir * (0.1 + 0.28 * (ready ? ph : k * 0.5 + 0.25));
+        const p1 = at(x0 - dir * 0.08, -0.15), p2 = at(x0 + dir * 0.04, 0), p3 = at(x0 - dir * 0.08, 0.15), al = ready ? 0.45 + 0.55 * Math.sin(Math.PI * ph) : 0.35;
+        (ready ? ga : gu).moveTo(p1[0], p1[1]).lineTo(p2[0], p2[1]).lineTo(p3[0], p3[1]).stroke({ width: 0.07, color: ready ? 0x8cecf8 : 0x788296, alpha: al, cap: 'round', join: 'round' });
+        if (ready) PX.glow(p2[0], p2[1], 0.16, 0xbff6ff, al * 0.7);
+      }
+      if (!ready) pxArc(ga, d.x, d.y, 0.52, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - d.cool / PAD_COOL), 0.05, 0x64c8d7, 0.55);
+    }
+    for (const h0 of holes) {
+      const qk = h0.quake > 0 ? h0.quake / 0.9 : 0, hx = h0.x + (qk ? Math.sin(now * 90) * 0.07 * qk : 0), hy = h0.y + (qk ? Math.cos(now * 77) * 0.07 * qk : 0);
+      if (qk) { PX.glow(hx, hy, 1.0, 0xff963c, 0.7 * qk); PX.glow(hx, hy, 0.4, 0xfff0c0, 0.5 * qk); }
+      // (the pit and its lid on the 2D canvas, under whoever crosses it; the light over it here)
+      const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, 0.46); hg.addColorStop(0, '#000'); hg.addColorStop(0.7, '#050608'); hg.addColorStop(1, '#2a2d36');
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(hx, hy, 0.46, 0, Math.PI * 2); ctx.fill();
+      if (h0.open) continue;
+      const ready = !(h0.cool > 0);
+      if (ready) { const fl = h0.flash > 0 ? h0.flash / PIT_FLASH : 0; PX.glow(hx, hy, 0.95 + 0.6 * fl, 0x8fe9ff, Math.min(1, 0.3 + 0.12 * Math.sin(now * 3) + 0.6 * fl)); }
+      ctx.fillStyle = ready ? '#6c7686' : '#4a515e'; ctx.beginPath(); ctx.arc(hx, hy, 0.48, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#3a404b'; ctx.lineWidth = 0.05; for (const o of [-0.2, 0, 0.2]) { ctx.beginPath(); ctx.moveTo(hx - 0.4, hy + o); ctx.lineTo(hx + 0.4, hy + o); ctx.stroke(); }
+      if (ready) pxRing(ga, hx, hy, 0.48, 0.05, 0x8fe9ff, 0.45 + 0.25 * Math.sin(now * 3));
+      else if (wt) { ctx.strokeStyle = 'rgba(0,120,195,0.95)'; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.arc(hx, hy, 0.56, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - h0.cool / PIT_COOL)); ctx.stroke(); }
+      else pxArc(ga, hx, hy, 0.56, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - h0.cool / PIT_COOL), 0.05, 0x8fe9ff, 0.5);
+    }
+  }
+  // the dash's and the boost's trail
+  function pxTrail(q) {
+    if (Math.hypot(q.x - P.x, q.y - P.y) < P.r * 1.1) return;   // (not over the runner: the light lies behind them)
+    if (q.luck) { PX.glow(q.x, q.y, P.r * 2.2, 0x8fe9ff, q.a * 0.6); PX.glow(q.x, q.y, P.r * 1.2, 0xffec96, q.a * 0.75); PX.glow(q.x, q.y, P.r * 0.5, 0xffffff, q.a * 0.8); return; }
+    PX.glow(q.x, q.y, P.r * 2.0, q.boost ? 0xff9a3a : 0x6fdcff, q.a * 0.75);
+    PX.glow(q.x, q.y, P.r * 0.7, q.boost ? 0xfff0c0 : 0xe8fbff, q.a * 0.55);
+  }
+  // the special oni: under them (the yellow oni's smoke, the black oni's dark, a lit bomber's blast) and over them
+  function pxOniUnder(now) {
+    const ga = PX.g.a;
+    for (const e of enemies) { if (e.dead) continue;
+      const r = e.r * (0.5 + 0.5 * Math.min(1, (t - e.born) / 0.3));
+      if (e.shade || e.shLook) { const vl = Math.hypot(e.vx, e.vy) || 1;   // (its smoke stays on the 2D canvas: a faint light flickering in it)
+        for (let k = 1; k <= 3; k++) PX.glow(e.x - e.vx / vl * k * 0.2, e.y - e.vy / vl * k * 0.2, r * (0.9 - k * 0.15), 0xb090ff, (0.18 - k * 0.04) * (0.6 + 0.4 * Math.sin(now * 11 + k + e.bias * 7)));
+        PX.glow(e.x, e.y, r * 1.7, 0xf6e7a0, 0.1 + 0.06 * Math.sin(now * 9 + e.bias * 7)); }
+      if (e.black) { PX.glow(e.x, e.y, r * 2.0, 0xff2a20, 0.16 + 0.08 * Math.sin(now * 4 + e.bias * 5)); for (let k = 0; k < 3; k++) { const a = now * 2.5 + k * 2.09 + e.bias * 6; PX.glow(e.x + Math.cos(a) * r * 1.25, e.y + Math.sin(a) * r * 1.25, 0.05, 0xff5040, 0.7); } }
+      if (e.bomber && e.fuseT != null) { const k = Math.max(0, e.fuseT / BOMBER_FUSE), R = bomberR();
+        PX.glow(e.x, e.y, R * 1.15, 0xff5020, 0.18 + 0.25 * (1 - k));
+        ga.circle(e.x, e.y, R).fill({ color: 0xff5028, alpha: 0.07 + 0.12 * (1 - k) });
+        for (let s = 0; s < 18; s++) { const a = now * 1.2 + s * Math.PI * 2 / 18; pxArc(ga, e.x, e.y, R, a, a + 0.18, 0.05, 0xff783c, 0.85); }
+        pxRing(ga, e.x, e.y, r + (R - r) * k, 0.035, 0xffe6b4, 0.8); }
+    }
+  }
+  function pxOniOver(now) {
+    const ga = PX.g.a;
+    for (const e of enemies) { if (e.dead) continue;
+      const r = e.r * (0.5 + 0.5 * Math.min(1, (t - e.born) / 0.3));
+      if (e.tough) pxHex(e.x, e.y, now, 0.56, 0x8fe9ff, e.bias * 6);
+      if (e.stun > 0) for (let k = 0; k < 3; k++) { const a = now * 6 + k * 2.1, sx = e.x + Math.cos(a) * 0.32, sy = e.y - 0.3 + Math.sin(a) * 0.1; PX.star(sx, sy, 0.13, now * 5 + k, 0xffd740, 0.95); PX.glow(sx, sy, 0.1, 0xffe890, 0.5); }
+      if (e.bomber) { const fx = e.x + r * 1.0, fy = e.y - r * 1.3; PX.glow(fx, fy, 0.2 + Math.random() * 0.06, 0xff9a2a, 0.85); PX.star(fx, fy, 0.16, now * 9, 0xfff1c4, 0.9); }
+      if (e.shoot && e.chargeT != null) { const k = 1 - e.chargeT / SHOOT_CHARGE, fx = e.aimX, fy = e.aimY, L = r * 2.1, mx = e.x + fx * (L + r * 0.15), my = e.y + fy * (L + r * 0.15);
+        PX.glow(mx, my, 0.3 + 0.45 * k, 0x5ab4ff, 0.6 + 0.4 * k); PX.glow(mx, my, 0.12 + 0.12 * k, 0xffffff, 1);
+        for (let s = 0; s < 6; s++) { const a = s * 1.05 + now * 4, d = 0.55 * (1 - ((now * 3 + s / 6) % 1)); PX.glow(mx + Math.cos(a) * d, my + Math.sin(a) * d, 0.06, 0xbfe6ff, 0.9); }
+        const al = 0.35 + 0.4 * Math.abs(Math.sin(now * 14)), off = (now * 3) % 0.26;
+        for (let s = off; s < 3; s += 0.26) pxLine(ga, mx + fx * s, my + fy * s, mx + fx * Math.min(3, s + 0.12), my + fy * Math.min(3, s + 0.12), 0.04, 0x8ccdff, al * (1 - s / 3.2)); }
+    }
+    for (const o of orbs) {   // 大砲鬼's orbs: a white-hot heart in blue light, a tail of light behind
+      const tr = o._tr || (o._tr = []), l = tr[tr.length - 1]; if (!l || Math.hypot(l[0] - o.x, l[1] - o.y) > 0.05) { tr.push([o.x, o.y]); if (tr.length > 9) tr.shift(); }
+      tr.forEach(([x, y], i) => PX.glow(x, y, ORB_R * (1 + 1.6 * i / tr.length), 0x3c8cff, 0.08 + 0.4 * i / tr.length));
+      PX.glow(o.x, o.y, ORB_R * 3.8, 0x2a78ff, 0.75); PX.glow(o.x, o.y, ORB_R * 2.1, 0x7ec6ff, 1); PX.glow(o.x, o.y, ORB_R * 1.3, 0xffffff, 1);
+      PX.g.a.circle(o.x, o.y, ORB_R * 0.75).fill({ color: 0xffffff, alpha: 0.95 }); PX.star(o.x, o.y, ORB_R * 1.9, now * 5, 0xd8f0ff, 0.45);
+    }
+  }
+  // the plain bomb's blast (and a rocket's, and the barrier breaking)
+  function pxBoom(b, BR, k) {
+    if (k >= 1) return; const f = 1 - k, ga = PX.g.a, sd = b.seed ?? (b.x * 7.31 + b.y * 13.7);
+    if (b.barrier) {
+      PX.glow(b.x, b.y, 0.7 + k * 1.3, 0x8fe9ff, 0.75 * f); PX.glow(b.x, b.y, 0.35, 0xffffff, f * f);
+      pxRing(ga, b.x, b.y, 0.5 + k * 1.5, 0.1 * f + 0.02, 0xbff4ff, 0.9 * f);
+      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + sd, d = 0.56 + k * 1.7, sp = 0.42 * (1 - k * 0.5); pxLine(ga, b.x + Math.cos(a - sp) * d, b.y + Math.sin(a - sp) * d, b.x + Math.cos(a + sp) * d, b.y + Math.sin(a + sp) * d, 0.055, 0xcff6ff, f); }
+      return;
+    }
+    if (k < 0.25) PX.glow(b.x, b.y, BR * (0.7 + k * 1.6), 0xfff6e0, 1 - k / 0.25);
+    PX.glow(b.x, b.y, BR * (0.6 + 0.55 * k), 0xff6a20, 0.9 * f * f + 0.08 * f);
+    PX.glow(b.x, b.y, BR * (0.38 + 0.22 * k), 0xffc24a, 0.95 * f);
+    PX.glow(b.x, b.y, BR * 0.2 * (1 - k * 0.5), 0xffffff, f);
+    const rr = BR * (0.3 + k * 0.8);
+    pxRing(ga, b.x, b.y, rr, 0.5 * f + 0.02, 0xff8a3a, 0.3 * f); pxRing(ga, b.x, b.y, rr, 0.18 * f + 0.02, 0xffd77a, f);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + sd, d = BR * (0.2 + k * (0.9 + 0.35 * Math.abs(Math.sin(i * 3.1 + sd)))); PX.glow(b.x + Math.cos(a) * d, b.y + Math.sin(a) * d, 0.09 * (1 - k * 0.5), 0xffb050, f); }
+    if (k > 0.3) PX.dark(b.x, b.y - k * 0.3, BR * (0.45 + 0.6 * k), 0x2a2020, 0.4 * (1 - (k - 0.3) / 0.7));
+  }
+  function pxRocket(r, now) {
+    const go = PX.g.o, ga = PX.g.a, an = Math.atan2(r.dy, r.dx), c = Math.cos(an), s = Math.sin(an), T = (px, py) => [r.x + px * c - py * s, r.y + px * s + py * c], F = (...p) => p.flatMap(q => T(q[0], q[1]));
+    const tr = r._tr || (r._tr = []), l = tr[tr.length - 1]; if (!l || Math.hypot(l[0] - r.x, l[1] - r.y) > 0.12) { tr.push([r.x, r.y]); if (tr.length > 10) tr.shift(); }
+    tr.forEach(([x, y], i) => PX.dark(x - r.dx * 0.3, y - r.dy * 0.3, 0.12 + 0.22 * (1 - i / tr.length), 0x8a8f9c, 0.32 * (i + 1) / tr.length));
+    const e = T(-0.34, 0); PX.glow(e[0], e[1], 0.6, 0xff7a28, 0.85); PX.glow(e[0], e[1], 0.22, 0xffffff, 0.8);
+    ga.poly(F([-0.22, -0.075], [-0.5 - Math.random() * 0.2, 0], [-0.22, 0.075])).fill({ color: 0xffcf5a, alpha: 0.95 });
+    go.poly(F([-0.22, -0.08], [0.14, -0.08], [0.14, 0.08], [-0.22, 0.08])).fill({ color: 0xd9dce3 });
+    go.poly(F([-0.2, -0.08], [0.14, -0.08], [0.14, -0.035], [-0.2, -0.035])).fill({ color: 0xffffff, alpha: 0.45 });
+    go.poly(F([0.14, -0.08], [0.31, 0], [0.14, 0.08])).fill({ color: 0xff3b30 });
+    go.poly(F([-0.24, -0.13], [-0.16, -0.13], [-0.16, 0.13], [-0.24, 0.13])).fill({ color: 0x7a808c });
+  }
+  function pxBeams() {
+    const ga = PX.g.a;
+    for (const b of beams) { const k = b.t / 0.45, w = 0.5 * (1 - k) + 0.08, ex = b.x + b.dx * b.len, ey = b.y + b.dy * b.len;
+      pxLine(ga, b.x, b.y, ex, ey, w * 2.2, 0xa070ff, 0.35 * (1 - k)); pxLine(ga, b.x, b.y, ex, ey, w, 0xd9b3ff, 0.9 * (1 - k)); pxLine(ga, b.x, b.y, ex, ey, w * 0.35, 0xffffff, 1 - k);
+      PX.glow(b.x, b.y, 0.6 * (1 - k) + 0.15, 0xd9b3ff, 1 - k); PX.glow(ex, ey, 0.6 * (1 - k) + 0.15, 0xd9b3ff, 1 - k); }
+  }
   const playLook = () => !document.body.classList.contains('ontitle') && !document.body.classList.contains('picking') && !document.body.classList.contains('replaying');
-  function draw() {
+  function draw() { PX.begin(); try { draw0(); } finally { PX.end(); } }
+  function draw0() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     // the title (and its side screens): no map and no chase behind it, only the page's blue
     if (state === 'title' && document.body.classList.contains('ontitle')) { ctx.clearRect(0, 0, cv.width, cv.height); return; }
@@ -9712,11 +9950,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (demoOn()) { ctx.setTransform(TX * dpr, 0, 0, TY * dpr, ox * dpr, oy * dpr); demoDraw(performance.now() / 1000); return; }
     if (!P) return;
     ctx.setTransform(TX * dpr, 0, 0, TY * dpr, (ox + sx) * dpr, (oy + sy) * dpr);
+    PX.cam(ox + sx, oy + sy);
     const now = performance.now() / 1000;
     drawRuinFx(now); drawShift(now); drawSeals(now); drawSwap(now);
 
     // the map's devices (warp points, boost pads, pits), drawn again over the dark in a blackout so they still show
     const drawGimmicks = () => {
+    if (PX.on()) { pxGimmicks(now); return; }
     // warp points: a swirl in cyan and magenta while usable, dark while resting (the arc shows the minute running down)
     for (const w of warps) {
       const ready = !(w.cool > 0), fl = w.flash > 0 ? w.flash / PIT_FLASH : 0;
@@ -9994,6 +10234,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     { const lv = outageLevel(rp ? rp.time : t); if (lv > 0) { ctx.fillStyle = `rgba(4,5,12,${OUTAGE_DARK * lv})`; ctx.fillRect(-1, -1, COLS + 2, ROWS + 2); drawGimmicks(); drawWarn(); drawPickups(now); for (const m of mines) drawMine(m, now); drawSwap(now); } }   // (the devices, the ! and the purple of a town about to go shine through the dark)
     for (const e of enemies) if (!e.dead) lightPool(e.x, e.y, ONI_LIGHT, 0.26 * Math.min(1, (t - e.born) / 0.3));
     if (state !== 'caught' && state !== 'over') lightPool(P.x, P.y, runnerLook(now).glow, 0.24);
+    if (PX.on()) pxOniUnder(now);
     if (!up) drawRunner();
     else { const u = clamp(1 - P.jumpT / JUMP_T, 0, 1), k = Math.sin(Math.PI * u); ctx.fillStyle = `rgba(0,0,0,${0.45 - 0.2 * k})`; ctx.beginPath(); ctx.ellipse(P.x, P.y, P.r * (1 - 0.3 * k), P.r * 0.6 * (1 - 0.3 * k), 0, 0, Math.PI * 2); ctx.fill(); }
 
@@ -10008,7 +10249,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         for (let k = 1; k <= 3; k++) { ctx.fillStyle = `rgba(20,10,36,${0.32 - k * 0.08})`; ctx.beginPath(); ctx.arc(e.x - e.vx / vl0 * k * 0.16, e.y - e.vy / vl0 * k * 0.16, r * (1 - k * 0.15), 0, Math.PI * 2); ctx.fill(); }
         ctx.globalAlpha = 0.78 + Math.sin(now * 9 + e.bias * 7) * 0.12;
       }
-      if (e.bomber && e.fuseT != null) {
+      if (e.bomber && e.fuseT != null && !PX.on()) {
         // lit: its blast shown on the ground, the ring closing in as the fuse burns
         const k = Math.max(0, e.fuseT / BOMBER_FUSE);
         ctx.fillStyle = `rgba(255,80,40,${0.1 + 0.14 * (1 - k)})`; ctx.beginPath(); ctx.arc(e.x, e.y, bomberR(), 0, Math.PI * 2); ctx.fill();
@@ -10033,19 +10274,19 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
           ctx.globalAlpha = 1 - u * u; ctx.lineWidth = 0.035; ctx.strokeStyle = CN_INK; ctx.fillStyle = '#ffffff';   // (cartoon puffs, outlined)
           for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(mx + fx * u * 0.5 + (k - 1) * fy * 0.2 * (1 + u), my + fy * u * 0.5 + (k - 1) * fx * 0.2 * (1 + u), (0.1 + 0.16 * u) * (k === 1 ? 1.3 : 1), 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
           ctx.globalAlpha = 1; }
-        if (e.chargeT != null) { const k = 1 - e.chargeT / SHOOT_CHARGE, mx = e.x + fx * (L + r * 0.15), my = e.y + fy * (L + r * 0.15), g = ctx.createRadialGradient(mx, my, 0, mx, my, 0.2 + 0.35 * k);
+        if (e.chargeT != null && !PX.on()) { const k = 1 - e.chargeT / SHOOT_CHARGE, mx = e.x + fx * (L + r * 0.15), my = e.y + fy * (L + r * 0.15), g = ctx.createRadialGradient(mx, my, 0, mx, my, 0.2 + 0.35 * k);
           g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.4, `rgba(110,190,255,${0.5 + 0.4 * k})`); g.addColorStop(1, 'rgba(60,140,255,0)');
           ctx.fillStyle = g; ctx.beginPath(); ctx.arc(mx, my, 0.2 + 0.35 * k, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = `rgba(140,205,255,${0.35 + 0.4 * Math.abs(Math.sin(now * 14))})`; ctx.lineWidth = 0.04; ctx.setLineDash([0.12, 0.14]); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + fx * 3, my + fy * 3); ctx.stroke(); ctx.setLineDash([]); }
       }
-      if (e.tough) {
+      if (e.tough && !PX.on()) {
         // the same turning hexagon shield the runner gets
         ctx.strokeStyle = 'rgba(143,233,255,0.9)'; ctx.lineWidth = 0.06; ctx.fillStyle = 'rgba(143,233,255,0.12)';
         ctx.beginPath();
         for (let k = 0; k <= 6; k++) { const a = now * 1.5 + e.bias * 6 + k * Math.PI / 3, rr = 0.56 + Math.sin(now * 5 + e.bias * 6) * 0.03; k ? ctx.lineTo(e.x + Math.cos(a) * rr, e.y + Math.sin(a) * rr) : ctx.moveTo(e.x + Math.cos(a) * rr, e.y + Math.sin(a) * rr); }
         ctx.fill(); ctx.stroke();
       }
-      if (e.stun > 0) { ctx.strokeStyle = 'rgba(255,215,64,0.9)'; ctx.lineWidth = 0.04; for (let k = 0; k < 3; k++) { const a = now * 6 + k * 2.1; ctx.beginPath(); ctx.arc(e.x + Math.cos(a) * 0.32, e.y - 0.3 + Math.sin(a) * 0.1, 0.05, 0, Math.PI * 2); ctx.stroke(); } }
+      if (e.stun > 0 && !PX.on()) { ctx.strokeStyle = 'rgba(255,215,64,0.9)'; ctx.lineWidth = 0.04; for (let k = 0; k < 3; k++) { const a = now * 6 + k * 2.1; ctx.beginPath(); ctx.arc(e.x + Math.cos(a) * 0.32, e.y - 0.3 + Math.sin(a) * 0.1, 0.05, 0, Math.PI * 2); ctx.stroke(); } }
       const vl = Math.hypot(e.vx, e.vy) || 1;
       // one eye looking where it runs; the black oni's is red
       ctx.fillStyle = e.black ? '#ff3b30' : e.shade || e.shLook ? '#f6e7a0' : '#0c0f16';
@@ -10054,7 +10295,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
 
     // 大砲鬼's orbs (bright, so they show in a blackout too)
-    for (const o of orbs) { const g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, ORB_R * 2.6);
+    if (PX.on()) pxOniOver(now); else for (const o of orbs) { const g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, ORB_R * 2.6);
       g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(120,195,255,0.95)'); g.addColorStop(1, 'rgba(40,120,255,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, o.y, ORB_R * 2.6, 0, Math.PI * 2); ctx.fill(); }
     // through a rank race exit: the new map's name across the middle for a moment
@@ -10076,7 +10317,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     fxpDraw(now);
     // rockets
     for (const r of rockets) drawRocket(r, now);
-    for (const b of beams) {
+    if (PX.on()) pxBeams(); else for (const b of beams) {
       const k = b.t / 0.45, w = 0.5 * (1 - k) + 0.08;
       ctx.strokeStyle = `rgba(217,179,255,${0.9 * (1 - k)})`; ctx.lineWidth = w; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + b.dx * b.len, b.y + b.dy * b.len); ctx.stroke();
