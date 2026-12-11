@@ -4585,6 +4585,30 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     renderMapLook(m);
     if (BURN_ON && stageN === 3 && town) burnPass(m);   // (the town turned to at a swap: its own look, burnt — off for now)
   }
+  // a street shut or a building cut: only the tiles round it drawn again (the whole map's colour passes, over every
+  // pixel, made the screen stall for a moment). The passes reuse the steps the last full drawing worked out
+  let mapPatch = null, patchCv = null, passMemo = {};
+  const pxRect = (W, H) => { if (!mapPatch) return [0, 0, W, H]; const [a, b, c, d] = mapPatch, x0 = Math.max(0, Math.floor(a * W / COLS)), y0 = Math.max(0, Math.floor(b * H / ROWS)); return [x0, y0, Math.min(W, Math.ceil(c * W / COLS)) - x0, Math.min(H, Math.ceil(d * H / ROWS)) - y0]; };
+  function patchMapCache(tiles) {
+    if (!mapCache || !tiles || !tiles.length || BURN_ON) { renderMapCache(); return; }
+    let x0 = COLS, y0 = ROWS, x1 = 0, y1 = 0;
+    for (const i of tiles) { const x = i % COLS, y = Math.floor(i / COLS); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1); }
+    const R = [Math.max(0, x0 - 3), Math.max(0, y0 - 3), Math.min(COLS, x1 + 3), Math.min(ROWS, y1 + 3)];
+    const W = mapCache.width, H = mapCache.height;
+    if (!patchCv || patchCv.width !== W || patchCv.height !== H) { patchCv = document.createElement('canvas'); patchCv.width = W; patchCv.height = H; }
+    const m = patchCv.getContext('2d'); m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, W, H);
+    m.save(); m.scale(TX * dpr, TY * dpr); m.beginPath(); m.rect(R[0], R[1], R[2] - R[0], R[3] - R[1]); m.clip();
+    const keep = mapCache; mapCache = patchCv; mapPatch = R; let ok = true;
+    try { renderMapLook(m); } catch (e) { ok = false; } finally { mapCache = keep; mapPatch = null; m.restore(); }
+    if (!ok || passMemo.miss) { passMemo.miss = false; renderMapCache(); return; }
+    // (only the changed tiles copied over, a little past their edges: the town round them kept just as it was, its
+    // lamps and lots where they were)
+    const c = mapCache.getContext('2d'), tw = W / COLS, th = H / ROWS, E = 0.1; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+    for (const i of tiles) { const x = i % COLS, y = Math.floor(i / COLS);
+      const px = Math.max(0, Math.floor((x - E) * tw)), py = Math.max(0, Math.floor((y - E) * th)), pw = Math.min(W, Math.ceil((x + 1 + E) * tw)) - px, ph = Math.min(H, Math.ceil((y + 1 + E) * th)) - py;
+      c.drawImage(patchCv, px, py, pw, ph, px, py, pw, ph); }
+    c.restore();
+  }
   // 焼け跡: over the town a swap turned to, its own look kept, the marks of a great fire: soot scorched across the
   // ground, a few blocks still glowing with embers, rubble at their feet, smoke lying over it and a dull brown at the
   // edges (blots and glows only, no lines). Ember orange kept faint: the warnings' red stays the reddest thing
@@ -4615,14 +4639,17 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const baseMatch = () => (stageN === 3 || stLite()) && !special && mapStage() === 3 && (mapSkin === 'd1' || mapSkin === 'd4');
   function matchStage3(road = S3_ROAD, block = S3_BLOCK, green = 0) {
     const GZ = mapSkin === 'd4' ? GRASS4 : GRASS0;   // (STAGE4's grass darker than STAGE1's)
-    const c = mapCache.getContext('2d'), Wd = mapCache.width, Hd = mapCache.height, im = c.getImageData(0, 0, Wd, Hd), d = im.data;
-    const tw = Wd / COLS, th = Hd / ROWS, cls = new Uint8Array(Wd * Hd);
-    for (let py = 0; py < Hd; py++) { const ty = Math.min(ROWS - 1, Math.floor(py / th)); const rv = green && riverOn && ty >= 3 && ty <= 6; for (let px = 0; px < Wd; px++) cls[py * Wd + px] = rv ? 2 : grid[idx(Math.min(COLS - 1, Math.floor(px / tw)), ty)] === 1 ? 1 : 0; }   // (2: STAGE4's river in its starting town, a class of its own)
+    const c = mapCache.getContext('2d'), WF = mapCache.width, HF = mapCache.height, [X0, Y0, Wd, Hd] = pxRect(WF, HF), im = c.getImageData(X0, Y0, Wd, Hd), d = im.data;
+    const tw = WF / COLS, th = HF / ROWS, cls = new Uint8Array(Wd * Hd);
+    for (let py = 0; py < Hd; py++) { const ty = Math.min(ROWS - 1, Math.floor((py + Y0) / th)); const rv = green && riverOn && ty >= 3 && ty <= 6; for (let px = 0; px < Wd; px++) cls[py * Wd + px] = rv ? 2 : grid[idx(Math.min(COLS - 1, Math.floor((px + X0) / tw)), ty)] === 1 ? 1 : 0; }
+    const mkey = 'ms3' + road + '|' + block + '|' + green + '|' + WF + 'x' + HF, memo = passMemo[mkey];
+    if (mapPatch && !memo) passMemo.miss = true;
+    let sr, sb, gsh = null, gt = new Uint8Array(COLS * ROWS);
+    if (mapPatch && memo) ({ sr, sb, gsh, gt } = memo); else {   // (2: STAGE4's river in its starting town, a class of its own)
     const med = k => { const ch = [[], [], []]; for (let i = 0; i < cls.length; i += 7) if (cls[i] === k) for (let j = 0; j < 3; j++) ch[j].push(d[i * 4 + j]); return ch.map(a => { a.sort((p, q) => p - q); return a[a.length >> 1] || 0; }); };
-    const sr = med(0).map((v, j) => road[j] - v), sb = med(1).map((v, j) => block[j] - v);
+    sr = med(0).map((v, j) => road[j] - v); sb = med(1).map((v, j) => block[j] - v);
     // (green: the grass tiles — any open tile whose own colour leans green — all moved by the one step that brings their
     // usual colour to the one grass green, so the grass is one even colour, its blades kept)
-    let gsh = null; const gt = new Uint8Array(COLS * ROWS);
     if (green) {
       const tg = Array.from({ length: COLS * ROWS }, () => []), gr = new Uint8Array(COLS * ROWS);
       for (let i = 0; i < cls.length; i += 5) { if (cls[i]) continue; const px = i % Wd, py = (i / Wd) | 0, t = idx(Math.min(COLS - 1, Math.floor(px / tw)), Math.min(ROWS - 1, Math.floor(py / th))), o = i * 4; tg[t].push(d[o + 1] - Math.max(d[o], d[o + 2])); }
@@ -4644,17 +4671,18 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       for (let i = 0; i < cls.length; i += 7) { const px = i % Wd, py = (i / Wd) | 0; if (!gt[idx(Math.min(COLS - 1, Math.floor(px / tw)), Math.min(ROWS - 1, Math.floor(py / th)))]) continue; for (let k = 0; k < 3; k++) ch[k].push(d[i * 4 + k]); }
       if (ch[0].length) gsh = ch.map(a => { a.sort((p, q) => p - q); return a[a.length >> 1]; });   // (the grass's usual colour, as it came)
     }
+    if (!mapPatch) passMemo[mkey] = { sr, sb, gsh, gt: gt.slice() }; }
     const d0 = gsh ? d.slice() : null;   // (the colours as they came, to tell a blade from its ground)
     const sv = RIVER_LIFT;   // (the river: lifted a little, so the water reads lighter than the blocks)
     for (let i = 0; i < cls.length; i++) {
       let s = cls[i] === 2 ? sv : cls[i] ? sb : sr; const o = i * 4;
-      if (gsh && !cls[i]) { const px = i % Wd, py = (i / Wd) | 0; if (gt[idx(Math.min(COLS - 1, Math.floor(px / tw)), Math.min(ROWS - 1, Math.floor(py / th)))]) { const dr = d[o] - gsh[0], dg = d[o + 1] - gsh[1], db = d[o + 2] - gsh[2], g0 = d0[o + 1], nb = (d0[o + 9] + d0[o - 7] + d0[o + Wd * 8 + 1] + d0[o - Wd * 8 + 1]) / 4, blade = dg > 4 && dg >= dr && dg >= db && g0 - nb > 5;   // (a blade is a thin bright stroke: brighter than the grass 2 px round it, not a lamp's soft pool)
+      if (gsh && !cls[i]) { const px = i % Wd + X0, py = ((i / Wd) | 0) + Y0; if (gt[idx(Math.min(COLS - 1, Math.floor(px / tw)), Math.min(ROWS - 1, Math.floor(py / th)))]) { const dr = d[o] - gsh[0], dg = d[o + 1] - gsh[1], db = d[o + 2] - gsh[2], g0 = d0[o + 1], nb = (d0[o + 9] + d0[o - 7] + d0[o + Wd * 8 + 1] + d0[o - Wd * 8 + 1]) / 4, blade = dg > 4 && dg >= dr && dg >= db && g0 - nb > 5;   // (a blade is a thin bright stroke: brighter than the grass 2 px round it, not a lamp's soft pool)
           if (blade) { const k = Math.min(1, dg / 30); d[o] = Math.min(255, Math.round(GZ[0] + dg * 1.1 + 6 * k)); d[o + 1] = Math.min(255, Math.round(GZ[1] + dg * 1.6)); d[o + 2] = Math.min(255, Math.round(GZ[2] + dg * 0.3)); }   // (the short blades: a bright yellow-green, as they were)
           else for (let k = 0; k < 3; k++) d[o + k] = Math.max(0, Math.min(255, Math.round(GZ[k] + (d[o + k] - gsh[k]) * 0.35)));
           continue; } }   // (the rest of it, and the light over it, kept faint: the green even)
       d[o] = Math.max(0, Math.min(255, d[o] + s[0])); d[o + 1] = Math.max(0, Math.min(255, d[o + 1] + s[1])); d[o + 2] = Math.max(0, Math.min(255, d[o + 2] + s[2]));
     }
-    c.putImageData(im, 0, 0);
+    c.putImageData(im, X0, Y0);
   }
   let fadeLanterns = [], festHue = false;
   function fadePass(m) {
@@ -4683,15 +4711,18 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // (STAGE4's turned town: its grass first in the tint STAGE1's turned town's grass comes out in, its blades kept)
   const S1_GRASS_T = [19, 31, 35];
   function grassTo(target) {
-    const c = mapCache.getContext('2d'), Wd = mapCache.width, Hd = mapCache.height, im = c.getImageData(0, 0, Wd, Hd), d = im.data, tw = Wd / COLS, th = Hd / ROWS;
+    const c = mapCache.getContext('2d'), WF = mapCache.width, HF = mapCache.height, [X0, Y0, Wd, Hd] = pxRect(WF, HF), im = c.getImageData(X0, Y0, Wd, Hd), d = im.data, tw = WF / COLS, th = HF / ROWS;
     const isG = (x, y) => { if (grid[idx(x, y)] === 1) return false; if (riverOn && y === 7) return true; const q = courts.find(q => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h); return !!q && q.t === 'lawn'; };
     const gt = new Uint8Array(COLS * ROWS); for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) gt[idx(x, y)] = isG(x, y) ? 1 : 0;
-    const at = i => gt[idx(Math.min(COLS - 1, Math.floor((i % Wd) / tw)), Math.min(ROWS - 1, Math.floor(i / Wd / th)))];
-    const ch = [[], [], []]; for (let i = 0; i < Wd * Hd; i += 5) if (at(i)) for (let j = 0; j < 3; j++) ch[j].push(d[i * 4 + j]);
-    if (!ch[0].length) return;
-    const sh = ch.map((a, j) => { a.sort((p, q) => p - q); return target[j] - a[a.length >> 1]; });
+    const at = i => gt[idx(Math.min(COLS - 1, Math.floor((i % Wd + X0) / tw)), Math.min(ROWS - 1, Math.floor(((i / Wd | 0) + Y0) / th)))];
+    const gkey = 'gr' + target + '|' + WF + 'x' + HF; let sh = passMemo[gkey];
+    if (mapPatch) { if (sh === undefined) { passMemo.miss = true; return; } if (!sh) return; }
+    else {
+      const ch = [[], [], []]; for (let i = 0; i < Wd * Hd; i += 5) if (at(i)) for (let j = 0; j < 3; j++) ch[j].push(d[i * 4 + j]);
+      if (!ch[0].length) { passMemo[gkey] = null; return; }
+      sh = passMemo[gkey] = ch.map((a, j) => { a.sort((p, q) => p - q); return target[j] - a[a.length >> 1]; }); }
     for (let i = 0; i < Wd * Hd; i++) if (at(i)) { const o = i * 4; for (let j = 0; j < 3; j++) d[o + j] = Math.max(0, Math.min(255, d[o + j] + sh[j])); }
-    c.putImageData(im, 0, 0);
+    c.putImageData(im, X0, Y0);
   }
   // (STAGE4's turned town: each lantern drawn as one — a paper body lit from inside, its ribs, the black caps top and
   // bottom, the cord it hangs from and a short tassel, a soft halo round it)
@@ -5203,19 +5234,20 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // 4-2 in a comic-book look: the map as drawn, its colours made livelier, a print's dots
   // over the darker ground, and every block inked round in black (the warnings and the oni are drawn over it as ever)
   function comicPass(m) {
-    const c = m.canvas, W = c.width, H = c.height;
+    const c = m.canvas, W = c.width, H = c.height, [X0, Y0, RW, RH] = pxRect(W, H);
     m.save(); m.setTransform(1, 0, 0, 1, 0, 0);
-    const im = m.getImageData(0, 0, W, H), d = im.data, cl = v => Math.max(0, Math.min(255, v));
+    const im = m.getImageData(X0, Y0, RW, RH), d = im.data, cl = v => Math.max(0, Math.min(255, v));
     for (let i = 0; i < d.length; i += 4) {
       let r = d[i], g = d[i + 1], b = d[i + 2];
       const a = (r + g + b) / 3; r = a + (r - a) * 1.55; g = a + (g - a) * 1.55; b = a + (b - a) * 1.55;
       d[i] = cl((r - 128) * 1.15 + 134); d[i + 1] = cl((g - 128) * 1.15 + 134); d[i + 2] = cl((b - 128) * 1.15 + 134);   // (no hard colour steps: the ground's small tile-to-tile shading would break into a checkerboard)
     }
-    m.putImageData(im, 0, 0);
+    m.putImageData(im, X0, Y0);
     const step = Math.max(5, Math.round(TX * dpr / 6));
     m.fillStyle = 'rgba(0,0,0,0.38)';
     for (let y = 0; y < H; y += step) for (let x = ((y / step) % 2) * step / 2; x < W; x += step) {
-      const k = (Math.floor(y) * W + Math.floor(x)) * 4, lum = (d[k] * 0.3 + d[k + 1] * 0.59 + d[k + 2] * 0.11) / 255;
+      if (x < X0 || y < Y0 || x >= X0 + RW || y >= Y0 + RH) continue;
+      const k = ((Math.floor(y) - Y0) * RW + Math.floor(x) - X0) * 4, lum = (d[k] * 0.3 + d[k + 1] * 0.59 + d[k + 2] * 0.11) / 255;
       if (lum < 0.5) { m.beginPath(); m.arc(x, y, step * 0.36 * (0.5 - lum) / 0.5 + step * 0.06, 0, Math.PI * 2); m.fill(); }
     }
     m.restore();
@@ -6356,7 +6388,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const SEAL_EVERY_FROM = 180, SEAL_WARN = 10, SEAL_COUNT = 3, CARVE_EARLY = 3;
   // 大砲鬼 (blue): very slow; seeing the runner straight down a street, it charges 0.3 s and shoots an orb (4 s between);
   // an orb on the runner makes it giant for 5 s (the catch 1.8 times as far); a barrier takes one
-  const SHOOT_MULT = 0.5, SHOOT_CHARGE = 0.1, SHOOT_COOL = 4, SHOOT_RANGE = 12, ORB_MULT = 1.5, ORB_LIFE = 5, ORB_R = 0.16, BIG_T = 10, BIG_K = 1.8, SMALL_K = 0.6, ORB_TURNS = 2, SHOOT_GAP = 15;
+  const SHOOT_MULT = 0.5, SHOOT_CHARGE = 0.1, LANE_KEEP = 1.5, SHOOT_COOL = 4, SHOOT_RANGE = 12, ORB_MULT = 1.5, ORB_LIFE = 5, ORB_R = 0.16, BIG_T = 10, BIG_K = 1.8, SMALL_K = 0.6, ORB_TURNS = 2, SHOOT_GAP = 15;
   let orbs = [];
   const shooterFrom = () => (stageN === 3 && rankRun && !special) || stLite() ? (liteIntro() ? 1e9 : 0) : 1e9;   // (大砲鬼 from the start; on 1-1 once its opening line-up is out)
   // growing as a certain plumber does: three flickers between sizes, each a little bigger, then giant; shrinking the same way back
@@ -6758,7 +6790,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   function fireSeal(q) {
     if (!setSeal(q, true) || !q.tiles.length) return;
-    flowKey = -1; shadeKey = ''; renderMapCache();
+    flowKey = -1; shadeKey = ''; patchMapCache(q.tiles);
     q.firedAt = t; recEv(['s', t, q.tiles.join(',')]);
     // everything standing in it as it shuts: the oni crushed (the warned ones never come), the runner caught
     { const inq = o => q.tiles.includes(idx(Math.floor(o.x), Math.floor(o.y)));
@@ -6838,7 +6870,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   function fireCarve(q) {
     if (!setCarve(q, true) || !q.tiles.length) return;
-    flowKey = -1; shadeKey = ''; renderMapCache();
+    flowKey = -1; shadeKey = ''; patchMapCache(q.tiles);
     q.openAt = t; recEv(['c', t, q.tiles.join(',')]);
     flow(Math.floor(P.x), Math.floor(P.y));
     shake = reduceMotion ? 0 : Math.max(shake, 0.3); flash = Math.max(flash, 0.25);
@@ -7379,7 +7411,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     P.dashT = Math.max(0, P.dashT - dt); if (!(P.dashT > 0)) P.lucky = false;
     if (P.dashQ && !(P.dashT > 0)) { P.dashQ = false; dash(); }
     P.boostT = Math.max(0, P.boostT - dt); P.saveT = Math.max(0, (P.saveT || 0) - dt); if (P.bigT > 0) P.bigT -= dt;
-    { const ti = idx(Math.floor(P.x), Math.floor(P.y)); if (carves.some(q => q.on && t < q.at && q.tiles.includes(ti))) P.boostT = Math.max(P.boostT, 0.12); }   // (a cut opening: a speed lane while it blinks)
+    { const ti = idx(Math.floor(P.x), Math.floor(P.y)); if (carves.some(q => q.on && t < q.at && q.tiles.includes(ti))) P.boostT = Math.max(P.boostT, LANE_KEEP); }   // (a cut opening: a speed lane while it blinks)
     // ハイジャンプ: up in the air the runner flies (jumpStep) and nothing on the ground touches it
     const air = P.jumpT > 0;
     let bx = P.x, by = P.y;
