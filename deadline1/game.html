@@ -7656,7 +7656,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (state === 'play' && !air && Math.hypot(o.x - P.x, o.y - P.y) < ORB_R + P.r * bigK() && !(P.inv > 0)) {
         o.gone = true;
         for (let k = 0; k < 16; k++) { const a = Math.random() * Math.PI * 2, w = 1 + Math.random() * 4; sparks.push({ x: o.x, y: o.y, vx: Math.cos(a) * w, vy: Math.sin(a) * w, a: 1, c: k % 2 ? '#8fd0ff' : '#ffffff' }); }
-        { P.bigT = BIG_T;   // (a barrier neither stops it nor is used up by it: it is for the oni) P.small = Math.random() < 0.5;   // (half the time it shrinks the runner instead: lucky, the catch that much closer)
+        // (a barrier neither stops it nor is used up by it: it is for the oni)
+        { P.bigT = BIG_T; P.small = Math.random() < 0.5;   // (half the time it shrinks the runner instead: lucky, the catch that much closer)
           if (P.small) { tone(700, 0.25, 'square', 0.05, 1400); setTimeout(() => tone(1100, 0.3, 'square', 0.04, 1800), 140); } else { tone(160, 0.35, 'sawtooth', 0.06, 70); setTimeout(() => tone(110, 0.4, 'sawtooth', 0.05, 55), 160); } shake = reduceMotion ? 0 : Math.max(shake, 0.2); }
       }
     }
