@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>html, body { margin: 0; }</style>
 <script src="../fb.js" data-game="deadline1"></script>
-<script async src="https://cdn.jsdelivr.net/npm/pixi.js@8.22.0/dist/pixi.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/pixi.js@8.22.0/dist/pixi.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/pixi-filters@6.1.5/dist/pixi-filters.js"></script>
 <title>DEADLiNE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -4577,11 +4578,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function sideFill() {}
 
 
+  let mapDrawN = 0;   // (counts the map being drawn again, for what is built from it)
   function renderMapCache() {
+    mapDrawN++;
     mapCache = document.createElement('canvas');
     mapCache.width = Math.max(1, Math.round(COLS * TX * dpr));
     mapCache.height = Math.max(1, Math.round(ROWS * TY * dpr));
-    const m = mapCache.getContext('2d');
+    const m = mapCache.getContext('2d', { willReadFrequently: true });   // (kept in memory: its colour passes read it back, and so does the town in depth)
     m.scale(TX * dpr, TY * dpr);
     renderMapLook(m);
     if (BURN_ON && stageN === 3 && town) burnPass(m);   // (the town turned to at a swap: its own look, burnt — off for now)
@@ -4591,13 +4594,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let mapPatch = null, patchCv = null, passMemo = {};
   const pxRect = (W, H) => { if (!mapPatch) return [0, 0, W, H]; const [a, b, c, d] = mapPatch, x0 = Math.max(0, Math.floor(a * W / COLS)), y0 = Math.max(0, Math.floor(b * H / ROWS)); return [x0, y0, Math.min(W, Math.ceil(c * W / COLS)) - x0, Math.min(H, Math.ceil(d * H / ROWS)) - y0]; };
   function patchMapCache(tiles) {
+    mapDrawN++;
     if (!mapCache || !tiles || !tiles.length || BURN_ON) { renderMapCache(); return; }
     let x0 = COLS, y0 = ROWS, x1 = 0, y1 = 0;
     for (const i of tiles) { const x = i % COLS, y = Math.floor(i / COLS); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1); }
     const R = [Math.max(0, x0 - 3), Math.max(0, y0 - 3), Math.min(COLS, x1 + 3), Math.min(ROWS, y1 + 3)];
     const W = mapCache.width, H = mapCache.height;
     if (!patchCv || patchCv.width !== W || patchCv.height !== H) { patchCv = document.createElement('canvas'); patchCv.width = W; patchCv.height = H; }
-    const m = patchCv.getContext('2d'); m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, W, H);
+    const m = patchCv.getContext('2d', { willReadFrequently: true }); m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, W, H);
     m.save(); m.scale(TX * dpr, TY * dpr); m.beginPath(); m.rect(R[0], R[1], R[2] - R[0], R[3] - R[1]); m.clip();
     const keep = mapCache; mapCache = patchCv; mapPatch = R; let ok = true;
     try { renderMapLook(m); } catch (e) { ok = false; } finally { mapCache = keep; mapPatch = null; m.restore(); }
@@ -9744,6 +9748,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     function clear() { for (const k in G) G[k].clear(); for (const k in P0) P0[k].end(); used = false; }
     return {
       on, get g() { used = true; return G; },
+      // the renderer lent out (one WebGL context for the page: a second one, even idle, costs every frame). What is drawn
+      // with it is copied off its canvas at once; the next end() wipes the canvas again before the frame is shown
+      lend(W, H) { if (st !== 'ready') return null; if (app.renderer.width < W || app.renderer.height < H) app.renderer.resize(Math.max(W, app.renderer.width), Math.max(H, app.renderer.height)); shown = true; return app; },
       // where the map is on the canvas this frame (with the shake), in CSS px
       cam(x, y) { cx = x; cy = y; },
       begin() { if (st === 'ready' && used) clear(); },
@@ -9779,7 +9786,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     g.poly(pts).stroke({ width: 0.05, color: col, alpha: 0.95, join: 'round' });
     const e = Math.floor(now * 5 + ph) % 6, i = e * 2, j = (i + 2) % 12;   // (a glint running round its edges)
     pxLine(g, pts[i], pts[i + 1], pts[j], pts[j + 1], 0.045, 0xffffff, 0.75);
-    for (let k = 0; k < 12; k += 2) PX.glow(pts[k], pts[k + 1], 0.09, 0xffffff, 0.55 + 0.35 * Math.sin(now * 8 + k));
   }
   // 封鎖 / 開通: the warned tiles
   function pxSeals(now) {
@@ -9792,8 +9798,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         ga.rect(x, y, 1, 1).fill({ color: 0x1aa8e0, alpha: a * 0.32 });
         PX.glow(x + 0.5, y + 0.5, 0.8, 0x5adcff, a * (0.2 + 0.35 * s));
         ga.rect(x + 0.06, y + 0.06, 0.88, 0.88).stroke({ width: 0.06, color: 0xdcfcff, alpha: 0.3 + a * 0.6 });
-        const h = Math.sin(i * 12.9898) * 43758.5453, u = (now * 0.9 + (h - Math.floor(h))) % 1;   // (motes rising off it)
-        PX.star(x + 0.2 + 0.6 * (((h * 7) % 1 + 1) % 1), y + 0.85 - 0.7 * u, 0.09, now * 3 + i, 0xe8fdff, a * Math.sin(Math.PI * u));
       }
     }
     for (const q of seals) {
@@ -9869,10 +9873,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const ga = PX.g.a;
     for (const e of enemies) { if (e.dead) continue;
       const r = e.r * (0.5 + 0.5 * Math.min(1, (t - e.born) / 0.3));
-      if (e.shade || e.shLook) { const vl = Math.hypot(e.vx, e.vy) || 1;   // (its smoke stays on the 2D canvas: a faint light flickering in it)
-        for (let k = 1; k <= 3; k++) PX.glow(e.x - e.vx / vl * k * 0.2, e.y - e.vy / vl * k * 0.2, r * (0.9 - k * 0.15), 0xb090ff, (0.18 - k * 0.04) * (0.6 + 0.4 * Math.sin(now * 11 + k + e.bias * 7)));
-        PX.glow(e.x, e.y, r * 1.7, 0xf6e7a0, 0.1 + 0.06 * Math.sin(now * 9 + e.bias * 7)); }
-      if (e.black) { PX.glow(e.x, e.y, r * 2.0, 0xff2a20, 0.16 + 0.08 * Math.sin(now * 4 + e.bias * 5)); for (let k = 0; k < 3; k++) { const a = now * 2.5 + k * 2.09 + e.bias * 6; PX.glow(e.x + Math.cos(a) * r * 1.25, e.y + Math.sin(a) * r * 1.25, 0.05, 0xff5040, 0.7); } }
       if (e.bomber && e.fuseT != null) { const k = Math.max(0, e.fuseT / BOMBER_FUSE), R = bomberR();
         PX.glow(e.x, e.y, R * 1.15, 0xff5020, 0.18 + 0.25 * (1 - k));
         ga.circle(e.x, e.y, R).fill({ color: 0xff5028, alpha: 0.07 + 0.12 * (1 - k) });
@@ -9935,6 +9935,93 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       pxLine(ga, b.x, b.y, ex, ey, w * 2.2, 0xa070ff, 0.35 * (1 - k)); pxLine(ga, b.x, b.y, ex, ey, w, 0xd9b3ff, 0.9 * (1 - k)); pxLine(ga, b.x, b.y, ex, ey, w * 0.35, 0xffffff, 1 - k);
       PX.glow(b.x, b.y, 0.6 * (1 - k) + 0.15, 0xd9b3ff, 1 - k); PX.glow(ex, ey, 0.6 * (1 - k) + 0.15, 0xd9b3ff, 1 - k); }
   }
+  // ---------- PixiJS: the town in depth ----------
+  // the buildings stand up off the map: each block's roof drawn a little away from the middle of the screen, its walls
+  // showing on the side towards it (lit from the top left), a soft shadow at its foot and a fine edge on the roof. No
+  // light added: only depth. Drawn once each time the map is drawn (on the effects' own renderer, lent), then kept as
+  // an image the game draws as its map. And a bomb's blast sends a ripple through the ground (the only thing drawn a
+  // frame at a time, while it runs)
+  const PXM = (() => {
+    let broken = false, out = null, wOut = null, outKey = '', scene = null, tex = null, shTex = null, wSpr = null, wTex = null;
+    const waves = [], seen = new WeakSet();
+    // (drawn on the renderer, then copied onto a canvas of the game's own)
+    const snap = (app, obj, W, H, to) => { app.renderer.render(obj); const c = to.getContext('2d'); c.clearRect(0, 0, W, H); c.drawImage(app.canvas, 0, 0, W, H, 0, 0, W, H); };
+    const shade = (c, f, lift = 0) => (Math.min(255, Math.round(c[0] * f + lift)) << 16) | (Math.min(255, Math.round(c[1] * f + lift)) << 8) | Math.min(255, Math.round(c[2] * f + lift));
+    function bake(app) {
+      const W = mapCache.width, H = mapCache.height, sx = W / COLS, sy = H / ROWS;
+      if (scene) scene.destroy({ children: true }); if (tex) tex.destroy(true);
+      tex = new PIXI.Texture({ source: new PIXI.CanvasSource({ resource: mapCache }) });
+      scene = new PIXI.Container(); scene.addChild(new PIXI.Sprite(tex));
+      // each tile's colour as drawn (16 points of it, read straight off the map)
+      const md = mapCache.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data, px = new Float32Array(COLS * ROWS * 4);
+      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { const o = (y * COLS + x) * 4;
+        for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const k = (Math.floor((y + (j + 0.5) / 4) * sy) * W + Math.floor((x + (i + 0.5) / 4) * sx)) * 4; px[o] += md[k] / 16; px[o + 1] += md[k + 1] / 16; px[o + 2] += md[k + 2] / 16; } }
+      const B = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS && grid[idx(x, y)] === 1 && !(riverOn && y >= 3 && y <= 6);   // (the river lies flat)
+      const comp = new Int32Array(COLS * ROWS).fill(-1), comps = [];
+      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { if (!B(x, y) || comp[idx(x, y)] >= 0) continue;
+        const q = [[x, y]], tiles = []; comp[idx(x, y)] = comps.length;
+        while (q.length) { const [a, b] = q.pop(); tiles.push([a, b]); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = a + dx, Y = b + dy; if (B(X, Y) && comp[idx(X, Y)] < 0) { comp[idx(X, Y)] = comps.length; q.push([X, Y]); } } }
+        let r = 0, g = 0, b2 = 0, cx = 0, cy = 0; for (const [a, b] of tiles) { const o = (b * COLS + a) * 4; r += px[o]; g += px[o + 1]; b2 += px[o + 2]; cx += a + 0.5; cy += b + 0.5; }
+        const n = tiles.length; comps.push({ tiles, c: [r / n, g / n, b2 / n], cx: cx / n, cy: cy / n }); }
+      // how far a roof stands off: at most PXM_LIFT of a tile, at the corners of the map
+      const K = PXM_LIFT / Math.hypot(COLS / 2, ROWS / 2);
+      for (const C of comps) { C.ox = (C.cx - COLS / 2) * K; C.oy = (C.cy - ROWS / 2) * K; }
+      const w = new PIXI.Container(); w.scale.set(sx, sy);
+      const walls = new PIXI.Graphics(), rims = new PIXI.Graphics();
+      // the shadows: drawn small (8 pixels a tile) and softened there, then laid over the map scaled up
+      const SP = 8, shc = document.createElement('canvas'); shc.width = COLS * SP; shc.height = ROWS * SP; const shx = shc.getContext('2d');
+      shx.filter = 'blur(1.2px)'; shx.fillStyle = '#000'; for (const C of comps) for (const [x, y] of C.tiles) shx.fillRect((x + 0.12) * SP, (y + 0.16) * SP, SP, SP);
+      if (shTex) shTex.destroy(true); shTex = new PIXI.Texture({ source: new PIXI.CanvasSource({ resource: shc }) });
+      const shadow = new PIXI.Sprite(shTex); shadow.width = W; shadow.height = H; shadow.alpha = 0.34; scene.addChild(shadow);
+      scene.addChild(w); w.addChild(walls);
+      const FACE = [[0, -1, 0.82], [-1, 0, 0.7], [0, 1, 0.5], [1, 0, 0.6]];   // (a wall's way out, and how lit it is)
+      for (const C of comps) for (const [x, y] of C.tiles) for (const [nx, ny, f] of FACE) {
+        if (B(x + nx, y + ny) || nx * C.ox + ny * C.oy >= 0) continue;   // (only the walls that face the middle show)
+        const a = nx ? [x + (nx > 0 ? 1 : 0), y] : [x, y + (ny > 0 ? 1 : 0)], b = nx ? [a[0], y + 1] : [x + 1, a[1]];
+        walls.poly([a[0], a[1], b[0], b[1], b[0] + C.ox, b[1] + C.oy, a[0] + C.ox, a[1] + C.oy]).fill({ color: shade(C.c, f, 30 * f) });
+        walls.poly([a[0], a[1], b[0], b[1], b[0] + C.ox * 0.4, b[1] + C.oy * 0.4, a[0] + C.ox * 0.4, a[1] + C.oy * 0.4]).fill({ color: 0x000000, alpha: 0.22 });   // (darker at its foot)
+      }
+      // the roofs: the map's own drawing of each block, moved up (a piece of it a tile)
+      const roofs = new PIXI.Container(); scene.addChild(roofs);
+      for (const C of comps) {
+        for (const [x, y] of C.tiles) { const sp = new PIXI.Sprite(new PIXI.Texture({ source: tex.source, frame: new PIXI.Rectangle(x * sx, y * sy, sx, sy) })); sp.position.set((x + C.ox) * sx, (y + C.oy) * sy); roofs.addChild(sp); }
+        // a fine edge round the roof: light on the top and left, dark on the bottom and right
+        for (const [x, y] of C.tiles) for (const [nx, ny] of FACE) { if (B(x + nx, y + ny)) continue;
+          const a = nx ? [x + (nx > 0 ? 1 : 0), y] : [x, y + (ny > 0 ? 1 : 0)], b = nx ? [a[0], y + 1] : [x + 1, a[1]], lit = nx < 0 || ny < 0;
+          rims.moveTo(a[0] + C.ox, a[1] + C.oy).lineTo(b[0] + C.ox, b[1] + C.oy).stroke({ width: 0.035, color: lit ? shade(C.c, 1, 46) : 0x000000, alpha: lit ? 0.6 : 0.35 }); }
+      }
+      const top = new PIXI.Container(); top.scale.set(sx, sy); top.addChild(rims); scene.addChild(top);
+      if (!out || out.width !== W || out.height !== H) { out = document.createElement('canvas'); out.width = W; out.height = H; }
+      snap(app, scene, W, H, out);
+      if (wTex) wTex.destroy(true); wTex = new PIXI.Texture({ source: new PIXI.CanvasSource({ resource: out }) });
+      if (wSpr) wSpr.destroy(); wSpr = new PIXI.Sprite(wTex);
+    }
+    return {
+      // the map to draw this frame: the town in depth (rippling while a blast runs), or null for the flat one
+      img(now) {
+        if (broken || !mapCache || !grid || !playLook() || !PX.on()) return null;
+        const W = mapCache.width, H = mapCache.height, k = mapDrawN + '|' + W + 'x' + H + '|' + COLS + 'x' + ROWS;
+        if (outKey !== k) { const app = PX.lend(W, H); if (!app) return null; try { bake(app); outKey = k; } catch (_) { broken = true; return null; } }
+        const F = PIXI.filters && PIXI.filters.ShockwaveFilter;
+        if (F) for (const b of booms) { if (seen.has(b)) continue; seen.add(b); if (b.barrier || b.fw || b.t > 0.1) continue;
+          const R = b.r || BLAST, sx = mapCache.width / COLS, sy = mapCache.height / ROWS;
+          waves.push({ x: b.x * sx, y: b.y * sy, r: R * sx * 1.5 + sx * 0.8, t0: now, f: new F({ center: { x: b.x * sx, y: b.y * sy }, speed: R * sx * 1.9, amplitude: sx * 0.13, wavelength: sx * 0.75, brightness: 1, radius: R * sx * 1.5 }) });
+          if (waves.length > 3) waves.shift(); }
+        for (let i = waves.length - 1; i >= 0; i--) { const u = now - waves[i].t0; if (u > 0.8 || u < 0) { waves[i].f.destroy(); waves.splice(i, 1); } else waves[i].f.time = u; }
+        if (!waves.length) return out;
+        const app = PX.lend(W, H); if (!app) return out;
+        if (!wOut || wOut.width !== W || wOut.height !== H) { wOut = document.createElement('canvas'); wOut.width = W; wOut.height = H; }
+        // only the ground round the blasts is drawn on the renderer; the rest is the still town
+        let x0 = W, y0 = H, x1 = 0, y1 = 0; for (const w of waves) { x0 = Math.min(x0, w.x - w.r); y0 = Math.min(y0, w.y - w.r); x1 = Math.max(x1, w.x + w.r); y1 = Math.max(y1, w.y + w.r); }
+        x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(W, Math.ceil(x1)); y1 = Math.min(H, Math.ceil(y1));
+        if (x1 <= x0 || y1 <= y0) return out;
+        for (const w of waves) w.f.center = { x: w.x - x0, y: w.y - y0 };   // (a wave's middle is counted from the corner of the part drawn)
+        try { wSpr.filters = waves.map(w => w.f); wSpr.filterArea = new PIXI.Rectangle(x0, y0, x1 - x0, y1 - y0); app.renderer.render(wSpr); wSpr.filters = null;
+          const c = wOut.getContext('2d'); c.clearRect(0, 0, W, H); c.drawImage(out, 0, 0); c.clearRect(x0, y0, x1 - x0, y1 - y0); c.drawImage(app.canvas, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0); return wOut; } catch (_) { waves.length = 0; return out; }
+      },
+    };
+  })();
+  const PXM_LIFT = 0.3;   // (how far a roof at a corner of the map stands off, in tiles)
   const playLook = () => !document.body.classList.contains('ontitle') && !document.body.classList.contains('picking') && !document.body.classList.contains('replaying');
   function draw() { PX.begin(); try { draw0(); } finally { PX.end(); } }
   function draw0() {
@@ -9945,7 +10032,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     else { ctx.fillStyle = '#0c0f16'; ctx.fillRect(0, 0, cv.width, cv.height); }
     let sx = 0, sy = 0;
     if (shake > 0 && settings.vibe) { sx = (Math.random() - 0.5) * 14 * shake; sy = (Math.random() - 0.5) * 14 * shake; }
-    if (mapCache) ctx.drawImage(mapCache, Math.round((ox + sx) * dpr), Math.round((oy + sy) * dpr));
+    { const mi = PXM.img(performance.now() / 1000) || mapCache; if (mi) ctx.drawImage(mi, Math.round((ox + sx) * dpr), Math.round((oy + sy) * dpr)); }
     // the title and the stand-by screens: the attract mode instead of the last game's leftovers
     if (demoOn()) { ctx.setTransform(TX * dpr, 0, 0, TY * dpr, ox * dpr, oy * dpr); demoDraw(performance.now() / 1000); return; }
     if (!P) return;
