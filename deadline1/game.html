@@ -6393,7 +6393,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const SEAL_EVERY_FROM = 180, SEAL_WARN = 10, SEAL_COUNT = 3, CARVE_EARLY = 3;
   // 大砲鬼 (blue): very slow; seeing the runner straight down a street, it charges 0.3 s and shoots an orb (4 s between);
   // an orb on the runner makes it giant for 5 s (the catch 1.8 times as far); a barrier takes one
-  const SHOOT_MULT = 0.5, SHOOT_CHARGE = 0.1, LANE_KEEP = 1.5, SHOOT_COOL = 4, SHOOT_RANGE = 12, ORB_MULT = 1.5, ORB_LIFE = 5, ORB_R = 0.16, BIG_T = 10, BIG_K = 1.8, SMALL_K = 0.6, ORB_TURNS = 2, SHOOT_GAP = 15;
+  const SHOOT_MULT = 0.5, SHOOT_CHARGE = 0.1, LANE_KEEP = 1.0, SHOOT_COOL = 4, SHOOT_RANGE = 12, ORB_MULT = 1.5, ORB_LIFE = 5, ORB_R = 0.16, BIG_T = 10, BIG_K = 1.8, SMALL_K = 0.6, ORB_TURNS = 2, SHOOT_GAP = 15;
   let orbs = [];
   const shooterFrom = () => (stageN === 3 && rankRun && !special) || stLite() ? (liteIntro() ? 1e9 : 0) : 1e9;   // (大砲鬼 from the start; on 1-1 once its opening line-up is out)
   // growing as a certain plumber does: three flickers between sizes, each a little bigger, then giant; shrinking the same way back
@@ -9936,9 +9936,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       PX.glow(b.x, b.y, 0.6 * (1 - k) + 0.15, 0xd9b3ff, 1 - k); PX.glow(ex, ey, 0.6 * (1 - k) + 0.15, 0xd9b3ff, 1 - k); }
   }
   // ---------- PixiJS: the town in depth ----------
-  // the buildings stand up off the map: each block's roof drawn a little away from the middle of the screen, its walls
-  // showing on the side towards it (lit from the top left), a soft shadow at its foot and a fine edge on the roof. No
-  // light added: only depth. Drawn once each time the map is drawn (on the effects' own renderer, lent), then kept as
+  // the buildings stand up off the map: each block's roof drawn a little away from the middle of the screen (kept to
+  // the block's own tiles), its walls showing on the side towards it (lit from the top left) and a fine edge on the
+  // roof; the streets darker where they meet a building, with the blocks' shadows on them. No light added: only depth. Drawn once each time the map is drawn (on the effects' own renderer, lent), then kept as
   // an image the game draws as its map. And a bomb's blast sends a ripple through the ground (the only thing drawn a
   // frame at a time, while it runs)
   const PXM = (() => {
@@ -9966,14 +9966,24 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // how far a roof stands off: at most PXM_LIFT of a tile, at the corners of the map
       const K = PXM_LIFT / Math.hypot(COLS / 2, ROWS / 2);
       for (const C of comps) { C.ox = (C.cx - COLS / 2) * K; C.oy = (C.cy - ROWS / 2) * K; }
-      const w = new PIXI.Container(); w.scale.set(sx, sy);
-      const walls = new PIXI.Graphics(), rims = new PIXI.Graphics();
-      // the shadows: drawn small (8 pixels a tile) and softened there, then laid over the map scaled up
-      const SP = 8, shc = document.createElement('canvas'); shc.width = COLS * SP; shc.height = ROWS * SP; const shx = shc.getContext('2d');
-      shx.filter = 'blur(1.2px)'; shx.fillStyle = '#000'; for (const C of comps) for (const [x, y] of C.tiles) shx.fillRect((x + 0.12) * SP, (y + 0.16) * SP, SP, SP);
-      if (shTex) shTex.destroy(true); shTex = new PIXI.Texture({ source: new PIXI.CanvasSource({ resource: shc }) });
-      const shadow = new PIXI.Sprite(shTex); shadow.width = W; shadow.height = H; shadow.alpha = 0.34; scene.addChild(shadow);
-      scene.addChild(w); w.addChild(walls);
+      // the streets: dark where they meet a building and deeper in the narrow ones (the light reaching less of them), with
+      // each block's shadow falling to the bottom right. Drawn small (8 pixels a tile), softened there, then laid over
+      // the map scaled up
+      const SP = 8, sg = new PIXI.Graphics();
+      for (const C of comps) for (const [x, y] of C.tiles) sg.rect(x * SP, y * SP, SP, SP).fill({ color: 0x000000, alpha: 0.42 });
+      for (const C of comps) for (const [x, y] of C.tiles) sg.rect((x + 0.14) * SP, (y + 0.2) * SP, SP, SP).fill({ color: 0x000000, alpha: 0.2 });
+      const blur = new PIXI.BlurFilter({ strength: 3.2, quality: 3 }); sg.filters = [blur];
+      if (shTex) shTex.destroy(true); shTex = PIXI.RenderTexture.create({ width: COLS * SP, height: ROWS * SP });
+      app.renderer.render({ container: sg, target: shTex, clear: true }); sg.destroy(); blur.destroy();
+      const shadow = new PIXI.Sprite(shTex); shadow.width = W; shadow.height = H; scene.addChild(shadow);
+      // the buildings, kept to their own tiles: the roof moved away from the middle and cut at the block's edge, the walls
+      // showing in the strip it leaves on the side towards the middle. Nothing stands out over a street (so nothing on
+      // one — a warp point in a nook, the runner by a wall — is ever under a roof)
+      const bld = new PIXI.Container(); scene.addChild(bld);
+      const foot = new PIXI.Graphics(); foot.scale.set(sx, sy); for (const C of comps) for (const [x, y] of C.tiles) foot.rect(x, y, 1, 1).fill(0xffffff);
+      bld.addChild(foot); bld.mask = foot;
+      const w = new PIXI.Container(); w.scale.set(sx, sy); bld.addChild(w);
+      const walls = new PIXI.Graphics(), rims = new PIXI.Graphics(); w.addChild(walls);
       const FACE = [[0, -1, 0.82], [-1, 0, 0.7], [0, 1, 0.5], [1, 0, 0.6]];   // (a wall's way out, and how lit it is)
       for (const C of comps) for (const [x, y] of C.tiles) for (const [nx, ny, f] of FACE) {
         if (B(x + nx, y + ny) || nx * C.ox + ny * C.oy >= 0) continue;   // (only the walls that face the middle show)
@@ -9981,16 +9991,18 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         walls.poly([a[0], a[1], b[0], b[1], b[0] + C.ox, b[1] + C.oy, a[0] + C.ox, a[1] + C.oy]).fill({ color: shade(C.c, f, 30 * f) });
         walls.poly([a[0], a[1], b[0], b[1], b[0] + C.ox * 0.4, b[1] + C.oy * 0.4, a[0] + C.ox * 0.4, a[1] + C.oy * 0.4]).fill({ color: 0x000000, alpha: 0.22 });   // (darker at its foot)
       }
-      // the roofs: the map's own drawing of each block, moved up (a piece of it a tile)
-      const roofs = new PIXI.Container(); scene.addChild(roofs);
+      // the roofs: the map's own drawing of each block, moved (a piece of it a tile)
+      const roofs = new PIXI.Container(); bld.addChild(roofs);
       for (const C of comps) {
         for (const [x, y] of C.tiles) { const sp = new PIXI.Sprite(new PIXI.Texture({ source: tex.source, frame: new PIXI.Rectangle(x * sx, y * sy, sx, sy) })); sp.position.set((x + C.ox) * sx, (y + C.oy) * sy); roofs.addChild(sp); }
-        // a fine edge round the roof: light on the top and left, dark on the bottom and right
+        // a fine edge round the roof: light on the top and left, dark on the bottom and right (on the far side, where
+        // the roof is cut, at the block's own edge)
         for (const [x, y] of C.tiles) for (const [nx, ny] of FACE) { if (B(x + nx, y + ny)) continue;
           const a = nx ? [x + (nx > 0 ? 1 : 0), y] : [x, y + (ny > 0 ? 1 : 0)], b = nx ? [a[0], y + 1] : [x + 1, a[1]], lit = nx < 0 || ny < 0;
-          rims.moveTo(a[0] + C.ox, a[1] + C.oy).lineTo(b[0] + C.ox, b[1] + C.oy).stroke({ width: 0.035, color: lit ? shade(C.c, 1, 46) : 0x000000, alpha: lit ? 0.6 : 0.35 }); }
+          const far = nx * C.ox + ny * C.oy > 0, dx = far ? -nx * 0.018 : C.ox, dy = far ? -ny * 0.018 : C.oy;
+          rims.moveTo(a[0] + dx, a[1] + dy).lineTo(b[0] + dx, b[1] + dy).stroke({ width: 0.035, color: lit ? shade(C.c, 1, 46) : 0x000000, alpha: lit ? 0.6 : 0.35 }); }
       }
-      const top = new PIXI.Container(); top.scale.set(sx, sy); top.addChild(rims); scene.addChild(top);
+      const top = new PIXI.Container(); top.scale.set(sx, sy); top.addChild(rims); bld.addChild(top);
       if (!out || out.width !== W || out.height !== H) { out = document.createElement('canvas'); out.width = W; out.height = H; }
       snap(app, scene, W, H, out);
       if (wTex) wTex.destroy(true); wTex = new PIXI.Texture({ source: new PIXI.CanvasSource({ resource: out }) });
