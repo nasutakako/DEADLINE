@@ -334,6 +334,8 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 .alarmfx { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(255,30,30,0) 42%, rgba(255,30,30,.35) 75%, rgba(200,0,0,.75) 100%); }
 .stage { grid-area: stage; position: relative; min-height: 0; min-width: 0; border-radius: 8px; overflow: hidden; background: var(--night); touch-action: none; }
 #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+/* the map seen from the near side, leaning away (its far edge up the screen and narrower): set from resize() */
+#tiltw { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 
 .overlay {
   position: absolute; inset: 0; display: flex; padding: 16px; overflow-y: auto;
@@ -1629,7 +1631,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   <div class="introsub">鬼から逃げ切れ</div>
 </div>
 <main class="stage" id="stage">
-  <canvas id="cv"></canvas>
+  <div id="tiltw"><canvas id="cv"></canvas></div>
   <div class="alarmfx" id="alarmFx"></div>
   <div class="countdown" id="countdown" hidden></div>
   <button class="repshow" id="repShow" type="button" hidden aria-label="操作バーを出す">▲ 操作</button>
@@ -4553,10 +4555,20 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     return got ? got.map(([x, y]) => ({ x: x + 0.5, y: y + 0.5, cool: 0, flash: 0 })) : [];
   }
 
+  // the map leaning away from the runner's side: a tilt and a perspective on the canvas (the browser draws it so, at no
+  // cost a frame). On in a run only (not behind the title or the stand-by screens, not in a replay)
+  const TILT_TH = 0.47, TILT_KP = 2.3, TILT = { on: false, P: 1, Ox: 0, Oy: 0, top: 0 };
+  const tiltWant = () => { const c = document.body.classList; return !c.contains('ontitle') && !c.contains('picking') && !c.contains('replaying'); };
+  const tiltFit = () => Math.cos(TILT_TH) * TILT_KP / (TILT_KP + Math.sin(TILT_TH));   // (how much shorter it shows)
+  // a point on the canvas (CSS px) to where it shows on the stage, and back
+  function tiltTo(x, y) { if (!TILT.on) return { x, y }; const X = x - TILT.Ox, Y = y - TILT.Oy, c = Math.cos(TILT_TH), sn = Math.sin(TILT_TH), f = TILT.P / (TILT.P - Y * sn); return { x: TILT.Ox + X * f, y: TILT.top + TILT.Oy + Y * c * f }; }
+  function tiltFrom(x, y) { if (!TILT.on) return { x, y }; const u = x - TILT.Ox, v = y - TILT.top - TILT.Oy, c = Math.cos(TILT_TH), sn = Math.sin(TILT_TH), Y = v * TILT.P / (TILT.P * c + v * sn), f = TILT.P / (TILT.P - Y * sn); return { x: TILT.Ox + u / f, y: TILT.Oy + Y }; }
   function resize() {
     const r = stage.getBoundingClientRect();
     W = r.width; H = r.height;
+    const tl = tiltWant(); TILT.on = tl;
     T = Math.min(W / COLS, H / ROWS);
+    if (tl) T = Math.min(W / COLS, H / (ROWS * tiltFit()));   // (leaning away the map shows shorter: it is drawn taller to fill the same height)
     // the tiles stay square (buildings and players never look stretched): the map is as big as fits, centred; behind a
     // stand-by screen it is only a backdrop, so there it covers the whole screen instead (its edges cut off, no bands)
     TX = TY = document.body.classList.contains('picking') ? Math.max(W / COLS, H / ROWS) : T;
@@ -4564,10 +4576,15 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // through it, so every map, skin and effect comes out in dots)
     const dot = settings.q === 'dot';
     dpr = dot ? DOT_PX / Math.max(1, TX) : Math.min(dprMax, window.devicePixelRatio || 1);
-    cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr));
+    // (leaning: the canvas reaches up above the stage, as tall as the map drawn before it leans, and leans from the map's
+    // near edge, the map's middle the point it is seen from)
+    let CH = H, top = 0;
+    if (tl) { const h = ROWS * T, gap = Math.max(0, (H - h * tiltFit()) / 2); CH = h + 4 + gap; top = H - CH; TILT.P = TILT_KP * h; TILT.Ox = W / 2; TILT.Oy = 4 + h; TILT.top = top; }
+    { const w = $('tiltw'); Object.assign(w.style, { top: top + 'px', height: CH + 'px', transformOrigin: tl ? `${W / 2}px ${TILT.Oy}px` : '', transform: tl ? `perspective(${TILT.P}px) rotateX(${TILT_TH}rad)` : '' }); }
+    cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(CH * dpr));
     cv.style.imageRendering = dot ? 'pixelated' : ''; if (dot && !cv.style.imageRendering) cv.style.imageRendering = 'crisp-edges';
     ctx.imageSmoothingEnabled = !dot; try { sprites.clear(); } catch (_) {}
-    ox = (W - COLS * TX) / 2; oy = (H - ROWS * TY) / 2;
+    ox = (W - COLS * TX) / 2; oy = tl ? 4 : (H - ROWS * TY) / 2;
     renderMapCache();
     sideFill();
     // the neon edge, round the map (not the whole stage)
@@ -6908,12 +6925,15 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const g = ctx.createRadialGradient(it.x, it.y, 0, it.x, it.y, 0.8);
       g.addColorStop(0, 'rgba(255,207,90,0.35)'); g.addColorStop(1, 'rgba(255,207,90,0)');
       ctx.fillStyle = g; ctx.fillRect(it.x - 0.8, it.y - 0.8, 1.6, 1.6);
+      // (in the leaning town a box standing up: its front under its top, floating over its shadow)
+      const bh = TILT.on ? 0.16 : 0, by = it.y - bh - 0.06 * (bh > 0) + bob;
+      if (bh) { groundShadow(it.x, it.y + 0.16, 0.3, 0.3); ctx.fillStyle = '#b07a1c'; ctx.fillRect(it.x - 0.24, by + 0.2, 0.48, bh); ctx.fillStyle = '#1a1406'; ctx.fillRect(it.x - 0.03, by + 0.2, 0.06, bh); }
       ctx.fillStyle = '#ffcf5a';
-      ctx.fillRect(it.x - 0.24, it.y - 0.2 + bob, 0.48, 0.4);
+      ctx.fillRect(it.x - 0.24, by - 0.2, 0.48, 0.4);
       ctx.fillStyle = '#1a1406';
-      ctx.fillRect(it.x - 0.24, it.y - 0.03 + bob, 0.48, 0.06);
+      ctx.fillRect(it.x - 0.24, by - 0.03, 0.48, 0.06);
       ctx.fillStyle = '#ff3b30';
-      ctx.beginPath(); ctx.arc(it.x, it.y - 0.2 + bob, 0.06, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(it.x, by - 0.2, 0.06, 0, Math.PI * 2); ctx.fill();
     }
   }
   // (on 2-3's white town by day: the warnings deeper, so they stand out on the pale ground)
@@ -9164,7 +9184,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       return;
     }
     // a turning hexagon shield
-    if (!silverOn && PX.on()) { pxHex(x, y, now, 0.56, 0x8fe9ff, 0); return; }
+    if (!silverOn && PX.on()) { pxHex(x, y - standY(), now, 0.56, 0x8fe9ff, 0); return; }   // (the light's own layer: raised with the runner standing)
     ctx.strokeStyle = 'rgba(143,233,255,0.9)'; ctx.lineWidth = 0.06;
     ctx.fillStyle = 'rgba(143,233,255,0.12)';
     ctx.beginPath();
@@ -9568,7 +9588,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ctx.fillStyle = `rgba(${elc[1]},${0.5 * (1 - k)})`;
     ctx.beginPath(); ctx.arc(b.x, b.y, BR * 0.7 * (1 - k * 0.5), 0, Math.PI * 2); ctx.fill();
   }
-  function drawRocket(r, now) { return silverObj(r, () => drawRocket0(r, now)); }
+  function drawRocket(r, now) {
+    const air = airY(); if (!air) return silverObj(r, () => drawRocket0(r, now));
+    groundShadow(r.x, r.y, 0.22, 0.32);   // (flying over the street: its shadow under it)
+    ctx.save(); ctx.translate(0, -air); rocketAir = air;
+    try { return silverObj(r, () => drawRocket0(r, now)); } finally { ctx.restore(); rocketAir = 0; }
+  }
   function drawRocket0(r, now) {
     const fx = r.fx || '';
     if (r.el) {
@@ -9887,21 +9912,21 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function pxOniOver(now) {
     const ga = PX.g.a;
     for (const e of enemies) { if (e.dead) continue;
-      const r = e.r * (0.5 + 0.5 * Math.min(1, (t - e.born) / 0.3));
-      if (e.tough) pxHex(e.x, e.y, now, 0.56, 0x8fe9ff, e.bias * 6, true);
-      if (e.stun > 0) for (let k = 0; k < 3; k++) { const a = now * 6 + k * 2.1, sx = e.x + Math.cos(a) * 0.32, sy = e.y - 0.3 + Math.sin(a) * 0.1; PX.star(sx, sy, 0.13, now * 5 + k, 0xffd740, 0.95); PX.glow(sx, sy, 0.1, 0xffe890, 0.5); }
-      if (e.bomber) { const fx = e.x + r * 1.0, fy = e.y - r * 1.3; PX.glow(fx, fy, 0.2 + Math.random() * 0.06, 0xff9a2a, 0.85); PX.star(fx, fy, 0.16, now * 9, 0xfff1c4, 0.9); }
-      if (e.shoot && e.chargeT != null) { const k = 1 - e.chargeT / SHOOT_CHARGE, fx = e.aimX, fy = e.aimY, L = r * 2.1, mx = e.x + fx * (L + r * 0.15), my = e.y + fy * (L + r * 0.15);
+      const r = e.r * (0.5 + 0.5 * Math.min(1, (t - e.born) / 0.3)), ey = e.y - standY();   // (raised with the oni standing)
+      if (e.tough) pxHex(e.x, ey, now, 0.56, 0x8fe9ff, e.bias * 6, true);
+      if (e.stun > 0) for (let k = 0; k < 3; k++) { const a = now * 6 + k * 2.1, sx = e.x + Math.cos(a) * 0.32, sy = ey - 0.3 + Math.sin(a) * 0.1; PX.star(sx, sy, 0.13, now * 5 + k, 0xffd740, 0.95); PX.glow(sx, sy, 0.1, 0xffe890, 0.5); }
+      if (e.bomber) { const fx = e.x + r * 1.0, fy = ey - r * 1.3; PX.glow(fx, fy, 0.2 + Math.random() * 0.06, 0xff9a2a, 0.85); PX.star(fx, fy, 0.16, now * 9, 0xfff1c4, 0.9); }
+      if (e.shoot && e.chargeT != null) { const k = 1 - e.chargeT / SHOOT_CHARGE, fx = e.aimX, fy = e.aimY, L = r * 2.1, mx = e.x + fx * (L + r * 0.15), my = ey + fy * (L + r * 0.15);
         PX.glow(mx, my, 0.3 + 0.45 * k, 0x5ab4ff, 0.6 + 0.4 * k); PX.glow(mx, my, 0.12 + 0.12 * k, 0xffffff, 1);
         for (let s = 0; s < 6; s++) { const a = s * 1.05 + now * 4, d = 0.55 * (1 - ((now * 3 + s / 6) % 1)); PX.glow(mx + Math.cos(a) * d, my + Math.sin(a) * d, 0.06, 0xbfe6ff, 0.9); }
         const al = 0.35 + 0.4 * Math.abs(Math.sin(now * 14)), off = (now * 3) % 0.26;
         for (let s = off; s < 3; s += 0.26) pxLine(ga, mx + fx * s, my + fy * s, mx + fx * Math.min(3, s + 0.12), my + fy * Math.min(3, s + 0.12), 0.04, 0x8ccdff, al * (1 - s / 3.2)); }
     }
     for (const o of orbs) {   // 大砲鬼's orbs: a white-hot heart in blue light, a tail of light behind
-      const tr = o._tr || (o._tr = []), l = tr[tr.length - 1]; if (!l || Math.hypot(l[0] - o.x, l[1] - o.y) > 0.05) { tr.push([o.x, o.y]); if (tr.length > 9) tr.shift(); }
+      const oy = o.y - airY(), tr = o._tr || (o._tr = []), l = tr[tr.length - 1]; if (!l || Math.hypot(l[0] - o.x, l[1] - oy) > 0.05) { tr.push([o.x, oy]); if (tr.length > 9) tr.shift(); }   // (up in the air)
       tr.forEach(([x, y], i) => PX.glow(x, y, ORB_R * (1 + 1.6 * i / tr.length), 0x3c8cff, 0.08 + 0.4 * i / tr.length));
-      PX.glow(o.x, o.y, ORB_R * 3.8, 0x2a78ff, 0.75); PX.glow(o.x, o.y, ORB_R * 2.1, 0x7ec6ff, 1); PX.glow(o.x, o.y, ORB_R * 1.3, 0xffffff, 1);
-      PX.g.a.circle(o.x, o.y, ORB_R * 0.75).fill({ color: 0xffffff, alpha: 0.95 }); PX.star(o.x, o.y, ORB_R * 1.9, now * 5, 0xd8f0ff, 0.45);
+      PX.glow(o.x, oy, ORB_R * 3.8, 0x2a78ff, 0.75); PX.glow(o.x, oy, ORB_R * 2.1, 0x7ec6ff, 1); PX.glow(o.x, oy, ORB_R * 1.3, 0xffffff, 1);
+      PX.g.a.circle(o.x, oy, ORB_R * 0.75).fill({ color: 0xffffff, alpha: 0.95 }); PX.star(o.x, oy, ORB_R * 1.9, now * 5, 0xd8f0ff, 0.45);
     }
   }
   // the plain bomb's blast (and a rocket's, and the barrier breaking)
@@ -9919,12 +9944,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     PX.glow(b.x, b.y, BR * 0.2 * (1 - k * 0.5), 0xffffff, f);
     const rr = BR * (0.3 + k * 0.8);
     pxRing(ga, b.x, b.y, rr, 0.5 * f + 0.02, 0xff8a3a, 0.3 * f); pxRing(ga, b.x, b.y, rr, 0.18 * f + 0.02, 0xffd77a, f);
-    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + sd, d = BR * (0.2 + k * (0.9 + 0.35 * Math.abs(Math.sin(i * 3.1 + sd)))); PX.glow(b.x + Math.cos(a) * d, b.y + Math.sin(a) * d, 0.09 * (1 - k * 0.5), 0xffb050, f); }
+    const up = TILT.on ? 1 : 0;   // (in the leaning town: the bits thrown up and falling back, the fire rising off the ground)
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + sd, d = BR * (0.2 + k * (0.9 + 0.35 * Math.abs(Math.sin(i * 3.1 + sd)))), h = up * Math.sin(Math.PI * Math.min(1, k * 1.25)) * (0.3 + 0.45 * Math.abs(Math.sin(i * 5.7 + sd))); PX.glow(b.x + Math.cos(a) * d, b.y + Math.sin(a) * d - h, 0.09 * (1 - k * 0.5), 0xffb050, f); }
+    if (up) { const h = BR * (0.25 + 0.55 * k); PX.glow(b.x, b.y - h, BR * (0.3 + 0.25 * k), 0xff7a28, 0.75 * f * f); PX.glow(b.x, b.y - h * 0.6, BR * 0.22, 0xffd98a, 0.8 * f * f); }
     if (k > 0.3) PX.dark(b.x, b.y - k * 0.3, BR * (0.45 + 0.6 * k), 0x2a2020, 0.4 * (1 - (k - 0.3) / 0.7));
   }
   function pxRocket(r, now) {
-    const go = PX.g.o, ga = PX.g.a, an = Math.atan2(r.dy, r.dx), c = Math.cos(an), s = Math.sin(an), T = (px, py) => [r.x + px * c - py * s, r.y + px * s + py * c], F = (...p) => p.flatMap(q => T(q[0], q[1]));
-    const tr = r._tr || (r._tr = []), l = tr[tr.length - 1]; if (!l || Math.hypot(l[0] - r.x, l[1] - r.y) > 0.12) { tr.push([r.x, r.y]); if (tr.length > 10) tr.shift(); }
+    const go = PX.g.o, ga = PX.g.a, an = Math.atan2(r.dy, r.dx), c = Math.cos(an), s = Math.sin(an), ry = r.y - rocketAir, T = (px, py) => [r.x + px * c - py * s, ry + px * s + py * c], F = (...p) => p.flatMap(q => T(q[0], q[1]));
+    const tr = r._tr || (r._tr = []), l = tr[tr.length - 1]; if (!l || Math.hypot(l[0] - r.x, l[1] - ry) > 0.12) { tr.push([r.x, ry]); if (tr.length > 10) tr.shift(); }
     tr.forEach(([x, y], i) => PX.dark(x - r.dx * 0.3, y - r.dy * 0.3, 0.12 + 0.22 * (1 - i / tr.length), 0x8a8f9c, 0.32 * (i + 1) / tr.length));
     const e = T(-0.34, 0); PX.glow(e[0], e[1], 0.6, 0xff7a28, 0.85); PX.glow(e[0], e[1], 0.22, 0xffffff, 0.8);
     ga.poly(F([-0.22, -0.075], [-0.5 - Math.random() * 0.2, 0], [-0.22, 0.075])).fill({ color: 0xffcf5a, alpha: 0.95 });
@@ -9940,13 +9967,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       PX.glow(b.x, b.y, 0.6 * (1 - k) + 0.15, 0xd9b3ff, 1 - k); PX.glow(ex, ey, 0.6 * (1 - k) + 0.15, 0xd9b3ff, 1 - k); }
   }
   // ---------- PixiJS: the town in depth ----------
-  // the buildings stand up off the map: each block's roof drawn a little away from the middle of the screen (kept to
-  // the block's own tiles), its walls showing on the side towards it (lit from the top left) and a fine edge on the
-  // roof; the streets darker where they meet a building, with the blocks' shadows on them. No light added: only depth. Drawn once each time the map is drawn (on the effects' own renderer, lent), then kept as
+  // the buildings stand up off the map, leaning away with it: each block's roof where the lean would show it, its walls
+  // on the near side and the sides turned to the eye (lit from the top left) and a fine edge on the roof, on a layer
+  // drawn over the runner and the oni; the streets darker where they meet a building, with the blocks' shadows on
+  // them. No light added: only depth. Drawn once each time the map is drawn (on the effects' own renderer, lent), then kept as
   // an image the game draws as its map. And a bomb's blast sends a ripple through the ground (the only thing drawn a
   // frame at a time, while it runs)
   const PXM = (() => {
-    let broken = false, out = null, wOut = null, outKey = '', scene = null, tex = null, shTex = null, wSpr = null, wTex = null;
+    let broken = false, out = null, wOut = null, bOut = null, bScene = null, bParts = [], outKey = '', scene = null, tex = null, shTex = null, wSpr = null, wTex = null;
     const waves = [], seen = new WeakSet();
     // (drawn on the renderer, then copied onto a canvas of the game's own)
     const snap = (app, obj, W, H, to) => { app.renderer.render(obj); const c = to.getContext('2d'); c.clearRect(0, 0, W, H); c.drawImage(app.canvas, 0, 0, W, H, 0, 0, W, H); };
@@ -9967,9 +9995,15 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         while (q.length) { const [a, b] = q.pop(); tiles.push([a, b]); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = a + dx, Y = b + dy; if (B(X, Y) && comp[idx(X, Y)] < 0) { comp[idx(X, Y)] = comps.length; q.push([X, Y]); } } }
         let r = 0, g = 0, b2 = 0, cx = 0, cy = 0; for (const [a, b] of tiles) { const o = (b * COLS + a) * 4; r += px[o]; g += px[o + 1]; b2 += px[o + 2]; cx += a + 0.5; cy += b + 0.5; }
         const n = tiles.length; comps.push({ tiles, c: [r / n, g / n, b2 / n], cx: cx / n, cy: cy / n }); }
-      // how far a roof stands off: at most PXM_LIFT of a tile, at the corners of the map
-      const K = PXM_LIFT / Math.hypot(COLS / 2, ROWS / 2);
-      for (const C of comps) { C.ox = (C.cx - COLS / 2) * K; C.oy = (C.cy - ROWS / 2) * K; }
+      // how tall the buildings stand: each block's roof where the map's lean would show it, as tall as lets the runner
+      // and the oni (standing up) show a quarter of themselves, close behind one
+      const off = (cx, cy, hz) => { if (!TILT.on) return [0, -PXM_LIFT];
+        const c = Math.cos(TILT_TH), sn = Math.sin(TILT_TH), P0 = TILT.P, X = (cx - COLS / 2) * TX, Y = (cy - ROWS) * TY;
+        const y1 = Y * c - hz * sn, z1 = Y * sn + hz * c, f = P0 / (P0 - z1), v = y1 * f, Y2 = v * P0 / (P0 * c + v * sn), f2 = P0 / (P0 - Y2 * sn);
+        return [(X * f / f2 - X) / TX, (Y2 - Y) / TY]; };
+      // (all of them PXM_LIFT up the map, near or far, so what is close behind any of them shows as much; the lean to the
+      // side as the view would show it)
+      for (const C of comps) { const [a, b] = off(C.cx, C.cy, TY); C.oy = -PXM_LIFT; C.ox = b < 0 ? a * PXM_LIFT / -b : 0; }
       // the streets: dark where they meet a building and deeper in the narrow ones (the light reaching less of them), with
       // each block's shadow falling to the bottom right. Drawn small (8 pixels a tile), softened there, then laid over
       // the map scaled up
@@ -9980,39 +10014,51 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (shTex) shTex.destroy(true); shTex = PIXI.RenderTexture.create({ width: COLS * SP, height: ROWS * SP });
       app.renderer.render({ container: sg, target: shTex, clear: true }); sg.destroy(); blur.destroy();
       const shadow = new PIXI.Sprite(shTex); shadow.width = W; shadow.height = H; scene.addChild(shadow);
-      // the buildings, kept to their own tiles: the roof moved away from the middle and cut at the block's edge, the walls
-      // showing in the strip it leaves on the side towards the middle. Nothing stands out over a street (so nothing on
-      // one — a warp point in a nook, the runner by a wall — is ever under a roof)
-      const bld = new PIXI.Container(); scene.addChild(bld);
-      const foot = new PIXI.Graphics(); foot.scale.set(sx, sy); for (const C of comps) for (const [x, y] of C.tiles) foot.rect(x, y, 1, 1).fill(0xffffff);
-      bld.addChild(foot); bld.mask = foot;
-      const w = new PIXI.Container(); w.scale.set(sx, sy); bld.addChild(w);
-      const walls = new PIXI.Graphics(), rims = new PIXI.Graphics(); w.addChild(walls);
-      const FACE = [[0, -1, 0.82], [-1, 0, 0.7], [0, 1, 0.5], [1, 0, 0.6]];   // (a wall's way out, and how lit it is)
-      for (const C of comps) for (const [x, y] of C.tiles) for (const [nx, ny, f] of FACE) {
-        if (B(x + nx, y + ny) || nx * C.ox + ny * C.oy >= 0) continue;   // (only the walls that face the middle show)
-        const a = nx ? [x + (nx > 0 ? 1 : 0), y] : [x, y + (ny > 0 ? 1 : 0)], b = nx ? [a[0], y + 1] : [x + 1, a[1]];
-        walls.poly([a[0], a[1], b[0], b[1], b[0] + C.ox, b[1] + C.oy, a[0] + C.ox, a[1] + C.oy]).fill({ color: shade(C.c, f, 30 * f) });
-        walls.poly([a[0], a[1], b[0], b[1], b[0] + C.ox * 0.4, b[1] + C.oy * 0.4, a[0] + C.ox * 0.4, a[1] + C.oy * 0.4]).fill({ color: 0x000000, alpha: 0.22 });   // (darker at its foot)
-      }
-      // the roofs: the map's own drawing of each block, moved (a piece of it a tile)
-      const roofs = new PIXI.Container(); bld.addChild(roofs);
-      for (const C of comps) {
-        for (const [x, y] of C.tiles) { const sp = new PIXI.Sprite(new PIXI.Texture({ source: tex.source, frame: new PIXI.Rectangle(x * sx, y * sy, sx, sy) })); sp.position.set((x + C.ox) * sx, (y + C.oy) * sy); roofs.addChild(sp); }
-        // a fine edge round the roof: light on the top and left, dark on the bottom and right (on the far side, where
-        // the roof is cut, at the block's own edge)
-        for (const [x, y] of C.tiles) for (const [nx, ny] of FACE) { if (B(x + nx, y + ny)) continue;
-          const a = nx ? [x + (nx > 0 ? 1 : 0), y] : [x, y + (ny > 0 ? 1 : 0)], b = nx ? [a[0], y + 1] : [x + 1, a[1]], lit = nx < 0 || ny < 0;
-          const far = nx * C.ox + ny * C.oy > 0, dx = far ? -nx * 0.018 : C.ox, dy = far ? -ny * 0.018 : C.oy;
-          rims.moveTo(a[0] + dx, a[1] + dy).lineTo(b[0] + dx, b[1] + dy).stroke({ width: 0.035, color: lit ? shade(C.c, 1, 46) : 0x000000, alpha: lit ? 0.6 : 0.35 }); }
-      }
-      const top = new PIXI.Container(); top.scale.set(sx, sy); top.addChild(rims); bld.addChild(top);
       if (!out || out.width !== W || out.height !== H) { out = document.createElement('canvas'); out.width = W; out.height = H; }
       snap(app, scene, W, H, out);
       if (wTex) wTex.destroy(true); wTex = new PIXI.Texture({ source: new PIXI.CanvasSource({ resource: out }) });
       if (wSpr) wSpr.destroy(); wSpr = new PIXI.Sprite(wTex);
+      // the buildings, each block on a piece of a sheet of its own (drawn in turn with the runner and the oni, nearest
+      // last, so a block hides what is behind it and not what is in front): the walls on the near side and the sides
+      // that face the middle, then the roof, then a fine edge round it
+      if (bScene) bScene.destroy({ children: true });
+      bScene = new PIXI.Container(); bParts = [];
+      const FACE = [[0, -1, 0.82], [-1, 0, 0.76], [0, 1, 0.62], [1, 0, 0.52]];   // (a wall's way out, and how lit it is: the light from the top left)
+      const AW = W + 8; let ax = 2, ay = 2, shelf = 0;
+      // (a piece a row of a block: drawn before whoever is in that row or a nearer one, after whoever is farther, so a
+      // block hides what is behind it but not who walks beside it)
+      const rowsOf = C => { const m = new Map(); for (const q of C.tiles) { if (!m.has(q[1])) m.set(q[1], []); m.get(q[1]).push(q); } return [...m.values()]; };
+      const boxes = comps.flatMap(C => rowsOf(C).map(tiles => ({ C, tiles }))).map(({ C, tiles }) => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y] of tiles) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
+        const X0 = Math.floor((x0 + Math.min(0, C.ox) - 0.06) * sx), X1 = Math.ceil((x1 + Math.max(0, C.ox) + 0.06) * sx), Y0 = Math.floor((y0 + C.oy - 0.06) * sy), Y1 = Math.ceil((y1 + 0.02) * sy);
+        return { C, tiles, X0, Y0, w: X1 - X0, h: Y1 - Y0, b: y0 }; });
+      for (const q of [...boxes].sort((a, b) => b.h - a.h)) { if (ax + q.w + 2 > AW) { ax = 2; ay += shelf + 2; shelf = 0; } q.ax = ax; q.ay = ay; ax += q.w + 2; shelf = Math.max(shelf, q.h); }
+      const BW = AW, BH = ay + shelf + 2;
+      for (const q of boxes) { const C = q.C, piece = new PIXI.Container(); piece.position.set(q.ax - q.X0, q.ay - q.Y0); bScene.addChild(piece);
+        const w = new PIXI.Container(); w.scale.set(sx, sy); piece.addChild(w);
+        const walls = new PIXI.Graphics(), rims = new PIXI.Graphics(); w.addChild(walls);
+        for (const [x, y] of q.tiles) for (const [nx, ny, f] of FACE) {
+          if (B(x + nx, y + ny) || nx * C.ox + ny * C.oy >= 0) continue;   // (only the walls turned to the eye show)
+          const a = nx ? [x + (nx > 0 ? 1 : 0), y] : [x, y + (ny > 0 ? 1 : 0)], b = nx ? [a[0], y + 1] : [x + 1, a[1]];
+          walls.poly([a[0], a[1], b[0], b[1], b[0] + C.ox, b[1] + C.oy, a[0] + C.ox, a[1] + C.oy]).fill({ color: shade(C.c, f, 30 * f) });
+          walls.poly([a[0], a[1], b[0], b[1], b[0] + C.ox * 0.35, b[1] + C.oy * 0.35, a[0] + C.ox * 0.35, a[1] + C.oy * 0.35]).fill({ color: 0x000000, alpha: 0.25 });   // (darker at its foot)
+          // (light catching the wall's top edge, and windows' faint lines across it: storeys)
+          walls.moveTo(a[0] + C.ox, a[1] + C.oy).lineTo(b[0] + C.ox, b[1] + C.oy).stroke({ width: 0.03, color: shade(C.c, 1, 60), alpha: 0.35 });
+          for (const k of [0.45, 0.7]) walls.moveTo(a[0] + C.ox * k, a[1] + C.oy * k).lineTo(b[0] + C.ox * k, b[1] + C.oy * k).stroke({ width: 0.02, color: 0x000000, alpha: 0.18 });
+        }
+        // the roof: the map's own drawing of the block, lifted (a piece of it a tile)
+        for (const [x, y] of q.tiles) { const sp = new PIXI.Sprite(new PIXI.Texture({ source: tex.source, frame: new PIXI.Rectangle(x * sx, y * sy, sx, sy) })); sp.position.set((x + C.ox) * sx, (y + C.oy) * sy); piece.addChild(sp); }
+        // a fine edge round the roof: light on the top and left, dark on the bottom and right
+        for (const [x, y] of q.tiles) for (const [nx, ny] of FACE) { if (B(x + nx, y + ny)) continue;
+          const a = nx ? [x + (nx > 0 ? 1 : 0), y] : [x, y + (ny > 0 ? 1 : 0)], b = nx ? [a[0], y + 1] : [x + 1, a[1]], lit = nx < 0 || ny < 0;
+          rims.moveTo(a[0] + C.ox, a[1] + C.oy).lineTo(b[0] + C.ox, b[1] + C.oy).stroke({ width: 0.035, color: lit ? shade(C.c, 1, 46) : 0x000000, alpha: lit ? 0.6 : 0.35 }); }
+        const top = new PIXI.Container(); top.scale.set(sx, sy); top.addChild(rims); piece.addChild(top);
+        bParts.push({ ax: q.ax, ay: q.ay, w: q.w, h: q.h, x: q.X0, y: q.Y0, b: q.b }); }
+      if (!bOut || bOut.width !== BW || bOut.height !== BH) { bOut = document.createElement('canvas'); bOut.width = BW; bOut.height = BH; }
+      const app2 = PX.lend(BW, BH); snap(app2, bScene, BW, BH, bOut);
     }
     return {
+      // the buildings, standing (drawn after the runner and the oni), with where they go: null when the map is flat
+      blds() { return outKey && bOut && !broken && PX.on() && playLook() ? { img: bOut, parts: bParts } : null; },
       // the map to draw this frame: the town in depth (rippling while a blast runs), or null for the flat one
       img(now) {
         if (broken || !mapCache || !grid || !playLook() || !PX.on()) return null;
@@ -10037,10 +10083,25 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       },
     };
   })();
-  const PXM_LIFT = 0.3;   // (how far a roof at a corner of the map stands off, in tiles)
+  // the runner and the oni stand up in the leaning town: raised a little off a shadow at their feet, drawn a little
+  // taller (as round balls would show, the map leaning away); the roofs reach PXM_LIFT over the street behind, so one
+  // of them close behind a block (its middle R_PLAYER from the wall) still shows the top quarter of itself
+  const STAND_D = 0.08, STAND_SY = 1.12, PXM_LIFT = R_PLAYER + STAND_D + (1 - 2 * 0.3) * R_PLAYER * STAND_SY;   // (a quarter and a bit: its rim and the glow over it eat some)
+  const standY = () => TILT.on ? STAND_D : 0;
+  // what flies (a cannon's orb, a rocket) goes this high over the street, its shadow under it
+  const AIR_Y = 0.32, airY = () => TILT.on ? AIR_Y : 0;
+  let rocketAir = 0;
+  function groundShadow(x, y, rx, a) { ctx.fillStyle = `rgba(0,0,0,${a})`; ctx.beginPath(); ctx.ellipse(x + 0.03, y + 0.05, rx, rx * 0.45, 0, 0, Math.PI * 2); ctx.fill(); }
+  function standAt(x, y, r, fn) {
+    if (!TILT.on) return fn();
+    ctx.fillStyle = 'rgba(0,0,0,0.34)'; ctx.beginPath(); ctx.ellipse(x + 0.03, y + r * 0.62, r * 0.92, r * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(x, y - STAND_D); ctx.scale(1, STAND_SY); ctx.translate(-x, -y);
+    try { fn(); } finally { ctx.restore(); }
+  }
   const playLook = () => !document.body.classList.contains('ontitle') && !document.body.classList.contains('picking') && !document.body.classList.contains('replaying');
   function draw() { PX.begin(); try { draw0(); } finally { PX.end(); } }
   function draw0() {
+    if (tiltWant() !== TILT.on) resize();   // (into a run or out of one: the map leans, or lies flat again)
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     // the title (and its side screens): no map and no chase behind it, only the page's blue
     if (state === 'title' && document.body.classList.contains('ontitle')) { ctx.clearRect(0, 0, cv.width, cv.height); return; }
@@ -10338,11 +10399,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (const e of enemies) if (!e.dead) lightPool(e.x, e.y, ONI_LIGHT, 0.26 * Math.min(1, (t - e.born) / 0.3));
     if (state !== 'caught' && state !== 'over') lightPool(P.x, P.y, runnerLook(now).glow, 0.24);
     if (PX.on()) pxOniUnder(now);
-    if (!up) drawRunner();
-    else { const u = clamp(1 - P.jumpT / JUMP_T, 0, 1), k = Math.sin(Math.PI * u); ctx.fillStyle = `rgba(0,0,0,${0.45 - 0.2 * k})`; ctx.beginPath(); ctx.ellipse(P.x, P.y, P.r * (1 - 0.3 * k), P.r * 0.6 * (1 - 0.3 * k), 0, 0, Math.PI * 2); ctx.fill(); }
+    if (up) { const u = clamp(1 - P.jumpT / JUMP_T, 0, 1), k = Math.sin(Math.PI * u); ctx.fillStyle = `rgba(0,0,0,${0.45 - 0.2 * k})`; ctx.beginPath(); ctx.ellipse(P.x, P.y, P.r * (1 - 0.3 * k), P.r * 0.6 * (1 - 0.3 * k), 0, 0, Math.PI * 2); ctx.fill(); }
 
     // enemies
-    for (const e of enemies) {
+    const drawOni = e => {
       const age = Math.min(1, (t - e.born) / 0.3);
       const r = e.r * (0.5 + 0.5 * age);
       // same figure as the runner, in red and black (the ambush oni in yellow)
@@ -10395,12 +10455,21 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ctx.fillStyle = e.black ? '#ff3b30' : e.shade || e.shLook ? '#f6e7a0' : '#0c0f16';
       if (e.shoot && cAim) { ctx.beginPath(); ctx.arc(e.x - cAim[0] * r * 0.5, e.y - cAim[1] * r * 0.5, r * 0.22, 0, Math.PI * 2); ctx.fill(); }   // (大砲鬼: its eye behind the barrel)
       else { ctx.beginPath(); ctx.arc(e.x + e.vx / vl * r * 0.4, e.y + e.vy / vl * r * 0.4, r * 0.24, 0, Math.PI * 2); ctx.fill(); }
-    }
+    };
+    // the runner, the oni and the buildings, farthest first: a block hides who is behind it, and who is in front of it
+    // stands over it (the blocks gone with the lights in a blackout)
+    { const L = PXM.blds(), lv = L ? outageLevel(rp ? rp.time : t) : 1, all = [];
+      if (!up) all.push([P.y, () => standAt(P.x, P.y, P.r * (state === 'caught' || state === 'over' ? 1 : bigScale() * hopScale()), drawRunner)]);
+      for (const e of enemies) all.push([e.y, () => standAt(e.x, e.y, e.r * (0.5 + 0.5 * Math.min(1, (t - e.born) / 0.3)), () => drawOni(e))]);
+      if (L && lv < 1) { const a = 1 - OUTAGE_DARK * lv, X = Math.round((ox + sx) * dpr), Y = Math.round((oy + sy) * dpr);
+        for (const q of L.parts) all.push([q.b, () => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a; ctx.drawImage(L.img, q.ax, q.ay, q.w, q.h, X + q.x, Y + q.y, q.w, q.h); ctx.restore(); }]); }
+      all.sort((a, b) => a[0] - b[0]); for (const [, f] of all) f(); }
 
-    // 大砲鬼's orbs (bright, so they show in a blackout too)
-    if (PX.on()) pxOniOver(now); else for (const o of orbs) { const g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, ORB_R * 2.6);
+    // 大砲鬼's orbs (bright, so they show in a blackout too; up in the air, a shadow under each)
+    if (airY()) for (const o of orbs) groundShadow(o.x, o.y, ORB_R * 1.3, 0.3);
+    if (PX.on()) pxOniOver(now); else for (const o of orbs) { const oy = o.y - airY(), g = ctx.createRadialGradient(o.x, oy, 0, o.x, oy, ORB_R * 2.6);
       g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(120,195,255,0.95)'); g.addColorStop(1, 'rgba(40,120,255,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, o.y, ORB_R * 2.6, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, oy, ORB_R * 2.6, 0, Math.PI * 2); ctx.fill(); }
     // through a rank race exit: the new map's name across the middle for a moment
     if (hopFx) { const u = now - hopFx.at; if (u > 2.2) hopFx = null; else {
       const a = Math.min(1, u * 4, (2.2 - u) * 2.5), sc = 1 + 0.15 * Math.max(0, 1 - u * 3);
@@ -12162,9 +12231,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
 
   // tutorial helpers (2D); TUT_U: one tile here, in the tutorial's distances
   const TUT_U = 1;
-  const tutFrame = () => cv.getBoundingClientRect();
+  const tutFrame = () => stage.getBoundingClientRect();
   // where a map point shows on screen (stage pixels)
-  const tutScreenAt = (x, y) => ({ x: ox + x * TX, y: oy + y * TY });
+  const tutScreenAt = (x, y) => tiltTo(ox + x * TX, oy + y * TY);
   function tutSpot(lo, hi) {
     flow(Math.floor(P.x), Math.floor(P.y));
     const c = [];
@@ -12634,8 +12703,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // PC: the touchpad / mouse cursor steers without clicking
   cv.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || e.buttons) return;
-    const r = cv.getBoundingClientRect();
-    input.hover = { x: e.clientX - r.left, y: e.clientY - r.top };
+    const r = stage.getBoundingClientRect(), q = tiltFrom(e.clientX - r.left, e.clientY - r.top);
+    input.hover = { x: q.x, y: q.y };
   });
   cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') input.hover = null; });
   const endStick = e => { if (input.stick && !input.stick.pad && e.pointerId === input.stick.id) input.stick = null; };
