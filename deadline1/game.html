@@ -10276,6 +10276,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // what lies on the street (the boost pads, the warps, a street's warning, the boxes and launchers): close behind a block
   // in the leaning town, moved up the street just enough that what reaches h below its middle still shows over the roof
   // (h its half height: all of it shows; less, only that much) — never drawn over the block: it is still drawn before them
+  // how far to the side a thing standing at (x, y) leans as it rises, for each step up: as the blocks' walls do there
+  // (the view's perspective: away from the middle, more)
+  function leanK(x, y) {
+    if (!TILT.on) return 0;
+    const c = Math.cos(TILT_TH), sn = Math.sin(TILT_TH), P0 = TILT.P, X = (x - COLS / 2) * TX, Y = (y - ROWS) * TY, hz = TY;
+    const y1 = Y * c - hz * sn, z1 = Y * sn + hz * c, f = P0 / (P0 - z1), v = y1 * f, Y2 = v * P0 / (P0 * c + v * sn), f2 = P0 / (P0 - Y2 * sn);
+    const a = (X * f / f2 - X) / TX, b = (Y2 - Y) / TY; return b < 0 ? a / -b : 0;
+  }
   function behindLift(x, y, h = 0) {
     if (!TILT.on) return 0;
     const tx = Math.floor(x), ty = Math.floor(y) + 1;
@@ -10310,10 +10318,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // seen from above as the town is (its ground plan as it is, its height drawn up the screen): the lantern built up
     // from its foot in round slices, each one's near rim showing under the next, so its barrel and its top read as a
     // solid; lit from inside, its sides falling into shade round to the back
-    const R = 0.17, K = 0.62, Hh = 0.42, N = 30, y0 = Hh / 2;   // (its widest half width; how round a slice looks; its height)
+    const R = 0.19, K = 1, Hh = 0.24, N = 30, y0 = Hh / 2;   // (its widest half width; its slices round, as the blocks' roofs keep their shape; its height drawn as the blocks' walls are: squat, seen from high up)
     { const h = m.createRadialGradient(0, 0, 0, 0, 0, 0.42); h.addColorStop(0, 'rgba(255,150,80,0.4)'); h.addColorStop(1, 'rgba(255,120,60,0)'); m.fillStyle = h; m.fillRect(-0.4, -0.47, 0.8, 0.95); }   // (its halo)
     const disc = (y, r, fill) => { m.fillStyle = fill; m.beginPath(); m.ellipse(0, y, r, r * K, 0, 0, Math.PI * 2); m.fill(); };
-    const capR = 0.088, capH = 0.04;
+    const capR = 0.095, capH = 0.025;
     // (the foot: its black rim, under the paper)
     for (let k = 0; k <= 4; k++) disc(y0 + capH - k * capH / 4, capR, k === 0 ? '#050201' : '#1a0d07');
     for (let i = 0; i < N; i++) {
@@ -10337,19 +10345,22 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   function lanternRows() { const out = []; for (let y = 0; y < ROWS; y += 4) { const xs = []; for (let x = 0; x < COLS; x += 2) if (walk(x, y)) xs.push(x); if (xs.length) out.push([y, xs]); } return out; }
   function drawLanternRow(y, xs) {
-    const sy = y + 0.1 - STRING_H, img = lanternSprite(), W = 0.8, H = 0.95;
-    ctx.strokeStyle = 'rgba(20,12,12,0.75)'; ctx.lineWidth = 0.018; ctx.beginPath(); ctx.moveTo(0, sy);   // (the string, sagging between them)
-    let px = 0; for (const x of xs) { const lx = x + 0.5; ctx.quadraticCurveTo((px + lx) / 2, sy + 0.04 + 0.03 * (lx - px), lx, sy); px = lx; }
-    ctx.quadraticCurveTo((px + COLS) / 2, sy + 0.04 + 0.03 * (COLS - px), COLS, sy); ctx.stroke();
+    const g0 = y + 0.18, sy = y + 0.1 - STRING_H, img = lanternSprite(), W = 0.8, H = 0.95;
+    const up = (x, h) => x + leanK(x, g0) * h;   // (a point h up from the street over x: leaning as the walls there do)
+    const hs = g0 - sy;   // (the string's height)
+    ctx.strokeStyle = 'rgba(20,12,12,0.75)'; ctx.lineWidth = 0.018; ctx.beginPath(); ctx.moveTo(up(0, hs), sy);   // (the string, sagging between them)
+    let px = 0; for (const x of xs) { const lx = x + 0.5; ctx.quadraticCurveTo(up((px + lx) / 2, hs), sy + 0.04 + 0.03 * (lx - px), up(lx, hs), sy); px = lx; }
+    ctx.quadraticCurveTo(up((px + COLS) / 2, hs), sy + 0.04 + 0.03 * (COLS - px), up(COLS, hs), sy); ctx.stroke();
     const now = performance.now() / 1000;
-    for (const x of xs) { const lx = x + 0.5, ly = y + 0.18 - LANT_H;
+    for (const x of xs) { const lx = x + 0.5, ly = g0 - LANT_H;
       // (the pool of its light on the street right under it: it hangs up off the ground)
-      { const g = ctx.createRadialGradient(lx, y + 0.18, 0, lx, y + 0.18, 0.42); g.addColorStop(0, 'rgba(255,170,90,0.3)'); g.addColorStop(1, 'rgba(255,140,70,0)');
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(lx, y + 0.18); ctx.scale(1, 0.55); ctx.translate(-lx, -(y + 0.18)); ctx.fillStyle = g; ctx.fillRect(lx - 0.42, y + 0.18 - 0.42, 0.84, 0.84); ctx.restore(); }
-      // (swaying a little on its cord, about where it hangs from the string)
+      { const g = ctx.createRadialGradient(lx, g0, 0, lx, g0, 0.42); g.addColorStop(0, 'rgba(255,170,90,0.3)'); g.addColorStop(1, 'rgba(255,140,70,0)');
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(lx, g0); ctx.scale(1, 0.55); ctx.translate(-lx, -g0); ctx.fillStyle = g; ctx.fillRect(lx - 0.42, g0 - 0.42, 0.84, 0.84); ctx.restore(); }
+      // (up from its spot on the street, leaning as the walls beside it do; swaying a little on its cord)
       const sw = Math.sin(now * 1.3 + x * 1.7) * 0.07;
-      ctx.save(); ctx.translate(lx, sy); ctx.rotate(sw); ctx.translate(-lx, -sy);
-      ctx.strokeStyle = 'rgba(20,12,12,0.8)'; ctx.lineWidth = 0.014; ctx.beginPath(); ctx.moveTo(lx, sy); ctx.lineTo(lx, ly - 0.3); ctx.stroke();
+      ctx.save(); ctx.translate(leanK(lx, g0) * (g0 - ly), 0);   // (moved aside as far as the walls there lean at its height; its round slices kept round)
+      ctx.translate(lx, sy); ctx.rotate(sw); ctx.translate(-lx, -sy);
+      ctx.strokeStyle = 'rgba(20,12,12,0.8)'; ctx.lineWidth = 0.014; ctx.beginPath(); ctx.moveTo(lx + leanK(lx, g0) * (sy - ly), sy); ctx.lineTo(lx, ly - 0.3); ctx.stroke();
       ctx.drawImage(img, lx - W * 0.6, ly - H * 0.6, W * 1.2, H * 1.2); ctx.restore(); }
   }
   const playLook = () => !document.body.classList.contains('ontitle') && !document.body.classList.contains('picking') && !document.body.classList.contains('replaying');
