@@ -335,6 +335,20 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 .stage { grid-area: stage; position: relative; min-height: 0; min-width: 0; border-radius: 8px; overflow: hidden; background: var(--night); touch-action: none; }
 /* the panels leaning with the map (drawn in towards its middle) stay over it; the stage's own screens over them */
 body.leaning .hud, body.leaning .pad, body.leaning .sys, body.leaning .controls { position: relative; z-index: 2; }
+/* phone, sideways, in a run: the map over the whole screen, the panels lying on it a little see-through (and fainter still
+   while the runner or an oni is under one, so nothing goes out of sight) */
+@media (min-aspect-ratio: 5/4) and (pointer: coarse) {
+  body.fullmap .stage { grid-column: 1 / -1; grid-row: 1 / -1; }
+  body.fullmap .padinfo > *, body.fullmap header.hud > *, body.fullmap nav.sys > *, body.fullmap .controls > *, body.fullmap .padbase { opacity: .74; transition: opacity .25s; }
+  body.fullmap .controls > * { opacity: .5; }   /* (the big buttons, dash, bomb and items: fainter still) */
+  body.fullmap .controls > .under { opacity: .22 !important; }
+  body.fullmap .under { opacity: .3 !important; }
+  body.fullmap .hot { opacity: 1 !important; }
+}
+/* a number at a milestone (撃破 every 100, 阻止 every 10, the clock every 2 minutes) or 次の鬼 while the ! are up: brighter, a touch bigger */
+.hotnum { display: inline-block; transform: scale(1.22); filter: brightness(1.35) saturate(1.2); text-shadow: 0 0 8px currentColor; transition: transform .18s, filter .18s; }
+#pKills, #pCount, #pNext, #kills, #count, #time { display: inline-block; transition: transform .25s, filter .25s; transform-origin: right center; }
+#time { transform-origin: center; }
 @media (min-aspect-ratio: 5/4) { body.leaning header.hud { align-items: center; text-align: center; } }   /* (the time over the middle of its buttons) */
 body.leaning .stage .overlay { z-index: 3; -webkit-mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent), linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 40px), transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent), linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-composite: intersect; }   /* (its dark and blur fading out at its edges: no box round it) */
 #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
@@ -4568,6 +4582,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function tiltTo(x, y) { if (!TILT.on) return { x, y }; const X = x - TILT.Ox, Y = y - TILT.Oy, c = Math.cos(TILT_TH), sn = Math.sin(TILT_TH), f = TILT.P / (TILT.P - Y * sn); return { x: TILT.Ox + X * f, y: TILT.top + TILT.Oy + Y * c * f }; }
   function tiltFrom(x, y) { if (!TILT.on) return { x, y }; const u = x - TILT.Ox, v = y - TILT.top - TILT.Oy, c = Math.cos(TILT_TH), sn = Math.sin(TILT_TH), Y = v * TILT.P / (TILT.P * c + v * sn), f = TILT.P / (TILT.P - Y * sn); return { x: TILT.Ox + u / f, y: TILT.Oy + Y }; }
   function resize() {
+    document.body.classList.toggle('fullmap', tiltWant());   // (before measuring: the map's room is the whole screen then)
     const r = stage.getBoundingClientRect();
     W = r.width; H = r.height;
     const tl = tiltWant(); TILT.on = tl;
@@ -4599,7 +4614,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the panels round the map (the time, the buttons, the pad, 撃破 and 阻止, the missions) lean with it, a little: each on
   // its own bottom edge, turned back a touch, its top narrower and drawn in towards the map's middle as the map's sides are;
   // kept over the map (body.leaning)
-  var LEAN_SEL = ['header.hud', '#pad', 'nav.sys', '.controls', '#misBox'], PANEL_TH = 0.3, PANEL_SKEW = 6;   // (lighter than the map's lean)
+  var LEAN_SEL = ['header.hud', '#padInfo', '.padbase', 'nav.sys', '.controls', '#misBox'], LEAN_LIFT = ['header.hud', '#padInfo'], PANEL_TH = 0.47, PANEL_SKEW = 0;   // (the map's own lean, TILT_TH, about the map's middle: their sides run as the map's do)
   var leanKey = '', leanN = 0;   // (var: resize can run before these lines do)
   function hudLean(force) {
     if (!force && ++leanN % 10) return;
@@ -4614,7 +4629,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     els.forEach((el, i) => { const o = parts[i];
       // (and those beside it lean in towards it at the top, as the map's own sides do: on the right to the left, on the left to the right)
       const side = o ? Math.sign(abs(el)[0] + el.offsetWidth / 2 - (abs(stage)[0] + TILT.Ox)) : 0;
-      el.style.transformOrigin = o || ''; el.style.transform = o ? `perspective(${Math.round(TILT.P)}px) rotateX(${PANEL_TH}rad) translateX(${(side * Math.tan(PANEL_SKEW * Math.PI / 180) * el.offsetHeight / 2).toFixed(1)}px) skewX(${side * PANEL_SKEW}deg)` : ''; });   // (about its middle: its top in, its foot out, clear of the map)
+      const h = el.offsetHeight, th = PANEL_TH, lift = o && LEAN_LIFT.some(q => el.matches(q)) ? h - h * Math.cos(th) * TILT.P / (TILT.P + h * Math.sin(th)) : 0;   // (the counts and the time: leaning, their top kept where it was laid out — the room above them used, not lost to the lean)
+      el.style.transformOrigin = o || ''; el.style.transform = o ? (lift ? `translateY(${(-lift).toFixed(1)}px) ` : '') + `perspective(${Math.round(TILT.P)}px) rotateX(${PANEL_TH}rad) translateX(${(side * Math.tan(PANEL_SKEW * Math.PI / 180) * el.offsetHeight / 2).toFixed(1)}px) skewX(${side * PANEL_SKEW}deg)` : ''; });   // (about its middle: its top in, its foot out, clear of the map)
     leanCards();
   }
   // the results (caught / cleared) lie on the map as it leans: the same turn as the map's, about the map's near edge and
@@ -10831,6 +10847,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // ---------- hud ----------
   const fmt = s => { const m = Math.floor(s / 60), r = s - m * 60; return String(m).padStart(2, '0') + ':' + r.toFixed(1).padStart(4, '0'); };
   let hudKey = '';
+  const hm = { k: 0, s: 0, c: 0, kT: -9, sT: -9, cT: -9 };   // (the milestones passed, and when)
+  const hot = (els, v) => { for (const el of els) { if (!el) continue; el.classList.toggle('hotnum', v); const p = el.closest('.pi, .clock, .stat, .next'); if (p) p.classList.toggle('hot', v); } };
+  const FADE_SEL = '.padinfo > .pi, #misBox, header.hud > *, nav.sys > *, .controls > *';
   function hud() {
     // on the item pick before stage 2 or 3, show the stage about to start
     const sN = state === 'startpick' ? pendingStart : stageN;
@@ -10874,6 +10893,17 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ui.meter.style.width = (100 * clamp(1 - left / spawnGap, 0, 1)) + '%';
       $('pNext').textContent = `${left.toFixed(1)}秒`; $('pMeter').style.width = ui.meter.style.width;
     } else { ui.nextLabel.textContent = '次の鬼まで --'; ui.meter.style.width = '0%'; $('pNext').textContent = '--'; $('pMeter').style.width = '0%'; }
+    // (撃破 every 100, 阻止 every 10, the clock every 2 minutes: the number brighter and bigger for a moment; 次の鬼 so
+    // from the moment the ! show till the oni step out)
+    { const k = kills || 0, s = P && P.stompN || 0, tt = t || 0, fk = Math.floor(k / 100), fs = Math.floor(s / 10), fc = Math.floor(tt / 120);
+      if (!playing || fk < hm.k || fs < hm.s || fc < hm.c) { hm.k = fk; hm.s = fs; hm.c = fc; hm.kT = hm.sT = hm.cT = -9; }
+      else { if (fk > hm.k) { hm.k = fk; hm.kT = tt; } if (fs > hm.s) { hm.s = fs; hm.sT = tt; } if (fc > hm.c) { hm.c = fc; hm.cT = tt; } }
+      const on = T0 => playing && tt - T0 < 1.6;
+      hot([ui.kills, $('pKills')], on(hm.kT)); hot([ui.count, $('pCount')], on(hm.sT)); hot([ui.time], on(hm.cT)); hot([$('pNext')], playing && warnLeft != null); }
+    // (the map under the whole screen: a panel with the runner or an oni under it fainter)
+    if (document.body.classList.contains('fullmap') && TILT.on && P) { const sr = stage.getBoundingClientRect(), pts = [P, ...(enemies || [])].map(e => { const q = tiltTo(ox + e.x * TX, oy + e.y * TY); return [q.x + sr.left, q.y + sr.top]; });
+      for (const el of document.querySelectorAll(FADE_SEL)) { const r = el.getBoundingClientRect(), u = r.width > 0 && pts.some(([x, y]) => x > r.left - 6 && x < r.right + 6 && y > r.top - 6 && y < r.bottom + 6); el.classList.toggle('under', u); } }
+    else for (const el of document.querySelectorAll('.under')) el.classList.remove('under');
     ui.dash.style.setProperty('--p', P ? (1 - P.cd / DASH_CD).toFixed(3) : 1);
     const ida = P && state !== 'title' && skillOn('skill_idaten'), dn = ida ? (P.dashN == null ? IDATEN_N : P.dashN) : 0;
     if (ida && dn < IDATEN_N) ui.dash.style.setProperty('--p', (1 - (P.chargeT || 0) / DASH_CD).toFixed(3));
