@@ -10232,7 +10232,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         const w = new PIXI.Container(); w.scale.set(sx, sy); piece.addChild(w);
         const walls = new PIXI.Graphics(), rims = new PIXI.Graphics(); w.addChild(walls);
         // (map 2's neon town: the roof's own neon colour, read off its drawing, run down the walls too — lit edges at the
-        // corners and along the foot, rows of lit windows — so each block reads as a block standing, not a mark on the ground)
+        // corners and along the foot, no lines across them — so each block reads as a block standing, not a mark on the ground)
         let neon = null;
         if (mapSkin === 'd2' && !C.neonRead) { C.neonRead = true; try { const [tx, ty] = C.tiles[0], mx = mapCache.getContext('2d'), d = mx.getImageData(Math.floor(tx * sx), Math.floor(ty * sy), Math.max(1, Math.floor(sx)), Math.max(1, Math.floor(sy))).data;
           let best = 0; for (let o = 0; o < d.length; o += 4) { const mxc = Math.max(d[o], d[o + 1], d[o + 2]), ch = mxc - Math.min(d[o], d[o + 1], d[o + 2]); if (mxc > 120 && ch > best) { best = ch; C.neon = (d[o] << 16) | (d[o + 1] << 8) | d[o + 2]; } } } catch (_) {} }
@@ -10244,10 +10244,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
           walls.poly([a[0], a[1], b[0], b[1], b[0] + C.ox * 0.35, b[1] + C.oy * 0.35, a[0] + C.ox * 0.35, a[1] + C.oy * 0.35]).fill({ color: 0x000000, alpha: 0.25 });   // (darker at its foot)
           // (light catching the wall's top edge, and windows' faint lines across it: storeys)
           walls.moveTo(a[0] + C.ox, a[1] + C.oy).lineTo(b[0] + C.ox, b[1] + C.oy).stroke({ width: 0.03, color: shade(C.c, 1, 60), alpha: 0.35 });
-          for (const k of [0.45, 0.7]) walls.moveTo(a[0] + C.ox * k, a[1] + C.oy * k).lineTo(b[0] + C.ox * k, b[1] + C.oy * k).stroke({ width: 0.02, color: 0x000000, alpha: 0.18 });
+          if (neon == null) for (const k of [0.45, 0.7]) walls.moveTo(a[0] + C.ox * k, a[1] + C.oy * k).lineTo(b[0] + C.ox * k, b[1] + C.oy * k).stroke({ width: 0.02, color: 0x000000, alpha: 0.18 });
           if (neon != null) { const P = (p, k) => [p[0] + C.ox * k, p[1] + C.oy * k], L = (p, q, wd, al) => walls.moveTo(p[0], p[1]).lineTo(q[0], q[1]).stroke({ width: wd, color: neon, alpha: al });
             walls.poly([a[0], a[1], b[0], b[1], b[0] + C.ox, b[1] + C.oy, a[0] + C.ox, a[1] + C.oy]).fill({ color: neon, alpha: 0.1 });
-            for (const k of [0.3, 0.55, 0.8]) for (const [u0, u1] of [[0.12, 0.38], [0.6, 0.86]]) { const m = (u, t) => [a[0] + (b[0] - a[0]) * u + C.ox * t, a[1] + (b[1] - a[1]) * u + C.oy * t]; if (((x * 7 + y * 13 + k * 10 + u0 * 10) | 0) % 3 === 0) continue; L(m(u0, k), m(u1, k), 0.04, 0.55); }   // (lit windows, some dark)
             L(a, b, 0.05, 0.25); L(a, b, 0.025, 0.7);   // (its foot, glowing on the street)
             const cont = nx ? [B(x, y - 1) && !B(x + nx, y - 1), B(x, y + 1) && !B(x + nx, y + 1)] : [B(x - 1, y) && !B(x - 1, y + ny), B(x + 1, y) && !B(x + 1, y + ny)];
             if (!cont[0]) { L(a, P(a, 1), 0.06, 0.25); L(a, P(a, 1), 0.03, 0.9); }   // (its corners: the neon running up them)
