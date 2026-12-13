@@ -4825,8 +4825,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     m.restore();
   }
   function fadeBuildLight(m) {
-    const shut = new Set(); for (const q of seals) if (q.on) for (const i of q.tiles) shut.add(i);
-    const isB = i => grid[i] === 1 && !shut.has(i) && !(riverOn && Math.floor(i / COLS) >= 3 && Math.floor(i / COLS) <= 6);
+    // (a street shut is a block like the rest: lit as they are, in the same warm colour)
+    const isB = i => grid[i] === 1 && !(riverOn && Math.floor(i / COLS) >= 3 && Math.floor(i / COLS) <= 6);
     const seen = new Uint8Array(COLS * ROWS);
     for (let s0 = 0; s0 < COLS * ROWS; s0++) {
       if (seen[s0] || !isB(s0)) continue;
@@ -6989,7 +6989,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // (on 2-3's white town by day: the warnings deeper, so they stand out on the pale ground)
   const whiteTown = () => stageN === 3 && !!town && town.look === 'white' && !(special && special.look === 'black');
   function drawSeals(now) {
-    if (PX.on() && !whiteTown()) { pxSeals(now); return; }
+    if (PX.on() && !whiteTown() && !TILT.on) { pxSeals(now); return; }   // (leaning: on the 2D canvas, under the blocks in front)
     const T = rp ? rp.time : t, wt = whiteTown();
     for (const q of carves) {   // (the building about to be cut away: a cyan glow and outline, pulsing)
       // (cut through as it is warned: a speed lane in cyan till its time (the last SEAL_COUNT s a quick blink), or till the
@@ -9513,7 +9513,50 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45 * (1 - u); ctx.drawImage(img, b.x - M, b.y - M, 2 * M, 2 * M); ctx.restore();
   }
 
+  // a firework shell in the leaning town: it bursts up in the air over where it went off, its stars flung out as a ball
+  // (not a ring laid on the street), then they droop and rain down to the street, each lighting the ground under it as it
+  // nears and dying out where it lands; a flash of light on the street under the burst
+  function fw3(b) {
+    const T0 = b.t, L = b.life, R = b.r, Z0 = R * 0.7 + 0.35;
+    const rad = t => R * 0.85 * (1 - Math.pow(1 - Math.min(1, t / 0.55), 2.2));
+    const fall = t => 0.5 * t * t + 1.6 * Math.max(0, t - 0.45) ** 2;
+    const fade = Math.max(0, 1 - Math.max(0, T0 - L * 0.5) / (L * 0.5));
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    // (the light it throws on the street under it, and the shell's climb in the first moment)
+    { const a = Math.max(0, 1 - T0 / (L * 0.8)) * 0.55, rr = R * 1.1, g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, rr);
+      g.addColorStop(0, `rgba(${b.cols[0]},${a})`); g.addColorStop(1, `rgba(${b.cols[0]},0)`);
+      ctx.save(); ctx.translate(b.x, b.y); ctx.scale(1, 0.62); ctx.translate(-b.x, -b.y); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, rr, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+    if (T0 < 0.2) { const u = T0 / 0.2; ctx.strokeStyle = `rgba(255,240,200,${0.8 * (1 - u)})`; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x, b.y - Z0); ctx.stroke(); }
+    if (T0 < 0.26) { const fr = R * 0.55 * (T0 / 0.26) + 0.05, g = ctx.createRadialGradient(b.x, b.y - Z0, 0, b.x, b.y - Z0, fr); g.addColorStop(0, `rgba(255,255,240,${1 - T0 / 0.26})`); g.addColorStop(1, 'rgba(255,220,150,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y - Z0, fr, 0, Math.PI * 2); ctx.fill(); }
+    for (const [n, kk, col, w] of [[44, 1, b.cols[0], 0.075], [22, 0.55, b.cols[1], 0.06]]) {
+      for (let i = 0; i < n; i++) {
+        // (spread evenly over a ball)
+        const dz = 1 - 2 * (i + 0.5) / n, rq = Math.sqrt(1 - dz * dz), ph = i * 2.39996 + b.seed, dx = Math.cos(ph) * rq, dy = Math.sin(ph) * rq * 0.62;
+        const pos = t => { const r = rad(t) * kk; return [b.x + dx * r, b.y + dy * r, Z0 + dz * r - fall(t) * (0.7 + 0.3 * kk)]; };
+        const [X, Y, Z] = pos(T0);
+        if (Z <= 0) {   // (come down: an ember on the street going out)
+          let tl = T0; while (tl > 0 && pos(tl)[2] <= 0) tl -= 0.03;
+          const e = Math.max(0, 1 - (T0 - tl) / 0.35) * fade; if (e <= 0) continue;
+          const [lx, ly] = pos(tl); ctx.fillStyle = `rgba(${col},${e * 0.6})`; ctx.beginPath(); ctx.ellipse(lx, ly, w * 1.6, w * 0.8, 0, 0, Math.PI * 2); ctx.fill(); continue; }
+        const tw = T0 > L * 0.72 && Math.sin(T0 * 50 + i * 7) < 0 ? 0.3 : 1, al = fade * tw; if (al <= 0) continue;
+        // (the glow it casts on the street below it, stronger as it nears)
+        const near = Math.max(0, 1 - Z / Z0); if (near > 0.2) { ctx.fillStyle = `rgba(${col},${al * 0.18 * near})`; ctx.beginPath(); ctx.ellipse(X, Y, 0.12, 0.06, 0, 0, Math.PI * 2); ctx.fill(); }
+        const tail = Math.min(T0, 0.16 + 0.28 * Math.min(1, T0 / 0.8));
+        let [px, py, pz] = pos(Math.max(0, T0 - tail)); py -= Math.max(0, pz);
+        for (let k = 1; k <= 5; k++) {
+          const q = pos(T0 - tail + tail * k / 5), qx = q[0], qy = q[1] - Math.max(0, q[2]);
+          ctx.strokeStyle = `rgba(${col},${al * 0.5 * k / 5})`; ctx.lineWidth = w * (0.35 + 0.35 * k / 5);
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(qx, qy); ctx.stroke(); px = qx; py = qy;
+        }
+        // (nearer the eye, a touch bigger)
+        ctx.fillStyle = `rgba(${col},${al})`; ctx.beginPath(); ctx.arc(px, py, w * (1 + 0.25 * dy) * (1 - 0.45 * Math.min(1, T0 / L)), 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
   function drawBoom0(b) {
+    if (b.fw && TILT.on && b.cols) return fw3(b);
     if (b.fw) {
       // a firework shell: a white flash, then a ring of stars thrown out to the blast's edge, a smaller second ring
       // inside. Then the afterglow: the stars slow, droop and fall, each trailing a fading tail, twinkling out at the end
