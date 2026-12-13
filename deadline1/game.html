@@ -9539,13 +9539,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         const dz = 1 - 2 * (i + 0.5) / n, rq = Math.sqrt(1 - dz * dz), ph = i * 2.39996 + b.seed, dx = Math.cos(ph) * rq, dy = Math.sin(ph) * rq;
         const pos = t => { const r = rad(t) * kk; return [b.x + dx * r, b.y + dy * r, Z0 + dz * r - fall(t) * (0.7 + 0.3 * kk)]; };
         const [X, Y, Z] = pos(T0);
-        if (Z <= 0) {   // (come down: an ember on the street going out)
-          let tl = T0; while (tl > 0 && pos(tl)[2] <= 0) tl -= 0.03;
-          const e = Math.max(0, 1 - (T0 - tl) / 0.35) * fade; if (e <= 0) continue;
-          const [lx, ly] = pos(tl); ctx.fillStyle = `rgba(${col},${e * 0.6})`; ctx.beginPath(); ctx.ellipse(lx, ly, w * 1.6, w * 0.8, 0, 0, Math.PI * 2); ctx.fill(); continue; }
-        const tw = T0 > L * 0.72 && Math.sin(T0 * 50 + i * 7) < 0 ? 0.3 : 1, al = fade * tw; if (al <= 0) continue;
-        // (the glow it casts on the street below it, stronger as it nears)
-        const near = Math.max(0, 1 - Z / Z0); if (near > 0.2) { ctx.fillStyle = `rgba(${col},${al * 0.18 * near})`; ctx.beginPath(); ctx.ellipse(X, Y, 0.12, 0.06, 0, 0, Math.PI * 2); ctx.fill(); }
+        // (burning out as it falls: gone well before it would reach the street)
+        const hk = Math.max(0, Math.min(1, (Z - Z0 * 0.3) / (Z0 * 0.4))); if (hk <= 0) continue;
+        const tw = T0 > L * 0.72 && Math.sin(T0 * 50 + i * 7) < 0 ? 0.3 : 1, al = fade * tw * hk; if (al <= 0) continue;
         const tail = Math.min(T0, 0.2 + 0.34 * Math.min(1, T0 / 0.8));
         let [px, py, pz] = pos(Math.max(0, T0 - tail)); py -= Math.max(0, pz);
         for (let k = 1; k <= 5; k++) {
@@ -9845,31 +9841,46 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // 大砲鬼's cannon, drawn like a toy (flat colours, thick dark outlines, one gloss streak): two chunky orange wheels
   // either side, a fat round-backed barrel with a red band and a gold lip round its mouth
   const CN_INK = '#1a0f1e';
+  // (in the leaning town it stands up off the street as the oni does: each part shaded round — a tube, a tyre — with
+  // its shadow under it)
+  const tube = (w, cols) => { const g = ctx.createLinearGradient(0, -w, 0, w); cols.forEach((c, k) => g.addColorStop(k / (cols.length - 1), c)); return g; };
   function cannonWheels(e, r, [fx, fy]) {
-    const nx = -fy, ny = fx;
+    const nx = -fy, ny = fx, d3 = TILT.on;
     for (const sd of [-1, 1]) {
       const wx = e.x + nx * r * 1.0 * sd - fx * r * 0.15, wy = e.y + ny * r * 1.0 * sd - fy * r * 0.15;
       ctx.save(); ctx.translate(wx, wy); ctx.rotate(Math.atan2(fy, fx));
+      if (d3) { ctx.save(); ctx.rotate(-Math.atan2(fy, fx)); ctx.translate(r * 0.12, r * 0.3); ctx.rotate(Math.atan2(fy, fx)); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.roundRect(-r * 0.7, -r * 0.3, r * 1.4, r * 0.6, r * 0.3); ctx.fill(); ctx.restore(); }
       ctx.lineWidth = r * 0.14; ctx.strokeStyle = CN_INK; ctx.lineJoin = 'round';
-      ctx.fillStyle = '#ff9a1f'; ctx.beginPath(); ctx.roundRect(-r * 0.7, -r * 0.3, r * 1.4, r * 0.6, r * 0.3); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ffd23a'; ctx.beginPath(); ctx.roundRect(-r * 0.5, -r * 0.3 + r * 0.08, r * 0.6, r * 0.12, r * 0.06); ctx.fill();   // (gloss)
+      if (d3) { const g = ctx.createLinearGradient(-r * 0.7, 0, r * 0.7, 0); g.addColorStop(0, '#7a3a00'); g.addColorStop(0.3, '#ff9a1f'); g.addColorStop(0.5, '#ffc45a'); g.addColorStop(0.7, '#ff9a1f'); g.addColorStop(1, '#6a3000'); ctx.fillStyle = g; }   // (a tyre: its top nearest, lit; its ends turning away)
+      else ctx.fillStyle = '#ff9a1f';
+      ctx.beginPath(); ctx.roundRect(-r * 0.7, -r * 0.3, r * 1.4, r * 0.6, r * 0.3); ctx.fill(); ctx.stroke();
+      if (d3) { ctx.fillStyle = tube(r * 0.3, ['rgba(255,255,255,0.25)', 'rgba(255,255,255,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.35)']); ctx.beginPath(); ctx.roundRect(-r * 0.7, -r * 0.3, r * 1.4, r * 0.6, r * 0.3); ctx.fill();
+        ctx.strokeStyle = 'rgba(60,25,0,0.6)'; ctx.lineWidth = r * 0.05; for (const q of [-0.45, -0.15, 0.15, 0.45]) { ctx.beginPath(); ctx.moveTo(r * q, -r * 0.26); ctx.lineTo(r * q, r * 0.26); ctx.stroke(); } }   // (its tread)
+      else { ctx.fillStyle = '#ffd23a'; ctx.beginPath(); ctx.roundRect(-r * 0.5, -r * 0.3 + r * 0.08, r * 0.6, r * 0.12, r * 0.06); ctx.fill(); }   // (gloss)
       ctx.fillStyle = CN_INK; for (const q of [-0.36, 0.36]) { ctx.beginPath(); ctx.arc(r * q, 0, r * 0.07, 0, Math.PI * 2); ctx.fill(); }
-      ctx.fillStyle = '#fff3b0'; ctx.strokeStyle = CN_INK; ctx.lineWidth = r * 0.08; ctx.beginPath(); ctx.arc(0, 0, r * 0.13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (d3) { const g = ctx.createRadialGradient(-r * 0.04, -r * 0.05, 0, 0, 0, r * 0.15); g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, '#fff3b0'); g.addColorStop(1, '#a08020'); ctx.fillStyle = g; } else ctx.fillStyle = '#fff3b0';
+      ctx.strokeStyle = CN_INK; ctx.lineWidth = r * 0.08; ctx.beginPath(); ctx.arc(0, 0, r * 0.13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.restore();
     }
   }
   function cannonBarrel(x, y, r, fx, fy, L, now) {
+    const d3 = TILT.on, w0 = r * 0.46, w1 = r * 0.4, B = r * 0.55;   // (it sits on the front of the oni, the red body showing behind it)
+    const body = () => { ctx.beginPath(); ctx.moveTo(B, -w0); ctx.lineTo(L - r * 0.15, -w1); ctx.lineTo(L - r * 0.15, w1); ctx.lineTo(B, w0); ctx.arc(B, 0, w0, Math.PI / 2, Math.PI * 1.5); ctx.closePath(); };
+    if (d3) { ctx.save(); ctx.translate(x + r * 0.12, y + r * 0.34); ctx.rotate(Math.atan2(fy, fx)); ctx.fillStyle = 'rgba(0,0,0,0.32)'; body(); ctx.fill(); ctx.restore(); }   // (its shadow, under it)
     ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(fy, fx));
-    const w0 = r * 0.46, w1 = r * 0.4, B = r * 0.55;   // (it sits on the front of the oni, the red body showing behind it)
     ctx.lineWidth = r * 0.14; ctx.strokeStyle = CN_INK; ctx.lineJoin = 'round';
-    ctx.fillStyle = '#3a3f5c'; ctx.beginPath(); ctx.moveTo(B, -w0); ctx.lineTo(L - r * 0.15, -w1); ctx.lineTo(L - r * 0.15, w1); ctx.lineTo(B, w0); ctx.arc(B, 0, w0, Math.PI / 2, Math.PI * 1.5); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#7d86b3'; ctx.beginPath(); ctx.roundRect(B - w0 * 0.5, -w0 * 0.7, (L - B) * 0.8, w0 * 0.26, w0 * 0.13); ctx.fill();   // (gloss streak)
-    ctx.fillStyle = '#e8322a'; const bx = B + (L - B) * 0.4; ctx.beginPath(); ctx.roundRect(bx - r * 0.12, -w0 - r * 0.07, r * 0.24, (w0 + r * 0.07) * 2, r * 0.08); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ff8a7e'; ctx.fillRect(bx - r * 0.06, -w0 + r * 0.01, r * 0.06, w0 * 0.5);
-    // the gold lip and the dark bore
-    ctx.fillStyle = '#ffc928'; ctx.beginPath(); ctx.roundRect(L - r * 0.22, -w1 - r * 0.16, r * 0.4, (w1 + r * 0.16) * 2, r * 0.14); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#fff1a8'; ctx.fillRect(L - r * 0.12, -w1 - r * 0.06, r * 0.1, w1 * 0.7);
-    ctx.fillStyle = CN_INK; ctx.beginPath(); ctx.ellipse(L + r * 0.18, 0, r * 0.1, w1 * 0.78, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = d3 ? tube(w0, ['#141626', '#3a3f5c', '#9aa3d4', '#4a5074', '#2a2e48', '#0c0e1a']) : '#3a3f5c'; body(); ctx.fill(); ctx.stroke();
+    if (d3) { const g = ctx.createRadialGradient(B - w0 * 0.5, -w0 * 0.3, 0, B - w0 * 0.3, 0, w0 * 1.1); g.addColorStop(0, 'rgba(200,210,255,0.55)'); g.addColorStop(1, 'rgba(200,210,255,0)'); ctx.fillStyle = g; body(); ctx.fill(); }   // (its round back catching the light)
+    else { ctx.fillStyle = '#7d86b3'; ctx.beginPath(); ctx.roundRect(B - w0 * 0.5, -w0 * 0.7, (L - B) * 0.8, w0 * 0.26, w0 * 0.13); ctx.fill(); }   // (gloss streak)
+    const bx = B + (L - B) * 0.4;
+    ctx.fillStyle = d3 ? tube(w0 + r * 0.07, ['#4a0806', '#e8322a', '#ffa098', '#e8322a', '#3a0604']) : '#e8322a'; ctx.beginPath(); ctx.roundRect(bx - r * 0.12, -w0 - r * 0.07, r * 0.24, (w0 + r * 0.07) * 2, r * 0.08); ctx.fill(); ctx.stroke();
+    if (!d3) { ctx.fillStyle = '#ff8a7e'; ctx.fillRect(bx - r * 0.06, -w0 + r * 0.01, r * 0.06, w0 * 0.5); }
+    // the gold lip and the dark bore (round: a deep dark hole inside a gold ring)
+    ctx.fillStyle = d3 ? tube(w1 + r * 0.16, ['#5a3a00', '#ffc928', '#fff6c8', '#ffc928', '#4a3000']) : '#ffc928'; ctx.beginPath(); ctx.roundRect(L - r * 0.22, -w1 - r * 0.16, r * 0.4, (w1 + r * 0.16) * 2, r * 0.14); ctx.fill(); ctx.stroke();
+    if (!d3) { ctx.fillStyle = '#fff1a8'; ctx.fillRect(L - r * 0.12, -w1 - r * 0.06, r * 0.1, w1 * 0.7); }
+    if (d3) { ctx.fillStyle = '#ffd860'; ctx.beginPath(); ctx.ellipse(L + r * 0.18, 0, r * 0.15, w1 * 0.98, 0, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = CN_INK; ctx.lineWidth = r * 0.06; ctx.stroke();
+      const g = ctx.createRadialGradient(L + r * 0.16, 0, 0, L + r * 0.18, 0, w1 * 0.8); g.addColorStop(0, '#000000'); g.addColorStop(0.7, CN_INK); g.addColorStop(1, '#4a3a40'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(L + r * 0.18, 0, r * 0.1, w1 * 0.78, 0, 0, Math.PI * 2); ctx.fill(); }
+    else { ctx.fillStyle = CN_INK; ctx.beginPath(); ctx.ellipse(L + r * 0.18, 0, r * 0.1, w1 * 0.78, 0, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
   }
   function metalBall(x, y, r, pal) { if (!silverOn) return metalBall0(x, y, r, pal); const s0 = silverOn; silverOn = 0; try { return metalBall0(x, y, r, pal); } finally { silverOn = s0; } }
@@ -10220,6 +10231,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       for (const q of boxes) { const C = q.C, piece = new PIXI.Container(); piece.position.set(q.ax - q.X0, q.ay - q.Y0); bScene.addChild(piece);
         const w = new PIXI.Container(); w.scale.set(sx, sy); piece.addChild(w);
         const walls = new PIXI.Graphics(), rims = new PIXI.Graphics(); w.addChild(walls);
+        // (map 2's neon town: the roof's own neon colour, read off its drawing, run down the walls too — lit edges at the
+        // corners and along the foot, rows of lit windows — so each block reads as a block standing, not a mark on the ground)
+        let neon = null;
+        if (mapSkin === 'd2' && !C.neonRead) { C.neonRead = true; try { const [tx, ty] = C.tiles[0], mx = mapCache.getContext('2d'), d = mx.getImageData(Math.floor(tx * sx), Math.floor(ty * sy), Math.max(1, Math.floor(sx)), Math.max(1, Math.floor(sy))).data;
+          let best = 0; for (let o = 0; o < d.length; o += 4) { const mxc = Math.max(d[o], d[o + 1], d[o + 2]), ch = mxc - Math.min(d[o], d[o + 1], d[o + 2]); if (mxc > 120 && ch > best) { best = ch; C.neon = (d[o] << 16) | (d[o + 1] << 8) | d[o + 2]; } } } catch (_) {} }
+        if (mapSkin === 'd2') neon = C.neon ?? null;
         for (const [x, y] of q.tiles) for (const [nx, ny, f] of FACE) {
           if (B(x + nx, y + ny) || nx * C.ox + ny * C.oy >= 0) continue;   // (only the walls turned to the eye show)
           const a = nx ? [x + (nx > 0 ? 1 : 0), y] : [x, y + (ny > 0 ? 1 : 0)], b = nx ? [a[0], y + 1] : [x + 1, a[1]];
@@ -10228,6 +10245,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
           // (light catching the wall's top edge, and windows' faint lines across it: storeys)
           walls.moveTo(a[0] + C.ox, a[1] + C.oy).lineTo(b[0] + C.ox, b[1] + C.oy).stroke({ width: 0.03, color: shade(C.c, 1, 60), alpha: 0.35 });
           for (const k of [0.45, 0.7]) walls.moveTo(a[0] + C.ox * k, a[1] + C.oy * k).lineTo(b[0] + C.ox * k, b[1] + C.oy * k).stroke({ width: 0.02, color: 0x000000, alpha: 0.18 });
+          if (neon != null) { const P = (p, k) => [p[0] + C.ox * k, p[1] + C.oy * k], L = (p, q, wd, al) => walls.moveTo(p[0], p[1]).lineTo(q[0], q[1]).stroke({ width: wd, color: neon, alpha: al });
+            walls.poly([a[0], a[1], b[0], b[1], b[0] + C.ox, b[1] + C.oy, a[0] + C.ox, a[1] + C.oy]).fill({ color: neon, alpha: 0.1 });
+            for (const k of [0.3, 0.55, 0.8]) for (const [u0, u1] of [[0.12, 0.38], [0.6, 0.86]]) { const m = (u, t) => [a[0] + (b[0] - a[0]) * u + C.ox * t, a[1] + (b[1] - a[1]) * u + C.oy * t]; if (((x * 7 + y * 13 + k * 10 + u0 * 10) | 0) % 3 === 0) continue; L(m(u0, k), m(u1, k), 0.04, 0.55); }   // (lit windows, some dark)
+            L(a, b, 0.05, 0.25); L(a, b, 0.025, 0.7);   // (its foot, glowing on the street)
+            const cont = nx ? [B(x, y - 1) && !B(x + nx, y - 1), B(x, y + 1) && !B(x + nx, y + 1)] : [B(x - 1, y) && !B(x - 1, y + ny), B(x + 1, y) && !B(x + 1, y + ny)];
+            if (!cont[0]) { L(a, P(a, 1), 0.06, 0.25); L(a, P(a, 1), 0.03, 0.9); }   // (its corners: the neon running up them)
+            if (!cont[1]) { L(b, P(b, 1), 0.06, 0.25); L(b, P(b, 1), 0.03, 0.9); } }
         }
         // the roof: the map's own drawing of the block, lifted (a piece of it a tile)
         for (const [x, y] of q.tiles) { const sp = new PIXI.Sprite(new PIXI.Texture({ source: tex.source, frame: new PIXI.Rectangle(x * sx, y * sy, sx, sy) })); sp.position.set((x + C.ox) * sx, (y + C.oy) * sy); piece.addChild(sp); }
