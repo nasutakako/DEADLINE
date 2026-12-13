@@ -333,6 +333,9 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 @media (max-width: 760px) { .tutbar { flex-wrap: wrap; row-gap: 6px; } .tutbar p { order: -1; flex: 1 1 100%; } .tutbar .trow { margin-left: auto; flex-direction: row; } }
 .alarmfx { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(255,30,30,0) 42%, rgba(255,30,30,.35) 75%, rgba(200,0,0,.75) 100%); }
 .stage { grid-area: stage; position: relative; min-height: 0; min-width: 0; border-radius: 8px; overflow: hidden; background: var(--night); touch-action: none; }
+/* the panels leaning with the map (drawn in towards its middle) stay over it; the stage's own screens over them */
+body.leaning .hud, body.leaning .pad, body.leaning .sys, body.leaning .controls { position: relative; z-index: 2; }
+body.leaning .stage .overlay { z-index: 3; }
 #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 /* the map seen from the near side, leaning away (its far edge up the screen and narrower): set from resize() */
 #tiltw { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
@@ -4592,9 +4595,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     Object.assign(e.style, { left: ox + 'px', top: oy + 'px', width: COLS * TX + 'px', height: ROWS * TY + 'px' });
     hudLean(true);
   }
-  // the panels round the map (the time, the buttons, the pad, 撃破 and 阻止, the missions) lean with it: each on its own
-  // bottom edge, turned back as far as the map, its top narrower and drawn in towards the map's middle as the map's sides are
-  var LEAN_SEL = ['header.hud', '#pad', 'nav.sys', '.controls', '#misBox'];
+  // the panels round the map (the time, the buttons, the pad, 撃破 and 阻止, the missions) lean with it, a little: each on
+  // its own bottom edge, turned back a touch, its top narrower and drawn in towards the map's middle as the map's sides are;
+  // kept over the map (body.leaning)
+  var LEAN_SEL = ['header.hud', '#pad', 'nav.sys', '.controls', '#misBox'], PANEL_TH = 0.2;   // (lighter than the map's lean)
   var leanKey = '', leanN = 0;   // (var: resize can run before these lines do)
   function hudLean(force) {
     if (!force && ++leanN % 10) return;
@@ -4607,7 +4611,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (key === leanKey) return; leanKey = key;
     document.body.classList.toggle('leaning', TILT.on);
     els.forEach((el, i) => { const o = parts[i];
-      el.style.transformOrigin = o || ''; el.style.transform = o ? `perspective(${Math.round(TILT.P)}px) rotateX(${TILT_TH}rad)` : ''; });
+      el.style.transformOrigin = o || ''; el.style.transform = o ? `perspective(${Math.round(TILT.P)}px) rotateX(${PANEL_TH}rad)` : ''; });
   }
   // (the side columns keep their full height: the map's own bands above and below stay as they are)
   function sideFill() {}
@@ -9423,7 +9427,46 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
     silverOn = sv0;
   }
-  function drawBoom(b) { const r = silverObj(b, () => drawBoom0(b)); if (TILT.on && !b.fw && !b.barrier && (b.fx || silverOn || !PX.on())) silverObj(b, () => domeShell(b)); return r; }
+  function drawBoom(b) {
+    if (TILT.on && !b.fw && !b.barrier && !b.fx) return domeFire(b);   // (the plain blast in the leaning town: a dome of fire)
+    const r = silverObj(b, () => drawBoom0(b)); if (TILT.on && !b.fw && !b.barrier) silverObj(b, () => domeShell(b)); return r; }
+  // the plain blast in the leaning town (drawn in turn with the blocks, so one in front of it hides it): a dome of fire
+  // swelling up off the street, white hot at first, its heart high in it, a bright rim and rings of latitude round it;
+  // the shock running out along the ground, bits thrown up and falling, smoke climbing off its top as it dies
+  function domeFire(b) {
+    const k = b.t / 0.6; if (k >= 1 || k < 0) return;
+    const BR = b.r || blastR(''), f = 1 - k, sd = b.seed ?? (b.x * 7.31 + b.y * 13.7), R = BR * (0.3 + 0.78 * (1 - (1 - Math.min(1, k * 1.5)) ** 2)), Rv = R * STAND_SY * 0.95;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const rr = BR * (0.35 + k * 0.95);   // (the shock on the ground)
+    ctx.strokeStyle = `rgba(255,138,58,${0.35 * f})`; ctx.lineWidth = 0.3 * f + 0.02; ctx.beginPath(); ctx.arc(b.x, b.y, rr, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = `rgba(255,215,122,${0.9 * f})`; ctx.lineWidth = 0.1 * f + 0.02; ctx.beginPath(); ctx.arc(b.x, b.y, rr, 0, Math.PI * 2); ctx.stroke();
+    { const [img, M] = domeImg(BR, Math.min(DOME_STEPS - 1, Math.floor(k * DOME_STEPS))); ctx.drawImage(img, b.x - M, b.y - M, 2 * M, 2 * M); }   // (the dome itself, drawn once a size and a moment)
+    ctx.fillStyle = `rgba(255,176,80,${f})`;
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + sd, d = BR * (0.3 + k * (0.9 + 0.35 * Math.abs(Math.sin(i * 3.1 + sd)))), h = Math.sin(Math.PI * Math.min(1, k * 1.2)) * (0.45 + 0.6 * Math.abs(Math.sin(i * 5.7 + sd)));
+      ctx.beginPath(); ctx.arc(b.x + Math.cos(a) * d, b.y + Math.sin(a) * d * 0.9 - h, 0.06 * (1 - k * 0.5), 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+    if (k > 0.35) { const sy = b.y - Rv - (k - 0.35) * 0.9, sr = R * (0.55 + 0.5 * k); ctx.fillStyle = `rgba(42,32,32,${0.3 * (1 - (k - 0.35) / 0.65)})`; ctx.beginPath(); ctx.arc(b.x, sy, sr * 0.7, 0, Math.PI * 2); ctx.fill(); }   // (smoke off the top)
+  }
+  // the dome at one moment of its life, for a blast of a size: drawn once (at half the screen's detail: it is soft) and kept
+  const DOME_STEPS = 24, domeCache = new Map();
+  function domeImg(BR, step) {
+    const sc = Math.max(6, Math.round(TX * dpr * 0.5)), key = BR.toFixed(2) + '|' + step + '|' + sc, M = BR * 1.45;
+    let c = domeCache.get(key); if (c) return [c, M];
+    if (domeCache.size > 120) domeCache.clear();
+    c = document.createElement('canvas'); c.width = c.height = Math.ceil(2 * M * sc);
+    const g = c.getContext('2d'), k = (step + 0.5) / DOME_STEPS, f = 1 - k, R = BR * (0.3 + 0.78 * (1 - (1 - Math.min(1, k * 1.5)) ** 2)), Rv = R * STAND_SY * 0.95;
+    g.setTransform(sc, 0, 0, sc, M * sc, M * sc); g.globalCompositeOperation = 'lighter';
+    const path = (cy, r) => { const p = domePts(0, cy, r); g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); };
+    { const gr = g.createRadialGradient(0, 0, 0, 0, 0, R * 1.3); gr.addColorStop(0, `rgba(255,90,24,${0.35 * f})`); gr.addColorStop(1, 'rgba(255,90,24,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * 1.3, 0, Math.PI * 2); g.fill(); }   // (its light on the street)
+    for (const [s0, col, a] of [[1, '255,74,20', 0.5], [0.86, '255,122,36', 0.45], [0.7, '255,160,58', 0.45], [0.52, '255,200,90', 0.5], [0.34, '255,232,168', 0.6], [0.18, '255,255,255', 0.7]]) {
+      g.fillStyle = `rgba(${col},${Math.min(1, a * f * (k < 0.18 ? 1.4 : 1))})`; path(-Rv * (1 - s0) * 0.55, R * s0); g.fill(); }   // (each smaller shell higher in it: the heart near the top)
+    if (k < 0.2) { g.fillStyle = `rgba(255,255,255,${0.6 * (1 - k / 0.2)})`; path(0, R * 1.02); g.fill(); }   // (the flash)
+    g.strokeStyle = `rgba(255,224,160,${0.8 * f})`; g.lineWidth = 0.07; g.beginPath(); g.ellipse(0, 0, R, Rv, 0, Math.PI, Math.PI * 2); g.stroke();   // (the rim)
+    g.lineWidth = 0.035; g.strokeStyle = `rgba(255,242,200,${0.35 * f})`;
+    for (const h of [0.3, 0.6, 0.85]) { const q = domeRing(0, 0, R, h); g.beginPath(); g.ellipse(q.cx, q.cy, q.rx, q.ry, 0, 0, Math.PI); g.stroke(); }
+    domeCache.set(key, c); return [c, M];
+  }
+
   // in the leaning town a blast is a dome standing on the street: its outline (the top half an upright half ellipse, the
   // bottom the near half of its foot on the ground), as points
   function domePts(x, y, R, n = 18) { const Rv = R * STAND_SY * 0.95, pts = [];
@@ -10536,6 +10579,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // stands over it (the blocks gone with the lights in a blackout)
     { const L = PXM.blds(), lv = L ? outageLevel(rp ? rp.time : t) : 1, all = [];
       if (!up) all.push([P.y, () => standAt(P.x, P.y, P.r * (state === 'caught' || state === 'over' ? 1 : bigScale() * hopScale()), drawRunner)]);
+      for (const b of booms) if (!b.fw) all.push([b.y, () => drawBoom(b)]);   // (a blast too: a block in front of it hides it)
       for (const e of enemies) all.push([e.y, () => standAt(e.x, e.y, e.r * (0.5 + 0.5 * Math.min(1, (t - e.born) / 0.3)), () => drawOni(e))]);
       if (L && lv < 1) { const a = 1 - OUTAGE_DARK * lv, X = Math.round((ox + sx) * dpr), Y = Math.round((oy + sy) * dpr);
         for (const q of L.parts) all.push([q.b, () => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a; ctx.drawImage(L.img, q.ax, q.ay, q.w, q.h, X + q.x, Y + q.y, q.w, q.h); ctx.restore(); }]); }
@@ -10561,7 +10605,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
 
     // explosions
-    for (const b of booms) drawBoom(b);
+    for (const b of booms) if (b.fw || !TILT.on) drawBoom(b);   // (the rest, in the leaning town, went in with the blocks)
     fxpDraw(now);
     // rockets
     for (const r of rockets) drawRocket(r, now);
