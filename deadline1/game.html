@@ -10307,30 +10307,32 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const sc = Math.max(8, Math.round(TX * dpr * 1.5)); if (lantImg && lantSc === sc) return lantImg; lantSc = sc;
     const W = 0.8, H = 0.95, c = document.createElement('canvas'); c.width = Math.ceil(W * sc); c.height = Math.ceil(H * sc);
     const m = c.getContext('2d'); m.setTransform(sc, 0, 0, sc, W / 2 * sc, H / 2 * sc);
-    const rx = 0.165, ry = 0.215, ey = 0.035;   // (its half width and height; ey: how round its rings look, seen from a little above)
-    { const h = m.createRadialGradient(0, 0, 0, 0, 0, 0.4); h.addColorStop(0, 'rgba(255,150,80,0.42)'); h.addColorStop(1, 'rgba(255,120,60,0)'); m.fillStyle = h; m.fillRect(-0.4, -0.47, 0.8, 0.95); }   // (its halo)
-    const body = () => { m.beginPath(); m.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); };
-    // the paper, lit from inside: brightest in its middle, round (a barrel): its sides darker, its ends darker
-    { const g = m.createRadialGradient(-0.02, -0.01, 0, 0, 0, ry * 1.02); g.addColorStop(0, '#fff6d2'); g.addColorStop(0.32, '#ffc458'); g.addColorStop(0.72, '#ec5a2c'); g.addColorStop(1, '#8a1c0e'); m.fillStyle = g; body(); m.fill(); }
-    m.save(); body(); m.clip();
-    { const g = m.createLinearGradient(-rx, 0, rx, 0); g.addColorStop(0, 'rgba(60,5,0,0.6)'); g.addColorStop(0.22, 'rgba(60,5,0,0.05)'); g.addColorStop(0.5, 'rgba(0,0,0,0)'); g.addColorStop(0.75, 'rgba(60,5,0,0.12)'); g.addColorStop(1, 'rgba(40,0,0,0.75)'); m.fillStyle = g; m.fillRect(-rx, -ry, 2 * rx, 2 * ry); }
-    // its ribs: rings round the barrel, their near halves bowing down (seen from above)
-    m.strokeStyle = 'rgba(120,28,8,0.55)'; m.lineWidth = 0.011;
-    for (const k of [-0.78, -0.56, -0.33, -0.11, 0.11, 0.33, 0.56, 0.78]) { const yy = k * ry, w = rx * Math.sqrt(1 - k * k); m.beginPath(); m.ellipse(0, yy, w, ey * (w / rx), 0, 0, Math.PI); m.stroke(); }
-    // a bright band down the front, where the light inside shows through most, and a gloss up on the left
-    { const g = m.createLinearGradient(-rx, 0, rx, 0); g.addColorStop(0.3, 'rgba(255,250,220,0)'); g.addColorStop(0.44, 'rgba(255,250,220,0.35)'); g.addColorStop(0.56, 'rgba(255,250,220,0)'); m.fillStyle = g; m.fillRect(-rx, -ry, 2 * rx, 2 * ry); }
-    m.fillStyle = 'rgba(255,255,255,0.32)'; m.beginPath(); m.ellipse(-0.075, -0.08, 0.022, 0.07, -0.25, 0, Math.PI * 2); m.fill();
-    m.restore();
-    // the caps: black lacquered rims, round (their top faces seen as ovals), the bottom one showing the light inside
-    const cap = (y, top) => { const cw = 0.085, ch = 0.04;
-      m.fillStyle = '#140904'; m.fillRect(-cw, y - ch / 2, 2 * cw, ch);
-      m.beginPath(); m.ellipse(0, y + ch / 2, cw, ey * 0.7, 0, 0, Math.PI); m.fill();
-      m.fillStyle = top ? '#3a2416' : '#ffcf7a'; m.beginPath(); m.ellipse(0, y - ch / 2, cw, ey * 0.7, 0, 0, Math.PI * 2); m.fill();
-      if (top) { m.strokeStyle = 'rgba(255,200,140,0.35)'; m.lineWidth = 0.008; m.stroke(); } else { m.fillStyle = '#140904'; m.beginPath(); m.ellipse(0, y - ch / 2, cw * 0.62, ey * 0.42, 0, 0, Math.PI * 2); m.fill(); } };
-    cap(-ry - 0.005, true); cap(ry + 0.01, false);
-    m.strokeStyle = 'rgba(25,12,6,0.9)'; m.lineWidth = 0.018; m.beginPath(); m.moveTo(0, -ry - 0.03); m.lineTo(0, -ry - 0.16); m.stroke();   // (its cord)
-    m.strokeStyle = 'rgba(210,45,25,0.95)'; m.lineWidth = 0.03; m.beginPath(); m.moveTo(0, ry + 0.035); m.lineTo(0, ry + 0.15); m.stroke();   // (its tassel)
-    m.strokeStyle = 'rgba(255,120,90,0.6)'; m.lineWidth = 0.01; m.beginPath(); m.moveTo(-0.006, ry + 0.04); m.lineTo(-0.006, ry + 0.14); m.stroke();
+    // seen from above as the town is (its ground plan as it is, its height drawn up the screen): the lantern built up
+    // from its foot in round slices, each one's near rim showing under the next, so its barrel and its top read as a
+    // solid; lit from inside, its sides falling into shade round to the back
+    const R = 0.17, K = 0.62, Hh = 0.42, N = 30, y0 = Hh / 2;   // (its widest half width; how round a slice looks; its height)
+    { const h = m.createRadialGradient(0, 0, 0, 0, 0, 0.42); h.addColorStop(0, 'rgba(255,150,80,0.4)'); h.addColorStop(1, 'rgba(255,120,60,0)'); m.fillStyle = h; m.fillRect(-0.4, -0.47, 0.8, 0.95); }   // (its halo)
+    const disc = (y, r, fill) => { m.fillStyle = fill; m.beginPath(); m.ellipse(0, y, r, r * K, 0, 0, Math.PI * 2); m.fill(); };
+    const capR = 0.088, capH = 0.04;
+    // (the foot: its black rim, under the paper)
+    for (let k = 0; k <= 4; k++) disc(y0 + capH - k * capH / 4, capR, k === 0 ? '#050201' : '#1a0d07');
+    for (let i = 0; i < N; i++) {
+      const u = i / (N - 1), y = y0 - u * Hh, r = R * Math.sqrt(1 - Math.pow(2 * u - 1, 2) * 0.72);   // (a barrel: narrow at its ends)
+      const end = Math.pow(Math.abs(2 * u - 1), 3);   // (darker towards its ends)
+      const g = m.createLinearGradient(-r, 0, r, 0);
+      const mid = `rgb(${255},${Math.round(196 - 110 * end)},${Math.round(98 - 60 * end)})`, edge = `rgb(${Math.round(150 - 70 * end)},${Math.round(28 - 12 * end)},${10})`;
+      g.addColorStop(0, edge); g.addColorStop(0.38, mid); g.addColorStop(0.5, `rgb(255,${Math.round(225 - 90 * end)},${Math.round(150 - 90 * end)})`); g.addColorStop(0.7, mid); g.addColorStop(1, edge);
+      const rib = i % 4 === 0 && i > 0 && i < N - 1;   // (a rib: a slice a shade darker, its rim a line round the barrel)
+      disc(y, r, g); if (rib) { m.strokeStyle = 'rgba(110,22,6,0.55)'; m.lineWidth = 0.009; m.beginPath(); m.ellipse(0, y, r, r * K, 0, 0, Math.PI); m.stroke(); }
+    }
+    // (its top: the paper ring round the lid catching the light, then the black lid with its rim)
+    { const yt = y0 - Hh, r = R * Math.sqrt(1 - 0.72); disc(yt, r, '#ffb25a'); }
+    for (let k = 0; k <= 4; k++) disc(y0 - Hh - k * capH / 4, capR, '#1a0d07');
+    { const yt = y0 - Hh - capH; disc(yt, capR, '#3a2416'); m.strokeStyle = 'rgba(255,200,140,0.4)'; m.lineWidth = 0.008; m.beginPath(); m.ellipse(0, yt, capR, capR * K, 0, 0, Math.PI * 2); m.stroke();
+      disc(yt, capR * 0.35, '#0a0503'); }
+    m.fillStyle = 'rgba(255,255,255,0.3)'; m.beginPath(); m.ellipse(-0.08, -0.04, 0.02, 0.07, -0.2, 0, Math.PI * 2); m.fill();   // (a gloss on its shoulder)
+    m.strokeStyle = 'rgba(25,12,6,0.9)'; m.lineWidth = 0.018; m.beginPath(); m.moveTo(0, y0 - Hh - capH); m.lineTo(0, y0 - Hh - capH - 0.12); m.stroke();   // (its cord)
+    m.strokeStyle = 'rgba(210,45,25,0.95)'; m.lineWidth = 0.03; m.beginPath(); m.moveTo(0, y0 + capH * 0.5); m.lineTo(0, y0 + 0.13); m.stroke();   // (its tassel)
     lantImg = c; return c;
   }
   function lanternRows() { const out = []; for (let y = 0; y < ROWS; y += 4) { const xs = []; for (let x = 0; x < COLS; x += 2) if (walk(x, y)) xs.push(x); if (xs.length) out.push([y, xs]); } return out; }
