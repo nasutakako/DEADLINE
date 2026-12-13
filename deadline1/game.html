@@ -339,14 +339,18 @@ body.leaning .hud, body.leaning .pad, body.leaning .sys, body.leaning .controls 
    while the runner or an oni is under one, so nothing goes out of sight) */
 @media (min-aspect-ratio: 5/4) and (pointer: coarse) {
   body.fullmap .stage { grid-column: 1 / -1; grid-row: 1 / -1; }
+  /* (floating over the map: a soft shadow cast on the map below each one, and a faint light along its underside) */
+  body.fullmap header.hud { filter: drop-shadow(0 10px 6px rgba(0,0,0,.9)); }   /* (the time, bare letters: only the soft shadow) */
+  body.fullmap #padInfo, body.fullmap .padbase, body.fullmap nav.sys, body.fullmap .controls { filter: drop-shadow(0 3px 0 rgba(0,0,0,.95)) drop-shadow(0 2px 0 rgba(140,200,255,.25)) drop-shadow(0 16px 7px rgba(0,0,0,.95)) drop-shadow(0 30px 18px rgba(0,0,0,.7)); }
+  body.fullmap .pad { background: none !important; box-shadow: none !important; border-color: transparent !important; }   /* (the column itself: nothing of it over the map) */
   body.fullmap .padinfo > *, body.fullmap header.hud > *, body.fullmap nav.sys > *, body.fullmap .controls > *, body.fullmap .padbase { opacity: .74; transition: opacity .25s; }
-  body.fullmap .controls > * { opacity: .5; }   /* (the big buttons, dash, bomb and items: fainter still) */
+  body.fullmap .controls > * { opacity: .66; }   /* (the big buttons, dash, bomb and items: a little fainter, being less over the map) */
   body.fullmap .controls > .under { opacity: .22 !important; }
   body.fullmap .under { opacity: .3 !important; }
   body.fullmap .hot { opacity: 1 !important; }
 }
-/* a number at a milestone (撃破 every 100, 阻止 every 10, the clock every 2 minutes) or 次の鬼 while the ! are up: brighter, a touch bigger */
-.hotnum { display: inline-block; transform: scale(1.22); filter: brightness(1.35) saturate(1.2); text-shadow: 0 0 8px currentColor; transition: transform .18s, filter .18s; }
+/* a number at a milestone (撃破 every 100, 阻止 every 10, the clock every minute) or 次の鬼 while the ! are up: brighter, a touch bigger */
+.hotnum { display: inline-block; transform: scale(1.4); filter: brightness(1.35) saturate(1.2); text-shadow: 0 0 8px currentColor; transition: transform .18s, filter .18s; }
 #pKills, #pCount, #pNext, #kills, #count, #time { display: inline-block; transition: transform .25s, filter .25s; transform-origin: right center; }
 #time { transform-origin: center; }
 @media (min-aspect-ratio: 5/4) { body.leaning header.hud { align-items: center; text-align: center; } }   /* (the time over the middle of its buttons) */
@@ -4581,6 +4585,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // a point on the canvas (CSS px) to where it shows on the stage, and back
   function tiltTo(x, y) { if (!TILT.on) return { x, y }; const X = x - TILT.Ox, Y = y - TILT.Oy, c = Math.cos(TILT_TH), sn = Math.sin(TILT_TH), f = TILT.P / (TILT.P - Y * sn); return { x: TILT.Ox + X * f, y: TILT.top + TILT.Oy + Y * c * f }; }
   function tiltFrom(x, y) { if (!TILT.on) return { x, y }; const u = x - TILT.Ox, v = y - TILT.top - TILT.Oy, c = Math.cos(TILT_TH), sn = Math.sin(TILT_TH), Y = v * TILT.P / (TILT.P * c + v * sn), f = TILT.P / (TILT.P - Y * sn); return { x: TILT.Ox + u / f, y: TILT.Oy + Y }; }
+  const fullOver = () => { const p = $('pad'); return !!(p && p.offsetWidth && p.offsetLeft + p.offsetWidth > stage.offsetLeft + 2); };   // (the stage reaching under the side columns)
   function resize() {
     document.body.classList.toggle('fullmap', tiltWant());   // (before measuring: the map's room is the whole screen then)
     const r = stage.getBoundingClientRect();
@@ -4588,6 +4593,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const tl = tiltWant(); TILT.on = tl;
     T = Math.min(W / COLS, H / ROWS);
     if (tl) T = Math.min(W / COLS, H / (ROWS * tiltFit()));   // (leaning away the map shows shorter: it is drawn taller to fill the same height)
+    if (tl && fullOver()) { const wb = Math.max(...['.padbase', '.controls'].map(q => { const e = document.querySelector(q); return e ? e.offsetWidth : 0; }), 120); T = Math.min(T, (W - 2 * (wb * 2 / 3 + 6)) / COLS); }   // (the map under the whole screen: as wide as leaves the bottom buttons room, a third of each over the map)
     // the tiles stay square (buildings and players never look stretched): the map is as big as fits, centred; behind a
     // stand-by screen it is only a backdrop, so there it covers the whole screen instead (its edges cut off, no bands)
     TX = TY = document.body.classList.contains('picking') ? Math.max(W / COLS, H / ROWS) : T;
@@ -4620,17 +4626,24 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (!force && ++leanN % 10) return;
     const abs = el => { let x = 0, y = 0; for (let e = el; e; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return [x, y]; };   // (where it is laid out, its lean aside)
     const els = LEAN_SEL.map(q => document.querySelector(q)).filter(el => el && !(el.id === 'misBox' && el.closest('#pad')));
-    let parts = [];
-    if (TILT.on) { const cx = abs(stage)[0] + TILT.Ox;   // (its bottom edge stays put, about that it turns: nothing of it grows off the screen)
-      parts = els.map(el => { if (!el.offsetWidth) return ''; const [x] = abs(el); return `${Math.round(cx - x)}px ${el.offsetHeight}px`; }); }
-    const key = TILT.on + '|' + TILT.P + '|' + parts.join(';');
+    // (the map over the whole screen: the panels on each side moved in together, as a column, till the bottom one (the
+    // stick, the dash) has a third of it over the map; the map narrowing as it goes back, those above it over it less)
+    const fm = TILT.on && fullOver(), sa = abs(stage), cx = sa[0] + TILT.Ox;
+    const edge = (y, sd) => { const r = stage.getBoundingClientRect(), A = tiltTo(sd > 0 ? ox + COLS * TX : ox, oy), B = tiltTo(sd > 0 ? ox + COLS * TX : ox, oy + ROWS * TY), ay = r.top + A.y, by = r.top + B.y; return r.left + A.x + (B.x - A.x) * (y - ay) / ((by - ay) || 1); };
+    const geo = els.map(el => { if (!TILT.on || !el.offsetWidth) return null; const [x] = abs(el), w = el.offsetWidth, h = el.offsetHeight, th = PANEL_TH;
+      const lift = LEAN_LIFT.some(q => el.matches(q)) ? h - h * Math.cos(th) * TILT.P / (TILT.P + h * Math.sin(th)) : 0;   // (the counts and the time: leaning, their top kept where it was laid out)
+      return { el, x, h, lift, sd: Math.sign(x + w / 2 - cx) || 1 }; });
+    const key = TILT.on + '|' + TILT.P + '|' + fm + '|' + W + 'x' + H + '|' + geo.map(g => g ? g.x + ',' + g.h + ',' + g.lift.toFixed(1) : '').join(';');
     if (key === leanKey) return; leanKey = key;
     document.body.classList.toggle('leaning', TILT.on);
-    els.forEach((el, i) => { const o = parts[i];
-      // (and those beside it lean in towards it at the top, as the map's own sides do: on the right to the left, on the left to the right)
-      const side = o ? Math.sign(abs(el)[0] + el.offsetWidth / 2 - (abs(stage)[0] + TILT.Ox)) : 0;
-      const h = el.offsetHeight, th = PANEL_TH, lift = o && LEAN_LIFT.some(q => el.matches(q)) ? h - h * Math.cos(th) * TILT.P / (TILT.P + h * Math.sin(th)) : 0;   // (the counts and the time: leaning, their top kept where it was laid out — the room above them used, not lost to the lean)
-      el.style.transformOrigin = o || ''; el.style.transform = o ? (lift ? `translateY(${(-lift).toFixed(1)}px) ` : '') + `perspective(${Math.round(TILT.P)}px) rotateX(${PANEL_TH}rad) translateX(${(side * Math.tan(PANEL_SKEW * Math.PI / 180) * el.offsetHeight / 2).toFixed(1)}px) skewX(${side * PANEL_SKEW}deg)` : ''; });   // (about its middle: its top in, its foot out, clear of the map)
+    const put = d => els.forEach((el, i) => { const g = geo[i], dx = g ? d[g.sd] || 0 : 0;
+      el.style.transformOrigin = g ? `${Math.round(cx - g.x - dx)}px ${g.h}px` : '';   // (about the map's middle: its sides run as the map's do)
+      el.style.transform = g ? (dx ? `translateX(${dx.toFixed(1)}px) ` : '') + (g.lift ? `translateY(${(-g.lift).toFixed(1)}px) ` : '') + `perspective(${Math.round(TILT.P)}px) rotateX(${PANEL_TH}rad)` : ''; });
+    const d = { '-1': 0, '1': 0 }; put(d);
+    if (fm) for (let k = 0; k < 2; k++) {   // (measured as drawn, and once more after the move: the turn about the map's middle shifts it a little)
+      for (const [sd, q] of [[-1, '.padbase'], [1, '#dashBtn']]) { const e = document.querySelector(q); if (!e || !e.offsetWidth) continue; const r = e.getBoundingClientRect(), ex = edge(r.top + r.height / 2, sd);
+        d[sd] += sd > 0 ? ex - r.width / 3 - r.left : ex + r.width / 3 - r.right; }
+      put(d); }
     leanCards();
   }
   // the results (caught / cleared) lie on the map as it leans: the same turn as the map's, about the map's near edge and
@@ -10893,9 +10906,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ui.meter.style.width = (100 * clamp(1 - left / spawnGap, 0, 1)) + '%';
       $('pNext').textContent = `${left.toFixed(1)}秒`; $('pMeter').style.width = ui.meter.style.width;
     } else { ui.nextLabel.textContent = '次の鬼まで --'; ui.meter.style.width = '0%'; $('pNext').textContent = '--'; $('pMeter').style.width = '0%'; }
-    // (撃破 every 100, 阻止 every 10, the clock every 2 minutes: the number brighter and bigger for a moment; 次の鬼 so
+    // (撃破 every 100, 阻止 every 10, the clock every minute: the number brighter and bigger for a moment; 次の鬼 so
     // from the moment the ! show till the oni step out)
-    { const k = kills || 0, s = P && P.stompN || 0, tt = t || 0, fk = Math.floor(k / 100), fs = Math.floor(s / 10), fc = Math.floor(tt / 120);
+    { const k = kills || 0, s = P && P.stompN || 0, tt = t || 0, fk = Math.floor(k / 100), fs = Math.floor(s / 10), fc = Math.floor(tt / 60);
       if (!playing || fk < hm.k || fs < hm.s || fc < hm.c) { hm.k = fk; hm.s = fs; hm.c = fc; hm.kT = hm.sT = hm.cT = -9; }
       else { if (fk > hm.k) { hm.k = fk; hm.kT = tt; } if (fs > hm.s) { hm.s = fs; hm.sT = tt; } if (fc > hm.c) { hm.c = fc; hm.cT = tt; } }
       const on = T0 => playing && tt - T0 < 1.6;
