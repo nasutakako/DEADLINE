@@ -4590,6 +4590,24 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // the neon edge, round the map (not the whole stage)
     let e = $('mapEdge'); if (!e) { e = document.createElement('div'); e.id = 'mapEdge'; cv.after(e); }   // (right over the map, under everything shown on top of it)
     Object.assign(e.style, { left: ox + 'px', top: oy + 'px', width: COLS * TX + 'px', height: ROWS * TY + 'px' });
+    hudLean(true);
+  }
+  // the panels round the map (the time, the buttons, the pad, 撃破 and 阻止, the missions) lean with it: each on its own
+  // bottom edge, turned back as far as the map, its top narrower and drawn in towards the map's middle as the map's sides are
+  var LEAN_SEL = ['header.hud', '#pad', 'nav.sys', '.controls', '#misBox'];
+  var leanKey = '', leanN = 0;   // (var: resize can run before these lines do)
+  function hudLean(force) {
+    if (!force && ++leanN % 10) return;
+    const abs = el => { let x = 0, y = 0; for (let e = el; e; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return [x, y]; };   // (where it is laid out, its lean aside)
+    const els = LEAN_SEL.map(q => document.querySelector(q)).filter(el => el && !(el.id === 'misBox' && el.closest('#pad')));
+    let parts = [];
+    if (TILT.on) { const cx = abs(stage)[0] + TILT.Ox;   // (its bottom edge stays put, about that it turns: nothing of it grows off the screen)
+      parts = els.map(el => { if (!el.offsetWidth) return ''; const [x] = abs(el); return `${Math.round(cx - x)}px ${el.offsetHeight}px`; }); }
+    const key = TILT.on + '|' + TILT.P + '|' + parts.join(';');
+    if (key === leanKey) return; leanKey = key;
+    document.body.classList.toggle('leaning', TILT.on);
+    els.forEach((el, i) => { const o = parts[i];
+      el.style.transformOrigin = o || ''; el.style.transform = o ? `perspective(${Math.round(TILT.P)}px) rotateX(${TILT_TH}rad)` : ''; });
   }
   // (the side columns keep their full height: the map's own bands above and below stay as they are)
   function sideFill() {}
@@ -10014,6 +10032,23 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (shTex) shTex.destroy(true); shTex = PIXI.RenderTexture.create({ width: COLS * SP, height: ROWS * SP });
       app.renderer.render({ container: sg, target: shTex, clear: true }); sg.destroy(); blur.destroy();
       const shadow = new PIXI.Sprite(shTex); shadow.width = W; shadow.height = H; scene.addChild(shadow);
+      // the river (4-3) lies lower than the road: the far bank's stone face down to the water, and the bridges standing
+      // over it, the side of each deck turned to the eye with its piers, their shadows on the water
+      if (riverOn && bridges.length) { const rv = new PIXI.Graphics(); rv.scale.set(sx, sy); scene.addChild(rv);
+        const D = 0.42, dip = x => { const [a, b] = off(x, 5, TY); return b < 0 ? -a * D / -b : 0; };   // (how far a point the river's depth down shows to the side)
+        const isB = x => bridges.includes(x);
+        for (let x = 0; x < COLS; x++) { if (isB(x)) continue; const d0 = dip(x), d1 = dip(x + 1);
+          rv.poly([x, 3, x + 1, 3, x + 1 + d1, 3 + D, x + d0, 3 + D]).fill({ color: 0x24222c });
+          rv.poly([x, 3, x + 1, 3, x + 1 + d1 * 0.25, 3 + D * 0.25, x + d0 * 0.25, 3 + D * 0.25]).fill({ color: 0x3a3844 });
+          rv.moveTo(x + d0, 3 + D).lineTo(x + 1 + d1, 3 + D).stroke({ width: 0.04, color: 0x9ab8ff, alpha: 0.25 }); }   // (the water's edge catching the light)
+        for (const bx of bridges) { const d0 = dip(bx + 0.5), dx = (d0 >= 0 ? 1 : -1) * Math.max(0.24, Math.abs(d0)), e = dx >= 0 ? bx + 1 : bx;   // (a side always shows, even in the middle)
+          rv.poly([bx + 0.2, 3 + D, bx + 1.25, 3 + D, bx + 1.25, 7, bx + 0.2, 7]).fill({ color: 0x000000, alpha: 0.42 });   // (its shadow on the water, to the bottom right as the blocks' fall)
+          for (const y of [4, 5, 6]) rv.ellipse(e + dx, y + D * 0.4 + 0.14, 0.2, 0.07).fill({ color: 0x9ab8ff, alpha: 0.16 });   // (the water round the piers)
+          rv.poly([e, 3, e, 7, e + dx, 7, e + dx, 3 + D]).fill({ color: 0x4a4654 });   // (the deck's side, down to the water)
+          rv.poly([e, 3, e, 7, e + dx * 0.22, 7, e + dx * 0.22, 3 + D * 0.22]).fill({ color: 0x6c6676 });   // (its edge beam)
+          for (const y of [4, 5, 6]) rv.poly([e + dx * 0.22, y - 0.12, e + dx * 0.22, y + 0.12, e + dx, y + 0.12 + D * 0.4, e + dx, y - 0.12 + D * 0.4]).fill({ color: 0x2e2b36 });   // (the piers)
+          rv.moveTo(e, 3).lineTo(e, 7).stroke({ width: 0.035, color: 0xd8d0c0, alpha: 0.5 }); }
+      }
       if (!out || out.width !== W || out.height !== H) { out = document.createElement('canvas'); out.width = W; out.height = H; }
       snap(app, scene, W, H, out);
       if (wTex) wTex.destroy(true); wTex = new PIXI.Texture({ source: new PIXI.CanvasSource({ resource: out }) });
@@ -10102,6 +10137,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function draw() { PX.begin(); try { draw0(); } finally { PX.end(); } }
   function draw0() {
     if (tiltWant() !== TILT.on) resize();   // (into a run or out of one: the map leans, or lies flat again)
+    hudLean();   // (the panels with it, when they have moved)
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     // the title (and its side screens): no map and no chase behind it, only the page's blue
     if (state === 'title' && document.body.classList.contains('ontitle')) { ctx.clearRect(0, 0, cv.width, cv.height); return; }
@@ -10504,6 +10540,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
 
     // overlays in pixel space
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // (on the leaning map: only over the map itself, not the canvas round it)
+    ctx.save(); if (TILT.on) { ctx.beginPath(); ctx.rect(Math.floor(ox * dpr), Math.floor(oy * dpr), Math.ceil(COLS * TX * dpr), Math.ceil(ROWS * TY * dpr)); ctx.clip(); }
     const dv = state === 'play' && !swapFx ? danger : 0;   // (none over the white of a town swap)
     if (dv > 0) {
       const vg = ctx.createRadialGradient(cv.width / 2, cv.height / 2, Math.min(cv.width, cv.height) * 0.3, cv.width / 2, cv.height / 2, Math.max(cv.width, cv.height) * 0.75);
@@ -10514,13 +10552,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ctx.fillStyle = state === 'play' ? `rgba(255,207,90,${flash * 0.35})` : `rgba(255,59,48,${flash * 0.45})`;
       ctx.fillRect(0, 0, cv.width, cv.height);
     }
+    ctx.restore();
 
     if (input.stick && state === 'play' && !input.stick.pad) {
-      const { x0, y0, dx, dy } = input.stick;
+      const { dx, dy } = input.stick, a0 = tiltFrom(input.stick.sx, input.stick.sy), a1 = tiltFrom(input.stick.sx + dx, input.stick.sy + dy), x0 = a0.x, y0 = a0.y;   // (onto the leaning map: under the finger)
       ctx.strokeStyle = 'rgba(232,235,242,0.22)'; ctx.lineWidth = 2 * dpr;
       ctx.beginPath(); ctx.arc(x0 * dpr, y0 * dpr, STICK_R * dpr, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = 'rgba(143,233,255,0.45)';
-      ctx.beginPath(); ctx.arc((x0 + dx) * dpr, (y0 + dy) * dpr, 15 * dpr, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(a1.x * dpr, a1.y * dpr, 15 * dpr, 0, Math.PI * 2); ctx.fill();
     }
   }
 
@@ -12687,7 +12726,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (state !== 'play' || input.stick) return;
     if (padShown()) { padStart(e, cv); return; }
     const r = cv.getBoundingClientRect();
-    input.stick = { id: e.pointerId, x0: e.clientX - r.left, y0: e.clientY - r.top, dx: 0, dy: 0 };
+    const sr = stage.getBoundingClientRect();   // (where on the stage, for drawing it on the leaning map)
+    input.stick = { id: e.pointerId, x0: e.clientX - r.left, y0: e.clientY - r.top, sx: e.clientX - sr.left, sy: e.clientY - sr.top, dx: 0, dy: 0 };
     try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   });
   cv.addEventListener('pointermove', e => {
