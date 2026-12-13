@@ -4612,7 +4612,31 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     document.body.classList.toggle('leaning', TILT.on);
     els.forEach((el, i) => { const o = parts[i];
       el.style.transformOrigin = o || ''; el.style.transform = o ? `perspective(${Math.round(TILT.P)}px) rotateX(${PANEL_TH}rad)` : ''; });
+    leanCards();
   }
+  // the results (caught / cleared) lie on the map as it leans: the same turn as the map's, about the map's near edge and
+  // middle, so their lines run with its trapezoid (the dimmed backdrop stays flat)
+  function leanCards() {
+    for (const id of ['overScreen', 'clearScreen']) {
+      const sc = document.getElementById(id), card = sc && sc.querySelector('.card'); if (!card) continue;
+      let t = '', o = '';
+      if (TILT.on && !sc.hidden && card.offsetWidth) {
+        const st = stage.getBoundingClientRect();
+        // (the card's own box, its lean aside: its layout place inside the screen, scrolled as the screen is)
+        const x = st.left + card.offsetLeft - sc.scrollLeft, y = st.top + card.offsetTop - sc.scrollTop;
+        const oy = st.top + TILT.top + TILT.Oy - y, over = Math.max(0, card.offsetHeight + 6 - oy);   // (what reaches past the map's near edge slides up the map, on its plane)
+        o = `${Math.round(st.left + TILT.Ox - x)}px ${Math.round(oy)}px`;
+        t = `perspective(${Math.round(TILT.P)}px) rotateX(${TILT_TH}rad)` + (over ? ` translateY(${-Math.round(over)}px)` : '');
+      }
+      if (card.style.transform !== t) card.style.transform = t;
+      if (card.style.transformOrigin !== o) card.style.transformOrigin = o;
+    }
+  }
+  try {   // (shown, filled in or resized: turned again)
+    const reLean = () => leanCards();
+    const mo = new MutationObserver(reLean), ro = new ResizeObserver(reLean);
+    for (const id of ['overScreen', 'clearScreen']) { const sc = document.getElementById(id); if (!sc) continue; mo.observe(sc, { attributes: true, attributeFilter: ['hidden', 'class'] }); const c = sc.querySelector('.card'); if (c) ro.observe(c); }
+  } catch (_) {}
   // (the side columns keep their full height: the map's own bands above and below stay as they are)
   function sideFill() {}
 
