@@ -335,6 +335,7 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 .stage { grid-area: stage; position: relative; min-height: 0; min-width: 0; border-radius: 8px; overflow: hidden; background: var(--night); touch-action: none; }
 /* the panels leaning with the map (drawn in towards its middle) stay over it; the stage's own screens over them */
 body.leaning .hud, body.leaning .pad, body.leaning .sys, body.leaning .controls { position: relative; z-index: 2; }
+@media (min-aspect-ratio: 5/4) { body.leaning header.hud { align-items: center; text-align: center; } }   /* (the time over the middle of its buttons) */
 body.leaning .stage .overlay { z-index: 3; -webkit-mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent), linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 40px), transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent), linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-composite: intersect; }   /* (its dark and blur fading out at its edges: no box round it) */
 #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 /* the map seen from the near side, leaning away (its far edge up the screen and narrower): set from resize() */
@@ -4598,7 +4599,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the panels round the map (the time, the buttons, the pad, 撃破 and 阻止, the missions) lean with it, a little: each on
   // its own bottom edge, turned back a touch, its top narrower and drawn in towards the map's middle as the map's sides are;
   // kept over the map (body.leaning)
-  var LEAN_SEL = ['header.hud', '#pad', 'nav.sys', '.controls', '#misBox'], PANEL_TH = 0.3;   // (lighter than the map's lean)
+  var LEAN_SEL = ['header.hud', '#pad', 'nav.sys', '.controls', '#misBox'], PANEL_TH = 0.3, PANEL_SKEW = 6;   // (lighter than the map's lean)
   var leanKey = '', leanN = 0;   // (var: resize can run before these lines do)
   function hudLean(force) {
     if (!force && ++leanN % 10) return;
@@ -4611,7 +4612,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (key === leanKey) return; leanKey = key;
     document.body.classList.toggle('leaning', TILT.on);
     els.forEach((el, i) => { const o = parts[i];
-      el.style.transformOrigin = o || ''; el.style.transform = o ? `perspective(${Math.round(TILT.P)}px) rotateX(${PANEL_TH}rad)` : ''; });
+      // (and those beside it lean in towards it at the top, as the map's own sides do: on the right to the left, on the left to the right)
+      const side = o ? Math.sign(abs(el)[0] + el.offsetWidth / 2 - (abs(stage)[0] + TILT.Ox)) : 0;
+      el.style.transformOrigin = o || ''; el.style.transform = o ? `perspective(${Math.round(TILT.P)}px) rotateX(${PANEL_TH}rad) translateX(${(side * Math.tan(PANEL_SKEW * Math.PI / 180) * el.offsetHeight / 2).toFixed(1)}px) skewX(${side * PANEL_SKEW}deg)` : ''; });   // (about its middle: its top in, its foot out, clear of the map)
     leanCards();
   }
   // the results (caught / cleared) lie on the map as it leans: the same turn as the map's, about the map's near edge and
@@ -10267,7 +10270,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the runner and the oni stand up in the leaning town: raised a little off a shadow at their feet, drawn a little
   // taller (as round balls would show, the map leaning away); the roofs reach PXM_LIFT over the street behind, so one
   // of them close behind a block (its middle R_PLAYER from the wall) still shows the top quarter of itself
-  const STAND_D = 0.08, STAND_SY = 1.12, PXM_LIFT = R_PLAYER + STAND_D + (1 - 2 * 0.3) * R_PLAYER * STAND_SY;   // (a quarter and a bit: its rim and the glow over it eat some)
+  const STAND_D = 0.08 + 0.4 * R_PLAYER * 1.12, STAND_SY = 1.12, PXM_LIFT = R_PLAYER + 0.08 + (1 - 2 * 0.3) * R_PLAYER * STAND_SY;   // (the blocks as tall as before; the balls stood up off the street so that, close behind one, half of them shows)   // (a quarter and a bit: its rim and the glow over it eat some)
   const standY = () => TILT.on ? STAND_D : 0;
   // what flies (a cannon's orb, a rocket) goes this high over the street, its shadow under it
   const AIR_Y = 0.32, airY = () => TILT.on ? AIR_Y : 0;
@@ -10353,15 +10356,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ctx.quadraticCurveTo(up((px + COLS) / 2, hs), sy + 0.04 + 0.03 * (COLS - px), up(COLS, hs), sy); ctx.stroke();
     const now = performance.now() / 1000;
     for (const x of xs) { const lx = x + 0.5, ly = g0 - LANT_H;
-      // (the pool of its light on the street right under it: it hangs up off the ground)
-      { const g = ctx.createRadialGradient(lx, g0, 0, lx, g0, 0.42); g.addColorStop(0, 'rgba(255,170,90,0.3)'); g.addColorStop(1, 'rgba(255,140,70,0)');
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(lx, g0); ctx.scale(1, 0.55); ctx.translate(-lx, -g0); ctx.fillStyle = g; ctx.fillRect(lx - 0.42, g0 - 0.42, 0.84, 0.84); ctx.restore(); }
       // (up from its spot on the street, leaning as the walls beside it do; swaying a little on its cord)
       const sw = Math.sin(now * 1.3 + x * 1.7) * 0.07;
       ctx.save(); ctx.translate(leanK(lx, g0) * (g0 - ly), 0);   // (moved aside as far as the walls there lean at its height; its round slices kept round)
       ctx.translate(lx, sy); ctx.rotate(sw); ctx.translate(-lx, -sy);
       ctx.strokeStyle = 'rgba(20,12,12,0.8)'; ctx.lineWidth = 0.014; ctx.beginPath(); ctx.moveTo(lx + leanK(lx, g0) * (sy - ly), sy); ctx.lineTo(lx, ly - 0.3); ctx.stroke();
-      ctx.drawImage(img, lx - W * 0.6, ly - H * 0.6, W * 1.2, H * 1.2); ctx.restore(); }
+      ctx.drawImage(img, lx - W * 0.45, ly - H * 0.45, W * 0.9, H * 0.9); ctx.restore(); }
   }
   const playLook = () => !document.body.classList.contains('ontitle') && !document.body.classList.contains('picking') && !document.body.classList.contains('replaying');
   function draw() { PX.begin(); try { draw0(); } finally { PX.end(); } }
