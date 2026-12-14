@@ -344,11 +344,22 @@ body.leaning .hud, body.leaning .pad, body.leaning .sys, body.leaning .controls 
   body.fullmap #padInfo, body.fullmap .padbase, body.fullmap nav.sys, body.fullmap .controls { filter: drop-shadow(0 3px 0 rgba(0,0,0,.95)) drop-shadow(0 2px 0 rgba(140,200,255,.25)) drop-shadow(0 16px 7px rgba(0,0,0,.95)) drop-shadow(0 30px 18px rgba(0,0,0,.7)); }
   body.fullmap .pad { background: none !important; box-shadow: none !important; border-color: transparent !important; }   /* (the column itself: nothing of it over the map) */
   body.fullmap .padinfo > *, body.fullmap header.hud > *, body.fullmap nav.sys > *, body.fullmap .controls > *, body.fullmap .padbase { opacity: .74; transition: opacity .25s; }
-  body.fullmap .controls > * { opacity: .66; }   /* (the big buttons, dash, bomb and items: a little fainter, being less over the map) */
+  body.fullmap .controls > * { opacity: .5; }   /* (the big buttons, dash, bomb and items: fainter) */
+  /* (and smaller: the column narrower, each button lower) */
+  body.fullmap .controls { width: 80%; justify-self: end; }
+  body.fullmap .controls > .act { flex-basis: 58px; font-size: 14px; }
+  body.fullmap .controls > .itemrow { flex-basis: 50px; gap: 2px; } body.fullmap .controls > .itemrow .act { font-size: 14px; padding-left: 1px !important; padding-right: 1px !important; }
+  body.fullmap .controls .itemarr { width: 13px !important; min-width: 0 !important; flex: 0 0 13px !important; font-size: 9px; padding: 0 !important; }   /* (the ◀ ▶ slim, the item's name the room) */
+  body.fullmap .controls .itemarr { border-image-width: 6px !important; }   /* (サイバー's cut-corner frame: thin enough for the slim ◀ ▶) */
+  body.fullmap .controls .itemrow .act { letter-spacing: 0 !important; border-image-width: 8px !important; }
+  body.fullmap #itemLabel { font-size: min(1em, 16.5cqw); }   /* (its name with a little air either side) */
   body.fullmap .controls > .under { opacity: .22 !important; }
   body.fullmap .under { opacity: .3 !important; }
   body.fullmap .hot { opacity: 1 !important; }
 }
+/* the start's show: each panel popping up in its turn (scale, so it goes with the lean set on transform) */
+@keyframes introPop { 0% { scale: 0; } 70% { scale: 1.12; } 100% { scale: 1; } }
+@keyframes introFade { from { opacity: 0; } }   /* (the stick: its base leans about the map's middle, so it fades in instead) */
 /* a number at a milestone (撃破 every 100, 阻止 every 10, the clock every minute) or 次の鬼 while the ! are up: brighter, a touch bigger */
 .hotnum { display: inline-block; transform: scale(1.4); filter: brightness(1.35) saturate(1.2); text-shadow: 0 0 8px currentColor; transition: transform .18s, filter .18s; }
 #pKills, #pCount, #pNext, #kills, #count, #time { display: inline-block; transition: transform .25s, filter .25s; transform-origin: right center; }
@@ -4586,6 +4597,39 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function tiltTo(x, y) { if (!TILT.on) return { x, y }; const X = x - TILT.Ox, Y = y - TILT.Oy, c = Math.cos(TILT_TH), sn = Math.sin(TILT_TH), f = TILT.P / (TILT.P - Y * sn); return { x: TILT.Ox + X * f, y: TILT.top + TILT.Oy + Y * c * f }; }
   function tiltFrom(x, y) { if (!TILT.on) return { x, y }; const u = x - TILT.Ox, v = y - TILT.top - TILT.Oy, c = Math.cos(TILT_TH), sn = Math.sin(TILT_TH), Y = v * TILT.P / (TILT.P * c + v * sn), f = TILT.P / (TILT.P - Y * sn); return { x: TILT.Ox + u / f, y: TILT.Oy + Y }; }
   const fullOver = () => { const p = $('pad'); return !!(p && p.offsetWidth && p.offsetLeft + p.offsetWidth > stage.offsetLeft + 2); };   // (the stage reaching under the side columns)
+  // the start's show (a fresh run, the map leaning): the map lying flat leans back, its blocks rise, the panels pop
+  // up from the bottom one after another, and then the 3-2-1
+  const INTRO_TILT = [0, 0.85], INTRO_RISE = [0.45, 1.3], INTRO_POP0 = 1.15, INTRO_POP = 0.13;
+  var introT = -1, introD = 9, introPops = false;   // (time into the show, -1 when none)
+  const ease = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  const introRise = () => introT < 0 ? 1 : ease((introT - INTRO_RISE[0]) / (INTRO_RISE[1] - INTRO_RISE[0]));
+  function introTilt() {   // (the map's lean now: flat and drawn in to fit the stage's height at the start, leaned back at the end)
+    if (introT < 0) return `perspective(${TILT.P}px) rotateX(${TILT_TH}rad)`;
+    const e = ease((introT - INTRO_TILT[0]) / (INTRO_TILT[1] - INTRO_TILT[0])), h = ROWS * T, s0 = Math.min(1, Math.max(0.3, (TILT.top + TILT.Oy - 4) / h));
+    return `perspective(${TILT.P}px) rotateX(${(TILT_TH * e).toFixed(4)}rad) scale(${(s0 + (1 - s0) * e).toFixed(4)})`;
+  }
+  function introBegin() { introT = 0; introPops = true; $('tiltw').style.transform = introTilt(); }
+  function introPop() {   // (on the show's first frame: the missions' box is drawn by then)
+    // the panels from the bottom up, both sides at once: each its turn, a pop
+    const els = [...document.querySelectorAll('.padbase, #padInfo > .pi, #misBox, .controls > *, nav.sys > *, header.hud > .clock')].filter(e => e.offsetWidth && getComputedStyle(e).display !== 'none');
+    const cx = innerWidth / 2, sides = [[], []];
+    for (const e of els) { const r = e.getBoundingClientRect(); sides[r.left + r.width / 2 < cx ? 0 : 1].push([r.bottom, e]); }
+    let n = 0;
+    for (const sd of sides) { sd.sort((a, b) => b[0] - a[0]); sd.forEach(([, e], k) => { const d = INTRO_POP0 + k * INTRO_POP; n = Math.max(n, k);
+      e.style.animation = `${e.matches('.padbase') ? 'introFade' : 'introPop'} .3s ease-out ${d.toFixed(2)}s both`; setTimeout(() => { e.style.animation = ''; }, (d + 0.4) * 1000);
+      if (sd === sides[0] || !sides[0].length) setTimeout(() => tone(520 + k * 70, 0.05, 'sine', 0.05), d * 1000); }); }
+    introD = INTRO_POP0 + n * INTRO_POP + 0.45;
+  }
+  function introEnd() {
+    introT = -1; introPops = false; $('tiltw').style.transform = introTilt();
+    for (const e of document.querySelectorAll('.padbase, #padInfo > .pi, #misBox, .controls > *, nav.sys > *, header.hud > .clock')) if (e.style.animation) e.style.animation = '';
+  }
+  function introTick(dt) {
+    if (introPops) { introPops = false; introPop(); }
+    introT += dt; if (introT >= introD) introT = -1;
+    $('tiltw').style.transform = introTilt();
+    return introT >= 0;
+  }
   function resize() {
     document.body.classList.toggle('fullmap', tiltWant());   // (before measuring: the map's room is the whole screen then)
     const r = stage.getBoundingClientRect();
@@ -4605,7 +4649,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // near edge, the map's middle the point it is seen from)
     let CH = H, top = 0;
     if (tl) { const h = ROWS * T, gap = Math.max(0, (H - h * tiltFit()) / 2); CH = h + 4 + gap; top = H - CH; TILT.P = TILT_KP * h; TILT.Ox = W / 2; TILT.Oy = 4 + h; TILT.top = top; }
-    { const w = $('tiltw'); Object.assign(w.style, { top: top + 'px', height: CH + 'px', transformOrigin: tl ? `${W / 2}px ${TILT.Oy}px` : '', transform: tl ? `perspective(${TILT.P}px) rotateX(${TILT_TH}rad)` : '' }); }
+    { const w = $('tiltw'); Object.assign(w.style, { top: top + 'px', height: CH + 'px', transformOrigin: tl ? `${W / 2}px ${TILT.Oy}px` : '', transform: tl ? introTilt() : '' }); }
     cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(CH * dpr));
     cv.style.imageRendering = dot ? 'pixelated' : ''; if (dot && !cv.style.imageRendering) cv.style.imageRendering = 'crisp-edges';
     ctx.imageSmoothingEnabled = !dot; try { sprites.clear(); } catch (_) {}
@@ -4642,6 +4686,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const d = { '-1': 0, '1': 0 }; put(d);
     if (fm) for (let k = 0; k < 2; k++) {   // (measured as drawn, and once more after the move: the turn about the map's middle shifts it a little)
       for (const [sd, q] of [[-1, '.padbase'], [1, '#dashBtn']]) { const e = document.querySelector(q); if (!e || !e.offsetWidth) continue; const r = e.getBoundingClientRect(), ex = edge(r.top + r.height / 2, sd);
+        if (r.width < e.offsetWidth * 0.5) { leanKey = ''; continue; }   // (caught mid-pop at the start: measured again later)
         d[sd] += sd > 0 ? ex - r.width / 3 - r.left : ex + r.width / 3 - r.right; }
       put(d); }
     leanCards();
@@ -10792,7 +10837,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (lant3 && TILT.on) for (const [y, xs] of lanternRows()) all.push([y + 0.18, () => drawLanternRow(y, xs)]);   // (STAGE4's lanterns, hung up)
       for (const e of enemies) all.push([e.y, () => standAt(e.x, e.y, e.r * (0.5 + 0.5 * Math.min(1, (t - e.born) / 0.3)), () => drawOni(e))]);
       if (L && lv < 1) { const a = 1 - OUTAGE_DARK * lv, X = Math.round((ox + sx) * dpr), Y = Math.round((oy + sy) * dpr);
-        for (const q of L.parts) all.push([q.b, () => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a; ctx.drawImage(L.img, q.ax, q.ay, q.w, q.h, X + q.x, Y + q.y, q.w, q.h); ctx.restore(); }]); }
+        const ri = introRise(), lp = PXM_LIFT * TY * dpr * (1 - ri);   // (the start's show: the blocks rising off the flat map)
+        for (const q of L.parts) all.push([q.b, () => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a * (ri < 1 ? Math.sqrt(ri) : 1); if (ctx.globalAlpha > 0.003) ctx.drawImage(L.img, q.ax, q.ay, q.w, q.h, X + q.x, Y + q.y + lp, q.w, q.h - lp); ctx.restore(); }]); }
       all.sort((a, b) => a[0] - b[0]); for (const [, f] of all) f(); }
 
     // 大砲鬼's orbs (bright, so they show in a blackout too; up in the air, a shadow under each)
@@ -11177,8 +11223,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let cdT = 0, cdShown = 0, cdResume = false;
   function startCount(resume = false) {
     state = 'count'; cdT = 3; cdShown = 0; input.stick = null; cdResume = resume;
+    introT = -1; if (!resume && tiltWant() && !rp) { if (!TILT.on) resize(); if (TILT.on) introBegin(); }   // (a fresh run: the show first)
   }
   function tickCount(dt) {
+    if (introT >= 0 && introTick(dt)) return;
     cdT -= dt;
     const el = $('countdown'), n = Math.ceil(cdT);
     if (cdT <= 0) {
@@ -12988,6 +13036,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
     alarmFx(now / 1000);
     if (pad.classList.contains('on') && !(input.stick && input.stick.pad)) padReset();
+    if (introT >= 0 && state !== 'count') introEnd();   // (the count cut short: the show done at once)
     if (state === 'count') tickCount(dt); else if (!(rp && rp.intro > 0) && !$('countdown').hidden) $('countdown').hidden = true;
     if (demoOn()) demoTick(dt);
     if (state === 'play') {
