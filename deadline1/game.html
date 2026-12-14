@@ -355,7 +355,14 @@ body.leaning .hud, body.leaning .pad, body.leaning .sys, body.leaning .controls 
   body.fullmap .controls .itemarr { border-image-width: 6px !important; }   /* (サイバー's cut-corner frame: thin enough for the slim ◀ ▶) */
   body.fullmap .controls .itemrow .act { letter-spacing: 0 !important; border-image-width: 8px !important; }
   body.fullmap #itemLabel { font-size: min(1em, 16.5cqw); }   /* (its name with a little air either side) */
-  body.fullmap .controls > .under { opacity: .22 !important; }
+  /* (the item's ◀ ▶ too small to press: バリア and ランチャー each a button of its own instead — from the top バリア,
+     ランチャー, 爆弾, ダッシュ — the column as wide as before, the four sharing its height) */
+  body.fullmap:is(:not(.arcadeui):not(.handui), .handui.cyberui) .controls > .itemrow { display: none !important; }
+  body.fullmap:is(:not(.arcadeui):not(.handui), .handui.cyberui) .controls > :is(.barb, .rkb) { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+  body.fullmap:is(:not(.arcadeui):not(.handui), .handui.cyberui) .controls > :is(.act, .barb, .rkb) { flex: 1 1 0 !important; min-height: 0 !important; max-height: 86px; }
+  body.fullmap .controls > .barb { order: 1; } body.fullmap .controls > .rkb { order: 2; } body.fullmap .controls > .mine { order: 3; } body.fullmap .controls > .dash { order: 4; }
+  body.fullmap .controls > .barb { color: var(--runner); } body.fullmap .controls > .rkb { color: #d9b3ff; }
+  body.fullmap .controls > :is(.barb, .rkb) small { font-size: 11px; }
   body.fullmap .under { opacity: .3 !important; }
   body.fullmap .hot { opacity: 1 !important; }
 }
@@ -4328,7 +4335,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const MAP_CHOICE = true;
   let mapSkin = 'd1';
   let courts = [], posts = [], goalT = new Uint8Array(0);
-  let W = 0, H = 0, dpr = 1, T = 32, TX = 32, TY = 32, ox = 0, oy = 0;   // (TX, TY: a tile's width and height on screen)
+  let W = 0, H = 0, dpr = 1, T = 32, TX = 32, TY = 32, AY = 1, ox = 0, oy = 0;   // (TX, TY: a tile's width and height on screen)
   // drawn as finely as the screen (iPhone: 3 to a point); if a run can't keep its frames up at that, back to 2 for the rest of the visit
   // (設定の画質: 自動 as above, 高画質 always 3, 標準 always 2, 軽量 2 with the PixiJS light off)
   let dprMax = settings.q === 'std' || settings.q === 'lite' ? 2 : 3, fpsN = 0, fpsT = 0, fpsSlow = 0;
@@ -4644,6 +4651,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // the tiles stay square (buildings and players never look stretched): the map is as big as fits, centred; behind a
     // stand-by screen it is only a backdrop, so there it covers the whole screen instead (its edges cut off, no bands)
     TX = TY = document.body.classList.contains('picking') ? Math.max(W / COLS, H / ROWS) : T;
+    // (the map over the whole screen: its rows drawn taller, as tall as the screen lets it show — the streets and the
+    // blocks stretched, the runner, the oni and the devices on it drawn as before, unstretched: see AY)
+    if (tl && fullOver() && !document.body.classList.contains('picking')) TY = Math.max(TX, (H - 8) / (ROWS * tiltFit()));
+    AY = TY / TX;
     // 画質 ドット: every tile drawn 16 dots wide and shown blown up dot for dot (the lightest; everything drawn goes
     // through it, so every map, skin and effect comes out in dots)
     const dot = settings.q === 'dot';
@@ -4651,7 +4662,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (leaning: the canvas reaches up above the stage, as tall as the map drawn before it leans, and leans from the map's
     // near edge, the map's middle the point it is seen from)
     let CH = H, top = 0;
-    if (tl) { const h = ROWS * T, gap = Math.max(0, (H - h * tiltFit()) / 2); CH = h + 4 + gap; top = H - CH; TILT.P = TILT_KP * h; TILT.Ox = W / 2; TILT.Oy = 4 + h; TILT.top = top; }
+    if (tl) { const h = ROWS * TY, gap = Math.max(0, (H - h * tiltFit()) / 2); CH = h + 4 + gap; top = H - CH; TILT.P = TILT_KP * h; TILT.Ox = W / 2; TILT.Oy = 4 + h; TILT.top = top; }
     { const w = $('tiltw'); Object.assign(w.style, { top: top + 'px', height: CH + 'px', transformOrigin: tl ? `${W / 2}px ${TILT.Oy}px` : '', transform: tl ? introTilt() : '' }); }
     cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(CH * dpr));
     cv.style.imageRendering = dot ? 'pixelated' : ''; if (dot && !cv.style.imageRendering) cv.style.imageRendering = 'crisp-edges';
@@ -7042,7 +7053,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (const it of items) {
       // blink during the last 3 seconds before it disappears
       if ((it.rk ? RK_LIFE : ITEM_LIFE) - (t - it.born) < 3 && Math.sin(now * 18) < 0) continue;
-      const bob = Math.sin(now * 4 + it.x) * 0.05, lf = behindLift(it.x, it.y, it.rk ? 0 : 0.16);   // (all of it shows: the launcher floats, its foot about its middle)
+      const lf = behindLift(it.x, it.y, it.rk ? 0 : 0.16);
+      upr(it.x, it.y - lf, () => drawPickup(it, now, lf));
+    }
+  }
+  function drawPickup(it, now, lf) {
+    {
+      const bob = Math.sin(now * 4 + it.x) * 0.05;   // (all of it shows: the launcher floats, its foot about its middle)
       if (it.rk) {
         // a launcher in a ring, the size of the bomb box (in the leaning town: floating up over its shadow, clear of the
         // blocks in front of it)
@@ -7058,7 +7075,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         ctx.fillStyle = '#ff3b30'; ctx.beginPath(); ctx.moveTo(0.07, -0.045); ctx.lineTo(0.16, 0); ctx.lineTo(0.07, 0.045); ctx.fill();
         ctx.fillStyle = '#7a808c'; ctx.fillRect(-0.14, -0.075, 0.05, 0.15);
         ctx.restore();
-        continue;
+        return;
       }
       const g = ctx.createRadialGradient(it.x, it.y, 0, it.x, it.y, 0.8);
       g.addColorStop(0, 'rgba(255,207,90,0.35)'); g.addColorStop(1, 'rgba(255,207,90,0)');
@@ -9378,6 +9395,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // its (wider) reach drawn bolder than a plain bomb's
       ctx.strokeStyle = `rgba(255,207,90,${0.35 + 0.35 * (1 - k)})`; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.arc(m.x, m.y, BR, 0, Math.PI * 2); ctx.stroke();
     }
+    ctx.save(); uprIn(m.x, m.y);   // (its reach on the street as it is; the bomb itself drawn as before)
     ctx.fillStyle = C.body;
     ctx.beginPath(); ctx.arc(m.x, m.y, 0.22, 0, Math.PI * 2); ctx.fill();
     if (fx === 'bomb_hole') { ctx.strokeStyle = '#a678ff'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.arc(m.x, m.y, 0.22, 0, Math.PI * 2); ctx.stroke(); }
@@ -9388,6 +9406,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ctx.fillStyle = on ? C.on : C.off;
     ctx.beginPath(); ctx.arc(m.x, m.y, 0.08, 0, Math.PI * 2); ctx.fill();
     if (fx === 'bomb_emp' && Math.random() < 0.5) { const a = Math.random() * Math.PI * 2; ctx.strokeStyle = 'rgba(160,230,255,0.85)'; ctx.lineWidth = 0.03; bolt(m.x + Math.cos(a) * 0.22, m.y + Math.sin(a) * 0.22, m.x + Math.cos(a) * 0.55, m.y + Math.sin(a) * 0.55, 4, 0.14); }
+    ctx.restore();
   }
   function comicBurst(b, BR, word, outer, inner, dot, ink) {
     const u = Math.min(1, b.t / (b.life || 0.85)), pop = u < 0.15 ? u / 0.15 * 1.15 : u < 0.25 ? 1.15 - (u - 0.15) * 1.5 : 1;
@@ -10032,9 +10051,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // where the map is on the canvas this frame (with the shake), in CSS px
       cam(x, y) { cx = x; cy = y; },
       begin() { if (st === 'ready' && used) clear(); },
-      glow(x, y, r, col, a) { if (a <= 0.003 || r <= 0) return; used = true; const s = P0.a.get(); s.position.set(x, y); s.scale.set(2 * r / GS); s.tint = col; s.alpha = Math.min(1, a); s.rotation = 0; },
-      dark(x, y, r, col, a) { if (a <= 0.003 || r <= 0) return; used = true; const s = P0.n.get(); s.position.set(x, y); s.scale.set(2 * r / GS); s.tint = col; s.alpha = Math.min(1, a); },
-      star(x, y, r, rot, col, a) { if (a <= 0.003 || r <= 0) return; used = true; const s = P0.s.get(); s.position.set(x, y); s.scale.set(2 * r / GS); s.rotation = rot; s.tint = col; s.alpha = Math.min(1, a); },
+      glow(x, y, r, col, a) { if (a <= 0.003 || r <= 0) return; used = true; const s = P0.a.get(); s.position.set(x, y); s.scale.set(2 * r / GS, 2 * r / GS / AY); s.tint = col; s.alpha = Math.min(1, a); s.rotation = 0; },
+      dark(x, y, r, col, a) { if (a <= 0.003 || r <= 0) return; used = true; const s = P0.n.get(); s.position.set(x, y); s.scale.set(2 * r / GS, 2 * r / GS / AY); s.tint = col; s.alpha = Math.min(1, a); },
+      star(x, y, r, rot, col, a) { if (a <= 0.003 || r <= 0) return; used = true; const s = P0.s.get(); s.position.set(x, y); s.scale.set(2 * r / GS, 2 * r / GS / AY); s.rotation = rot; s.tint = col; s.alpha = Math.min(1, a); },
       // the frame drawn: put it on the screen (once more with nothing, to wipe it, after the last frame that had any)
       end() {
         if (st !== 'ready' || (!used && !shown)) return;
@@ -10058,7 +10077,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // (round an oni: the edges only, nothing over its body, so it keeps its own colour)
   function pxHex(x, y, now, r0, col, ph, edgeOnly) {
     const g = PX.g.a, pts = [], rr = r0 + Math.sin(now * 5 + ph) * 0.03;
-    for (let k = 0; k < 6; k++) { const a = now * 1.5 + ph + k * Math.PI / 3; pts.push(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    for (let k = 0; k < 6; k++) { const a = now * 1.5 + ph + k * Math.PI / 3; pts.push(x + Math.cos(a) * rr, y + Math.sin(a) * rr / AY); }
     if (!edgeOnly) { PX.glow(x, y, r0 * 1.5, col, 0.28); g.poly(pts).fill({ color: col, alpha: 0.1 }); }
     g.poly(pts).stroke({ width: 0.16, color: col, alpha: 0.16, join: 'round' });
     g.poly(pts).stroke({ width: 0.05, color: col, alpha: 0.95, join: 'round' });
@@ -10378,6 +10397,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // of them close behind a block (its middle R_PLAYER from the wall) still shows the top quarter of itself
   const STAND_D = 0.08 + 0.4 * R_PLAYER * 1.12, STAND_SY = 1.12, PXM_LIFT = R_PLAYER + 0.08 + (1 - 2 * 0.3) * R_PLAYER * STAND_SY;   // (the blocks as tall as before; the balls stood up off the street so that, close behind one, half of them shows)   // (a quarter and a bit: its rim and the glow over it eat some)
   const standY = () => TILT.on ? STAND_D : 0;
+  // the rows drawn taller (AY, the map over the whole screen): what stands or lies on the map drawn as before, about its
+  // own middle — only the streets and the blocks are stretched (uprIn: inside a save already made; upr: round fn)
+  const uprIn = (x, y) => { if (AY !== 1) { ctx.translate(x, y); ctx.scale(1, 1 / AY); ctx.translate(-x, -y); } };
+  const upr = (x, y, fn) => { if (AY === 1) return fn(); ctx.save(); uprIn(x, y); try { return fn(); } finally { ctx.restore(); } };
   // what flies (a cannon's orb, a rocket) goes this high over the street, its shadow under it
   const AIR_Y = 0.32, airY = () => TILT.on ? AIR_Y : 0;
   let rocketAir = 0;
@@ -10399,7 +10422,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (tx < 0 || tx >= COLS || ty >= ROWS || grid[idx(tx, ty)] !== 1 || (riverOn && ty >= 3 && ty <= 6)) return 0;
     return Math.max(0, (y - Math.floor(y)) + h + 0.12 - (1 - PXM_LIFT));   // (the roof's rim reaches a touch past PXM_LIFT)
   }
-  function standAt(x, y, r, fn) {
+  function standAt(x, y, r, fn) { return upr(x, y, () => standAt0(x, y, r, fn)); }
+  function standAt0(x, y, r, fn) {
     if (!TILT.on) return fn();
     // (its shadow on the street: cast away from the light at the top left, dark at its foot and soft at its edge)
     { const cx = x + r * 0.42, cy = y + r * 0.8, rx = r * 1.35, ry = r * 0.62;
@@ -10493,7 +10517,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // the map's devices (warp points, boost pads, pits), drawn again over the dark in a blackout so they still show
     function warpsFlat() {
     for (const w of warps) {
-      ctx.save(); ctx.translate(0, -behindLift(w.x, w.y, WARP_R + 0.06));
+      ctx.save(); ctx.translate(0, -behindLift(w.x, w.y, WARP_R + 0.06)); uprIn(w.x, w.y);
       const ready = !(w.cool > 0), fl = w.flash > 0 ? w.flash / PIT_FLASH : 0;
       if (ready) {
         const a = Math.min(0.9, 0.25 + 0.12 * Math.sin(now * 3) + 0.6 * fl), rr = 0.9 + 0.6 * fl, g = ctx.createRadialGradient(w.x, w.y, 0.2, w.x, w.y, rr);
@@ -10521,7 +10545,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const PC = pk ? '255,45,185' : lt ? '0,120,165' : '130,228,240', PS = pk ? '245,40,175' : lt ? '0,95,140' : '140,236,248';
     for (const d of pads) {
       const ready = !(d.cool > 0), fl = d.flash > 0 ? d.flash / PIT_FLASH : 0, s = 0.44;
-      const lf = Math.max(...(d.h ? [-0.6, 0, 0.6] : [0]).map(o => behindLift(d.x + o, d.y, d.h ? 0.17 : 0.45))); ctx.save(); ctx.translate(0, -lf);
+      const lf = Math.max(...(d.h ? [-0.6, 0, 0.6] : [0]).map(o => behindLift(d.x + o, d.y, d.h ? 0.17 : 0.45))); ctx.save(); ctx.translate(0, -lf); uprIn(d.x, d.y);
       if (ready) {
         const a = Math.min(0.7, 0.13 + 0.06 * Math.sin(now * 4) + 0.45 * fl), rr = 0.75 + 0.5 * fl;
         const lg = ctx.createRadialGradient(d.x, d.y, 0.2, d.x, d.y, rr);
@@ -10551,7 +10575,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (and on the pale maps — 3-1's sunlit stone and every town built on it (stone, by day, at dusk) — a deep teal)
     padsFlat();
     // pits
-    for (const h0 of holes) {
+    for (const h0 of holes) upr(h0.x, h0.y, () => {
       // (a bomber gone off down it: the pit shaking, a glow from below)
       const qk = h0.quake > 0 ? h0.quake / 0.9 : 0, h = qk ? Object.assign({}, h0, { x: h0.x + Math.sin(now * 90) * 0.07 * qk, y: h0.y + Math.cos(now * 77) * 0.07 * qk }) : h0;
       if (qk) { const og = ctx.createRadialGradient(h.x, h.y, 0, h.x, h.y, 0.9); og.addColorStop(0, `rgba(255,150,60,${0.6 * qk})`); og.addColorStop(1, 'rgba(255,90,30,0)'); ctx.fillStyle = og; ctx.fillRect(h.x - 0.9, h.y - 0.9, 1.8, 1.8); }
@@ -10574,7 +10598,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         // resting: a ring filling round the lid until it can be used again, as on the pads and warps
         if (!ready) { const wt = whiteTown(); ctx.strokeStyle = wt ? 'rgba(0,120,195,0.95)' : 'rgba(143,233,255,.5)'; ctx.lineWidth = wt ? 0.07 : 0.05; ctx.beginPath(); ctx.arc(h.x, h.y, 0.56, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - h.cool / PIT_COOL)); ctx.stroke(); }
       }
-    }
+    });
     };
     drawGimmicks();
     for (const f of falls) {
@@ -10597,7 +10621,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // edged in grey) and the bomber (an orange ring with fuse sparks running round it) from the rest (red)
     // (kept as a function: the blackout draws them again over its dark, so the ! still show when the lights are out)
     const drawWarn = () => {
-    for (const p of pending) {
+    for (const p of pending) upr(p.x, p.y, () => {
       const k = 1 - p.t / SPAWN_WARN, pulse = 0.4 + 0.5 * Math.abs(Math.sin(now * 10)), rr = 0.9 - k * 0.5;
       const kind = daily ? (daily.key === 'd1' ? 'black' : '') : p.black ? 'black' : p.bomber ? 'bomber' : '';   // (大砲鬼's ! the plain red: it is a red oni)
       if (kind === 'shoot') {
@@ -10617,7 +10641,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ctx.fillStyle = '#ff3b30';
       ctx.fillRect(p.x - 0.05, p.y - 0.28, 0.1, 0.36);
       ctx.fillRect(p.x - 0.05, p.y + 0.16, 0.1, 0.1);
-    }
+    });
     };
     drawWarn();
 
@@ -10781,7 +10805,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (const e of enemies) if (!e.dead) lightPool(e.x, e.y, ONI_LIGHT, 0.26 * Math.min(1, (t - e.born) / 0.3));
     if (state !== 'caught' && state !== 'over') lightPool(P.x, P.y, runnerLook(now).glow, 0.24);
     if (PX.on()) pxOniUnder(now);
-    if (up) { const u = clamp(1 - P.jumpT / JUMP_T, 0, 1), k = Math.sin(Math.PI * u); ctx.fillStyle = `rgba(0,0,0,${0.45 - 0.2 * k})`; ctx.beginPath(); ctx.ellipse(P.x, P.y, P.r * (1 - 0.3 * k), P.r * 0.6 * (1 - 0.3 * k), 0, 0, Math.PI * 2); ctx.fill(); }
+    if (up) upr(P.x, P.y, () => { const u = clamp(1 - P.jumpT / JUMP_T, 0, 1), k = Math.sin(Math.PI * u); ctx.fillStyle = `rgba(0,0,0,${0.45 - 0.2 * k})`; ctx.beginPath(); ctx.ellipse(P.x, P.y, P.r * (1 - 0.3 * k), P.r * 0.6 * (1 - 0.3 * k), 0, 0, Math.PI * 2); ctx.fill(); });
 
     // enemies
     const drawOni = e => {
@@ -10851,10 +10875,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       all.sort((a, b) => a[0] - b[0]); for (const [, f] of all) f(); }
 
     // 大砲鬼's orbs (bright, so they show in a blackout too; up in the air, a shadow under each)
-    if (airY()) for (const o of orbs) groundShadow(o.x, o.y, ORB_R * 1.3, 0.3);
-    if (PX.on()) pxOniOver(now); else for (const o of orbs) { const oy = o.y - airY(), g = ctx.createRadialGradient(o.x, oy, 0, o.x, oy, ORB_R * 2.6);
+    if (airY()) for (const o of orbs) upr(o.x, o.y, () => groundShadow(o.x, o.y, ORB_R * 1.3, 0.3));
+    if (PX.on()) pxOniOver(now); else for (const o of orbs) upr(o.x, o.y, () => { const oy = o.y - airY(), g = ctx.createRadialGradient(o.x, oy, 0, o.x, oy, ORB_R * 2.6);
       g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(120,195,255,0.95)'); g.addColorStop(1, 'rgba(40,120,255,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, oy, ORB_R * 2.6, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, oy, ORB_R * 2.6, 0, Math.PI * 2); ctx.fill(); });
     // through a rank race exit: the new map's name across the middle for a moment
     if (hopFx) { const u = now - hopFx.at; if (u > 2.2) hopFx = null; else {
       const a = Math.min(1, u * 4, (2.2 - u) * 2.5), sc = 1 + 0.15 * Math.max(0, 1 - u * 3);
@@ -10866,7 +10890,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // the runner in the air: raised and grown with the height of the jump
     if (up) {
       const u = clamp(1 - P.jumpT / JUMP_T, 0, 1), k = Math.sin(Math.PI * u), sc = 1 + 0.6 * k;
-      ctx.save(); ctx.translate(P.x, P.y - JUMP_H * k); ctx.scale(sc, sc); ctx.translate(-P.x, -P.y); drawRunner(); ctx.restore();
+      ctx.save(); uprIn(P.x, P.y); ctx.translate(P.x, P.y - JUMP_H * k); ctx.scale(sc, sc); ctx.translate(-P.x, -P.y); drawRunner(); ctx.restore();
     }
 
     // explosions
@@ -10917,7 +10941,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let hudKey = '';
   const hm = { k: 0, s: 0, c: 0, kT: -9, sT: -9, cT: -9 };   // (the milestones passed, and when)
   const hot = (els, v) => { for (const el of els) { if (!el) continue; el.classList.toggle('hotnum', v); const p = el.closest('.pi, .clock, .stat, .next'); if (p) p.classList.toggle('hot', v); } };
-  const FADE_SEL = '.padinfo > .pi, #misBox, header.hud > *, nav.sys > *, .controls > *';
+  const FADE_SEL = '.padinfo > .pi, #misBox, header.hud > *, nav.sys > *';   // (not the buttons: they stay as they are)
   function hud() {
     // on the item pick before stage 2 or 3, show the stage about to start
     const sN = state === 'startpick' ? pendingStart : stageN;
