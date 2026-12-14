@@ -10403,9 +10403,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the rows drawn taller (AY, the map over the whole screen): what stands or lies on the map drawn as before, about its
   // own middle — only the streets and the blocks are stretched (uprIn: inside a save already made; upr: round fn)
   const uprIn = (x, y) => { if (AY !== 1) { ctx.translate(x, y); ctx.scale(1, 1 / AY); ctx.translate(-x, -y); } };
-  // a bomb's reach on the leaning map: drawn as a ring lying on the street, seen from the side (only how it is drawn:
-  // what it reaches is still the round reach, as before)
-  const RING_FLAT = 0.7, ringFy = () => TILT.on ? RING_FLAT / AY : 1;
+  // a bomb's reach on the leaning map: a ring lying on the map itself, so it leans and narrows as the streets under it do
+  // (the map's own depth: drawn as the map is, round in the map's rows and columns — what it reaches, too)
+  const ringFy = () => 1;
   const ringIn = (x, y, k = 1) => { const f = ringFy() * k; if (f !== 1) { ctx.translate(x, y); ctx.scale(1, f); ctx.translate(-x, -y); } };
   const upr = (x, y, fn) => { if (AY === 1) return fn(); ctx.save(); uprIn(x, y); try { return fn(); } finally { ctx.restore(); } };
   // what flies (a cannon's orb, a rocket) goes this high over the street, its shadow under it
@@ -10827,7 +10827,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       }
       if (e.bomber && e.fuseT != null && !PX.on()) {
         // lit: its blast shown on the ground, the ring closing in as the fuse burns
-        const k = Math.max(0, e.fuseT / BOMBER_FUSE); ctx.save(); if (TILT.on) { ctx.translate(e.x, e.y); ctx.scale(1, RING_FLAT / STAND_SY); ctx.translate(-e.x, -e.y); }
+        const k = Math.max(0, e.fuseT / BOMBER_FUSE); ctx.save(); if (TILT.on) { ctx.translate(e.x, e.y); ctx.scale(1, AY / STAND_SY); ctx.translate(-e.x, -e.y); }
         ctx.fillStyle = `rgba(255,80,40,${0.1 + 0.14 * (1 - k)})`; ctx.beginPath(); ctx.arc(e.x, e.y, bomberR(), 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = 'rgba(255,120,60,0.8)'; ctx.lineWidth = 0.05; ctx.setLineDash([0.15, 0.12]); ctx.beginPath(); ctx.arc(e.x, e.y, bomberR(), 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
         ctx.strokeStyle = 'rgba(255,230,180,0.7)'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.arc(e.x, e.y, r + (bomberR() - r) * k, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
