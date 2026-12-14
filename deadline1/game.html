@@ -348,6 +348,8 @@ body.leaning .hud, body.leaning .pad, body.leaning .sys, body.leaning .controls 
   /* (and smaller: the column narrower, each button lower) */
   body.fullmap .controls { width: 90%; justify-self: end; }
   body.fullmap .controls > .act { flex-basis: 66px; font-size: 15px; }
+  /* (a tall screen: the room above the buttons used — dash and bomb taller and the column narrower, so less of them over the map) */
+  @media (min-height: 360px) { body.fullmap .controls { width: 74%; } body.fullmap .controls > .act { flex: 1 1 66px; max-height: 100px; } }
   body.fullmap #padInfo { width: 91%; }   /* (the counts on the left narrower: the room goes to the buttons) */
   body.fullmap .controls > .itemrow { flex-basis: 56px; gap: 2px; } body.fullmap .controls > .itemrow .act { font-size: 14px; padding-left: 1px !important; padding-right: 1px !important; }
   body.fullmap .controls .itemarr { width: 17px !important; min-width: 0 !important; flex: 0 0 17px !important; font-size: 11px; padding: 0 !important; }   /* (the ◀ ▶ slim, the item's name the room) */
@@ -4597,7 +4599,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // a point on the canvas (CSS px) to where it shows on the stage, and back
   function tiltTo(x, y) { if (!TILT.on) return { x, y }; const X = x - TILT.Ox, Y = y - TILT.Oy, c = Math.cos(TILT_TH), sn = Math.sin(TILT_TH), f = TILT.P / (TILT.P - Y * sn); return { x: TILT.Ox + X * f, y: TILT.top + TILT.Oy + Y * c * f }; }
   function tiltFrom(x, y) { if (!TILT.on) return { x, y }; const u = x - TILT.Ox, v = y - TILT.top - TILT.Oy, c = Math.cos(TILT_TH), sn = Math.sin(TILT_TH), Y = v * TILT.P / (TILT.P * c + v * sn), f = TILT.P / (TILT.P - Y * sn); return { x: TILT.Ox + u / f, y: TILT.Oy + Y }; }
-  const FULL_OV = { '-1': 1 / 3, '1': 1 / 4 };   // (how much of the bottom panel on each side lies over the map: the stick, the dash)
+  const FULL_OV = { '-1': 1 / 3, '1': 1 / 5 };   // (how much of the bottom panel on each side lies over the map: the stick, the dash)
   const fullOver = () => { const p = $('pad'); return !!(p && p.offsetWidth && p.offsetLeft + p.offsetWidth > stage.offsetLeft + 2); };   // (the stage reaching under the side columns)
   // the start's show (a fresh run, the map leaning): the map lying flat leans back, its blocks rise, the panels pop
   // up from the bottom one after another, and then the 3-2-1
@@ -4639,7 +4641,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const tl = tiltWant(); TILT.on = tl;
     T = Math.min(W / COLS, H / ROWS);
     if (tl) T = Math.min(W / COLS, H / (ROWS * tiltFit()));   // (leaning away the map shows shorter: it is drawn taller to fill the same height)
-    if (tl && fullOver()) { const wd = q => { const e = document.querySelector(q); return e ? e.offsetWidth : 0; }, half = Math.max(wd('.padbase') * (1 - FULL_OV[-1]), wd('.controls') * (1 - FULL_OV[1]), 80) + 6; T = Math.min(T, (W - 2 * half) / COLS); }   // (the map under the whole screen: as wide as leaves the bottom ones room, the stick a third over the map, the buttons a quarter)
+    if (tl && fullOver()) { const wd = q => { const e = document.querySelector(q); return e ? e.offsetWidth : 0; }, half = Math.max(wd('.padbase') * (1 - FULL_OV[-1]), wd('.controls') * (1 - FULL_OV[1]), 80) + 6; T = Math.min(T, (W - 2 * half) / COLS); }   // (the map under the whole screen: as wide as leaves the bottom ones room, the stick a third over the map, the buttons a fifth)
     // the tiles stay square (buildings and players never look stretched): the map is as big as fits, centred; behind a
     // stand-by screen it is only a backdrop, so there it covers the whole screen instead (its edges cut off, no bands)
     TX = TY = document.body.classList.contains('picking') ? Math.max(W / COLS, H / ROWS) : T;
