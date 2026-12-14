@@ -4651,9 +4651,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // the tiles stay square (buildings and players never look stretched): the map is as big as fits, centred; behind a
     // stand-by screen it is only a backdrop, so there it covers the whole screen instead (its edges cut off, no bands)
     TX = TY = document.body.classList.contains('picking') ? Math.max(W / COLS, H / ROWS) : T;
-    // (the map over the whole screen: its rows drawn taller, as tall as the screen lets it show — the streets and the
+    // (the map over the whole screen: its rows drawn taller, nearly as tall as the screen lets it show — the streets and the
     // blocks stretched, the runner, the oni and the devices on it drawn as before, unstretched: see AY)
-    if (tl && fullOver() && !document.body.classList.contains('picking')) TY = Math.max(TX, (H - 8) / (ROWS * tiltFit()));
+    if (tl && fullOver() && !document.body.classList.contains('picking')) TY = Math.max(TX, 0.9 * (H - 8) / (ROWS * tiltFit()));
     AY = TY / TX;
     // 画質 ドット: every tile drawn 16 dots wide and shown blown up dot for dot (the lightest; everything drawn goes
     // through it, so every map, skin and effect comes out in dots)
@@ -9360,6 +9360,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       : fx === 'bomb_hole' ? { area: '70,20,120', ring: 'rgba(170,110,255,0.55)', body: '#07060c', fuse: '#a678ff', on: '#efe2ff', off: '#3a1f66' }
       : fx === 'bomb_water' ? { area: '60,150,255', ring: 'rgba(120,190,255,0.55)', body: '#0a2350', fuse: '#5ac8ff', on: '#e8f8ff', off: '#1d4f8a' }
       : { area: '255,120,60', ring: 'rgba(255,207,90,0.45)', body: '#3a3f4d', fuse: '#ffcf5a', on: '#ff3b30', off: '#7a1d18' };
+    ctx.save(); ringIn(m.x, m.y);
     if (fx === 'bomb_dragon') {
       // 龍の咆哮: no ring drawn; the dragon circles the bomb's reach, winding out to its full length as the fuse burns
       const g = ctx.createRadialGradient(m.x, m.y, BR * 0.6, m.x, m.y, BR); g.addColorStop(0, 'rgba(255,170,0,0)'); g.addColorStop(1, `rgba(255,170,0,${0.1 + 0.15 * (1 - k)})`);
@@ -9395,7 +9396,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // its (wider) reach drawn bolder than a plain bomb's
       ctx.strokeStyle = `rgba(255,207,90,${0.35 + 0.35 * (1 - k)})`; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.arc(m.x, m.y, BR, 0, Math.PI * 2); ctx.stroke();
     }
-    ctx.save(); uprIn(m.x, m.y);   // (its reach on the street as it is; the bomb itself drawn as before)
+    ctx.restore();
+    ctx.save(); uprIn(m.x, m.y);   // (its reach as a ring on the street; the bomb itself drawn as before)
     ctx.fillStyle = C.body;
     ctx.beginPath(); ctx.arc(m.x, m.y, 0.22, 0, Math.PI * 2); ctx.fill();
     if (fx === 'bomb_hole') { ctx.strokeStyle = '#a678ff'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.arc(m.x, m.y, 0.22, 0, Math.PI * 2); ctx.stroke(); }
@@ -10172,9 +10174,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const r = e.r * (0.5 + 0.5 * Math.min(1, (t - e.born) / 0.3));
       if (e.bomber && e.fuseT != null) { const k = Math.max(0, e.fuseT / BOMBER_FUSE), R = bomberR();
         PX.glow(e.x, e.y, R * 1.15, 0xff5020, 0.18 + 0.25 * (1 - k));
-        ga.circle(e.x, e.y, R).fill({ color: 0xff5028, alpha: 0.07 + 0.12 * (1 - k) });
-        for (let s = 0; s < 18; s++) { const a = now * 1.2 + s * Math.PI * 2 / 18; pxArc(ga, e.x, e.y, R, a, a + 0.18, 0.05, 0xff783c, 0.85); }
-        pxRing(ga, e.x, e.y, r + (R - r) * k, 0.035, 0xffe6b4, 0.8); }
+        const fy = ringFy(), rk = r + (R - r) * k;
+        ga.ellipse(e.x, e.y, R, R * fy).fill({ color: 0xff5028, alpha: 0.07 + 0.12 * (1 - k) });
+        for (let s = 0; s < 18; s++) { const a = now * 1.2 + s * Math.PI * 2 / 18; ga.moveTo(e.x + Math.cos(a) * R, e.y + Math.sin(a) * R * fy); for (let j = 1; j <= 3; j++) { const b = a + 0.06 * j; ga.lineTo(e.x + Math.cos(b) * R, e.y + Math.sin(b) * R * fy); } ga.stroke({ width: 0.05, color: 0xff783c, alpha: 0.85, cap: 'round' }); }
+        if (rk > 0) ga.ellipse(e.x, e.y, rk, rk * fy).stroke({ width: 0.035, color: 0xffe6b4, alpha: 0.8 }); }
     }
   }
   function pxOniOver(now) {
@@ -10400,6 +10403,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the rows drawn taller (AY, the map over the whole screen): what stands or lies on the map drawn as before, about its
   // own middle — only the streets and the blocks are stretched (uprIn: inside a save already made; upr: round fn)
   const uprIn = (x, y) => { if (AY !== 1) { ctx.translate(x, y); ctx.scale(1, 1 / AY); ctx.translate(-x, -y); } };
+  // a bomb's reach on the leaning map: drawn as a ring lying on the street, seen from the side (only how it is drawn:
+  // what it reaches is still the round reach, as before)
+  const RING_FLAT = 0.7, ringFy = () => TILT.on ? RING_FLAT / AY : 1;
+  const ringIn = (x, y, k = 1) => { const f = ringFy() * k; if (f !== 1) { ctx.translate(x, y); ctx.scale(1, f); ctx.translate(-x, -y); } };
   const upr = (x, y, fn) => { if (AY === 1) return fn(); ctx.save(); uprIn(x, y); try { return fn(); } finally { ctx.restore(); } };
   // what flies (a cannon's orb, a rocket) goes this high over the street, its shadow under it
   const AIR_Y = 0.32, airY = () => TILT.on ? AIR_Y : 0;
@@ -10820,10 +10827,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       }
       if (e.bomber && e.fuseT != null && !PX.on()) {
         // lit: its blast shown on the ground, the ring closing in as the fuse burns
-        const k = Math.max(0, e.fuseT / BOMBER_FUSE);
+        const k = Math.max(0, e.fuseT / BOMBER_FUSE); ctx.save(); if (TILT.on) { ctx.translate(e.x, e.y); ctx.scale(1, RING_FLAT / STAND_SY); ctx.translate(-e.x, -e.y); }
         ctx.fillStyle = `rgba(255,80,40,${0.1 + 0.14 * (1 - k)})`; ctx.beginPath(); ctx.arc(e.x, e.y, bomberR(), 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = 'rgba(255,120,60,0.8)'; ctx.lineWidth = 0.05; ctx.setLineDash([0.15, 0.12]); ctx.beginPath(); ctx.arc(e.x, e.y, bomberR(), 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-        ctx.strokeStyle = 'rgba(255,230,180,0.7)'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.arc(e.x, e.y, r + (bomberR() - r) * k, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,230,180,0.7)'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.arc(e.x, e.y, r + (bomberR() - r) * k, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
       }
       const cAim = e.shoot ? (e.chargeT != null ? [e.aimX, e.aimY] : Math.hypot(e.vx, e.vy) > 0.05 ? [e.vx / Math.hypot(e.vx, e.vy), e.vy / Math.hypot(e.vx, e.vy)] : [e.aimX || 0, e.aimY || 1]) : null;
       if (e.shoot) cannonWheels(e, r, cAim);
