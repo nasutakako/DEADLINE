@@ -4928,12 +4928,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       for (const i of comp) m.fillRect(i % COLS, (i / COLS) | 0, 1.002, 1.002);
     }
   }
-  // (the streets well lighter than the blocks, and the dark laid over them lighter too, so the blocks' light on the
-  // streets still shows: it was near one dark navy all over, hard to read)
-  const ALARM_ROAD = [50, 47, 66];
   function alarmPass(m) {
     const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(COLS * 131 + ROWS * 7 + 53);
-    m.fillStyle = 'rgba(4,2,10,0.22)'; m.fillRect(0, 0, COLS, ROWS);
+    m.fillStyle = 'rgba(4,2,10,0.5)'; m.fillRect(0, 0, COLS, ROWS);
     for (let y = 0; y < ROWS; y += 4) for (let x = 0; x < COLS; x += 4) {
       if (!walk(x, y) || rnd() > 0.38) continue;   // (red emergency lamps at about a third of the crossings, as first made)
       const cx = x + 0.5, cy = y + 0.5, rr = 2.4, g = m.createRadialGradient(cx, cy, 0, cx, cy, rr);
@@ -4974,7 +4971,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let lant3 = false;   // (the map's paper lanterns to be hung up off the street, the map leaning)
   function renderMapLook(m) {
     alarmSpills = []; lant3 = false;
-    if (townOn() && town.look === 'alarm') { alarmSpills = []; nightHue = 'yellow'; try { renderNight(m); } finally { nightHue = ''; } alarmPass(m); matchStage3(ALARM_ROAD, S3_BLOCK); return; }   // (the blocks' light as ever; the red emergency lamps over it)
+    if (townOn() && town.look === 'alarm') { alarmSpills = []; nightHue = 'yellow'; try { renderNight(m); } finally { nightHue = ''; } alarmPass(m); matchStage3(); return; }   // (the blocks' light as ever; the red emergency lamps over it)
     if (townOn() && town.look === 'deep') { renderShadow(m); deepPass(m); return; }
     if (townOn() && town.look === 'fade') { festHue = true; try { renderFest(m); } finally { festHue = false; } fadePass(m); matchStage3(); grassTo(S1_GRASS_T); fadeBuildLight(m); fadeBankLight(m); fadeLanternBodies(m); return; }   // (STAGE4's turned town: the festival over, its lights going out)   // (STAGE3's turned town: its own night, darker)   // (STAGE1's turned town: the same night, the lights gone to the red emergency ones)
     // (黒鬼ラッシュ: series 2's neon city in black and grey, on all three of its maps)
@@ -10280,7 +10277,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const blur = new PIXI.BlurFilter({ strength: 3.2, quality: 3 }); sg.filters = [blur];
       if (shTex) shTex.destroy(true); shTex = PIXI.RenderTexture.create({ width: COLS * SP, height: ROWS * SP });
       app.renderer.render({ container: sg, target: shTex, clear: true }); sg.destroy(); blur.destroy();
-      const shadow = new PIXI.Sprite(shTex); shadow.width = W; shadow.height = H; scene.addChild(shadow);
+      const shadow = new PIXI.Sprite(shTex); shadow.width = W; shadow.height = H; if (!(townOn() && town.look === 'alarm')) scene.addChild(shadow);   // (not on マップ1's red-lamp town: already dark, its streets would blur into the blocks; as it was flat)
       // the river (4-3) lies lower than the road: the far bank's stone face down to the water, and the bridges standing
       // over it, the side of each deck turned to the eye with its piers, their shadows on the water
       if (riverOn && bridges.length) { const rv = new PIXI.Graphics(); rv.scale.set(sx, sy); scene.addChild(rv);
