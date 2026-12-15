@@ -10647,7 +10647,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ctx.fillRect(p.x - 0.05, p.y + 0.16, 0.1, 0.1);
     });
     };
-    drawWarn();
+    if (!PXM.blds()) drawWarn();   // (with the blocks up, the ! go on after them instead: over the blocks, never hidden behind one)
 
     // the key
     if (keyPos) {
@@ -10878,6 +10878,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         // (a wall leaning out past the map's side or near edge: cut at the edge, as through the map's frame — the roofs along the far edge kept)
         for (const q of L.parts) all.push([q.b, () => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); ctx.rect(X, 0, COLS * TX * dpr, Y + ROWS * TY * dpr); ctx.clip(); ctx.globalAlpha = a * (ri < 1 ? Math.sqrt(ri) : 1); if (ctx.globalAlpha > 0.003) ctx.drawImage(L.img, q.ax, q.ay, q.w, q.h, X + q.x, Y + q.y + lp, q.w, q.h - lp); ctx.restore(); }]); }
       all.sort((a, b) => a[0] - b[0]); for (const [, f] of all) f(); }
+    if (PXM.blds()) drawWarn();   // (the ! over the blocks: one may sit over a roof or a wall)
 
     // 大砲鬼's orbs (bright, so they show in a blackout too; up in the air, a shadow under each)
     if (airY()) for (const o of orbs) upr(o.x, o.y, () => groundShadow(o.x, o.y, ORB_R * 1.3, 0.3));
