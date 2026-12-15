@@ -4607,12 +4607,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
 
   // the map leaning away from the runner's side: a tilt and a perspective on the canvas (the browser draws it so, at no
   // cost a frame). On in a run only (not behind the title or the stand-by screens, not in a replay)
-  const TILT_TH = 0.47, TILT_KP = 2.3, TILT = { on: false, P: 1, Ox: 0, Oy: 0, top: 0 };
+  const TILT_TH = 0, TILT_KP = 2.3, TILT = { on: false, P: 1, Ox: 0, Oy: 0, top: 0 };
   const tiltWant = () => { const c = document.body.classList; return !c.contains('ontitle') && !c.contains('picking') && !c.contains('replaying'); };
   const tiltFit = () => Math.cos(TILT_TH) * TILT_KP / (TILT_KP + Math.sin(TILT_TH));   // (how much shorter it shows)
   // a point on the canvas (CSS px) to where it shows on the stage, and back
   function tiltTo(x, y) { if (!TILT.on) return { x, y }; const X = x - TILT.Ox, Y = y - TILT.Oy, c = Math.cos(TILT_TH), sn = Math.sin(TILT_TH), f = TILT.P / (TILT.P - Y * sn); return { x: TILT.Ox + X * f, y: TILT.top + TILT.Oy + Y * c * f }; }
   function tiltFrom(x, y) { if (!TILT.on) return { x, y }; const u = x - TILT.Ox, v = y - TILT.top - TILT.Oy, c = Math.cos(TILT_TH), sn = Math.sin(TILT_TH), Y = v * TILT.P / (TILT.P * c + v * sn), f = TILT.P / (TILT.P - Y * sn); return { x: TILT.Ox + u / f, y: TILT.Oy + Y }; }
+  const FULL_L = ['.padbase', '#padInfo', '#misBox'], FULL_R = ['.controls', 'nav.sys', 'header.hud .clock'];
   const FULL_OV = { '-1': -0.04, '1': -0.04 };   // (how much of the bottom panel on each side lies over the map: the stick, the dash)
   const fullOver = () => { const p = $('pad'); return !!(p && p.offsetWidth && p.offsetLeft + p.offsetWidth > stage.offsetLeft + 2); };   // (the stage reaching under the side columns)
   // the start's show (a fresh run, the map leaning): the map lying flat leans back, its blocks rise, the panels pop
@@ -4654,14 +4655,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     W = r.width; H = r.height;
     const tl = tiltWant(); TILT.on = tl;
     T = Math.min(W / COLS, H / ROWS);
-    if (tl) T = Math.min(W / COLS, H / (ROWS * tiltFit()));   // (leaning away the map shows shorter: it is drawn taller to fill the same height)
-    if (tl && fullOver()) { const wd = q => { const e = document.querySelector(q); return e ? e.offsetWidth : 0; }, half = Math.max(wd('.padbase') * (1 - FULL_OV[-1]), wd('.controls') * (1 - FULL_OV[1]), 80) + 6; T = Math.min(T, (W - 2 * half) / COLS); }   // (the map under the whole screen: as wide as leaves the bottom ones room, the stick and the buttons just clear of it)
+    if (tl) T = Math.min(W / COLS, (H - 8) / (ROWS * tiltFit()));   // (leaning away the map shows shorter: it is drawn taller to fill the same height)
+    if (tl && fullOver()) { const wd = q => { const e = document.querySelector(q); return e ? e.offsetWidth : 0; }, half = Math.max(...FULL_L.map(q => wd(q) * (1 - FULL_OV[-1])), ...FULL_R.map(q => wd(q) * (1 - FULL_OV[1])), 80) + 6; T = Math.min(T, (W - 2 * half) / COLS); }   // (the map under the whole screen: as wide as leaves the bottom ones room, the stick and the buttons just clear of it)
     // the tiles stay square (buildings and players never look stretched): the map is as big as fits, centred; behind a
     // stand-by screen it is only a backdrop, so there it covers the whole screen instead (its edges cut off, no bands)
     TX = TY = document.body.classList.contains('picking') ? Math.max(W / COLS, H / ROWS) : T;
     // (the map over the whole screen: its rows drawn taller, nearly as tall as the screen lets it show — the streets and the
     // blocks stretched, the runner, the oni and the devices on it drawn as before, unstretched: see AY)
-    if (tl && fullOver() && !document.body.classList.contains('picking')) TY = Math.max(TX, 0.9 * (H - 8) / (ROWS * tiltFit()));
+    if (tl && fullOver() && TILT_TH > 0.05 && !document.body.classList.contains('picking')) TY = Math.max(TX, 0.9 * (H - 8) / (ROWS * tiltFit()));
     AY = TY / TX;
     // 画質 ドット: every tile drawn 16 dots wide and shown blown up dot for dot (the lightest; everything drawn goes
     // through it, so every map, skin and effect comes out in dots)
@@ -4686,7 +4687,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the panels round the map (the time, the buttons, the pad, 撃破 and 阻止, the missions) lean with it, a little: each on
   // its own bottom edge, turned back a touch, its top narrower and drawn in towards the map's middle as the map's sides are;
   // kept over the map (body.leaning)
-  var LEAN_SEL = ['header.hud', '#padInfo', '.padbase', 'nav.sys', '.controls', '#misBox'], LEAN_LIFT = ['header.hud', '#padInfo'], PANEL_TH = 0.47, PANEL_SKEW = 0;   // (the map's own lean, TILT_TH, about the map's middle: their sides run as the map's do)
+  var LEAN_SEL = ['header.hud', '#padInfo', '.padbase', 'nav.sys', '.controls', '#misBox'], LEAN_LIFT = ['header.hud', '#padInfo'], PANEL_TH = 0, PANEL_SKEW = 0;   // (the map's own lean, TILT_TH, about the map's middle: their sides run as the map's do)
   var leanKey = '', leanN = 0;   // (var: resize can run before these lines do)
   const popping = e => { try { for (let x = e; x && x !== document.body; x = x.parentElement) if (x.getAnimations().some(a => a.playState === 'running')) return true; } catch (_) {} return false; };
   function hudLean(force) {
@@ -4708,10 +4709,15 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       el.style.transform = g ? (dx ? `translateX(${dx.toFixed(1)}px) ` : '') + (g.lift ? `translateY(${(-g.lift).toFixed(1)}px) ` : '') + `perspective(${Math.round(TILT.P)}px) rotateX(${PANEL_TH}rad)` : ''; });
     const d = { '-1': 0, '1': 0 }; put(d);
     if (fm) for (let k = 0; k < 2; k++) {   // (measured as drawn, and once more after the move: the turn about the map's middle shifts it a little)
-      for (const [sd, q] of [[-1, '.padbase'], [1, '#dashBtn']]) { const e = document.querySelector(q); if (!e || !e.offsetWidth) continue; const r = e.getBoundingClientRect(), ex = edge(r.top + r.height / 2, sd);
-        if (r.width < e.offsetWidth * 0.5) { leanKey = ''; continue; }   // (caught mid-pop at the start: measured again later)
-        if (popping(e)) leanKey = '';   // (still settling from its pop: put now, measured once more when it has)
-        d[sd] += sd > 0 ? ex - r.width * FULL_OV[1] - r.left : ex + r.width * FULL_OV[-1] - r.right; }
+      // (every panel of the column clear of the map, the widest deciding: the stick, the counts, the missions on the left;
+      // the buttons, the time on the right)
+      for (const [sd, qs] of [[-1, FULL_L], [1, FULL_R]]) { let need = null;
+        for (const q of qs) { const e = document.querySelector(q); if (!e || !e.offsetWidth) continue; const r = e.getBoundingClientRect(), ex = edge(r.top + r.height / 2, sd);
+          if (r.width < e.offsetWidth * 0.5) { leanKey = ''; continue; }   // (caught mid-pop at the start: measured again later)
+          if (popping(e)) leanKey = '';   // (still settling from its pop: put now, measured once more when it has)
+          const v = sd > 0 ? ex - r.width * FULL_OV[1] - r.left : ex + r.width * FULL_OV[-1] - r.right;
+          need = need == null ? v : sd > 0 ? Math.max(need, v) : Math.min(need, v); }
+        if (need != null) d[sd] += need; }
       put(d); }
     leanCards();
   }
@@ -10886,7 +10892,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       for (const e of enemies) all.push([e.y, () => standAt(e.x, e.y, e.r * (0.5 + 0.5 * Math.min(1, (t - e.born) / 0.3)), () => drawOni(e))]);
       if (L && lv < 1) { const a = 1 - OUTAGE_DARK * lv, X = Math.round((ox + sx) * dpr), Y = Math.round((oy + sy) * dpr);
         const ri = introRise(), lp = PXM_LIFT * TY * dpr * (1 - ri);   // (the start's show: the blocks rising off the flat map)
-        for (const q of L.parts) all.push([q.b, () => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a * (ri < 1 ? Math.sqrt(ri) : 1); if (ctx.globalAlpha > 0.003) ctx.drawImage(L.img, q.ax, q.ay, q.w, q.h, X + q.x, Y + q.y + lp, q.w, q.h - lp); ctx.restore(); }]); }
+        // (a wall leaning out past the map's side or near edge: cut at the edge, as through the map's frame — the roofs along the far edge kept)
+        for (const q of L.parts) all.push([q.b, () => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); ctx.rect(X, 0, COLS * TX * dpr, Y + ROWS * TY * dpr); ctx.clip(); ctx.globalAlpha = a * (ri < 1 ? Math.sqrt(ri) : 1); if (ctx.globalAlpha > 0.003) ctx.drawImage(L.img, q.ax, q.ay, q.w, q.h, X + q.x, Y + q.y + lp, q.w, q.h - lp); ctx.restore(); }]); }
       all.sort((a, b) => a[0] - b[0]); for (const [, f] of all) f(); }
 
     // 大砲鬼's orbs (bright, so they show in a blackout too; up in the air, a shadow under each)
