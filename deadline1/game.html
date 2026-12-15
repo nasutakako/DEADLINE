@@ -84,7 +84,7 @@ body #shopTabs button.railtab, body #equipTabs button.railtab { position: relati
 body #shopTabs, body #equipTabs { gap: 2px !important; border-right: 1px solid var(--line); padding-right: 4px; }
 </style>
 </head>
-<body class="itemsplit">
+<body>
 <style>
 /* Layout: one-screen arcade. Portrait = HUD on top, map, controls below. Landscape = HUD column | map | controls column, so the map gets the full height. Single dark look by choice (a night chase). */
 :root {
@@ -344,33 +344,6 @@ body.leaning .hud, body.leaning .pad, body.leaning .sys, body.leaning .controls 
   body.fullmap #padInfo, body.fullmap .padbase, body.fullmap nav.sys, body.fullmap .controls { filter: drop-shadow(0 3px 0 rgba(0,0,0,.95)) drop-shadow(0 2px 0 rgba(140,200,255,.25)) drop-shadow(0 16px 7px rgba(0,0,0,.95)) drop-shadow(0 30px 18px rgba(0,0,0,.7)); }
   body.fullmap .pad { background: none !important; box-shadow: none !important; border-color: transparent !important; }   /* (the column itself: nothing of it over the map) */
   body.fullmap .padinfo > *, body.fullmap header.hud > *, body.fullmap nav.sys > *, body.fullmap .controls > *, body.fullmap .padbase { opacity: 1; transition: opacity .25s; }
-  /* (and smaller: the column narrower, each button lower) */
-  body.fullmap .controls { width: 90%; justify-self: end; }
-  body.fullmap .controls > .act { flex-basis: 66px; font-size: 15px; }
-  /* (a tall screen: the room above the buttons used — dash and bomb taller and the column narrower, so less of them over the map) */
-  @media (min-height: 360px) { body.fullmap .controls { width: 84%; } body.fullmap .controls > .act { flex: 1 1 66px; max-height: 100px; } }
-  body.fullmap #padInfo { width: 91%; }   /* (the counts on the left narrower: the room goes to the buttons) */
-  body.fullmap .controls > .itemrow { flex-basis: 56px; gap: 2px; } body.fullmap .controls > .itemrow .act { font-size: 14px; padding-left: 1px !important; padding-right: 1px !important; }
-  body.fullmap .controls .itemarr { width: 17px !important; min-width: 0 !important; flex: 0 0 17px !important; font-size: 11px; padding: 0 !important; }   /* (the ◀ ▶ slim, the item's name the room) */
-  body.fullmap .controls .itemarr { border-image-width: 6px !important; }   /* (サイバー's cut-corner frame: thin enough for the slim ◀ ▶) */
-  body.fullmap .controls .itemrow .act { letter-spacing: 0 !important; border-image-width: 8px !important; }
-  body.fullmap #itemLabel { font-size: min(1em, 16.5cqw); }   /* (its name with a little air either side) */
-  /* (the item's ◀ ▶ too small to press: バリア and ランチャー each a button of its own instead — from the top バリア,
-     ランチャー, 爆弾, ダッシュ — the column as wide as before, the four sharing its height) */
-  body.fullmap.itemsplit:is(:not(.arcadeui):not(.handui), .handui.cyberui) .controls > .itemrow { display: none !important; }
-  body.fullmap.itemsplit:is(:not(.arcadeui):not(.handui), .handui.cyberui) .controls > :is(.barb, .rkb) { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
-  body.fullmap.itemsplit:is(:not(.arcadeui):not(.handui), .handui.cyberui) .controls > :is(.act, .barb, .rkb) { flex: 1 1 0 !important; min-height: 0 !important; max-height: 86px; }
-  body.fullmap.itemsplit:is(:not(.arcadeui):not(.handui), .handui.cyberui) .controls > :is(.barb, .rkb) { flex-grow: .72 !important; }   /* (the two items a little lower: 爆弾 and ダッシュ the big ones) */
-  body.fullmap.itemsplit:is(:not(.arcadeui):not(.handui), .handui.cyberui) .controls > .barb { order: 1; } body.fullmap.itemsplit:is(:not(.arcadeui):not(.handui), .handui.cyberui) .controls > .rkb { order: 2; } body.fullmap.itemsplit:is(:not(.arcadeui):not(.handui), .handui.cyberui) .controls > .mine { order: 3; } body.fullmap.itemsplit:is(:not(.arcadeui):not(.handui), .handui.cyberui) .controls > .dash { order: 4; }
-  /* (each its own colour, as 爆弾's yellow and ダッシュ's cyan: バリア green, ランチャー the item's purple; on a skin whose
-     frames are drawn in one colour, that frame turned to it) */
-  body.fullmap.itemsplit:is(:not(.arcadeui):not(.handui), .handui.cyberui) .controls > .barb { --ic: 93,255,158; } body.fullmap.itemsplit:is(:not(.arcadeui):not(.handui), .handui.cyberui) .controls > .rkb { --ic: 199,146,255; }
-  body.fullmap.itemsplit:is(:not(.arcadeui):not(.handui), .handui.cyberui) .controls > :is(.barb, .rkb) { border: 1px solid rgb(var(--ic)); color: rgb(var(--ic)); box-shadow: 0 0 12px rgba(var(--ic),.3), inset 0 0 12px rgba(var(--ic),.12); }
-  body.fullmap.itemsplit:is(:not(.arcadeui):not(.handui), .handui.cyberui) .controls > :is(.barb, .rkb) small { font-size: 11px; color: inherit; opacity: .85; }
-  body.fullmap.itemsplit.cyberui .controls > .barb.act { filter: hue-rotate(-45deg) saturate(1.2) !important; } body.fullmap.itemsplit.cyberui .controls > .rkb.act { filter: hue-rotate(95deg) !important; }
-  /* (none of it left: plainly out — dark and grey — lit again the moment one is picked up) */
-  body.fullmap.itemsplit:is(:not(.arcadeui):not(.handui), .handui.cyberui) .controls > :is(.barb, .rkb)[aria-disabled="true"] { opacity: .28 !important; }
-  body.fullmap.itemsplit .controls > :is(.barb, .rkb).act[aria-disabled="true"] { filter: grayscale(1) !important; }
   body.fullmap .under { opacity: .3 !important; }
   body.fullmap .hot { opacity: 1 !important; }
 }
