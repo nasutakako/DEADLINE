@@ -4928,9 +4928,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       for (const i of comp) m.fillRect(i % COLS, (i / COLS) | 0, 1.002, 1.002);
     }
   }
+  // (the streets well lighter than the blocks, and the dark laid over them lighter too, so the blocks' light on the
+  // streets still shows: it was near one dark navy all over, hard to read)
+  const ALARM_ROAD = [50, 47, 66];
   function alarmPass(m) {
     const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(COLS * 131 + ROWS * 7 + 53);
-    m.fillStyle = 'rgba(4,2,10,0.5)'; m.fillRect(0, 0, COLS, ROWS);
+    m.fillStyle = 'rgba(4,2,10,0.22)'; m.fillRect(0, 0, COLS, ROWS);
     for (let y = 0; y < ROWS; y += 4) for (let x = 0; x < COLS; x += 4) {
       if (!walk(x, y) || rnd() > 0.38) continue;   // (red emergency lamps at about a third of the crossings, as first made)
       const cx = x + 0.5, cy = y + 0.5, rr = 2.4, g = m.createRadialGradient(cx, cy, 0, cx, cy, rr);
@@ -4971,7 +4974,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let lant3 = false;   // (the map's paper lanterns to be hung up off the street, the map leaning)
   function renderMapLook(m) {
     alarmSpills = []; lant3 = false;
-    if (townOn() && town.look === 'alarm') { alarmSpills = []; nightHue = 'yellow'; try { renderNight(m); } finally { nightHue = ''; } alarmPass(m); matchStage3(); return; }   // (the blocks' light as ever; the red emergency lamps over it)
+    if (townOn() && town.look === 'alarm') { alarmSpills = []; nightHue = 'yellow'; try { renderNight(m); } finally { nightHue = ''; } alarmPass(m); matchStage3(ALARM_ROAD, S3_BLOCK); return; }   // (the blocks' light as ever; the red emergency lamps over it)
     if (townOn() && town.look === 'deep') { renderShadow(m); deepPass(m); return; }
     if (townOn() && town.look === 'fade') { festHue = true; try { renderFest(m); } finally { festHue = false; } fadePass(m); matchStage3(); grassTo(S1_GRASS_T); fadeBuildLight(m); fadeBankLight(m); fadeLanternBodies(m); return; }   // (STAGE4's turned town: the festival over, its lights going out)   // (STAGE3's turned town: its own night, darker)   // (STAGE1's turned town: the same night, the lights gone to the red emergency ones)
     // (黒鬼ラッシュ: series 2's neon city in black and grey, on all three of its maps)
@@ -6506,9 +6509,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // Three rounds of 1 s of the lights clicking on and off, then 2 s pitch dark, and 1 s clicking at the end; while out the streets and blocks are lost in the dark, only the runner, the oni and their
   // lights showing. outageLevel(T) is how dark it is at run time T (0 lit .. 1 out)
   const OUTAGE_AT = 600, OUTAGE_EVERY = 120, OUTAGE_LEN = 10, OUTAGE_DARK = 1, OUT_PRE = 3;
-  // every stage 3 (story, rank race, specials): from 6:00, every minute (how long can you last). A replay plays its own
+  // every stage 3 (story, rank race, specials): from 1:30, every minute (RANK_OUTAGE_AT) (how long can you last). A replay plays its own
   // run's (the old ones: from 10:00, every 2 min)
-  const RANK_OUTAGE_AT = 360, RANK_OUTAGE_EVERY = 60;
+  const RANK_OUTAGE_AT = 90, RANK_OUTAGE_EVERY = 60;   // (from 1:30, every minute: マップ1's own gimmick seen from early on, each one clear of the 2-minute exits' 30 s)
   let repOutAt = null, repOutEvery = null;
   const outAt = () => rp ? (repOutAt ?? OUTAGE_AT) : stLite() ? 60 : stage1Out() ? RANK_OUTAGE_AT : 1e9;   // (blackouts on STAGE1 only, its own gimmick (in the town it turns into too); a replay plays its own run's)
   const stage1Out = () => rankRun && stageN === 3 && (townBase || mapSkin) === 'd1';
@@ -10135,7 +10138,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         (ready ? ga : gu).moveTo(p1[0], p1[1]).lineTo(p2[0], p2[1]).lineTo(p3[0], p3[1]).stroke({ width: 0.07, color: ready ? 0x8cecf8 : 0x788296, alpha: al, cap: 'round', join: 'round' });
         if (ready) PX.glow(p2[0], p2[1], 0.16, 0xbff6ff, al * 0.7);
       }
-      if (!ready) pxArc(ga, d.x, d.y, 0.52, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - d.cool / PAD_COOL), 0.05, 0x64c8d7, 0.55);
+      if (!ready) pxArc(ga, d.x, d.y, 0.45, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - d.cool / PAD_COOL), 0.05, 0x64c8d7, 0.55);
     }
     for (const h0 of holes) {
       const qk = h0.quake > 0 ? h0.quake / 0.9 : 0, hx = h0.x + (qk ? Math.sin(now * 90) * 0.07 * qk : 0), hy = h0.y + (qk ? Math.cos(now * 77) * 0.07 * qk : 0);
@@ -10149,8 +10152,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ctx.fillStyle = ready ? '#6c7686' : '#4a515e'; ctx.beginPath(); ctx.arc(hx, hy, 0.48, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#3a404b'; ctx.lineWidth = 0.05; for (const o of [-0.2, 0, 0.2]) { ctx.beginPath(); ctx.moveTo(hx - 0.4, hy + o); ctx.lineTo(hx + 0.4, hy + o); ctx.stroke(); }
       if (ready) pxRing(ga, hx, hy, 0.48, 0.05, 0x8fe9ff, 0.45 + 0.25 * Math.sin(now * 3));
-      else if (wt) { ctx.strokeStyle = 'rgba(0,120,195,0.95)'; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.arc(hx, hy, 0.56, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - h0.cool / PIT_COOL)); ctx.stroke(); }
-      else pxArc(ga, hx, hy, 0.56, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - h0.cool / PIT_COOL), 0.05, 0x8fe9ff, 0.5);
+      else if (wt) { ctx.strokeStyle = 'rgba(0,120,195,0.95)'; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.arc(hx, hy, 0.45, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - h0.cool / PIT_COOL)); ctx.stroke(); }
+      else pxArc(ga, hx, hy, 0.45, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - h0.cool / PIT_COOL), 0.05, 0x8fe9ff, 0.5);
     }
   }
   // the dash's and the boost's trail
@@ -10415,6 +10418,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // (the view's perspective: away from the middle, more)
   // (the map lying flat: the roofs straight up the map, leaning a little out to the side away from its middle — the same
   // for every row, so no block's wall reaches across a street to the next)
+  const PXM_FOOT = true;   // (the blocks drawn inside their own ground: roof and walls never over a street)
   function flatLean(x) { return 0.55 * Math.max(-1, Math.min(1, (x - COLS / 2) / (COLS / 2))); }
   function leanK(x, y) {
     if (!TILT.on) return 0;
@@ -10424,7 +10428,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const a = (X * f / f2 - X) / TX, b = (Y2 - Y) / TY; return b < 0 ? a / -b : 0;
   }
   function behindLift(x, y, h = 0) {
-    if (!TILT.on) return 0;
+    if (!TILT.on || PXM_FOOT) return 0;   // (the blocks cut to their own ground now: nothing behind one is covered, so nothing lifted)
     const tx = Math.floor(x), ty = Math.floor(y) + 1;
     if (tx < 0 || tx >= COLS || ty >= ROWS || grid[idx(tx, ty)] !== 1 || (riverOn && ty >= 3 && ty <= 6)) return 0;
     return Math.max(0, (y - Math.floor(y)) + h + 0.12 - (1 - PXM_LIFT));   // (the roof's rim reaches a touch past PXM_LIFT)
@@ -10569,7 +10573,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         ctx.beginPath(); ctx.moveTo(x0 - dir * 0.08, -0.15); ctx.lineTo(x0 + dir * 0.04, 0); ctx.lineTo(x0 - dir * 0.08, 0.15); ctx.stroke();
       }
       ctx.restore();
-      if (!ready) { ctx.strokeStyle = pk ? 'rgba(230,40,170,.55)' : lt ? 'rgba(0,105,150,.75)' : 'rgba(100,200,215,.5)'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(d.x, d.y, 0.52, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - d.cool / PAD_COOL)); ctx.stroke(); }
+      if (!ready) { ctx.strokeStyle = pk ? 'rgba(230,40,170,.55)' : lt ? 'rgba(0,105,150,.75)' : 'rgba(100,200,215,.5)'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(d.x, d.y, 0.45, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - d.cool / PAD_COOL)); ctx.stroke(); }
       ctx.restore();
     }
     }
@@ -10603,7 +10607,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         ctx.strokeStyle = '#3a404b'; ctx.lineWidth = 0.05;
         for (const o of [-0.2, 0, 0.2]) { ctx.beginPath(); ctx.moveTo(h.x - 0.4, h.y + o); ctx.lineTo(h.x + 0.4, h.y + o); ctx.stroke(); }
         // resting: a ring filling round the lid until it can be used again, as on the pads and warps
-        if (!ready) { const wt = whiteTown(); ctx.strokeStyle = wt ? 'rgba(0,120,195,0.95)' : 'rgba(143,233,255,.5)'; ctx.lineWidth = wt ? 0.07 : 0.05; ctx.beginPath(); ctx.arc(h.x, h.y, 0.56, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - h.cool / PIT_COOL)); ctx.stroke(); }
+        if (!ready) { const wt = whiteTown(); ctx.strokeStyle = wt ? 'rgba(0,120,195,0.95)' : 'rgba(143,233,255,.5)'; ctx.lineWidth = wt ? 0.07 : 0.05; ctx.beginPath(); ctx.arc(h.x, h.y, 0.45, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - h.cool / PIT_COOL)); ctx.stroke(); }
       }
     });
     };
@@ -12470,7 +12474,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const here = x => x.say.startsWith('1-3からは') ? Object.assign({}, x, { say: x.say.replace('1-3からは', 'このマップでは') }) : x;   // (the shadow dash: here, not "from 1-3 on")
     own.splice(0, own.length, ...own.map(here));
     // (STAGE1: the blackout, shown once: 10 s of it, as in the race)
-    if (sk === 'd1') own.push({ say: '[6分から]毎分、10秒の[停電]。|建物が見えなくなる(鬼と「!」は見える)', set: () => { enemies.length = 0; tut.oni = []; tut.outAt = t; }, go: () => tut.outAt != null && t >= tut.outAt + OUTAGE_LEN + 0.3 },
+    if (sk === 'd1') own.push({ say: '[1分30秒から]毎分、10秒の[停電]。|建物が見えなくなる(鬼と「!」は見える)', set: () => { enemies.length = 0; tut.oni = []; tut.outAt = t; }, go: () => tut.outAt != null && t >= tut.outAt + OUTAGE_LEN + 0.3 },
       { say: '停電の間は[道を覚えて]逃げよう', info: true, set: () => { tut.outAt = null; } });
     if (!own.length) return [];
     return [{ say: `このマップ(${MAP_NAMES[sk][2]})の仕掛けを練習しよう`, info: true }, ...own,
@@ -14067,7 +14071,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
         ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, route === 'fuse'), '鬼はLv15から始まり、1分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>
       <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.1秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者の1.5倍の速さでまっすぐ飛び、交差点で逃走者が見えたらそちらへ曲がる(1回まで)。見えなければまっすぐ進み、壁に当たるか5秒で弾けて消える。当たると10秒間巨大化し、捕まる距離が1.8倍に(バリアは球では減らない。爆弾で球を消せる)' + '。マップに1体はいるように出てくる', '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
-      <section><h3>時間で変わること</h3>${li(['3分から毎分: 通路か広場が2か所ふさがり、建物が2か所削れて道になる(マップ4は1か所ずつ。赤と水色に光って予告)', 'ふさがる道は10秒前から赤く点滅(最後の3秒は速く点滅)。10秒の間に逃走者が通り抜けると、その場でふさがる。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前に道になり、10秒間は水色の加速レーン(逃走者だけ速くなる。最後の3秒は速く点滅)。通り抜けると水色は消え、ふつうの道になる', '6分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく。マップ1にいる間だけ', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
+      <section><h3>時間で変わること</h3>${li(['3分から毎分: 通路か広場が2か所ふさがり、建物が2か所削れて道になる(マップ4は1か所ずつ。赤と水色に光って予告)', 'ふさがる道は10秒前から赤く点滅(最後の3秒は速く点滅)。10秒の間に逃走者が通り抜けると、その場でふさがる。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前に道になり、10秒間は水色の加速レーン(逃走者だけ速くなる。最後の3秒は速く点滅)。通り抜けると水色は消え、ふつうの道になる', '1分30秒から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく。マップ1にいる間だけ', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
       <section><h3>今週のマップ(${weekMapName()})</h3>${li([...own, '加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'])}</section>
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
     $('rankInfoTitle').textContent = 'ステージ詳細'; $('rankInfoScreen').hidden = false;
