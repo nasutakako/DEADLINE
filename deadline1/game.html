@@ -344,6 +344,16 @@ body.leaning .hud, body.leaning .pad, body.leaning .sys, body.leaning .controls 
   body.fullmap #padInfo, body.fullmap .padbase, body.fullmap nav.sys, body.fullmap .controls { filter: drop-shadow(0 3px 0 rgba(0,0,0,.95)) drop-shadow(0 2px 0 rgba(140,200,255,.25)) drop-shadow(0 16px 7px rgba(0,0,0,.95)) drop-shadow(0 30px 18px rgba(0,0,0,.7)); }
   body.fullmap .pad { background: none !important; box-shadow: none !important; border-color: transparent !important; }   /* (the column itself: nothing of it over the map) */
   body.fullmap .padinfo > *, body.fullmap header.hud > *, body.fullmap nav.sys > *, body.fullmap .controls > *, body.fullmap .padbase { opacity: 1; transition: opacity .25s; }
+  /* (and smaller: the column narrower, each button lower) */
+  body.fullmap .controls { width: 90%; justify-self: end; }
+  body.fullmap .controls > .act { flex-basis: 66px; font-size: 15px; }
+  /* (a tall screen: the room above the buttons used — dash and bomb taller and the column narrower) */
+  @media (min-height: 360px) { body.fullmap .controls { width: 84%; } body.fullmap .controls > .act { flex: 1 1 66px; max-height: 100px; } }
+  body.fullmap .controls > .itemrow { flex-basis: 56px; gap: 2px; } body.fullmap .controls > .itemrow .act { font-size: 14px; padding-left: 1px !important; padding-right: 1px !important; }
+  body.fullmap .controls .itemarr { width: 17px !important; min-width: 0 !important; flex: 0 0 17px !important; font-size: 11px; padding: 0 !important; }   /* (the ◀ ▶ slim, the item's name the room) */
+  body.fullmap .controls .itemarr { border-image-width: 6px !important; }   /* (サイバー's cut-corner frame: thin enough for the slim ◀ ▶) */
+  body.fullmap .controls .itemrow .act { letter-spacing: 0 !important; border-image-width: 8px !important; }
+  body.fullmap #itemLabel { font-size: min(1em, 16.5cqw); }   /* (its name with a little air either side) */
   body.fullmap .under { opacity: .3 !important; }
   body.fullmap .hot { opacity: 1 !important; }
 }
