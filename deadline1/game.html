@@ -10866,13 +10866,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (e.shoot && cAim) { ctx.beginPath(); ctx.arc(e.x - cAim[0] * r * 0.5, e.y - cAim[1] * r * 0.5, r * 0.22, 0, Math.PI * 2); ctx.fill(); }   // (大砲鬼: its eye behind the barrel)
       else { ctx.beginPath(); ctx.arc(e.x + e.vx / vl * r * 0.4, e.y + e.vy / vl * r * 0.4, r * 0.24, 0, Math.PI * 2); ctx.fill(); }
     };
-    // the runner, the oni and the buildings, farthest first: a block hides who is behind it, and who is in front of it
-    // stands over it (the blocks gone with the lights in a blackout)
+    // the runner, the oni and the buildings, farthest first (the blocks gone with the lights in a blackout); the runner
+    // and the oni (+1e6) always after every block: whole, never hidden behind one
     { const L = PXM.blds(), lv = L ? outageLevel(rp ? rp.time : t) : 1, all = [];
-      if (!up) all.push([P.y, () => standAt(P.x, P.y, P.r * (state === 'caught' || state === 'over' ? 1 : bigScale() * hopScale()), drawRunner)]);
+      if (!up) all.push([P.y + 1e6, () => standAt(P.x, P.y, P.r * (state === 'caught' || state === 'over' ? 1 : bigScale() * hopScale()), drawRunner)]);
       for (const b of booms) if (!b.fw) all.push([b.y, () => drawBoom(b)]);   // (a blast too: a block in front of it hides it)
       if (lant3 && TILT.on) for (const [y, xs] of lanternRows()) all.push([y + 0.18, () => drawLanternRow(y, xs)]);   // (STAGE4's lanterns, hung up)
-      for (const e of enemies) all.push([e.y, () => standAt(e.x, e.y, e.r * (0.5 + 0.5 * Math.min(1, (t - e.born) / 0.3)), () => drawOni(e))]);
+      for (const e of enemies) all.push([e.y + 1e6, () => standAt(e.x, e.y, e.r * (0.5 + 0.5 * Math.min(1, (t - e.born) / 0.3)), () => drawOni(e))]);
       if (L && lv < 1) { const a = 1 - OUTAGE_DARK * lv, X = Math.round((ox + sx) * dpr), Y = Math.round((oy + sy) * dpr);
         const ri = introRise(), lp = PXM_LIFT * TY * dpr * (1 - ri);   // (the start's show: the blocks rising off the flat map)
         // (a wall leaning out past the map's side or near edge: cut at the edge, as through the map's frame — the roofs along the far edge kept)
