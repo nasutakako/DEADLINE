@@ -4580,6 +4580,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
 
   // the map leaning away from the runner's side: a tilt and a perspective on the canvas (the browser draws it so, at no
   // cost a frame). On in a run only (not behind the title or the stand-by screens, not in a replay)
+  // D3: the runner, the oni, the items and their effects stood up off the map (raised, shadowed, domes of fire): off —
+  // drawn flat as they always were; only the blocks stand
+  const D3 = false;
   const TILT_TH = 0, TILT_KP = 2.3, TILT = { on: false, P: 1, Ox: 0, Oy: 0, top: 0 };
   const tiltWant = () => { const c = document.body.classList; return !c.contains('ontitle') && !c.contains('picking') && !c.contains('replaying'); };
   const tiltFit = () => Math.cos(TILT_TH) * TILT_KP / (TILT_KP + Math.sin(TILT_TH));   // (how much shorter it shows)
@@ -7050,8 +7053,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (it.rk) {
         // a launcher in a ring, the size of the bomb box (in the leaning town: floating up over its shadow, clear of the
         // blocks in front of it)
-        if (TILT.on) groundShadow(it.x, it.y + 0.12 - lf, 0.26, 0.38 - 0.1 * bob / 0.05);
-        const y = it.y + bob - (TILT.on ? 0.3 + lf : 0), gl = ctx.createRadialGradient(it.x, y, 0, it.x, y, 0.8);
+        if (D3) groundShadow(it.x, it.y + 0.12 - lf, 0.26, 0.38 - 0.1 * bob / 0.05);
+        const y = it.y + bob - (D3 ? 0.3 + lf : 0), gl = ctx.createRadialGradient(it.x, y, 0, it.x, y, 0.8);
         gl.addColorStop(0, 'rgba(199,146,255,0.4)'); gl.addColorStop(1, 'rgba(199,146,255,0)');
         ctx.fillStyle = gl; ctx.fillRect(it.x - 0.8, y - 0.8, 1.6, 1.6);
         ctx.fillStyle = '#1b1430'; ctx.beginPath(); ctx.arc(it.x, y, 0.27, 0, Math.PI * 2); ctx.fill();
@@ -7068,7 +7071,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       g.addColorStop(0, 'rgba(255,207,90,0.35)'); g.addColorStop(1, 'rgba(255,207,90,0)');
       ctx.fillStyle = g; ctx.fillRect(it.x - 0.8, it.y - 0.8, 1.6, 1.6);
       // (in the leaning town a box standing up: its front under its top, floating over its shadow)
-      const bh = TILT.on ? 0.16 : 0, by = it.y - bh - 0.06 * (bh > 0) + bob - lf;
+      const bh = D3 ? 0.16 : 0, by = it.y - bh - 0.06 * (bh > 0) + bob - lf;
       if (bh) { groundShadow(it.x, it.y + 0.16 - lf, 0.3, 0.3); ctx.fillStyle = '#b07a1c'; ctx.fillRect(it.x - 0.24, by + 0.2, 0.48, bh); ctx.fillStyle = '#1a1406'; ctx.fillRect(it.x - 0.03, by + 0.2, 0.06, bh); }
       ctx.fillStyle = '#ffcf5a';
       ctx.fillRect(it.x - 0.24, by - 0.2, 0.48, 0.4);
@@ -9552,8 +9555,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     silverOn = sv0;
   }
   function drawBoom(b) {
-    if (TILT.on && !b.fw && !b.barrier && !b.fx) return domeFire(b);   // (the plain blast in the leaning town: a dome of fire)
-    const r = silverObj(b, () => drawBoom0(b)); if (TILT.on && !b.fw && !b.barrier) silverObj(b, () => domeShell(b)); return r; }
+    if (D3 && !b.fw && !b.barrier && !b.fx) return domeFire(b);   // (the plain blast in the leaning town: a dome of fire)
+    const r = silverObj(b, () => drawBoom0(b)); if (D3 && !b.fw && !b.barrier) silverObj(b, () => domeShell(b)); return r; }
   // the plain blast in the leaning town (drawn in turn with the blocks, so one in front of it hides it): a dome of fire
   // standing on the street. Drawn as the map lies: rings of it, each smaller and higher than the last, from its foot on
   // the ground (deep red) up to its crown (white hot), so its near side and its top show as a round would, lit from the
@@ -9648,7 +9651,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
 
   function drawBoom0(b) {
-    if (b.fw && TILT.on && b.cols) return fw3(b);
+    if (b.fw && D3 && b.cols) return fw3(b);
     if (b.fw) {
       // a firework shell: a white flash, then a ring of stars thrown out to the blast's edge, a smaller second ring
       // inside. Then the afterglow: the stars slow, droop and fall, each trailing a fading tail, twinkling out at the end
@@ -9936,7 +9939,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // its shadow under it)
   const tube = (w, cols) => { const g = ctx.createLinearGradient(0, -w, 0, w); cols.forEach((c, k) => g.addColorStop(k / (cols.length - 1), c)); return g; };
   function cannonWheels(e, r, [fx, fy]) {
-    const nx = -fy, ny = fx, d3 = TILT.on;
+    const nx = -fy, ny = fx, d3 = D3;
     for (const sd of [-1, 1]) {
       const wx = e.x + nx * r * 1.0 * sd - fx * r * 0.15, wy = e.y + ny * r * 1.0 * sd - fy * r * 0.15;
       ctx.save(); ctx.translate(wx, wy); ctx.rotate(Math.atan2(fy, fx));
@@ -9955,7 +9958,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
   }
   function cannonBarrel(x, y, r, fx, fy, L, now) {
-    const d3 = TILT.on, w0 = r * 0.46, w1 = r * 0.4, B = r * 0.55;   // (it sits on the front of the oni, the red body showing behind it)
+    const d3 = D3, w0 = r * 0.46, w1 = r * 0.4, B = r * 0.55;   // (it sits on the front of the oni, the red body showing behind it)
     const body = () => { ctx.beginPath(); ctx.moveTo(B, -w0); ctx.lineTo(L - r * 0.15, -w1); ctx.lineTo(L - r * 0.15, w1); ctx.lineTo(B, w0); ctx.arc(B, 0, w0, Math.PI / 2, Math.PI * 1.5); ctx.closePath(); };
     if (d3) { ctx.save(); ctx.translate(x + r * 0.12, y + r * 0.34); ctx.rotate(Math.atan2(fy, fx)); ctx.fillStyle = 'rgba(0,0,0,0.32)'; body(); ctx.fill(); ctx.restore(); }   // (its shadow, under it)
     ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(fy, fx));
@@ -10202,7 +10205,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     PX.glow(b.x, b.y, BR * 0.2 * (1 - k * 0.5), 0xffffff, f);
     const rr = BR * (0.3 + k * 0.8);
     pxRing(ga, b.x, b.y, rr, 0.5 * f + 0.02, 0xff8a3a, 0.3 * f); pxRing(ga, b.x, b.y, rr, 0.18 * f + 0.02, 0xffd77a, f);
-    const up = TILT.on ? 1 : 0;   // (in the leaning town: the bits thrown up and falling back, the fire rising off the ground)
+    const up = D3 ? 1 : 0;   // (in the leaning town: the bits thrown up and falling back, the fire rising off the ground)
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + sd, d = BR * (0.2 + k * (0.9 + 0.35 * Math.abs(Math.sin(i * 3.1 + sd)))), h = up * Math.sin(Math.PI * Math.min(1, k * 1.25)) * (0.3 + 0.45 * Math.abs(Math.sin(i * 5.7 + sd))); PX.glow(b.x + Math.cos(a) * d, b.y + Math.sin(a) * d - h, 0.09 * (1 - k * 0.5), 0xffb050, f); }
     if (up) { const h = BR * (0.25 + 0.55 * k); PX.glow(b.x, b.y - h, BR * (0.3 + 0.25 * k), 0xff7a28, 0.75 * f * f); PX.glow(b.x, b.y - h * 0.6, BR * 0.22, 0xffd98a, 0.8 * f * f); }
     if (k > 0.3) PX.dark(b.x, b.y - k * 0.3, BR * (0.45 + 0.6 * k), 0x2a2020, 0.4 * (1 - (k - 0.3) / 0.7));
@@ -10261,7 +10264,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         return [(X * f / f2 - X) / TX, (Y2 - Y) / TY]; };
       // (all of them PXM_LIFT up the map, near or far, so what is close behind any of them shows as much; the lean to the
       // side as the view would show it)
-      for (const C of comps) { const [a, b] = off(C.cx, C.cy, TY); C.oy = -PXM_LIFT; C.ox = b < 0 ? a * PXM_LIFT / -b : 0; }
+      for (const C of comps) { const [a, b] = off(C.cx, C.cy, TY); C.oy = -PXM_LIFT; C.ox = TILT_TH < 0.05 ? flatLean(C.cx) * PXM_LIFT : b < 0 ? a * PXM_LIFT / -b : 0; }
       // the streets: dark where they meet a building and deeper in the narrow ones (the light reaching less of them), with
       // each block's shadow falling to the bottom right. Drawn small (8 pixels a tile), softened there, then laid over
       // the map scaled up
@@ -10386,7 +10389,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // taller (as round balls would show, the map leaning away); the roofs reach PXM_LIFT over the street behind, so one
   // of them close behind a block (its middle R_PLAYER from the wall) still shows the top quarter of itself
   const STAND_D = 0.08 + 0.4 * R_PLAYER * 1.12, STAND_SY = 1.12, PXM_LIFT = R_PLAYER + 0.08 + (1 - 2 * 0.3) * R_PLAYER * STAND_SY;   // (the blocks as tall as before; the balls stood up off the street so that, close behind one, half of them shows)   // (a quarter and a bit: its rim and the glow over it eat some)
-  const standY = () => TILT.on ? STAND_D : 0;
+  const standY = () => D3 ? STAND_D : 0;
   // the rows drawn taller (AY, the map over the whole screen): what stands or lies on the map drawn as before, about its
   // own middle — only the streets and the blocks are stretched (uprIn: inside a save already made; upr: round fn)
   const uprIn = (x, y) => { if (AY !== 1) { ctx.translate(x, y); ctx.scale(1, 1 / AY); ctx.translate(-x, -y); } };
@@ -10396,7 +10399,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const ringIn = (x, y, k = 1) => { const f = ringFy() * k; if (f !== 1) { ctx.translate(x, y); ctx.scale(1, f); ctx.translate(-x, -y); } };
   const upr = (x, y, fn) => { if (AY === 1) return fn(); ctx.save(); uprIn(x, y); try { return fn(); } finally { ctx.restore(); } };
   // what flies (a cannon's orb, a rocket) goes this high over the street, its shadow under it
-  const AIR_Y = 0.32, airY = () => TILT.on ? AIR_Y : 0;
+  const AIR_Y = 0.32, airY = () => D3 ? AIR_Y : 0;
   let rocketAir = 0;
   function groundShadow(x, y, rx, a) { ctx.fillStyle = `rgba(0,0,0,${a})`; ctx.beginPath(); ctx.ellipse(x + 0.03, y + 0.05, rx, rx * 0.45, 0, 0, Math.PI * 2); ctx.fill(); }
   // what lies on the street (the boost pads, the warps, a street's warning, the boxes and launchers): close behind a block
@@ -10404,8 +10407,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // (h its half height: all of it shows; less, only that much) — never drawn over the block: it is still drawn before them
   // how far to the side a thing standing at (x, y) leans as it rises, for each step up: as the blocks' walls do there
   // (the view's perspective: away from the middle, more)
+  // (the map lying flat: the roofs straight up the map, leaning a little out to the side away from its middle — the same
+  // for every row, so no block's wall reaches across a street to the next)
+  function flatLean(x) { return 0.55 * Math.max(-1, Math.min(1, (x - COLS / 2) / (COLS / 2))); }
   function leanK(x, y) {
     if (!TILT.on) return 0;
+    if (TILT_TH < 0.05) return flatLean(x);
     const c = Math.cos(TILT_TH), sn = Math.sin(TILT_TH), P0 = TILT.P, X = (x - COLS / 2) * TX, Y = (y - ROWS) * TY, hz = TY;
     const y1 = Y * c - hz * sn, z1 = Y * sn + hz * c, f = P0 / (P0 - z1), v = y1 * f, Y2 = v * P0 / (P0 * c + v * sn), f2 = P0 / (P0 - Y2 * sn);
     const a = (X * f / f2 - X) / TX, b = (Y2 - Y) / TY; return b < 0 ? a / -b : 0;
@@ -10418,7 +10425,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   function standAt(x, y, r, fn) { return upr(x, y, () => standAt0(x, y, r, fn)); }
   function standAt0(x, y, r, fn) {
-    if (!TILT.on) return fn();
+    if (!D3) return fn();
     // (its shadow on the street: cast away from the light at the top left, dark at its foot and soft at its edge)
     { const cx = x + r * 0.42, cy = y + r * 0.8, rx = r * 1.35, ry = r * 0.62;
       ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx);
@@ -10814,7 +10821,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       }
       if (e.bomber && e.fuseT != null && !PX.on()) {
         // lit: its blast shown on the ground, the ring closing in as the fuse burns
-        const k = Math.max(0, e.fuseT / BOMBER_FUSE); ctx.save(); if (TILT.on) { ctx.translate(e.x, e.y); ctx.scale(1, AY / STAND_SY); ctx.translate(-e.x, -e.y); }
+        const k = Math.max(0, e.fuseT / BOMBER_FUSE); ctx.save(); if (D3) { ctx.translate(e.x, e.y); ctx.scale(1, AY / STAND_SY); ctx.translate(-e.x, -e.y); }
         ctx.fillStyle = `rgba(255,80,40,${0.1 + 0.14 * (1 - k)})`; ctx.beginPath(); ctx.arc(e.x, e.y, bomberR(), 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = 'rgba(255,120,60,0.8)'; ctx.lineWidth = 0.05; ctx.setLineDash([0.15, 0.12]); ctx.beginPath(); ctx.arc(e.x, e.y, bomberR(), 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
         ctx.strokeStyle = 'rgba(255,230,180,0.7)'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.arc(e.x, e.y, r + (bomberR() - r) * k, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
