@@ -10357,6 +10357,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
           const a = nx ? [x + (nx > 0 ? 1 : 0), y] : [x, y + (ny > 0 ? 1 : 0)], b = nx ? [a[0], y + 1] : [x + 1, a[1]], lit = nx < 0 || ny < 0;
           rims.moveTo(a[0] + C.ox, a[1] + C.oy).lineTo(b[0] + C.ox, b[1] + C.oy).stroke({ width: 0.035, color: lit ? shade(C.c, 1, 46) : 0x000000, alpha: lit ? 0.6 : 0.35 }); }
         const top = new PIXI.Container(); top.scale.set(sx, sy); top.addChild(rims); piece.addChild(top);
+        // (cut to the block's own ground: the roof's lift and the walls kept inside it, never over the street behind or
+        // beside it, so whoever walks there shows whole with nothing laid over them)
+        const mk = new PIXI.Graphics(); for (const [x, y] of C.tiles) mk.rect(x, y, 1, 1); mk.fill({ color: 0xffffff }); mk.scale.set(sx, sy); piece.addChild(mk); piece.mask = mk;
         bParts.push({ ax: q.ax, ay: q.ay, w: q.w, h: q.h, x: q.X0, y: q.Y0, b: q.b }); }
       if (!bOut || bOut.width !== BW || bOut.height !== BH) { bOut = document.createElement('canvas'); bOut.width = BW; bOut.height = BH; }
       const app2 = PX.lend(BW, BH); snap(app2, bScene, BW, BH, bOut);
@@ -10866,13 +10869,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (e.shoot && cAim) { ctx.beginPath(); ctx.arc(e.x - cAim[0] * r * 0.5, e.y - cAim[1] * r * 0.5, r * 0.22, 0, Math.PI * 2); ctx.fill(); }   // (大砲鬼: its eye behind the barrel)
       else { ctx.beginPath(); ctx.arc(e.x + e.vx / vl * r * 0.4, e.y + e.vy / vl * r * 0.4, r * 0.24, 0, Math.PI * 2); ctx.fill(); }
     };
-    // the runner, the oni and the buildings, farthest first (the blocks gone with the lights in a blackout); the runner
-    // and the oni (+1e6) always after every block: whole, never hidden behind one
+    // the runner, the oni and the buildings, farthest first: a block hides who is behind it, and who is in front of it
+    // stands over it (the blocks gone with the lights in a blackout)
     { const L = PXM.blds(), lv = L ? outageLevel(rp ? rp.time : t) : 1, all = [];
-      if (!up) all.push([P.y + 1e6, () => standAt(P.x, P.y, P.r * (state === 'caught' || state === 'over' ? 1 : bigScale() * hopScale()), drawRunner)]);
+      if (!up) all.push([P.y, () => standAt(P.x, P.y, P.r * (state === 'caught' || state === 'over' ? 1 : bigScale() * hopScale()), drawRunner)]);
       for (const b of booms) if (!b.fw) all.push([b.y, () => drawBoom(b)]);   // (a blast too: a block in front of it hides it)
       if (lant3 && TILT.on) for (const [y, xs] of lanternRows()) all.push([y + 0.18, () => drawLanternRow(y, xs)]);   // (STAGE4's lanterns, hung up)
-      for (const e of enemies) all.push([e.y + 1e6, () => standAt(e.x, e.y, e.r * (0.5 + 0.5 * Math.min(1, (t - e.born) / 0.3)), () => drawOni(e))]);
+      for (const e of enemies) all.push([e.y, () => standAt(e.x, e.y, e.r * (0.5 + 0.5 * Math.min(1, (t - e.born) / 0.3)), () => drawOni(e))]);
       if (L && lv < 1) { const a = 1 - OUTAGE_DARK * lv, X = Math.round((ox + sx) * dpr), Y = Math.round((oy + sy) * dpr);
         const ri = introRise(), lp = PXM_LIFT * TY * dpr * (1 - ri);   // (the start's show: the blocks rising off the flat map)
         // (a wall leaning out past the map's side or near edge: cut at the edge, as through the map's frame — the roofs along the far edge kept)
