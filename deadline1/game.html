@@ -347,8 +347,8 @@ body.leaning .hud, body.leaning .pad, body.leaning .sys, body.leaning .controls 
   /* (and smaller: the column narrower, each button lower) */
   body.fullmap .controls { width: 90%; justify-self: end; }
   body.fullmap .controls > .act { flex-basis: 66px; font-size: 15px; }
-  /* (a tall screen: the room above the buttons used — dash and bomb taller and the column narrower) */
-  @media (min-height: 360px) { body.fullmap .controls { width: 84%; } body.fullmap .controls > .act { flex: 1 1 66px; max-height: 100px; } }
+  /* (a tall screen: dash and bomb a little taller, not more — the column narrower) */
+  @media (min-height: 360px) { body.fullmap .controls { width: 84%; } body.fullmap .controls > .act { flex: 0 1 74px; max-height: 74px; } }
   body.fullmap .controls > .itemrow { flex-basis: 56px; gap: 2px; } body.fullmap .controls > .itemrow .act { font-size: 14px; padding-left: 1px !important; padding-right: 1px !important; }
   body.fullmap .controls .itemarr { width: 17px !important; min-width: 0 !important; flex: 0 0 17px !important; font-size: 11px; padding: 0 !important; }   /* (the ◀ ▶ slim, the item's name the room) */
   body.fullmap .controls .itemarr { border-image-width: 6px !important; }   /* (サイバー's cut-corner frame: thin enough for the slim ◀ ▶) */
