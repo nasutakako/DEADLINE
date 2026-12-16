@@ -3384,7 +3384,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // steps off by the streets), never off somewhere useless: on its own side of them, and well closer than it was
   const homeStory = () => MAP_CHOICE && ROUTE[townBase || mapSkin] === 'home' && stageN <= 3 && !daily && state !== 'title' && !(special && special.plain);
   const cyberStory = () => MAP_CHOICE && ROUTE[townBase || mapSkin] === 'cyber' && stageN <= 3 && !daily && state !== 'title' && !(special && special.plain);
-  const SEARCH_LEN = 4.2, SEARCH_HALF = 0.4, SEARCH_ALERT = 3, SEARCH_LV = 10;
+  const SEARCH_LEN = 4.2, SEARCH_HALF = 0.4, SEARCH_ALERT = 3, SEARCH_LV = 5, SEARCH_LEAD = 3;
   const OWN_RATE = 0.1;   // (サーチライト鬼 and 瞬間移動の鬼: 1 ! in 10)
   const BLINK_EVERY = 10, BLINK_FIRST = 5, BLINK_WARN = 0.8, BLINK_FAR = 8, BLINK_MIN = 4, BLINK_MAX = 6;
   const BOMBER_NEAR = 1.7, BOMBER_FUSE = 1, BOMBER_RATE = [0.05, 0.05, 0.05], BOMBER_MAX = [1, 1, 1];   // (never more than one on the map at a time)
@@ -6736,7 +6736,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const swapSlow = () => swaps.some(q => q.seed && !q.on && t >= q.at - SWAP_SLOW && t < q.at);
   const isSwapAt = m => m >= SWAP_FIRST && (m - SWAP_FIRST) % SWAP_EVERY === 0;
   const swapTimes = () => { const a = []; for (let m = SWAP_FIRST; m <= t + SWAP_WARN; m += SWAP_EVERY) a.push(m); return a; };
-  const oniPal = e => e.shoot ? METAL.oni : e.shade || e.shLook ? METAL.shade : e.bomber ? METAL.bomber : e.blink ? METAL.blink : e.search ? METAL.search : e.black ? METAL.black : e.amb ? METAL.amb : METAL.oni;
+  const oniPal = e => e.shoot ? METAL.oni : e.shade || e.shLook ? METAL.shade : e.bomber ? METAL.bomber : e.blink ? METAL.blink : e.black ? METAL.black : e.amb ? METAL.amb : METAL.oni;
   function popAt(x, y, cols, n, v0, v1, fd = 0.9) { for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI * 2, v = v0 + Math.random() * (v1 - v0); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1.1 + Math.random() * 0.6, c: cols[k % cols.length], up: 1, fd }); } }
   function doHop() {
     const y = exitY, next = townBase || mapSkin, seed = (Math.random() * 4294967296) >>> 0;   // (the same map: another of its looks, new streets)
@@ -8195,12 +8195,21 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (walk(e.lsx, e.lsy)) searchGo(e, e.lsx, e.lsy, runnerSpeed() * BLACK_MULT * slow, dt);
       turn(e.vx, e.vy, 6); return true;
     }
-    // its rounds: to a street a way off, slowly, the light turned the way it walks
-    const tx = Math.floor(e.x), ty = Math.floor(e.y);
-    if (!e.pt || (walk(tx, ty) && tx === e.pt[0] && ty === e.pt[1]) || t >= (e.ptUntil || 0)) {
-      e.pt = null;
-      for (let k = 0; k < 60; k++) { const x = 1 + Math.floor(Math.random() * (COLS - 2)), y = 1 + Math.floor(Math.random() * (ROWS - 2)); if (!walk(x, y) || Math.hypot(x - tx, y - ty) < 5) continue; e.pt = [x, y]; break; }
-      if (!e.pt) e.pt = [tx, ty]; e.ptUntil = t + 12;
+    // its rounds: slowly, after the runner, aimed a little ahead of the way the runner is going (the farther off, the
+    // more lead, at most SEARCH_LEAD tiles; near, none, so it never cuts in right in front); the light the way it walks
+    if (!e.pt || t >= (e.ptUntil || 0)) {
+      const rx = Math.floor(P.x), ry = Math.floor(P.y), D = Math.hypot(P.x - e.x, P.y - e.y), pv = Math.hypot(P.vx, P.vy);
+      const lead = D < 4 || pv < 0.5 ? 0 : Math.min(SEARCH_LEAD, (D - 4) * 0.4);
+      e.pt = [rx, ry];
+      if (lead > 0) {
+        const ax = P.x + P.vx / pv * lead, ay = P.y + P.vy / pv * lead;
+        let best = null, bd = 1e9;
+        for (let y = Math.floor(ay) - 2; y <= Math.floor(ay) + 2; y++) for (let x = Math.floor(ax) - 2; x <= Math.floor(ax) + 2; x++) {
+          if (!walk(x, y)) continue; const d = Math.hypot(x + 0.5 - ax, y + 0.5 - ay); if (d < bd) { bd = d; best = [x, y]; } }
+        if (best) e.pt = best;
+      }
+      if (!walk(e.pt[0], e.pt[1])) e.pt = [Math.floor(e.x), Math.floor(e.y)];
+      e.ptUntil = t + 1;
     }
     searchGo(e, e.pt[0], e.pt[1], searchSpd(es) * slow, dt);
     turn(e.vx, e.vy, 4);
@@ -10050,7 +10059,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     shade: ['#6e5a96', '#1e1430', '#040208'],
     bomber: ['#ffd29a', '#e0561a', '#3a1002'],
     blink: ['#ffc2ef', '#d81e9f', '#3a0228'],
-    search: ['#ff7a6a', '#f00a0a', '#420000'],
     shoot: ['#a9d8ff', '#1f6fd6', '#04163a'],
   };
   // the oni's ball: drawn once per look and size and kept (a growing one is the full one drawn smaller)
@@ -10955,7 +10963,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       }
       const cAim = e.shoot ? (e.chargeT != null ? [e.aimX, e.aimY] : Math.hypot(e.vx, e.vy) > 0.05 ? [e.vx / Math.hypot(e.vx, e.vy), e.vy / Math.hypot(e.vx, e.vy)] : [e.aimX || 0, e.aimY || 1]) : null;
       if (e.shoot) cannonWheels(e, r, cAim);
-      metalBall(e.x, e.y, r, e.shoot ? METAL.oni : e.shade || e.shLook ? METAL.shade : e.bomber ? METAL.bomber : e.blink ? METAL.blink : e.search ? METAL.search : e.black ? METAL.black : e.amb ? METAL.amb : METAL.oni);
+      metalBall(e.x, e.y, r, e.shoot ? METAL.oni : e.shade || e.shLook ? METAL.shade : e.bomber ? METAL.bomber : e.blink ? METAL.blink : e.black ? METAL.black : e.amb ? METAL.amb : METAL.oni);
       ctx.globalAlpha = 1;
       if (e.bomber) {
         // the fuse on top, its spark; lit, the whole oni flashes white faster and faster
