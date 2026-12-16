@@ -8220,11 +8220,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function drawOwnOni(now) {
     for (const e of enemies) { if (e.dead) continue;
       if (e.search) {
-        const [fx, fy] = searchFace(e), a0 = Math.atan2(fy, fx), al = e.alert > 0, pts = [e.x, e.y], N = 16;
-        for (let k = 0; k <= N; k++) { const a = a0 - SEARCH_HALF + 2 * SEARCH_HALF * k / N, cx = Math.cos(a), cy = Math.sin(a); let d = 0.3;
-          while (d < SEARCH_LEN && walk(Math.floor(e.x + cx * d), Math.floor(e.y + cy * d))) d += 0.08;
-          pts.push(e.x + cx * d, e.y + cy * d); }
-        const g = ctx.createRadialGradient(e.x, e.y, 0.2, e.x, e.y, SEARCH_LEN), k0 = al ? 0.42 + 0.12 * Math.sin(now * 16) : 0.3;
+        const [fx, fy] = searchFace(e), a0 = Math.atan2(fy, fx), al = e.alert > 0, ex = e.x + fx * e.r * 0.4, ey = e.y + fy * e.r * 0.4, pts = [ex, ey], N = 16;   // (out of its eye)
+        for (let k = 0; k <= N; k++) { const a = a0 - SEARCH_HALF + 2 * SEARCH_HALF * k / N, cx = Math.cos(a), cy = Math.sin(a); let d = 0.15;
+          while (d < SEARCH_LEN && walk(Math.floor(ex + cx * d), Math.floor(ey + cy * d))) d += 0.08;
+          pts.push(ex + cx * d, ey + cy * d); }
+        const g = ctx.createRadialGradient(ex, ey, 0.05, ex, ey, SEARCH_LEN), k0 = al ? 0.42 + 0.12 * Math.sin(now * 16) : 0.3;
         g.addColorStop(0, `rgba(255,40,30,${k0})`); g.addColorStop(0.7, `rgba(255,30,20,${k0 * 0.55})`); g.addColorStop(1, 'rgba(255,20,10,0)');
         ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let k = 2; k < pts.length; k += 2) ctx.lineTo(pts[k], pts[k + 1]); ctx.closePath(); ctx.fill();
         ctx.strokeStyle = `rgba(255,70,50,${al ? 0.7 : 0.4})`; ctx.lineWidth = 0.03; ctx.stroke();
@@ -10966,6 +10966,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // one eye looking where it runs; the black oni's is red
       ctx.fillStyle = e.black ? '#ff3b30' : e.shade || e.shLook ? '#f6e7a0' : '#0c0f16';
       if (e.shoot && cAim) { ctx.beginPath(); ctx.arc(e.x - cAim[0] * r * 0.5, e.y - cAim[1] * r * 0.5, r * 0.22, 0, Math.PI * 2); ctx.fill(); }   // (大砲鬼: its eye behind the barrel)
+      else if (e.search) { const [fx, fy] = searchFace(e); ctx.beginPath(); ctx.arc(e.x + fx * r * 0.4, e.y + fy * r * 0.4, r * 0.24, 0, Math.PI * 2); ctx.fill(); }   // (サーチライト鬼: its eye the way its light shines)
       else { ctx.beginPath(); ctx.arc(e.x + e.vx / vl * r * 0.4, e.y + e.vy / vl * r * 0.4, r * 0.24, 0, Math.PI * 2); ctx.fill(); }
     };
     // the runner, the oni and the buildings, farthest first: a block hides who is behind it, and who is in front of it
