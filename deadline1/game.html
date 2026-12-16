@@ -3378,13 +3378,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // マップ1's own oni, the サーチライト鬼: it walks the streets slowly, a red searchlight (red so it shows by day too)
   // thrown ahead of it, stopped by the blocks. The runner caught in the light is seen: it runs as fast as a black oni
   // until it has lost sight of them for SEARCH_ALERT s, then goes back to its rounds
-  // マップ2's own oni, the 瞬間移動の鬼 (pink): far from the runner, every BLINK_EVERY s or so it jumps in closer, the spot
+  // マップ2's own oni, the 瞬間移動の鬼 (pink): far from the runner, every BLINK_EVERY s (the first BLINK_FIRST s after it steps out) it jumps in closer, the spot
   // it lands on lit BLINK_WARN s first. Never ahead of the runner on their way and never right on top of them (4-6
   // steps off by the streets), never off somewhere useless: on its own side of them, and well closer than it was
   const homeStory = () => MAP_CHOICE && ROUTE[townBase || mapSkin] === 'home' && stageN <= 3 && !daily && state !== 'title' && !(special && special.plain);
   const cyberStory = () => MAP_CHOICE && ROUTE[townBase || mapSkin] === 'cyber' && stageN <= 3 && !daily && state !== 'title' && !(special && special.plain);
-  const SEARCH_RATE = 0.12, SEARCH_LEN = 4.2, SEARCH_HALF = 0.4, SEARCH_ALERT = 3, SEARCH_WALK = 0.7;
-  const BLINK_RATE = 0.12, BLINK_EVERY = 4.5, BLINK_WARN = 0.8, BLINK_FAR = 8, BLINK_MIN = 4, BLINK_MAX = 6;
+  const SEARCH_LEN = 4.2, SEARCH_HALF = 0.4, SEARCH_ALERT = 3, SEARCH_WALK = 0.7;
+  const BLINK_EVERY = 10, BLINK_FIRST = 5, BLINK_WARN = 0.8, BLINK_FAR = 8, BLINK_MIN = 4, BLINK_MAX = 6;
   const BOMBER_NEAR = 1.7, BOMBER_FUSE = 1, BOMBER_RATE = [0.05, 0.05, 0.05], BOMBER_MAX = [1, 1, 1];   // (never more than one on the map at a time)
   // once lit, a bomber slows to 0.9 of the runner's speed: running straight off gets clear on stages 1-2, hesitating or a
   // dead end doesn't; on 花火の夜 (its bigger blast) it takes a dash
@@ -7228,8 +7228,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (bomber) { p = farRoad(); for (let k = 0; k < 8 && onThing(p); k++) p = farRoad(); }
     const kinds = k => enemies.filter(o => o[k] && !o.dead).length + pending.filter(o => o[k]).length;
     const own = !allBlack && !bomber && !liteIntro();
-    const search = own && homeStory() && kinds('search') < 1 && Math.random() < SEARCH_RATE;
-    const blink = own && cyberStory() && kinds('blink') < 1 && Math.random() < BLINK_RATE;
+    // (as often as the bomber: the same chance a ! and the same number on the map at most)
+    const search = own && homeStory() && kinds('search') < BOMBER_MAX[n] && Math.random() < BOMBER_RATE[n];
+    const blink = own && cyberStory() && kinds('blink') < BOMBER_MAX[n] && Math.random() < BOMBER_RATE[n];
     if (liteIntro()) { const k = LITE_INTRO[P.introN || 0]; P.introN = (P.introN || 0) + 1; if (k.shoot) { P.shotOnce = true; P.shootAt = null; } pending.push({ x: p.x, y: p.y, t: SPAWN_WARN, bomber: false, wave, intro: true, ...k }); return; }
     pending.push(allBlack ? { x: p.x, y: p.y, t: SPAWN_WARN, bomber: false, black: true, wave } : { x: p.x, y: p.y, t: SPAWN_WARN, bomber, search, blink, wave });
     if (rankPace()) pending[pending.length - 1].lv = nextWaveLv();
@@ -8186,7 +8187,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   // 瞬間移動の鬼: far off, now and then a jump in closer, where it will land lit BLINK_WARN s first
   function blinkStep(e) {
-    if (e.bk == null) e.bk = t + (e.tut ? 1.2 : BLINK_EVERY * (0.5 + Math.random() * 0.5));   // (in practice: the first jump soon)
+    if (e.bk == null) e.bk = t + (e.tut ? 1.2 : BLINK_FIRST - BLINK_WARN);   // (the first jump BLINK_FIRST s after it steps out; in practice sooner)
     const at = q => idx(Math.floor(q.x), Math.floor(q.y));
     if (e.tut && !e.blinked) { e.slowT = 0.2; e.slowK = 0.15; }   // (in practice: slow until its first jump, so the jump is seen)
     if (e.bkTo) {
@@ -8196,7 +8197,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       popAt(e.x, e.y, ['#ff6ad5', '#ffffff', '#ff6ad5'], 14, 1.5, 4.5);
       e.x = q.x; e.y = q.y; e.vx = e.vy = 0; e.fd = null; e.stun = Math.max(e.stun, 0.25); e.blinked = true;
       popAt(e.x, e.y, ['#ff6ad5', '#ffffff', '#ff6ad5'], 14, 1.5, 4.5);
-      tone(1200, 0.12, 'sine', 0.05, 300); e.bk = t + BLINK_EVERY * (0.85 + Math.random() * 0.3); return;
+      tone(1200, 0.12, 'sine', 0.05, 300); e.bk = t + BLINK_EVERY - BLINK_WARN; return;   // (jump to jump BLINK_EVERY s, its warning included)
     }
     if (t < e.bk || state !== 'play') return;
     const de = dist[at(e)];
@@ -12458,7 +12459,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { warp: true, say: '[ワープポイント]を踏むと|もう1つへ飛ぶ。乗ってみよう', set: () => tutWarpPlace(), go: () => tut.warped },
       { warp: true, say: '一度使うと[1分30秒]使えない。|使えると光る。少し待ってみよう', set: tutWarpBar, go: () => tut.wcool && !(warps[0].cool > 0) && !(warps[0].flash > 0.6) },
       { say: '[瞬間移動の鬼](ピンク)は、遠くにいると|近くへ[瞬間移動]してくる', info: true, set: () => { enemies.length = 0; tut.oni = []; } },
-      { say: '飛ぶ先は[ピンクの円]で予告される。|進む方向の先には飛んでこない', set: () => { enemies.length = 0; tut.oni = []; tutOni({ blink: true, at: tutSpot(11, 16) }); }, go: () => tut.oni.some(e => e.blinked) },
+      { say: '飛ぶ先は[ピンクの円]で予告される', set: () => { enemies.length = 0; tut.oni = []; tutOni({ blink: true, at: tutSpot(11, 16) }); }, go: () => tut.oni.some(e => e.blinked) },
       { btn: 'mine', say: '[爆弾]で倒してみよう', set: () => { tut.refill = true; }, go: tutDown },
       { say: '[1分]で出口が開く。|ワープで振り切って[鍵]を拾おう', end: true },
     ],
@@ -12475,7 +12476,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { btn: 'item', say: '[ランチャー]はボタンに触れて、|撃ちたい方向へ[はじく]と撃てる。|撃ってみよう', set: () => { if (!bag.includes('launcher')) bag.push('launcher'); itemSel = 'launcher'; }, go: () => S3.items > 0 },
       { say: '[◀ ▶]で使うアイテムを切り替えられる。|道に落ちるランチャーは10秒で消える', info: true },
       { say: '[サーチライト鬼]は赤い光を照らして、|ゆっくり見回りしている', info: true, set: () => { enemies.length = 0; tut.oni = []; } },
-      { say: '光に入ると見つかって、|[黒い鬼くらい速く]追ってくる。|光に入ってみよう', set: () => { if (!tut.oni.some(e => !e.dead)) tutOni({ search: true, at: tutSpot(4, 7) }); }, go: () => tut.oni.some(e => e.alert > 0) },
+      { say: '光に入ると見つかって、|[猛スピード]で追いかけてくる。|光に入ってみよう', set: () => { if (!tut.oni.some(e => !e.dead)) tutOni({ search: true, at: tutSpot(4, 7) }); }, go: () => tut.oni.some(e => e.alert > 0) },
       { say: '[建物の陰]に入って3秒見失わせると、|見回りに戻る', info: true },
       { btn: 'mine', say: '[爆弾]で倒してみよう', set: () => { tut.refill = true; }, go: tutDown },
       { say: '[1分]で右端に出口が開く。|[鍵]を拾って出口へ', end: true },
@@ -14161,8 +14162,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function rankInfo() {
     const sk = weekSkin(), route = ROUTE[sk], li = a => '<ul>' + a.filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>';
     const waves = [['0:00', '5体'], ['4:00', '1分ごとに1体ずつ増える(8:00で10体)']];
-    const own = { home: ['サーチライト鬼が出る(一度に1体まで)。赤い光で見回りし、光に入ると見つかって黒い鬼くらい速く追ってくる。3秒見失うと見回りに戻る', '落とし穴が2か所。ふたに乗って離れると開き、通った鬼をまとめて落とす(自分が落ちても確保)。一度使うと40秒使えない'],
-      cyber: ['瞬間移動の鬼(ピンク)が出る(一度に1体まで)。遠くにいると、逃走者の近く(道のりで4〜6マス、進む方向の先以外)へ瞬間移動してくる。飛ぶ先は0.8秒前にピンクの円で予告される', '落とし穴が2か所(使うと40秒使えない)', 'ワープポイントが2つ。触れるともう一方へ飛ぶ。一度使うと1分30秒使えない'],
+    const own = { home: ['サーチライト鬼が出る(出る割合は自爆鬼と同じ。一度に1体まで)。赤い光で見回りし、光に入ると見つかって黒い鬼くらい速く追ってくる。3秒見失うと見回りに戻る', '落とし穴が2か所。ふたに乗って離れると開き、通った鬼をまとめて落とす(自分が落ちても確保)。一度使うと40秒使えない'],
+      cyber: ['瞬間移動の鬼(ピンク)が出る(出る割合は自爆鬼と同じ。一度に1体まで)。遠くにいると10秒に1回、逃走者の近く(道のりで4〜6マス、進む方向の先以外)へ瞬間移動してくる。飛ぶ先は0.8秒前にピンクの円で予告される', '落とし穴が2か所(使うと40秒使えない)', 'ワープポイントが2つ。触れるともう一方へ飛ぶ。一度使うと1分30秒使えない'],
       shadow: ['影分身ダッシュが自動で使える。ダッシュした場所に影の分身が残り、近くの鬼が分身を追う', '落とし穴が2か所(使うと40秒使えない)', '先回りの鬼(黄色)は近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる。建物の影に入っても追ってくる'],
       fuse: ['落とし穴が2か所(使うと40秒使えない)', '自爆鬼(橙色)が出る。だんだん黒い鬼より速くなる。近づくと点滅して1秒後に爆発する(点滅中は逃走者の0.9倍の速さ)。爆発の範囲は爆弾の1.5倍', '自爆鬼の「!」は輪がオレンジ色で、逃走者からいちばん遠い場所に出る(「!」が出ている間に近づくと、近くで出てくる)', ...(weekStage() === 3 ? ['マップの上は川。橋は3本'] : weekStage() === 2 ? ['マップの真ん中にやぐら'] : [])] }[route] || [];
     $('rankInfoBody').innerHTML = `
@@ -14210,8 +14211,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (mapSkin === 'd4' && lms === 2) own.push('マップの真ん中にやぐらが建っている');
     if (mapSkin === 'd4' && lms === 3 || (lt && (lt.look === 'dusk' && !lt.dry || lt.river))) own.push('マップの上は川。向こう岸へは3本の橋で渡る');
     if (n <= 3 && route === 'shadow') own.push('先回りの鬼(黄色)は近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる。建物の影に入っても追ってくる', 'ダッシュが影分身ダッシュになる(その場に分身が残り、近くの鬼が分身を追う)');
-    if (n <= 3 && route === 'home') own.push('サーチライト鬼が出る(一度に1体まで)。赤い光で見回りし、光に入ると見つかって黒い鬼くらい速く追ってくる。3秒見失うと見回りに戻る');
-    if (n <= 3 && route === 'cyber') own.push('瞬間移動の鬼(ピンク)が出る(一度に1体まで)。遠くにいると、逃走者の近く(道のりで4〜6マス、進む方向の先以外)へ瞬間移動してくる。飛ぶ先は0.8秒前にピンクの円で予告される');
+    if (n <= 3 && route === 'home') own.push('サーチライト鬼が出る(出る割合は自爆鬼と同じ。一度に1体まで)。赤い光で見回りし、光に入ると見つかって黒い鬼くらい速く追ってくる。3秒見失うと見回りに戻る');
+    if (n <= 3 && route === 'cyber') own.push('瞬間移動の鬼(ピンク)が出る(出る割合は自爆鬼と同じ。一度に1体まで)。遠くにいると10秒に1回、逃走者の近く(道のりで4〜6マス、進む方向の先以外)へ瞬間移動してくる。飛ぶ先は0.8秒前にピンクの円で予告される');
     if (n <= 3 && route === 'fuse') own.push(`自爆鬼(橙色)が出る(一度に${BOMBER_MAX[n - 1]}体まで)。近づくと点滅して${BOMBER_FUSE}秒後に爆発する(点滅中は逃走者の${BOMBER_LIT}倍の速さ)。範囲は爆弾の1.5倍`, '自爆鬼の「!」は輪がオレンジ色で、逃走者からいちばん遠い場所に出る(「!」が出ている間に近づくと、近くで出てくる)', '自爆鬼を爆弾で倒すと誘爆して、まわりの鬼も倒せる', '爆発は花火になる');
     $('rankInfoBody').innerHTML = `
       ${sec(head, goal)}
