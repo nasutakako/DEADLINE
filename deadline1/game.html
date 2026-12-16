@@ -3384,7 +3384,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // steps off by the streets), never off somewhere useless: on its own side of them, and well closer than it was
   const homeStory = () => MAP_CHOICE && ROUTE[townBase || mapSkin] === 'home' && stageN <= 3 && !daily && state !== 'title' && !(special && special.plain);
   const cyberStory = () => MAP_CHOICE && ROUTE[townBase || mapSkin] === 'cyber' && stageN <= 3 && !daily && state !== 'title' && !(special && special.plain);
-  const SEARCH_LEN = 4.2, SEARCH_HALF = 0.4, SEARCH_ALERT = 3, SEARCH_LV = 5, SEARCH_LEAD = 3;
+  const SEARCH_LEN = 5, SEARCH_HALF = 0.45, SEARCH_ALERT = 4, SEARCH_GUESS = 4, SEARCH_LV = 5, SEARCH_LEAD = 3;
   const OWN_RATE = 0.1;   // (サーチライト鬼 and 瞬間移動の鬼: 1 ! in 10)
   const BLINK_EVERY = 10, BLINK_FIRST = 5, BLINK_WARN = 0.8, BLINK_FAR = 8, BLINK_MIN = 4, BLINK_MAX = 6;
   const BOMBER_NEAR = 1.7, BOMBER_FUSE = 1, BOMBER_RATE = [0.05, 0.05, 0.05], BOMBER_MAX = [1, 1, 1];   // (never more than one on the map at a time)
@@ -8190,12 +8190,16 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const slow = e.slowT > 0 ? e.slowK : 1;
     // seen: the chase, as fast as a black oni (the other oni no bar to it); where the runner was is kept
     if (seen) { if (!(e.alert > 0)) { tone(880, 0.12, 'square', 0.05, 1760); setTimeout(() => tone(880, 0.12, 'square', 0.05, 1760), 140); }
-      e.alert = SEARCH_ALERT; e.lsx = Math.floor(P.x); e.lsy = Math.floor(P.y); turn(P.x - e.x, P.y - e.y, 10); return false; }
+      e.alert = SEARCH_ALERT; e.lsx = Math.floor(P.x); e.lsy = Math.floor(P.y); e.lgx = null; { const pv = Math.hypot(P.vx, P.vy); if (pv > 0.5) { e.lhx = P.vx / pv; e.lhy = P.vy / pv; } else e.lhx = e.lhy = 0; } turn(P.x - e.x, P.y - e.y, 10); return false; }
     // lost: at that speed to where it last saw the runner, its light swept ahead; SEARCH_ALERT s of that and the light goes out
     if (e.alert > 0) {
       e.alert -= dt;
       if (e.alert <= 0) { e.lightOff = true; e.alert = 0; tone(300, 0.25, 'triangle', 0.05, 120); return false; }
-      if (walk(e.lsx, e.lsy)) searchGo(e, e.lsx, e.lsy, runnerSpeed() * BLACK_MULT * slow, dt);
+      // (at the spot: on the way the runner was going when last seen, up to SEARCH_GUESS tiles on — a guess, no more)
+      if (e.lgx == null && Math.floor(e.x) === e.lsx && Math.floor(e.y) === e.lsy) { e.lgx = e.lsx; e.lgy = e.lsy;
+        if (e.lhx || e.lhy) for (let k = 1; k <= SEARCH_GUESS; k++) { const x = Math.floor(e.lsx + 0.5 + e.lhx * k), y = Math.floor(e.lsy + 0.5 + e.lhy * k); if (!walk(x, y)) break; e.lgx = x; e.lgy = y; } }
+      const gx = e.lgx != null ? e.lgx : e.lsx, gy = e.lgx != null ? e.lgy : e.lsy;
+      if (walk(gx, gy)) searchGo(e, gx, gy, runnerSpeed() * BLACK_MULT * slow, dt);
       turn(e.vx, e.vy, 6); return true;
     }
     // its rounds: slowly, after the runner, aimed a little ahead of the way the runner is going (the farther off, the
@@ -12511,7 +12515,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { say: '[◀ ▶]で使うアイテムを切り替えられる。|道に落ちるランチャーは10秒で消える', info: true },
       { say: '[サーチライト鬼]は赤い光を照らして、|ゆっくり見回りしている', info: true, set: () => { enemies.length = 0; tut.oni = []; } },
       { say: '光に入ると見つかって、|[猛スピード]で追いかけてくる。|光に入ってみよう', set: () => { if (!tut.oni.some(e => !e.dead)) tutOni({ search: true, at: tutSpot(4, 7) }); }, go: () => tut.oni.some(e => e.alert > 0) },
-      { say: '[建物の陰]に入って3秒見失わせると、|サーチライトが消えて普通の鬼に戻る', info: true },
+      { say: '[建物の陰]に入って4秒見失わせると、|サーチライトが消えて普通の鬼に戻る', info: true },
       { btn: 'mine', say: '[爆弾]で倒してみよう', set: () => { tut.refill = true; }, go: tutDown },
       { say: '[1分]で右端に出口が開く。|[鍵]を拾って出口へ', end: true },
     ],
@@ -14196,7 +14200,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function rankInfo() {
     const sk = weekSkin(), route = ROUTE[sk], li = a => '<ul>' + a.filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>';
     const waves = [['0:00', '5体'], ['4:00', '1分ごとに1体ずつ増える(8:00で10体)']];
-    const own = { home: ['サーチライト鬼が出る(鬼が出るたびに10%。一度に1体まで)。赤い光で見回りし、光に入ると見つかって、ほかの鬼をすり抜けて猛スピードで追ってくる。3秒見失わせるとサーチライトが消えて普通の鬼に戻る', '落とし穴が2か所。ふたに乗って離れると開き、通った鬼をまとめて落とす(自分が落ちても確保)。一度使うと40秒使えない'],
+    const own = { home: ['サーチライト鬼が出る(鬼が出るたびに10%。一度に1体まで)。赤い光で見回りし、光に入ると見つかって、ほかの鬼をすり抜けて猛スピードで追ってくる。4秒見失わせるとサーチライトが消えて普通の鬼に戻る', '落とし穴が2か所。ふたに乗って離れると開き、通った鬼をまとめて落とす(自分が落ちても確保)。一度使うと40秒使えない'],
       cyber: ['瞬間移動の鬼(ピンク)が出る(鬼が出るたびに10%。一度に1体まで)。遠くにいると10秒に1回、逃走者の近く(道のりで4〜6マス、進む方向の先以外)へ瞬間移動してくる。飛ぶ先は0.8秒前にピンクの円で予告される', '落とし穴が2か所(使うと40秒使えない)', 'ワープポイントが2つ。触れるともう一方へ飛ぶ。一度使うと1分30秒使えない'],
       shadow: ['影分身ダッシュが自動で使える。ダッシュした場所に影の分身が残り、近くの鬼が分身を追う', '落とし穴が2か所(使うと40秒使えない)', '先回りの鬼(黄色)は近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる。建物の影に入っても追ってくる'],
       fuse: ['落とし穴が2か所(使うと40秒使えない)', '自爆鬼(橙色)が出る。だんだん黒い鬼より速くなる。近づくと点滅して1秒後に爆発する(点滅中は逃走者の0.9倍の速さ)。爆発の範囲は爆弾の1.5倍', '自爆鬼の「!」は輪がオレンジ色で、逃走者からいちばん遠い場所に出る(「!」が出ている間に近づくと、近くで出てくる)', ...(weekStage() === 3 ? ['マップの上は川。橋は3本'] : weekStage() === 2 ? ['マップの真ん中にやぐら'] : [])] }[route] || [];
@@ -14245,7 +14249,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (mapSkin === 'd4' && lms === 2) own.push('マップの真ん中にやぐらが建っている');
     if (mapSkin === 'd4' && lms === 3 || (lt && (lt.look === 'dusk' && !lt.dry || lt.river))) own.push('マップの上は川。向こう岸へは3本の橋で渡る');
     if (n <= 3 && route === 'shadow') own.push('先回りの鬼(黄色)は近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる。建物の影に入っても追ってくる', 'ダッシュが影分身ダッシュになる(その場に分身が残り、近くの鬼が分身を追う)');
-    if (n <= 3 && route === 'home') own.push('サーチライト鬼が出る(鬼が出るたびに10%。一度に1体まで)。赤い光で見回りし、光に入ると見つかって、ほかの鬼をすり抜けて猛スピードで追ってくる。3秒見失わせるとサーチライトが消えて普通の鬼に戻る');
+    if (n <= 3 && route === 'home') own.push('サーチライト鬼が出る(鬼が出るたびに10%。一度に1体まで)。赤い光で見回りし、光に入ると見つかって、ほかの鬼をすり抜けて猛スピードで追ってくる。4秒見失わせるとサーチライトが消えて普通の鬼に戻る');
     if (n <= 3 && route === 'cyber') own.push('瞬間移動の鬼(ピンク)が出る(鬼が出るたびに10%。一度に1体まで)。遠くにいると10秒に1回、逃走者の近く(道のりで4〜6マス、進む方向の先以外)へ瞬間移動してくる。飛ぶ先は0.8秒前にピンクの円で予告される');
     if (n <= 3 && route === 'fuse') own.push(`自爆鬼(橙色)が出る(一度に${BOMBER_MAX[n - 1]}体まで)。近づくと点滅して${BOMBER_FUSE}秒後に爆発する(点滅中は逃走者の${BOMBER_LIT}倍の速さ)。範囲は爆弾の1.5倍`, '自爆鬼の「!」は輪がオレンジ色で、逃走者からいちばん遠い場所に出る(「!」が出ている間に近づくと、近くで出てくる)', '自爆鬼を爆弾で倒すと誘爆して、まわりの鬼も倒せる', '爆発は花火になる');
     $('rankInfoBody').innerHTML = `
