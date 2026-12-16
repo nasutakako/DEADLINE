@@ -7836,7 +7836,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const dx = gx - e.x, dy = gy - e.y, dl = Math.hypot(dx, dy) || 1;
       // (a bomber runs faster still than the black one)
       // (while the runner is up in a ハイジャンプ, every oni slows right down)
-      const v = (e.search ? (e.alert > 0 ? runnerSpeed() * BLACK_MULT : searchSpd(es)) : e.black ? runnerSpeed() * BLACK_MULT : e.bomber ? (e.fuseT != null ? runnerSpeed() * BOMBER_LIT : bomberSpeed()) : Math.min(es * e.var, runnerSpeed() * PLAIN_MAX)) * (e.slowT > 0 ? e.slowK : 1) * (air ? JUMP_ONI : 1);
+      const v = (e.search && !e.lightOff ? (e.alert > 0 ? runnerSpeed() * BLACK_MULT : searchSpd(es)) : e.black ? runnerSpeed() * BLACK_MULT : e.bomber ? (e.fuseT != null ? runnerSpeed() * BOMBER_LIT : bomberSpeed()) : Math.min(es * e.var, runnerSpeed() * PLAIN_MAX)) * (e.slowT > 0 ? e.slowK : 1) * (air ? JUMP_ONI : 1);
       e.vx += (dx / dl * v - e.vx) * Math.min(1, dt * 12);
       e.vy += (dy / dl * v - e.vy) * Math.min(1, dt * 12);
       move(e, e.vx, e.vy, dt);
@@ -8166,7 +8166,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     return (dx * fx + dy * fy) / d > Math.cos(SEARCH_HALF) && clearLine(e.x, e.y, P.x, P.y);
   }
   // its rounds: to a street a way off, by the streets, slowly, the light turned the way it walks; seen, the chase (false)
-  const searchSpd = es => Math.min(es, waveSpd(SEARCH_LV));   // (unseen, or its light gone: no faster than the oni at Lv SEARCH_LV)
+  const searchSpd = es => Math.min(es, waveSpd(SEARCH_LV));   // (unseen: no faster than the oni at Lv SEARCH_LV; once its light is gone it moves as a plain oni)
   // (along the streets to (gx, gy) at speed v, its own field kept in e.pfd)
   function searchGo(e, gx0, gy0, v, dt) {
     const tx = Math.floor(e.x), ty = Math.floor(e.y), key = gx0 + ',' + gy0;
@@ -8181,7 +8181,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     return d;
   }
   function searchStep(e, dt, es) {
-    if (e.lightOff) return false;   // (shaken off once: its light gone for good, a plain chase from then on)
+    if (e.lightOff) return false;   // (shaken off once: its light gone for good, a plain oni from then on)
     const seen = state === 'play' && searchSees(e);
     const turn = (ax, ay, k) => { const l = Math.hypot(ax, ay); if (l < 0.01) return; searchFace(e); e.sfx += (ax / l - e.sfx) * Math.min(1, dt * k); e.sfy += (ay / l - e.sfy) * Math.min(1, dt * k); const n = Math.hypot(e.sfx, e.sfy) || 1; e.sfx /= n; e.sfy /= n; };
     const slow = e.slowT > 0 ? e.slowK : 1;
@@ -12500,7 +12500,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { say: '[◀ ▶]で使うアイテムを切り替えられる。|道に落ちるランチャーは10秒で消える', info: true },
       { say: '[サーチライト鬼]は赤い光を照らして、|ゆっくり見回りしている', info: true, set: () => { enemies.length = 0; tut.oni = []; } },
       { say: '光に入ると見つかって、|[猛スピード]で追いかけてくる。|光に入ってみよう', set: () => { if (!tut.oni.some(e => !e.dead)) tutOni({ search: true, at: tutSpot(4, 7) }); }, go: () => tut.oni.some(e => e.alert > 0) },
-      { say: '[建物の陰]に入って3秒見失わせると、|サーチライトが消える', info: true },
+      { say: '[建物の陰]に入って3秒見失わせると、|サーチライトが消えて普通の鬼に戻る', info: true },
       { btn: 'mine', say: '[爆弾]で倒してみよう', set: () => { tut.refill = true; }, go: tutDown },
       { say: '[1分]で右端に出口が開く。|[鍵]を拾って出口へ', end: true },
     ],
@@ -14185,7 +14185,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function rankInfo() {
     const sk = weekSkin(), route = ROUTE[sk], li = a => '<ul>' + a.filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>';
     const waves = [['0:00', '5体'], ['4:00', '1分ごとに1体ずつ増える(8:00で10体)']];
-    const own = { home: ['サーチライト鬼が出る(鬼が出るたびに10%。一度に1体まで)。赤い光で見回りし、光に入ると見つかって、ほかの鬼をすり抜けて猛スピードで追ってくる。3秒見失わせるとサーチライトが消える', '落とし穴が2か所。ふたに乗って離れると開き、通った鬼をまとめて落とす(自分が落ちても確保)。一度使うと40秒使えない'],
+    const own = { home: ['サーチライト鬼が出る(鬼が出るたびに10%。一度に1体まで)。赤い光で見回りし、光に入ると見つかって、ほかの鬼をすり抜けて猛スピードで追ってくる。3秒見失わせるとサーチライトが消えて普通の鬼に戻る', '落とし穴が2か所。ふたに乗って離れると開き、通った鬼をまとめて落とす(自分が落ちても確保)。一度使うと40秒使えない'],
       cyber: ['瞬間移動の鬼(ピンク)が出る(鬼が出るたびに10%。一度に1体まで)。遠くにいると10秒に1回、逃走者の近く(道のりで4〜6マス、進む方向の先以外)へ瞬間移動してくる。飛ぶ先は0.8秒前にピンクの円で予告される', '落とし穴が2か所(使うと40秒使えない)', 'ワープポイントが2つ。触れるともう一方へ飛ぶ。一度使うと1分30秒使えない'],
       shadow: ['影分身ダッシュが自動で使える。ダッシュした場所に影の分身が残り、近くの鬼が分身を追う', '落とし穴が2か所(使うと40秒使えない)', '先回りの鬼(黄色)は近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる。建物の影に入っても追ってくる'],
       fuse: ['落とし穴が2か所(使うと40秒使えない)', '自爆鬼(橙色)が出る。だんだん黒い鬼より速くなる。近づくと点滅して1秒後に爆発する(点滅中は逃走者の0.9倍の速さ)。爆発の範囲は爆弾の1.5倍', '自爆鬼の「!」は輪がオレンジ色で、逃走者からいちばん遠い場所に出る(「!」が出ている間に近づくと、近くで出てくる)', ...(weekStage() === 3 ? ['マップの上は川。橋は3本'] : weekStage() === 2 ? ['マップの真ん中にやぐら'] : [])] }[route] || [];
@@ -14234,7 +14234,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (mapSkin === 'd4' && lms === 2) own.push('マップの真ん中にやぐらが建っている');
     if (mapSkin === 'd4' && lms === 3 || (lt && (lt.look === 'dusk' && !lt.dry || lt.river))) own.push('マップの上は川。向こう岸へは3本の橋で渡る');
     if (n <= 3 && route === 'shadow') own.push('先回りの鬼(黄色)は近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる。建物の影に入っても追ってくる', 'ダッシュが影分身ダッシュになる(その場に分身が残り、近くの鬼が分身を追う)');
-    if (n <= 3 && route === 'home') own.push('サーチライト鬼が出る(鬼が出るたびに10%。一度に1体まで)。赤い光で見回りし、光に入ると見つかって、ほかの鬼をすり抜けて猛スピードで追ってくる。3秒見失わせるとサーチライトが消える');
+    if (n <= 3 && route === 'home') own.push('サーチライト鬼が出る(鬼が出るたびに10%。一度に1体まで)。赤い光で見回りし、光に入ると見つかって、ほかの鬼をすり抜けて猛スピードで追ってくる。3秒見失わせるとサーチライトが消えて普通の鬼に戻る');
     if (n <= 3 && route === 'cyber') own.push('瞬間移動の鬼(ピンク)が出る(鬼が出るたびに10%。一度に1体まで)。遠くにいると10秒に1回、逃走者の近く(道のりで4〜6マス、進む方向の先以外)へ瞬間移動してくる。飛ぶ先は0.8秒前にピンクの円で予告される');
     if (n <= 3 && route === 'fuse') own.push(`自爆鬼(橙色)が出る(一度に${BOMBER_MAX[n - 1]}体まで)。近づくと点滅して${BOMBER_FUSE}秒後に爆発する(点滅中は逃走者の${BOMBER_LIT}倍の速さ)。範囲は爆弾の1.5倍`, '自爆鬼の「!」は輪がオレンジ色で、逃走者からいちばん遠い場所に出る(「!」が出ている間に近づくと、近くで出てくる)', '自爆鬼を爆弾で倒すと誘爆して、まわりの鬼も倒せる', '爆発は花火になる');
     $('rankInfoBody').innerHTML = `
