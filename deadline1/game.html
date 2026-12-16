@@ -4607,9 +4607,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const FULL_L = ['.padbase', '#padInfo', '#misBox'], FULL_R = ['.controls', 'nav.sys', 'header.hud .clock'];
   const FULL_OV = { '-1': -0.04, '1': -0.04 };   // (how much of the bottom panel on each side lies over the map: the stick, the dash)
   const fullOver = () => { const p = $('pad'); return !!(p && p.offsetWidth && p.offsetLeft + p.offsetWidth > stage.offsetLeft + 2); };   // (the stage reaching under the side columns)
-  // the start's show (a fresh run, the map leaning): the map lying flat leans back, its blocks rise, the panels pop
-  // up from the bottom one after another, and then the 3-2-1
-  const INTRO_TILT = [0, 0.85], INTRO_RISE = [0.45, 1.3], INTRO_POP0 = 1.15, INTRO_POP = 0.13;
+  // the start's show (a fresh run, the map leaning): the panels pop up from the bottom one after another, then the
+  // flat map's blocks rise, and then the 3-2-1
+  const INTRO_TILT = [0, 0.85], INTRO_RISE_D = 0.85, INTRO_POP0 = 0.2, INTRO_POP = 0.13;
+  let INTRO_RISE = [9, 9 + INTRO_RISE_D];   // (set once the panels are counted: right after the last one has popped)
   var introT = -1, introD = 9, introPops = false;   // (time into the show, -1 when none)
   const ease = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
   const introRise = () => introT < 0 ? 1 : ease((introT - INTRO_RISE[0]) / (INTRO_RISE[1] - INTRO_RISE[0]));
@@ -4618,7 +4619,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const e = ease((introT - INTRO_TILT[0]) / (INTRO_TILT[1] - INTRO_TILT[0])), h = ROWS * T, s0 = Math.min(1, Math.max(0.3, (TILT.top + TILT.Oy - 4) / h));
     return `perspective(${TILT.P}px) rotateX(${(TILT_TH * e).toFixed(4)}rad) scale(${(s0 + (1 - s0) * e).toFixed(4)})`;
   }
-  function introBegin() { introT = 0; introPops = true; $('tiltw').style.transform = introTilt(); }
+  function introBegin() { introT = 0; introPops = true; INTRO_RISE = [9, 9 + INTRO_RISE_D]; $('tiltw').style.transform = introTilt(); }
   function introPop() {   // (on the show's first frame: the missions' box is drawn by then)
     // the panels from the bottom up, both sides at once: each its turn, a pop
     const els = [...document.querySelectorAll('.padbase, #padInfo > .pi, #misBox, .controls > *, nav.sys > *, header.hud > .clock')].filter(e => e.offsetWidth && getComputedStyle(e).display !== 'none');
@@ -4628,7 +4629,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (const sd of sides) { sd.sort((a, b) => b[0] - a[0]); sd.forEach(([, e], k) => { const d = INTRO_POP0 + k * INTRO_POP; n = Math.max(n, k);
       e.style.animation = `${e.matches('.padbase') ? 'introFade' : 'introPop'} .3s ease-out ${d.toFixed(2)}s both`; setTimeout(() => { e.style.animation = ''; }, (d + 0.4) * 1000);
       if (sd === sides[0] || !sides[0].length) setTimeout(() => tone(520 + k * 70, 0.05, 'sine', 0.05), d * 1000); }); }
-    introD = INTRO_POP0 + n * INTRO_POP + 0.45;
+    const r0 = INTRO_POP0 + n * INTRO_POP + 0.4; INTRO_RISE = [r0, r0 + INTRO_RISE_D];
+    setTimeout(() => { if (introT >= 0) { tone(110, 0.5, 'sawtooth', 0.04, 220); noise(0.45, 0.04); } }, r0 * 1000);   // (the blocks' rumble)
+    introD = r0 + INTRO_RISE_D + 0.2;
   }
   function introEnd() {
     introT = -1; introPops = false; $('tiltw').style.transform = introTilt();
