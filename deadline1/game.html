@@ -3378,7 +3378,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // マップ1's own oni, the サーチライト鬼: it walks the streets slowly, a red searchlight (red so it shows by day too)
   // thrown ahead of it, stopped by the blocks, at no more than Lv SEARCH_LV's pace. The runner caught in the light is
   // seen: marked for SEARCH_MARK s (a target on them), and till the mark is gone it runs straight after them as fast as
-  // a bomber, through the other oni; then its light goes out for good and it chases on as a plain oni
+  // a black oni, through the other oni; then its light goes out for good and it chases on as a plain oni
   // マップ2's own oni, the 瞬間移動の鬼 (pink): far from the runner, every BLINK_EVERY s (the first BLINK_FIRST s after it steps out) it jumps in closer, the spot
   // it lands on lit BLINK_WARN s first. Never ahead of the runner on their way and never right on top of them (4-6
   // steps off by the streets), never off somewhere useless: on its own side of them, and well closer than it was
@@ -7868,7 +7868,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const dx = gx - e.x, dy = gy - e.y, dl = Math.hypot(dx, dy) || 1;
       // (a bomber runs faster still than the black one)
       // (while the runner is up in a ハイジャンプ, every oni slows right down)
-      const v = (e.search && !e.lightOff ? (e.alert > 0 ? bomberSpeed() : searchSpd(es)) : e.black ? runnerSpeed() * BLACK_MULT : e.bomber ? (e.fuseT != null ? runnerSpeed() * BOMBER_LIT : bomberSpeed()) : Math.min(es * e.var, runnerSpeed() * PLAIN_MAX)) * (e.slowT > 0 ? e.slowK : 1) * (air ? JUMP_ONI : 1);
+      const v = (e.search && !e.lightOff ? (e.alert > 0 ? runnerSpeed() * BLACK_MULT : searchSpd(es)) : e.black ? runnerSpeed() * BLACK_MULT : e.bomber ? (e.fuseT != null ? runnerSpeed() * BOMBER_LIT : bomberSpeed()) : Math.min(es * e.var, runnerSpeed() * PLAIN_MAX)) * (e.slowT > 0 ? e.slowK : 1) * (air ? JUMP_ONI : 1);
       e.vx += (dx / dl * v - e.vx) * Math.min(1, dt * 12);
       e.vy += (dy / dl * v - e.vy) * Math.min(1, dt * 12);
       move(e, e.vx, e.vy, dt);
@@ -8218,7 +8218,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const turn = (ax, ay, k) => { const l = Math.hypot(ax, ay); if (l < 0.01) return; searchFace(e); e.sfx += (ax / l - e.sfx) * Math.min(1, dt * k); e.sfy += (ay / l - e.sfy) * Math.min(1, dt * k); const n = Math.hypot(e.sfx, e.sfy) || 1; e.sfx /= n; e.sfy /= n; };
     const slow = e.slowT > 0 ? e.slowK : 1;
     // seen: the runner marked for SEARCH_MARK s (once: seen again meanwhile, no longer). Till the mark is gone it runs
-    // straight after the runner, as fast as a bomber, through the other oni (false: the plain chase, at that speed);
+    // straight after the runner, as fast as a black oni, through the other oni (false: the plain chase, at that speed);
     // then its light goes out for good
     if (seen && !(e.alert > 0)) { e.alert = SEARCH_MARK; tone(880, 0.12, 'square', 0.05, 1760); setTimeout(() => tone(880, 0.12, 'square', 0.05, 1760), 140); }
     if (e.alert > 0) {
