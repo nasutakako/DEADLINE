@@ -10869,6 +10869,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
     // (the runner, drawn here on the ground; up in a ハイジャンプ, over the oni after them, its shadow left down here)
     const drawRunner = () => {
+      // (the way it looks: after the stick, but smoothed and still under a few degrees, so a finger's tremor on the stick
+      // does not set the eye and what it wears shaking)
+      { const want = P.fx || P.fy ? Math.atan2(P.fy, P.fx) : -Math.PI / 2, dtl = Math.min(0.1, Math.max(0, now - (P.lookT ?? now)));
+        P.lookT = now;
+        if (P.lookA == null) P.lookA = want;
+        let df = want - P.lookA; df -= Math.round(df / (Math.PI * 2)) * Math.PI * 2;
+        if (Math.abs(df) > 0.14) P.lookA += df * Math.min(1, dtl * 16); }
+      const lookA = P.lookA, lfx = Math.cos(lookA), lfy = Math.sin(lookA);
       thunderAura(now);
       const look = runnerLook(now);
       const down = state === 'caught' || state === 'over';
@@ -10935,16 +10943,16 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const gone = hopShow && gz < 0.04;   // (fully shrunk into the exit: nothing left of it)
       if (gone) ctx.globalAlpha = 0;
       if (gz !== 1) { ctx.save(); ctx.translate(P.x, P.y); ctx.scale(Math.max(gz, 0.01), Math.max(gz, 0.01)); ctx.translate(-P.x, -P.y); }
-      if (!down) skinUnder(look, P.x, P.y, P.r, now, P.fx || P.fy ? Math.atan2(P.fy, P.fx) : -Math.PI / 2);
-      if (!down && acc) skinUnder(acc, P.x, P.y, P.r, now, P.fx || P.fy ? Math.atan2(P.fy, P.fx) : -Math.PI / 2);
+      if (!down) skinUnder(look, P.x, P.y, P.r, now, lookA);
+      if (!down && acc) skinUnder(acc, P.x, P.y, P.r, now, lookA);
       // 瞬身: while dashing the runner is gone, and there for an instant now and then
       const blink = !down && P.dashT > 0 && dashFx() === 'dash_blink', seen = Math.floor(now * 16) % 3 === 0;
       if (blink) ctx.globalAlpha = seen ? 1 : 0.18;
       else if (hopShow) ctx.globalAlpha = gone ? 0 : Math.floor(hopShow.k / 0.075) % 2 === 1 ? 0.25 : 1;   // (through the exit: blinking as it shrinks)
       // caught: the runner keeps its own skin, washed grey and dimmed (not the standard ball in grey)
       metalBall(P.x, P.y, P.r, look.m);
-      skinOver(look, P.x, P.y, P.r, now, P.fx || P.fy ? Math.atan2(P.fy, P.fx) : -Math.PI / 2);
-      if (acc) skinOver(acc, P.x, P.y, P.r, now, P.fx || P.fy ? Math.atan2(P.fy, P.fx) : -Math.PI / 2);
+      skinOver(look, P.x, P.y, P.r, now, lookA);
+      if (acc) skinOver(acc, P.x, P.y, P.r, now, lookA);
       if (down) { ctx.fillStyle = 'rgba(70,76,86,0.55)'; ctx.beginPath(); ctx.arc(P.x, P.y, P.r * 1.02, 0, Math.PI * 2); ctx.fill(); }
       ctx.globalAlpha = 1;
       if (gz !== 1) ctx.restore();
@@ -10967,10 +10975,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
           ctx.fillStyle = `rgba(250,248,248,${0.55 * (1 - u)})`; ctx.beginPath(); ctx.arc(sx, sy, P.r * (0.25 + u * 0.45), 0, Math.PI * 2); ctx.fill();
         }
       }
-      const fl = Math.hypot(P.fx, P.fy) || 1;
       ctx.fillStyle = '#0c0f16';
       // (the ladybug has its own head for this)
-      if (look.fx !== 'lady' && look.fx !== 'shopstar' && look.fx !== 'mouse' && look.fx !== 'soccer' && look.fx !== 'soccer_c' && look.fx !== 'ball_c') { ctx.beginPath(); ctx.arc(P.x + P.fx / fl * 0.12, P.y + P.fy / fl * 0.12, 0.07, 0, Math.PI * 2); ctx.fill(); }
+      if (look.fx !== 'lady' && look.fx !== 'shopstar' && look.fx !== 'mouse' && look.fx !== 'soccer' && look.fx !== 'soccer_c' && look.fx !== 'ball_c') { ctx.beginPath(); ctx.arc(P.x + lfx * 0.12, P.y + lfy * 0.12, 0.07, 0, Math.PI * 2); ctx.fill(); }
       if (P.barrier) drawBarrier(P.x, P.y, now);
       // 影踏み: hidden in a building's shadow, out of the shadow oni's sight
       if (false && shadeMap && shadeAt(P.x, P.y) && enemies.some(e => e.shade)) { ctx.strokeStyle = `rgba(170,130,255,${0.5 + Math.sin(now * 4) * 0.2})`; ctx.lineWidth = 0.04; ctx.setLineDash([0.1, 0.08]); ctx.beginPath(); ctx.arc(P.x, P.y, P.r + 0.2, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
