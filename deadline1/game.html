@@ -4918,8 +4918,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   // (STAGE4's turned town: each lantern drawn as one — a paper body lit from inside, its ribs, the black caps top and
   // bottom, the cord it hangs from and a short tassel, a soft halo round it)
-  // a paper lantern seen from straight above: a round of lit paper, its ribs as rings, the black cap in the middle with
-  // the cord going up from it
+  // a paper lantern seen from straight above: a round of lit paper, its ribs as rings
   function lanternTop(m, cx, cy, r) {
     const h = m.createRadialGradient(cx, cy, 0, cx, cy, r * 3.4); h.addColorStop(0, 'rgba(255,170,80,0.38)'); h.addColorStop(1, 'rgba(255,120,50,0)'); m.fillStyle = h; m.fillRect(cx - r * 3.4, cy - r * 3.4, r * 6.8, r * 6.8);
     const g = m.createRadialGradient(cx, cy, r * 0.2, cx, cy, r);
@@ -4927,8 +4926,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     m.fillStyle = g; m.beginPath(); m.arc(cx, cy, r, 0, Math.PI * 2); m.fill();
     m.strokeStyle = 'rgba(110,25,10,0.5)'; m.lineWidth = r * 0.08;
     for (const k of [0.55, 0.78]) { m.beginPath(); m.arc(cx, cy, r * k, 0, Math.PI * 2); m.stroke(); }
-    m.fillStyle = '#1a0d07'; m.beginPath(); m.arc(cx, cy, r * 0.36, 0, Math.PI * 2); m.fill();
-    m.fillStyle = 'rgba(255,220,160,0.35)'; m.beginPath(); m.arc(cx, cy, r * 0.12, 0, Math.PI * 2); m.fill();   // (the cord's knot, catching the light)
   }
   function fadeLanternBodies(m) {
     if (TILT.on && !FLAT_TOWN) { lant3 = true; return; }   // (in the leaning town they hang up off the street: drawn with the blocks)
@@ -7830,7 +7827,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // speed closing the gap)
       if (e.lag == null) e.lag = e.bomber || e.black ? 0.1 + Math.random() * 0.05 : 0.3 + Math.random() * 0.18;
       const trail = !amb && !close && dRun < 6;
-      const T = trail ? trailAt(e.lag) : null;
+      // (a サーチライト鬼 with the runner marked: only a short beat behind, as a bomber, so its speed closes the gap;
+      // its own longer beat would hold it at the runner's pace right behind them)
+      const T = trail ? trailAt(e.search && !e.lightOff && e.alert > 0 ? 0.1 : e.lag) : null;
       const sight = trail && clearLine(e.x, e.y, T.x, T.y);
       e.think = (e.think || 0) - dt;
       if (trail && !sight && (e.think <= 0 || !e.fd)) {
@@ -10976,11 +10975,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // 影踏み: hidden in a building's shadow, out of the shadow oni's sight
       if (false && shadeMap && shadeAt(P.x, P.y) && enemies.some(e => e.shade)) { ctx.strokeStyle = `rgba(170,130,255,${0.5 + Math.sin(now * 4) * 0.2})`; ctx.lineWidth = 0.04; ctx.setLineDash([0.1, 0.08]); ctx.beginPath(); ctx.arc(P.x, P.y, P.r + 0.2, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
       if (P.inv > 0 && Math.sin(now * 30) > 0) { ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(P.x, P.y, P.r + 0.12, 0, Math.PI * 2); ctx.stroke(); }
-      // the サーチライト鬼's target on the runner while marked: a red sight turning slowly round them, its ring the time
-      // left of the mark
+      // the サーチライト鬼's target on the runner while marked: a red sight, its ring the time left of the mark. Put on, it
+      // comes in wide and spinning and closes onto them over MARK_FOCUS s, slowing as it comes into focus
       { const mk = !down && enemies.find(e => e.search && !e.lightOff && !e.dead && e.alert > 0);
-        if (mk) { const R = P.r + 0.3, f = rp ? 1 : Math.min(1, mk.alert / SEARCH_MARK), a0 = now * 1.2;
-          ctx.save(); ctx.lineCap = 'round';
+        if (mk) { const MARK_FOCUS = 0.9, u = rp ? 1 : Math.min(1, (SEARCH_MARK - mk.alert) / MARK_FOCUS), ez = 1 - (1 - u) ** 3;
+          const R = P.r + 0.3 + (1 - ez) * 1.3, f = rp ? 1 : Math.min(1, mk.alert / SEARCH_MARK), a0 = now * 1.2 + (1 - ez) * Math.PI * 3;
+          ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha = 0.35 + 0.65 * ez;
           ctx.strokeStyle = 'rgba(255,40,40,0.3)'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(P.x, P.y, R, 0, Math.PI * 2); ctx.stroke();
           ctx.strokeStyle = 'rgba(255,40,40,0.95)'; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.arc(P.x, P.y, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f); ctx.stroke();
           ctx.lineWidth = 0.05; ctx.beginPath();
