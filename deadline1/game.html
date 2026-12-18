@@ -340,8 +340,10 @@ body.leaning .hud, body.leaning .pad, body.leaning .sys, body.leaning .controls 
 @media (min-aspect-ratio: 5/4) and (pointer: coarse) {
   body.fullmap .stage { grid-column: 1 / -1; grid-row: 1 / -1; }
   /* (floating over the map: a soft shadow cast on the map below each one, and a faint light along its underside) */
-  body.fullmap header.hud { filter: drop-shadow(0 10px 6px rgba(0,0,0,.9)); }   /* (the time, bare letters: only the soft shadow) */
-  body.fullmap #padInfo, body.fullmap .padbase, body.fullmap nav.sys, body.fullmap .controls { filter: drop-shadow(0 3px 0 rgba(0,0,0,.95)) drop-shadow(0 2px 0 rgba(140,200,255,.25)) drop-shadow(0 16px 7px rgba(0,0,0,.95)) drop-shadow(0 30px 18px rgba(0,0,0,.7)); }
+  /* (one hard shadow each, no blur: a blurred shadow is drawn again whenever what is in the panel changes, which on a
+     phone is every frame — the time, the counts, the buttons) */
+  body.fullmap header.hud { filter: drop-shadow(0 3px 0 rgba(0,0,0,.9)); }   /* (the time, bare letters) */
+  body.fullmap #padInfo, body.fullmap .padbase, body.fullmap nav.sys, body.fullmap .controls { filter: drop-shadow(0 3px 0 rgba(0,0,0,.95)); }
   body.fullmap .pad { background: none !important; box-shadow: none !important; border-color: transparent !important; }   /* (the column itself: nothing of it over the map) */
   body.fullmap .padinfo > *, body.fullmap header.hud > *, body.fullmap nav.sys > *, body.fullmap .controls > *, body.fullmap .padbase { opacity: 1; transition: opacity .25s; }
   /* (the buttons sharing the column's height left under 停止 evenly) */
@@ -4598,6 +4600,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // D3: the runner, the oni, the items and their effects stood up off the map (raised, shadowed, domes of fire): off —
   // drawn flat as they always were; only the blocks stand
   const D3 = false;
+  // the town lies flat (no buildings standing up off the map); the screen's layout over the whole map kept
+  const FLAT_TOWN = true;
   const TILT_TH = 0, TILT_KP = 2.3, TILT = { on: false, P: 1, Ox: 0, Oy: 0, top: 0 };
   const tiltWant = () => { const c = document.body.classList; return !c.contains('ontitle') && !c.contains('picking') && !c.contains('replaying'); };
   const tiltFit = () => Math.cos(TILT_TH) * TILT_KP / (TILT_KP + Math.sin(TILT_TH));   // (how much shorter it shows)
@@ -4630,6 +4634,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       e.style.animation = `${e.matches('.padbase') ? 'introFade' : 'introPop'} .3s ease-out ${d.toFixed(2)}s both`; setTimeout(() => { e.style.animation = ''; }, (d + 0.4) * 1000);
       if (sd === sides[0] || !sides[0].length) setTimeout(() => tone(520 + k * 70, 0.05, 'sine', 0.05), d * 1000); }); }
     const r0 = INTRO_POP0 + n * INTRO_POP + 0.4; INTRO_RISE = [r0, r0 + INTRO_RISE_D];
+    if (FLAT_TOWN) { introD = INTRO_POP0 + n * INTRO_POP + 0.45; return; }   // (the town flat: no blocks to rise, the 3-2-1 right after the panels)
     setTimeout(() => { if (introT >= 0) { tone(110, 0.5, 'sawtooth', 0.04, 220); noise(0.45, 0.04); } }, r0 * 1000);   // (the blocks' rumble)
     introD = r0 + INTRO_RISE_D + 0.2;
   }
@@ -4814,12 +4819,15 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const GZ = mapSkin === 'd4' ? GRASS4 : GRASS0;   // (STAGE4's grass darker than STAGE1's)
     const c = mapCache.getContext('2d'), WF = mapCache.width, HF = mapCache.height, [X0, Y0, Wd, Hd] = pxRect(WF, HF), im = c.getImageData(X0, Y0, Wd, Hd), d = im.data;
     const tw = WF / COLS, th = HF / ROWS, cls = new Uint8Array(Wd * Hd);
-    for (let py = 0; py < Hd; py++) { const ty = Math.min(ROWS - 1, Math.floor((py + Y0) / th)); const rv = green && riverOn && ty >= 3 && ty <= 6; for (let px = 0; px < Wd; px++) cls[py * Wd + px] = rv ? 2 : grid[idx(Math.min(COLS - 1, Math.floor((px + X0) / tw)), ty)] === 1 ? 1 : 0; }
+    // (each pixel's tile column and row worked out once, not per pixel)
+    const txs = new Int32Array(Wd), tys = new Int32Array(Hd); for (let px = 0; px < Wd; px++) txs[px] = Math.min(COLS - 1, Math.floor((px + X0) / tw)); for (let py = 0; py < Hd; py++) tys[py] = Math.min(ROWS - 1, Math.floor((py + Y0) / th));
+    for (let py = 0; py < Hd; py++) { const ty = tys[py], row = ty * COLS, rv = green && riverOn && ty >= 3 && ty <= 6, o = py * Wd; for (let px = 0; px < Wd; px++) cls[o + px] = rv ? 2 : grid[row + txs[px]] === 1 ? 1 : 0; }
     const mkey = 'ms3' + road + '|' + block + '|' + green + '|' + WF + 'x' + HF, memo = passMemo[mkey];
     if (mapPatch && !memo) passMemo.miss = true;
     let sr, sb, gsh = null, gt = new Uint8Array(COLS * ROWS);
     if (mapPatch && memo) ({ sr, sb, gsh, gt } = memo); else {   // (2: STAGE4's river in its starting town, a class of its own)
-    const med = k => { const ch = [[], [], []]; for (let i = 0; i < cls.length; i += 7) if (cls[i] === k) for (let j = 0; j < 3; j++) ch[j].push(d[i * 4 + j]); return ch.map(a => { a.sort((p, q) => p - q); return a[a.length >> 1] || 0; }); };
+    const hmed = (h, n) => { if (!n) return 0; const m = n >> 1; let c = 0; for (let v = 0; v < 256; v++) { c += h[v]; if (c > m) return v; } return 255; };   // (the middle of n whole values 0..255 counted in h: as sorting them would give)
+    const med = k => { const h = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)]; let n = 0; for (let i = 0; i < cls.length; i += 7) if (cls[i] === k) { n++; for (let j = 0; j < 3; j++) h[j][d[i * 4 + j]]++; } return h.map(a => hmed(a, n)); };
     sr = med(0).map((v, j) => road[j] - v); sb = med(1).map((v, j) => block[j] - v);
     // (green: the grass tiles — any open tile whose own colour leans green — all moved by the one step that brings their
     // usual colour to the one grass green, so the grass is one even colour, its blades kept)
@@ -4840,21 +4848,23 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         if (lawn || comp.length >= 6 && comp.filter(t => gr[t]).length * 3 >= comp.length) for (const t of comp) gt[t] = 1;   // (a scrap of a few tiles is no lawn: a pad's glow, not grass)
       }
       if (riverOn) for (let x = 0; x < COLS; x++) if (grid[idx(x, 7)] !== 1) gt[idx(x, 7)] = 1;   // (STAGE4's grass bank below the river, end to end)
-      const ch = [[], [], []];
-      for (let i = 0; i < cls.length; i += 7) { const px = i % Wd, py = (i / Wd) | 0; if (!gt[idx(Math.min(COLS - 1, Math.floor(px / tw)), Math.min(ROWS - 1, Math.floor(py / th)))]) continue; for (let k = 0; k < 3; k++) ch[k].push(d[i * 4 + k]); }
-      if (ch[0].length) gsh = ch.map(a => { a.sort((p, q) => p - q); return a[a.length >> 1]; });   // (the grass's usual colour, as it came)
+      const hg = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)]; let ng = 0;
+      for (let i = 0; i < cls.length; i += 7) { const px = i % Wd, py = (i / Wd) | 0; if (!gt[idx(Math.min(COLS - 1, Math.floor(px / tw)), Math.min(ROWS - 1, Math.floor(py / th)))]) continue; ng++; for (let k = 0; k < 3; k++) hg[k][d[i * 4 + k]]++; }
+      if (ng) gsh = hg.map(a => hmed(a, ng));   // (the grass's usual colour, as it came)
     }
     if (!mapPatch) passMemo[mkey] = { sr, sb, gsh, gt: gt.slice() }; }
     const d0 = gsh ? d.slice() : null;   // (the colours as they came, to tell a blade from its ground)
     const sv = RIVER_LIFT;   // (the river: lifted a little, so the water reads lighter than the blocks)
-    for (let i = 0; i < cls.length; i++) {
-      let s = cls[i] === 2 ? sv : cls[i] ? sb : sr; const o = i * 4;
-      if (gsh && !cls[i]) { const px = i % Wd + X0, py = ((i / Wd) | 0) + Y0; if (gt[idx(Math.min(COLS - 1, Math.floor(px / tw)), Math.min(ROWS - 1, Math.floor(py / th)))]) { const dr = d[o] - gsh[0], dg = d[o + 1] - gsh[1], db = d[o + 2] - gsh[2], g0 = d0[o + 1], nb = (d0[o + 9] + d0[o - 7] + d0[o + Wd * 8 + 1] + d0[o - Wd * 8 + 1]) / 4, blade = dg > 4 && dg >= dr && dg >= db && g0 - nb > 5;   // (a blade is a thin bright stroke: brighter than the grass 2 px round it, not a lamp's soft pool)
+    // (d clamps and rounds what is put in it: the shift needs no clamping of its own)
+    const s0r = sr[0], s1r = sr[1], s2r = sr[2], s0b = sb[0], s1b = sb[1], s2b = sb[2], s0v = sv[0], s1v = sv[1], s2v = sv[2];
+    for (let py = 0, i = 0; py < Hd; py++) { const row = tys[py] * COLS; for (let px = 0; px < Wd; px++, i++) {
+      const cl = cls[i], o = i * 4;
+      if (gsh && !cl) { if (gt[row + txs[px]]) { const dr = d[o] - gsh[0], dg = d[o + 1] - gsh[1], db = d[o + 2] - gsh[2], g0 = d0[o + 1], nb = (d0[o + 9] + d0[o - 7] + d0[o + Wd * 8 + 1] + d0[o - Wd * 8 + 1]) / 4, blade = dg > 4 && dg >= dr && dg >= db && g0 - nb > 5;   // (a blade is a thin bright stroke: brighter than the grass 2 px round it, not a lamp's soft pool)
           if (blade) { const k = Math.min(1, dg / 30); d[o] = Math.min(255, Math.round(GZ[0] + dg * 1.1 + 6 * k)); d[o + 1] = Math.min(255, Math.round(GZ[1] + dg * 1.6)); d[o + 2] = Math.min(255, Math.round(GZ[2] + dg * 0.3)); }   // (the short blades: a bright yellow-green, as they were)
           else for (let k = 0; k < 3; k++) d[o + k] = Math.max(0, Math.min(255, Math.round(GZ[k] + (d[o + k] - gsh[k]) * 0.35)));
           continue; } }   // (the rest of it, and the light over it, kept faint: the green even)
-      d[o] = Math.max(0, Math.min(255, d[o] + s[0])); d[o + 1] = Math.max(0, Math.min(255, d[o + 1] + s[1])); d[o + 2] = Math.max(0, Math.min(255, d[o + 2] + s[2]));
-    }
+      if (cl === 0) { d[o] += s0r; d[o + 1] += s1r; d[o + 2] += s2r; } else if (cl === 1) { d[o] += s0b; d[o + 1] += s1b; d[o + 2] += s2b; } else { d[o] += s0v; d[o + 1] += s1v; d[o + 2] += s2v; }
+    } }
     c.putImageData(im, X0, Y0);
   }
   let fadeLanterns = [], festHue = false;
@@ -4899,8 +4909,21 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   // (STAGE4's turned town: each lantern drawn as one — a paper body lit from inside, its ribs, the black caps top and
   // bottom, the cord it hangs from and a short tassel, a soft halo round it)
+  // a paper lantern seen from straight above: a round of lit paper, its ribs as rings, the black cap in the middle with
+  // the cord going up from it
+  function lanternTop(m, cx, cy, r) {
+    const h = m.createRadialGradient(cx, cy, 0, cx, cy, r * 3.4); h.addColorStop(0, 'rgba(255,170,80,0.38)'); h.addColorStop(1, 'rgba(255,120,50,0)'); m.fillStyle = h; m.fillRect(cx - r * 3.4, cy - r * 3.4, r * 6.8, r * 6.8);
+    const g = m.createRadialGradient(cx, cy, r * 0.2, cx, cy, r);
+    g.addColorStop(0, '#fff2c0'); g.addColorStop(0.45, '#ffad48'); g.addColorStop(0.8, '#e2432a'); g.addColorStop(1, '#7e170e');
+    m.fillStyle = g; m.beginPath(); m.arc(cx, cy, r, 0, Math.PI * 2); m.fill();
+    m.strokeStyle = 'rgba(110,25,10,0.5)'; m.lineWidth = r * 0.08;
+    for (const k of [0.55, 0.78]) { m.beginPath(); m.arc(cx, cy, r * k, 0, Math.PI * 2); m.stroke(); }
+    m.fillStyle = '#1a0d07'; m.beginPath(); m.arc(cx, cy, r * 0.36, 0, Math.PI * 2); m.fill();
+    m.fillStyle = 'rgba(255,220,160,0.35)'; m.beginPath(); m.arc(cx, cy, r * 0.12, 0, Math.PI * 2); m.fill();   // (the cord's knot, catching the light)
+  }
   function fadeLanternBodies(m) {
-    if (TILT.on) { lant3 = true; return; }   // (in the leaning town they hang up off the street: drawn with the blocks)
+    if (TILT.on && !FLAT_TOWN) { lant3 = true; return; }   // (in the leaning town they hang up off the street: drawn with the blocks)
+    if (FLAT_TOWN) { for (const [x, y] of fadeLanterns) lanternTop(m, x + 0.5, y + 0.2, 0.2); return; }
     for (const [x, y] of fadeLanterns) {
       const cx = x + 0.5, cy = y + 0.2, rx = 0.13, ry = 0.17;
       const h = m.createRadialGradient(cx, cy, 0, cx, cy, 0.5); h.addColorStop(0, 'rgba(255,180,90,0.4)'); h.addColorStop(1, 'rgba(255,140,60,0)'); m.fillStyle = h; m.fillRect(cx - 0.5, cy - 0.5, 1, 1);
@@ -5808,11 +5831,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const lx = x + 0.5, ly = y + 0.18;
       const g = m.createRadialGradient(lx, ly, 0, lx, ly, 0.7); g.addColorStop(0, 'rgba(255,90,50,0.3)'); g.addColorStop(1, 'rgba(255,90,50,0)');
       m.fillStyle = g; m.fillRect(lx - 0.7, ly - 0.7, 1.4, 1.4);
-      if (TILT.on) { lant3 = true; continue; }   // (in the leaning town they hang up off the street: drawn with the blocks)
-      m.fillStyle = '#ff5a34'; m.beginPath(); m.ellipse(lx, ly, 0.09, 0.12, 0, 0, 7); m.fill();
-      m.fillStyle = 'rgba(255,230,180,0.8)'; m.fillRect(lx - 0.02, ly - 0.05, 0.04, 0.1);
+      if (TILT.on && !FLAT_TOWN) { lant3 = true; continue; }   // (in the leaning town they hang up off the street: drawn with the blocks)
+      lanternTop(m, lx, ly, 0.2);
     }
-    if (!TILT.on) { m.strokeStyle = 'rgba(30,20,20,0.6)'; m.lineWidth = 0.015; m.beginPath();
+    if (!TILT.on || FLAT_TOWN) { m.strokeStyle = 'rgba(30,20,20,0.6)'; m.lineWidth = 0.015; m.beginPath();
     for (let y = 0; y < ROWS; y += 4) { m.moveTo(0, y + 0.1); m.lineTo(COLS, y + 0.1); }
     m.stroke(); }
     m.strokeStyle = 'rgba(255,90,52,0.55)'; m.lineWidth = 0.06; m.strokeRect(0.04, 0.04, COLS - 0.08, ROWS - 0.08);
@@ -6143,11 +6165,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
           const lx = x + 0.5, ly = y + 0.18;
           const lg = m.createRadialGradient(lx, ly, 0, lx, ly, 0.7); lg.addColorStop(0, 'rgba(255,90,50,0.3)'); lg.addColorStop(1, 'rgba(255,90,50,0)');
           m.fillStyle = lg; m.fillRect(lx - 0.7, ly - 0.7, 1.4, 1.4);
-          if (TILT.on) { lant3 = true; continue; }
-          m.fillStyle = '#ff5a34'; m.beginPath(); m.ellipse(lx, ly, 0.09, 0.12, 0, 0, 7); m.fill();
-          m.fillStyle = 'rgba(255,230,180,0.8)'; m.fillRect(lx - 0.02, ly - 0.05, 0.04, 0.1);
+          if (TILT.on && !FLAT_TOWN) { lant3 = true; continue; }
+          lanternTop(m, lx, ly, 0.2);
         }
-        if (!TILT.on) { m.strokeStyle = 'rgba(30,20,20,0.6)'; m.lineWidth = 0.015; m.beginPath();
+        if (!TILT.on || FLAT_TOWN) { m.strokeStyle = 'rgba(30,20,20,0.6)'; m.lineWidth = 0.015; m.beginPath();
         for (let y = 0; y < ROWS; y += 4) if (!(y >= 3 && y <= 6)) { m.moveTo(0, y + 0.1); m.lineTo(COLS, y + 0.1); }
         m.stroke(); }
         }
@@ -10382,6 +10403,15 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (scene) scene.destroy({ children: true }); if (tex) tex.destroy(true);
       tex = new PIXI.Texture({ source: new PIXI.CanvasSource({ resource: mapCache }) });
       scene = new PIXI.Container(); scene.addChild(new PIXI.Sprite(tex));
+      // (the town flat: the map as drawn, nothing standing off it — only kept on the renderer for a blast's ripple; the
+      // copy shown each frame is an ordinary canvas, not the one kept in memory for reading back)
+      if (FLAT_TOWN) {
+        if (!out || out.width !== W || out.height !== H) { out = document.createElement('canvas'); out.width = W; out.height = H; }
+        { const c = out.getContext('2d'); c.clearRect(0, 0, W, H); c.drawImage(mapCache, 0, 0); }
+        if (wTex) { wTex.destroy(true); wTex = null; } if (wSpr) wSpr.destroy(); wSpr = new PIXI.Sprite(tex);
+        if (bScene) { bScene.destroy({ children: true }); bScene = null; } bOut = null; bParts = [];
+        return;
+      }
       // each tile's colour as drawn (16 points of it, read straight off the map)
       const md = mapCache.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data, px = new Float32Array(COLS * ROWS * 4);
       for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { const o = (y * COLS + x) * 4;
