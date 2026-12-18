@@ -4617,8 +4617,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const ease = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
   const introRise = () => introT < 0 ? 1 : ease((introT - INTRO_RISE[0]) / (INTRO_RISE[1] - INTRO_RISE[0]));
   function introTilt() {   // (the map's lean now: flat and drawn in to fit the stage's height at the start, leaned back at the end)
-    if (introT < 0) return `perspective(${TILT.P}px) rotateX(${TILT_TH}rad)`;
+    // (the map not leaning at all: no 3D transform on it — a canvas inside one flickers in Safari as it is drawn)
+    if (introT < 0) return TILT_TH ? `perspective(${TILT.P}px) rotateX(${TILT_TH}rad)` : '';
     const e = ease((introT - INTRO_TILT[0]) / (INTRO_TILT[1] - INTRO_TILT[0])), h = ROWS * T, s0 = Math.min(1, Math.max(0.3, (TILT.top + TILT.Oy - 4) / h));
+    if (!TILT_TH) return e >= 1 ? '' : `scale(${(s0 + (1 - s0) * e).toFixed(4)})`;
     return `perspective(${TILT.P}px) rotateX(${(TILT_TH * e).toFixed(4)}rad) scale(${(s0 + (1 - s0) * e).toFixed(4)})`;
   }
   function introBegin() { introT = 0; introPops = true; INTRO_RISE = [9, 9 + INTRO_RISE_D]; $('tiltw').style.transform = introTilt(); }
@@ -4703,7 +4705,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     document.body.classList.toggle('leaning', TILT.on);
     const put = d => els.forEach((el, i) => { const g = geo[i], dx = g ? d[g.sd] || 0 : 0;
       el.style.transformOrigin = g ? `${Math.round(cx - g.x - dx)}px ${g.h}px` : '';   // (about the map's middle: its sides run as the map's do)
-      el.style.transform = g ? (dx ? `translateX(${dx.toFixed(1)}px) ` : '') + (g.lift ? `translateY(${(-g.lift).toFixed(1)}px) ` : '') + `perspective(${Math.round(TILT.P)}px) rotateX(${PANEL_TH}rad)` : ''; });
+      el.style.transform = g ? (dx ? `translateX(${dx.toFixed(1)}px) ` : '') + (g.lift ? `translateY(${(-g.lift).toFixed(1)}px) ` : '') + (PANEL_TH ? `perspective(${Math.round(TILT.P)}px) rotateX(${PANEL_TH}rad)` : '') : ''; });   // (not turned at all: no 3D transform)
     const d = { '-1': 0, '1': 0 }; put(d);
     if (fm) for (let k = 0; k < 2; k++) {   // (measured as drawn, and once more after the move: the turn about the map's middle shifts it a little)
       // (every panel of the column clear of the map, the widest deciding: the stick, the counts, the missions on the left;
@@ -4733,7 +4735,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         const s = Math.min(1, COLS * TX * 0.9 / w), cx = w / 2 - ox, cy = h / 2 - oy;
         const over = Math.max(0, cy + h * s / 2 + 6);   // (what reaches past the map's near edge slides up the map, on its plane)
         o = `${Math.round(ox)}px ${Math.round(oy)}px`;
-        t = `perspective(${Math.round(TILT.P)}px) rotateX(${TILT_TH}rad)` + (over ? ` translateY(${-Math.round(over)}px)` : '')
+        t = (TILT_TH ? `perspective(${Math.round(TILT.P)}px) rotateX(${TILT_TH}rad)` : '') + (over ? ` translateY(${-Math.round(over)}px)` : '')
           + (s < 1 ? ` translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px) scale(${s.toFixed(3)}) translate(${(-cx).toFixed(1)}px,${(-cy).toFixed(1)}px)` : '');
       }
       if (card.style.transform !== t) card.style.transform = t;
