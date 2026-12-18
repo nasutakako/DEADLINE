@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>html, body { margin: 0; }</style>
 <script src="../fb.js" data-game="deadline1"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/pixi.js@8.22.0/dist/pixi.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/pixi-filters@6.1.5/dist/pixi-filters.js"></script>
 <title>DEADLiNE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -4139,7 +4137,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (one switch for both: the screen shaking and the phone buzzing)
     ['vibe', '振動', '爆発や確保のときに画面を揺らし、端末も振動させる' + (canBuzz() ? '' : '(このブラウザでは端末は振動しません。アプリ版では振動します)')],
   ];
-  const settings = (() => { let v = {}; try { v = JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (_) {} return Object.assign({ swap: false, shake: true, bgm: true, se: true, vibe: true, q: 'auto' }, v, v.q === 'dot' ? { q: 'lite' } : {}); })();   // (画質 ドット is 軽量 now)
+  const settings = (() => { let v = {}; try { v = JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (_) {} return Object.assign({ swap: false, shake: true, bgm: true, se: true, vibe: true, q: 'auto' }, v, v.q === 'dot' || v.q === 'lite' ? { q: 'std' } : {}); })();   // (画質 ドット and 軽量 are 標準 now: with no PixiJS light any more, 軽量 drew just as 標準 does)
   if ('sound' in settings) { if (settings.sound === false) settings.bgm = settings.se = false; delete settings.sound; }   // (the old one サウンド switch: off kept both off)
   delete settings.order;   // (the old order-only ボタン配置 is gone)
   if (settings.shake === false) settings.vibe = false; delete settings.shake;   // (画面の揺れ is now part of 振動: one turned off keeps it off)
@@ -4170,7 +4168,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const q = document.createElement('div'); q.className = 'setrow setq';
     const qt = document.createElement('b'); qt.textContent = '画質'; const qs = document.createElement('span'); qs.className = 'seg'; qs.setAttribute('role', 'radiogroup');
     const qn = document.createElement('small');
-    const QS = [['auto', '自動', 'きれいに描き、動きが重いときは自動で標準に下げる'], ['high', '高画質', 'いつもきれいに描く(古い端末では動きが重くなることがある)'], ['std', '標準', '動きの軽さを優先する(電池も長持ち)'], ['lite', '軽量', '標準の見た目のまま、光のエフェクトを簡単にする。いちばん軽い']];
+    const QS = [['auto', '自動', 'きれいに描き、動きが重いときは自動で標準に下げる'], ['high', '高画質', 'いつもきれいに描く(古い端末では動きが重くなることがある)'], ['std', '標準', '動きの軽さを優先する(電池も長持ち)']];
     const qPaint = () => { for (const el of qs.children) el.setAttribute('aria-checked', String(el.dataset.q === settings.q)); qn.textContent = (QS.find(x => x[0] === settings.q) || QS[0])[2]; };
     for (const [k, label] of QS) {
       const o = document.createElement('button'); o.type = 'button'; o.dataset.q = k; o.textContent = label; o.setAttribute('role', 'radio');
@@ -4752,6 +4750,15 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
 
 
   let mapDrawN = 0;   // (counts the map being drawn again, for what is built from it)
+  // the map as shown each frame: a plain copy of mapCache (that one is kept in memory to be read back, which makes it
+  // slow to draw onto the screen every frame), made again whenever the map is drawn again
+  let mvCv = null, mvKey = '';
+  function mapView() {
+    if (!mapCache) return null;
+    const k = mapDrawN + '|' + mapCache.width + 'x' + mapCache.height;
+    if (k !== mvKey) { mvKey = k; if (!mvCv) mvCv = document.createElement('canvas'); mvCv.width = mapCache.width; mvCv.height = mapCache.height; mvCv.getContext('2d').drawImage(mapCache, 0, 0); }
+    return mvCv;
+  }
   function renderMapCache() {
     mapDrawN++;
     mapCache = document.createElement('canvas');
@@ -10191,7 +10198,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
             st = 'ready'; } catch (_) { st = 'off'; } }, () => { st = 'off'; });
       } catch (_) { st = 'off'; }
     }
-    const on = () => { if (st === 'idle') start(); return st === 'ready' && settings.q !== 'lite' && settings.q !== 'dot'; };
+    const on = () => false;   // (PixiJS no longer used: every effect drawn on the 2D canvas, as in the light setting)
     function clear() { for (const k in G) G[k].clear(); for (const k in P0) P0[k].end(); used = false; }
     return {
       on, get g() { used = true; return G; },
@@ -10677,7 +10684,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     else { ctx.fillStyle = '#0c0f16'; ctx.fillRect(0, 0, cv.width, cv.height); }
     let sx = 0, sy = 0;
     if (shake > 0 && settings.vibe) { sx = (Math.random() - 0.5) * 14 * shake; sy = (Math.random() - 0.5) * 14 * shake; }
-    { const mi = PXM.img(performance.now() / 1000) || mapCache; if (mi) ctx.drawImage(mi, Math.round((ox + sx) * dpr), Math.round((oy + sy) * dpr)); }
+    { const mi = PXM.img(performance.now() / 1000) || mapView(); if (mi) ctx.drawImage(mi, Math.round((ox + sx) * dpr), Math.round((oy + sy) * dpr)); }
     // the title and the stand-by screens: the attract mode instead of the last game's leftovers
     if (demoOn()) { ctx.setTransform(TX * dpr, 0, 0, TY * dpr, ox * dpr, oy * dpr); demoDraw(performance.now() / 1000); return; }
     if (!P) return;
