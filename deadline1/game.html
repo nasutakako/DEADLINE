@@ -1813,11 +1813,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <h2 class="clear">ステージ1</h2>
       <div class="mapsel" id="briefMaps" hidden></div>
       <p class="mono" id="briefMono" hidden></p>
-      <p id="briefMsg" style="white-space: pre-line">1分で出口が開く。鍵を拾って脱出せよ。
-・鬼はLv1から1分で最高速のLv10に
-・30秒ごとに道がふさがり(中の鬼は潰れる)、建物が削れて10秒間だけ加速レーンになる
-・1分から毎分10秒の停電、黒い鬼が1体いるように出てくる
-・大砲鬼(大砲を持った赤い鬼・1発撃つ)は最初から出てくる</p>
+      <p id="briefMsg" style="white-space: pre-line">1分で出口が開く。鍵を拾って脱出せよ。</p>
       <div class="row sprow"><button class="go" id="briefGoBtn" type="button">スタート</button><button class="ghost" id="briefInfoBtn" type="button">ステージ詳細</button><button class="ghost toright" id="briefBackBtn" type="button">タイトルへ</button></div>
     </div>
   </div>
@@ -14262,7 +14258,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (and what is supplied when; on 3-1 to 3-3, the shadow dash)
     const shadow = MAP_CHOICE && ROUTE[mapSkin] === 'shadow' ? '\n・影分身ダッシュ: ダッシュした場所に分身が残り、鬼が追う' : '';
     $('spMsg').textContent = n === 3 ? (MAP_CHOICE ? `${mmss(STORY_EXIT)}で出口が開く。鍵を拾って脱出せよ。\n・2分から毎分、爆弾2個が補給される` + shadow : '出口なし。捕まるまで逃げ続けるステージ。\n・2分から毎分、爆弾2個が補給される')
-      : `${mmss(EXIT_AT2)}で出口が開く。鍵を拾って脱出せよ。\n・鬼は${n === 1 ? 'Lv1から1分' : 'Lv5から2分'}で最高速の${n === 1 ? 'Lv10' : 'Lv20'}に\n・30秒ごとに道がふさがり(中の鬼は潰れる)、建物が削れて10秒間だけ加速レーンになる\n・1分から毎分10秒の停電、黒い鬼が1体いるように出てくる\n・大砲鬼(大砲を持った赤い鬼・1発撃つ)は最初から出てくる`;
+      : `${mmss(n === 1 ? EXIT_AT : EXIT_AT2)}で出口が開く。鍵を拾って脱出せよ。`;
   }
   // the weekly ranking's details: what comes when, from the game's own numbers
   function rankInfo() {
