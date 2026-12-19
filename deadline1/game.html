@@ -10682,7 +10682,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ctx.setTransform(TX * dpr, 0, 0, TY * dpr, (ox + sx) * dpr, (oy + sy) * dpr);
     PX.cam(ox + sx, oy + sy);
     const now = performance.now() / 1000;
-    drawRuinFx(now); drawShift(now); drawSeals(now); drawSwap(now);
+    drawRuinFx(now);
+    // 停電: the dark goes over the streets and the blocks only; everything drawn after it (the runner, every oni, every
+    // device on the map, the items on the road and every effect of theirs) shows through it
+    { const lv = outageLevel(rp ? rp.time : t); if (lv > 0) { ctx.fillStyle = `rgba(4,5,12,${OUTAGE_DARK * lv})`; ctx.fillRect(-1, -1, COLS + 2, ROWS + 2); } }
+    drawShift(now); drawSeals(now); drawSwap(now);
 
     // the map's devices (warp points, boost pads, pits), drawn again over the dark in a blackout so they still show
     function warpsFlat() {
@@ -10990,7 +10994,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
           ctx.stroke(); ctx.restore(); } }
     };
     const up = P.jumpT > 0;
-    { const lv = outageLevel(rp ? rp.time : t); if (lv > 0) { ctx.fillStyle = `rgba(4,5,12,${OUTAGE_DARK * lv})`; ctx.fillRect(-1, -1, COLS + 2, ROWS + 2); drawGimmicks(); drawOwnOni(now); drawWarn(); drawPickups(now); for (const m of mines) drawMine(m, now); drawSwap(now); } }   // (the devices, the ! and the purple of a town about to go shine through the dark)
     for (const e of enemies) if (!e.dead) lightPool(e.x, e.y, ONI_LIGHT, 0.26 * Math.min(1, (t - e.born) / 0.3));
     if (state !== 'caught' && state !== 'over') lightPool(P.x, P.y, runnerLook(now).glow, 0.24);
     if (PX.on()) pxOniUnder(now);
@@ -12550,8 +12553,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     w: [
       { warp: true, say: '[ワープポイント]を踏むと|もう1つへ飛ぶ。乗ってみよう', set: () => tutWarpPlace(), go: () => tut.warped },
       { warp: true, say: '一度使うと[1分30秒]使えない。|使えると光る。少し待ってみよう', set: tutWarpBar, go: () => tut.wcool && !(warps[0].cool > 0) && !(warps[0].flash > 0.6) },
-      { say: '[瞬間移動の鬼](ピンク)は、遠くにいると|近くへ[瞬間移動]してくる', info: true, set: () => { enemies.length = 0; tut.oni = []; } },
-      { say: '飛ぶ先は[ピンクの円]で予告される', set: () => { enemies.length = 0; tut.oni = []; tutOni({ blink: true, at: tutSpot(11, 16) }); }, go: () => tut.oni.some(e => e.blinked) },
+      { say: '[瞬間移動の鬼](ピンク)は近くへ飛んでくる。|飛ぶ先は[ピンクの円]で予告される', set: () => { enemies.length = 0; tut.oni = []; tutOni({ blink: true, at: tutSpot(11, 16) }); }, go: () => tut.oni.some(e => e.blinked) },
       { btn: 'mine', say: '[爆弾]で倒してみよう', set: () => { tut.refill = true; }, go: tutDown },
       { say: '[1分]で出口が開く。|ワープで振り切って[鍵]を拾おう', end: true },
     ],
@@ -12560,33 +12562,32 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { btn: 'dash', say: '[ダッシュ]を押すと、一瞬だけ速く走れる', go: () => S3.dashes > 0 },
       { say: '[黄色い箱]を拾うと爆弾が増える。|拾ってみよう', set: () => tutItem(tutSpot(3, 5)), go: () => P.stock > tut.s0 },
       { btn: 'mine', say: '[爆弾]は0.9秒後に爆発し、円の中の鬼を倒す。|鬼を引きつけて倒そう', set: () => { tut.refill = true; tutOni({}); }, go: tutDown },
-      { say: '[黄色い鬼]は先回りして、|行く手に回り込んでくる', info: true },
-      { say: 'このままだと角で挟まれる。|[光る脇道]に入って止まろう', set: tutFeint, go: tutFeintGo },
-      { say: '黄色い鬼が脇道に釣られた。|挟まれそうなら[脇道で止まって]から戻ろう', info: true, set: () => { P.inv = 0; enemies.length = 0; tut.oni = []; tut.feint = null; } },
+      { say: '[黄色い鬼]は行く手に回り込んでくる。|[光る脇道]に入って止まろう', set: tutFeint, go: tutFeintGo },
+      { say: '黄色い鬼が脇道に釣られた', info: true, set: () => { P.inv = 0; enemies.length = 0; tut.oni = []; tut.feint = null; } },
       { say: '鬼は[!]から出てくる。|出る前に踏むと鬼は出ない。踏んでみよう', set: () => tutWarn(tutSpot(3, 5), { t: SPAWN_WARN * 0.45, hold: true }), go: () => S3.stomps > 0 },
-      { say: '[!]を10回踏むと[バリア]が届く。|バリアが埋まっていたら[爆弾2個]が届く', info: true },
+      { say: '[!]を10回踏むごとに[バリア]が届く', info: true },
       { btn: 'item', say: '[ランチャー]はボタンに触れて、|撃ちたい方向へ[はじく]と撃てる。|撃ってみよう', set: () => { if (!bag.includes('launcher')) bag.push('launcher'); itemSel = 'launcher'; }, go: () => S3.items > 0 },
-      { say: '[◀ ▶]で使うアイテムを切り替えられる。|道に落ちるランチャーは10秒で消える', info: true },
-      { say: '[サーチライト鬼]は赤い光を照らして、|ゆっくり見回りしている', info: true, set: () => { enemies.length = 0; tut.oni = []; } },
-      { say: '光に入ると見つかって[10秒間ターゲット]され、|[猛スピード]で追いかけてくる。|光に入ってみよう', set: () => { if (!tut.oni.some(e => !e.dead)) tutOni({ search: true, at: tutSpot(4, 7) }); }, go: () => tut.oni.some(e => e.alert > 0) },
-      { say: '[ターゲットマーク]が消えるまで逃げ切ると、|サーチライトが消えて普通の鬼に戻る', info: true },
-      { btn: 'mine', say: '[爆弾]で倒してみよう', set: () => { tut.refill = true; }, go: tutDown },
+      { say: '[◀ ▶]で使うアイテムを切り替えられる', info: true },
+      { sl: true, say: '[サーチライト鬼]は赤い光で|ゆっくり見回りしている', info: true, set: () => { enemies.length = 0; tut.oni = []; } },
+      { sl: true, say: '光に入ると[10秒間ターゲット]され、|速く追いかけてくる。光に入ってみよう', set: () => { if (!tut.oni.some(e => !e.dead)) tutOni({ search: true, at: tutSpot(4, 7) }); }, go: () => tut.oni.some(e => e.alert > 0) },
+      { sl: true, say: '[ターゲットマーク]が消えるまで逃げ切ると、|普通の鬼に戻る', info: true },
+      { sl: true, btn: 'mine', say: '[爆弾]で倒してみよう', set: () => { tut.refill = true; }, go: tutDown },
       { say: '[1分]で右端に出口が開く。|[鍵]を拾って出口へ', end: true },
     ],
     2: [
-      { say: '[加速装置]を踏むと加速する。|一度使うと25秒使えない。踏んでみよう', set: tutPadPlace, go: () => tut.padUsed },
+      { say: '[加速装置]を踏むと加速する。|踏んでみよう', set: tutPadPlace, go: () => tut.padUsed },
       { btn: 'mine', say: '[バリア鬼]は爆発に1回耐える。|爆弾でバリアを割ろう', set: () => { tut.refill = true; tutOni({ tough: true }); }, go: () => tut.oni.some(e => !e.tough || e.dead) },
       // the barrier just broke: hold the daze long enough to read about it
       { btn: 'mine', say: '割れた鬼はしばらく怯み、触れても平気。|[もう一度爆弾]で倒そう', set: () => { tut.refill = true; for (const e of tut.oni) if (!e.dead) e.stun = 1e9; }, go: tutDown },
       { btn: 'mine', say: '[黒い鬼]は自分より速い。|[爆弾]を先に置いて待ち伏せしよう', set: () => { tut.refill = true; tutOni({ black: true }); }, go: tutDown },
-      { say: '[大砲鬼]は大砲を持った赤い鬼。|一直線に見えると[1発だけ球]を撃ってくる', set: tutShooter, go: () => { if (orbs.length) tut.orbOut = true; return !!tut.orbOut && !orbs.length; } },
-      { say: '球に当たると[10秒間巨大化]。|鬼に捕まりやすくなる(アイテムは取りやすい)', info: true, set: () => { P.small = false; enemies.length = 0; tut.oni = []; tut.want = null; orbs.length = 0; P.bigT = BIG_T; } },
-      { say: '球は交差点で[逃走者が見えたら曲がって]追ってくる([1回まで])。|あとは[まっすぐ進んで壁で弾ける]。[爆弾]でも消せる', info: true },
+      { say: '[大砲鬼]は一直線に見えると|[球を1発]撃ってくる', set: tutShooter, go: () => { if (orbs.length) tut.orbOut = true; return !!tut.orbOut && !orbs.length; } },
+      { say: '球に当たると[10秒間巨大化]して、|鬼に捕まりやすくなる', info: true, set: () => { P.small = false; enemies.length = 0; tut.oni = []; tut.want = null; orbs.length = 0; P.bigT = BIG_T; } },
+      { say: '球は交差点で[1回だけ曲がって]追ってくる', info: true },
       { btn: 'mine', say: '[爆弾]で大砲鬼を倒そう。|爆発に触れた[球も消える]', set: () => { tut.refill = true; P.bigT = 0; if (!tut.oni.some(e => !e.dead)) tutShooter(); }, go: tutDown },
       { say: '鬼を[100体]倒すごとに[ランチャー]が届く', info: true, set: () => { orbs.length = 0; } },
       // the streets changing (from stage 2; own: on 1-2's practice only, not brought into 2-2's, 3-2's or 4-2's): a stretch near by warned in red and shut, a block warned in cyan and cut
-      { own: true, say: '[赤く光った]道は、[通り抜ける]か10秒たつとふさがる。|ふさがる瞬間、中の[鬼は潰れる](自分も捕まる)', set: tutSealDemo, go: tutSealGo },
-      { own: true, say: '建物が削れて[水色の道]になる。|通ると[加速]、通り抜けると水色は消える', info: true },
+      { own: true, say: '[赤く光った]道は、[通り抜ける]か10秒でふさがる。|中の[鬼は潰れる](自分も捕まる)', set: tutSealDemo, go: tutSealGo },
+      { own: true, say: '建物が削れて[水色の道]になる。|通ると[加速]する', info: true },
       { tail: true, say: '2分から爆弾が支給される', info: true },
       { say: '[2分]で出口が開く。|[大砲鬼]は最初から、[黒い鬼]は1分から現れる', end: true },
     ],
@@ -12602,30 +12603,22 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { say: '[6分30秒]で右端に出口が開く。|[鍵]を拾って出口へ。初回クリアで★70', end: true },
     ],
     '3b': [
-      { say: '3-4の自爆鬼は爆発が[1.5倍]。|点滅したら[ダッシュ]で離れよう', info: true },
       { tail: true, say: '2分から毎分補給が届く', info: true },
       { say: '[6分30秒]で右端に出口が開く。|[鍵]を拾って出口へ。初回クリアで★70', end: true },
     ],
     b1: [
-      { say: '[自爆鬼](橙色)がいる。|だんだん黒い鬼より速くなる', info: true },
-      { say: '自爆鬼の[!]はオレンジ色の輪。|近づくと、すぐそばに出てくる', info: true },
-      { say: '近づくと[点滅]して、1秒後に爆発。|範囲は爆弾の[1.5倍]。巻き込まれると確保', info: true },
-      { say: '点滅中は少し遅くなる。|点滅したら[まっすぐ円の外へ]逃げよう', info: true },
+      { say: '[自爆鬼](橙色)は近づくと[点滅]し、|1秒後に爆発する。巻き込まれると確保', info: true },
+      { say: '点滅したら[まっすぐ円の外へ]逃げよう', info: true },
       { say: '爆弾で倒すと[誘爆]して、|まわりの鬼も吹き飛ぶ', info: true },
       { btn: 'mine', say: '点滅する前に、[爆弾]で倒してみよう', set: () => { tut.refill = true; tutOni({ bomber: true }); }, go: tutDown },
-      { say: '[バリア]は自爆も1回防ぐ', info: true },
       { say: '[1分]で右端に出口が開く。|[鍵]を拾って出口へ', end: true },
     ],
     k1: [
-      { say: '[黄色い鬼]が近づくと[影の鬼]と分裂する。|影の鬼は別の道から追ってくる', info: true },
-      { say: '影の鬼は先へ回り込み、|[挟み撃ち]にしてくる', info: true },
+      { say: '[黄色い鬼]が近づくと[影の鬼]と分裂し、|先へ回り込んで[挟み撃ち]にしてくる', info: true },
       { btn: 'mine', say: '[本体]を爆弾で倒すと影の鬼も消える。|倒してみよう', set: () => { tut.refill = true; tutOni({ amb: true }); }, go: tutDown },
-      { say: '1-3からは[影分身ダッシュ]が使える', info: true, set: () => { tut.want = null; tut.hidT = null; enemies.length = 0; tut.oni = []; } },
-      { btn: 'dash', say: 'ダッシュすると[分身]が残る。|鬼を引きつけてからダッシュしよう', set: () => { tut.d0 = S3.dashes; tutOni({}); }, go: () => S3.dashes > tut.d0 && tut.oni.some(e => e.decoy && !e.dead) },
-      { say: '近い鬼ほど長く分身を追う。|[そのすきに離れよう]', info: true },
-      { say: '[影の鬼]が点線のルートで回り込んでくる。|このままだと挟み撃ちになる', info: true, set: tutPincer },
-      { btn: 'dash', say: '[光る角]まで走って、|角で[ダッシュ]して分身を置こう', set: tutPincer, go: tutPincerGo },
-      { say: '影の鬼が分身に釣られた。|挟まれそうなら[手前の道に分身]を置こう', info: true, set: () => { P.inv = 1e9; } },
+      { btn: 'dash', say: '1-3からは[影分身ダッシュ]。|ダッシュすると[分身]が残り、鬼が釣られる', set: () => { tut.want = null; tut.hidT = null; enemies.length = 0; tut.oni = []; tut.d0 = S3.dashes; tutOni({}); }, go: () => S3.dashes > tut.d0 && tut.oni.some(e => e.decoy && !e.dead) },
+      { btn: 'dash', say: '[影の鬼]が点線の道で回り込んでくる。|[光る角]で[ダッシュ]して分身を置こう', set: tutPincer, go: tutPincerGo },
+      { say: '影の鬼が分身に釣られた', info: true, set: () => { P.inv = 1e9; } },
       { say: '[1分]で右端に出口が開く。|[鍵]を拾って出口へ', end: true, set: () => { enemies.length = 0; tut.oni = []; } },
     ],
     k3: [
@@ -12656,11 +12649,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the basics: 1-1's and 2-1's practice and the pits, as one on STAGE1's map (the pits are on every map)
   // (from the list, in three: 1 the controls, 2 the map's gimmicks, 3 the kinds of oni; the first run after install: all three)
   let tutPart = 0;
-  const firstPart = x => /黄色い鬼|角で挟まれる|バリア鬼|割れた鬼|黒い鬼|大砲鬼|巨大化|球に当たると|射線/.test(x.say) ? 3 : x.pit || /加速装置|ふさが|削れ/.test(x.say) ? 2 : 1;
+  const firstPart = x => /黄色い鬼|バリア鬼|割れた鬼|黒い鬼|大砲鬼|巨大化|球に当たると|球は/.test(x.say) ? 3 : x.pit || /加速装置|ふさが|削れ/.test(x.say) ? 2 : 1;
   const firstSteps = () => {
     const all = [...TUT[1].filter(x => !x.end && !x.tail), ...TUT[2].filter(x => !x.end && !x.tail), ...TUT[3].filter(x => x.pit && !x.end)];
     if (!tutPart) return [...all, { say: 'これで基本はおしまい。|[ステージ1]で1分逃げ切ろう', end: true }];
-    return [...all.filter(x => firstPart(x) === tutPart), { say: `基本${tutPart}はおしまい`, end: true }];
+    return [...all.filter(x => firstPart(x) === tutPart && !x.sl), { say: `基本${tutPart}はおしまい`, end: true }];
   };
   function rankTutSteps(sk) {
     const body = x => !x.end && !x.tail;
@@ -12668,9 +12661,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const here = x => x.say.startsWith('1-3からは') ? Object.assign({}, x, { say: x.say.replace('1-3からは', 'このマップでは') }) : x;   // (the shadow dash: here, not "from 1-3 on")
     own.splice(0, own.length, ...own.map(here));
     // (STAGE1: the blackout, shown once: 10 s of it, as in the race)
-    if (sk === 'd1') own.push({ say: '[1分30秒から]毎分、10秒の[停電]。|建物が見えなくなる(鬼と「!」は見える)', set: () => { enemies.length = 0; tut.oni = []; tut.outAt = t; }, go: () => tut.outAt != null && t >= tut.outAt + OUTAGE_LEN + 0.3 },
-      { say: '停電の間は[道を覚えて]逃げよう', info: true, set: () => { tut.outAt = null; } });
-    if (sk === 'd1') own.push(...TUT[1].filter(x => /サーチライト鬼|光に入|見失わせ/.test(x.say) || (x.btn === 'mine' && x.say === '[爆弾]で倒してみよう' && !x.end)).slice(0, 4));
+    if (sk === 'd1') own.push({ say: '[1分30秒から]毎分、10秒の[停電]。|道と建物が見えなくなる', set: () => { enemies.length = 0; tut.oni = []; tut.outAt = t; }, go: () => tut.outAt != null && t >= tut.outAt + OUTAGE_LEN + 0.3 });
+    if (sk === 'd1') own.push(...TUT[1].filter(x => x.sl));
     if (!own.length) return [];
     return [{ say: `このマップ(${MAP_NAMES[sk][2]})の仕掛けを練習しよう`, info: true }, ...own,
       { say: 'ランクレースは[2分ごと]に出口が開く。|くぐると見た目と道が変わる(鬼はリセット)', end: true }];
