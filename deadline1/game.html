@@ -7336,9 +7336,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // 導火線: whether this one is a bomber is settled here, at the warning, so it can be warned where the runner is not
     const n = Math.min(3, stageN) - 1;
     const allBlack = stageN === 3 && special && special.key === 'sp1';   // (黒鬼ラッシュ: every "!" a black oni's from the start)
-    // (stage 1 on each map: the oni its practice taught comes for sure, as the second "!" (on 1-1, after its first four))
+    // (stages 1 and 2 on each map: the map's own oni comes for sure, as the second "!" (on 1-1, after its first four))
     let force = null;
-    if (stLite() && stageN === 1 && !tut && !allBlack && !liteIntro() && !P.ownOnce && (P.ownN = (P.ownN || 0) + 1) >= 2) { P.ownOnce = true; force = { d1: 'search', d2: 'blink', d3: 'amb', d4: 'bomber' }[townBase || mapSkin] || null; }
+    if (stLite() && stageN <= 2 && !tut && !allBlack && !liteIntro() && !P.ownOnce && (P.ownN = (P.ownN || 0) + 1) >= 2) { P.ownOnce = true; force = { d1: 'search', d2: 'blink', d3: 'amb', d4: 'bomber' }[townBase || mapSkin] || null; }
     const bomber = force === 'bomber' || !force && !allBlack && fuseStory() && enemies.filter(o => o.bomber).length + pending.filter(o => o.bomber).length < BOMBER_MAX[n] && Math.random() < BOMBER_RATE[n];
     if (bomber) { p = farRoad(); for (let k = 0; k < 8 && onThing(p); k++) p = farRoad(); }
     const kinds = k => enemies.filter(o => o[k] && !o.dead).length + pending.filter(o => o[k]).length;
