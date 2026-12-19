@@ -381,7 +381,7 @@ body.leaning .hud, body.leaning .pad, body.leaning .sys, body.leaning .controls 
   body.fullmap .padinfo > *, body.fullmap header.hud > *, body.fullmap nav.sys > *, body.fullmap .controls > *, body.fullmap .padbase { opacity: 1; transition: opacity .25s; }
   /* (the buttons sharing the column's height left under 停止 evenly) */
   body.fullmap .controls { min-height: 0; } body.fullmap .controls > .act, body.fullmap .controls > .itemrow { flex: 1 1 0; min-height: 0; box-sizing: border-box; } body.fullmap .controls > .act { padding-top: 0; padding-bottom: 0; }   /* (no top/bottom padding: it would sit under the 0 basis and make the buttons taller than the item row) */
-  body.fullmap.cyberui .controls > .itemrow { margin-top: 30px !important; }   /* (room over the item row for サイバー's DEADLINE//SYS line) */
+  body.fullmap.cyberui .controls > .itemrow, body.fullmap:not(.handui):not(.arcadeui) .controls > .itemrow { margin-top: 30px !important; }   /* (room over the item row for サイバー's DEADLINE//SYS line; the plain panel's buttons the same size as サイバー's) */
   body.fullmap .under { opacity: .3 !important; }
   body.fullmap .hot { opacity: 1 !important; }
 }
