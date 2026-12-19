@@ -335,11 +335,9 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 .guide, #titleScreen .go.guide { position: relative; animation: guidering .8s step-end infinite; }
 .guide::after { content: '➤'; position: absolute; right: 8px; bottom: 2px; font-size: 20px; line-height: 1; color: #fff; pointer-events: none; animation: guidebob .45s ease-in-out infinite alternate; text-shadow: 0 1px 3px rgba(0,0,0,.7); }   /* (pointing up and to the left, at the button) */
 @keyframes guidering { 0%, 49% { box-shadow: 0 0 0 0 rgba(255, 210, 80, .9); filter: none; } 50%, 100% { box-shadow: 0 0 0 4px rgba(255, 210, 80, .8); background-color: rgba(255, 210, 80, .55); filter: brightness(1.25); } }
-/* while guiding: every other button on the title and the list dimmed; the reveal after: the pressable ones flash 2 s */
+/* while guiding: every other button on the title and the list dimmed; lifted when back on the title */
 body.guiding #titleScreen button:not(.guide), body.guiding #who button:not(.guide), body.guiding #tutScreen button:not(.guide) { filter: brightness(.35) saturate(.6); }
 #titleScreen button, #who button, #tutScreen button { transition: filter .4s; }
-body.reveal #titleScreen button:not(.locked), body.reveal #who button { animation: revealblink .4s step-end 5; }
-@keyframes revealblink { 0% { box-shadow: 0 0 0 3px rgba(255, 210, 80, .9); filter: brightness(1.5); } 50% { box-shadow: none; filter: none; } }
 #tutBackBtn.guide::after { right: -28px; bottom: 0; }   /* (a small button: the arrow outside its corner, off the words) */
 #tutPicks .guide { animation-name: guideringin; border-color: rgba(255, 210, 80, .9); }   /* (inside the scrolling list: the ring drawn inward, not cut off) */
 @keyframes guideringin { 0%, 49% { box-shadow: inset 0 0 0 1px rgba(255, 210, 80, .9); } 50%, 100% { box-shadow: inset 0 0 0 4px rgba(255, 210, 80, .9); background-color: rgba(255, 210, 80, .3); } }
@@ -1879,7 +1877,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         <button class="pick" data-tut="rk_d4" type="button"><b>マップ4</b><span><i>自爆鬼・</i><i>誘爆</i></span></button>
         <button class="pick" data-tut="rk_all" type="button"><b>ランクレース</b><span><i>バリア・</i><i>ランチャー・</i><i>2分ごとの出口</i></span></button>
       </div>
-      <div class="row"><button class="ghost" id="tutBackBtn" type="button">タイトルへ</button></div>
+      <div class="row"><button class="ghost" id="tutBackBtn" type="button">チュートリアルを終わる</button></div>
     </div>
   </div>
   <!-- 練習場: the rank race's rules, nothing recorded; a map of the four and a time to start from -->
@@ -12767,16 +12765,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (!t || !t.closest('#titleScreen, #who, #tutScreen') || t.closest('.guide')) return;
     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
   }, { capture: true, passive: false });
-  // (the basics done: back to the title pointed at, and there every button that can be pressed flashes for 2 s, lit again)
-  let revealT = 0;
+  // (the basics done: back to the title pointed at, and there the dimming lifted)
   function guideShow() {
     const sn = tutSeen(), old = sn.first || sn[1] || sn.guided;
     let next = old ? null : !basicsDone(1) ? 'first1' : !basicsDone(2) ? 'first2' : 'back';
     // (checked a moment later: leaving a practice passes the title on its way back to the list)
     if (next === 'back' && state === 'title') setTimeout(() => {
       if (state !== 'title' || tutSeen().guided) return;
-      tutMark('guided'); guideShow();
-      document.body.classList.add('reveal'); clearTimeout(revealT); revealT = setTimeout(() => document.body.classList.remove('reveal'), 2000);
+      tutMark('guided'); guideShow();   // (the dimming just lifts)
     }, 0);
     guideOn = next;
     document.body.classList.toggle('guiding', !!next);
