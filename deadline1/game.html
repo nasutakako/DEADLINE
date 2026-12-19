@@ -10984,7 +10984,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // the サーチライト鬼's target on the runner while marked: a red sight, its ring the time left of the mark. Put on, it
       // comes in wide and spinning and closes onto them over MARK_FOCUS s, slowing as it comes into focus
       { const mk = !down && enemies.find(e => e.search && !e.lightOff && !e.dead && e.alert > 0);
-        if (mk) { const MARK_FOCUS = 0.9, u = rp ? 1 : Math.min(1, (SEARCH_MARK - mk.alert) / MARK_FOCUS), ez = 1 - (1 - u) ** 3;
+        if (mk) { const MARK_FOCUS = 1.6, u = rp ? 1 : Math.min(1, (SEARCH_MARK - mk.alert) / MARK_FOCUS), ez = 1 - (1 - u) ** 3;
           const R = P.r + 0.3 + (1 - ez) * 1.3, f = rp ? 1 : Math.min(1, mk.alert / SEARCH_MARK), a0 = now * 1.2 + (1 - ez) * Math.PI * 3;
           ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha = 0.35 + 0.65 * ez;
           ctx.strokeStyle = 'rgba(255,40,40,0.3)'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(P.x, P.y, R, 0, Math.PI * 2); ctx.stroke();
