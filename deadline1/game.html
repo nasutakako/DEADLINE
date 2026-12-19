@@ -6902,7 +6902,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     out(P); for (const w of items) out(w); for (const w of mines) out(w); for (const w of decoys) out(w);
     P.ambT = null; P.trail = []; P.warpAway = null;   // (no time without being caught: every oni is gone anyway)
     // (the dark before it was a blackout too: as each blackout ends, one launcher drops in the street of the new town)
-    { const r = randomRoad(4); items.push({ x: r.x, y: r.y, born: t, rk: true, ex: true }); setTimeout(dropChime, 300); }
+    { const r = randomRoad(4, false, false, true); items.push({ x: r.x, y: r.y, born: t, rk: true, ex: true }); setTimeout(dropChime, 300); }
     // and a barrier, the glass once broken: put on, or into the items if one is on already (none if both are full)
     if (!P.barrier) P.barrier = true; else if (!bag.includes('barrier')) bag.push('barrier');
     flow(Math.floor(P.x), Math.floor(P.y));
@@ -7297,7 +7297,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // inner: keep off the outermost ring of streets (spawn warnings there end up half off the screen)
   let spawnSide = 0, spawnSideTo = -1;
   const SPAWN_LEAN = 2.2, SPAWN_SIDE_T = 15;   // (a weight of e^(LEAN cos): the side of the moment about 80 times the far side)
-  function randomRoad(minDist, inner = false, lean = false) {
+  // a street tile running one way only (not a crossing, a corner, a dead end or a plaza): where a dropped bomb box or
+  // launcher lies, so in a blackout it shows a straight way through
+  const straightRoad = i => { const x = i % COLS, y = (i / COLS) | 0, h = walk(x - 1, y) && walk(x + 1, y), v = walk(x, y - 1) && walk(x, y + 1); return h !== v && (h ? !walk(x, y - 1) && !walk(x, y + 1) : !walk(x - 1, y) && !walk(x + 1, y)); };
+  function randomRoad(minDist, inner = false, lean = false, straight = false) {
     flow(Math.floor(P.x), Math.floor(P.y));
     let maxD = 0;
     for (let i = 0; i < dist.length; i++) if (dist[i] > maxD) maxD = dist[i];
@@ -7306,6 +7309,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const edge = i => { const x = i % COLS, y = (i / COLS) | 0; return x < 1 || y < 1 || x > COLS - 2 || y > ROWS - 2; };
     for (let i = 0; i < dist.length; i++) if (dist[i] >= need && grid[i] !== 1 && !goalT[i] && !holes.some(h => h.i === i) && !(inner && edge(i))) cand.push(i);
     if (!cand.length) return randomRoad(minDist);
+    if (straight) { const st = cand.filter(straightRoad); if (st.length) cand.splice(0, cand.length, ...st); }
     let c = cand[Math.floor(Math.random() * cand.length)];
     if (lean) {   // (weighted to the side of the moment: the "!" come more from one way, leaving the runner a way out the other)
       if (t >= spawnSideTo) { spawnSide = Math.random() * Math.PI * 2; spawnSideTo = t + SPAWN_SIDE_T; }
@@ -7691,10 +7695,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (P.nextRk == null) P.nextRk = rkGap();
     if (!tut && t >= P.nextRk && !items.some(it => it.rk && !it.ex)) {
       P.nextRk = t + rkGap();
-      { const p = randomRoad(4); items.push({ x: p.x, y: p.y, born: t, rk: true }); if (!tut) dropChime(); }
+      { const p = randomRoad(4, false, false, true); items.push({ x: p.x, y: p.y, born: t, rk: true }); if (!tut) dropChime(); }
     }
     if (t >= nextItem) {
-      if (!items.some(it => !it.rk)) { const p = randomRoad(4); items.push({ x: p.x, y: p.y, born: t }); if (!tut) dropChime(); }
+      if (!items.some(it => !it.rk)) { const p = randomRoad(4, false, false, true); items.push({ x: p.x, y: p.y, born: t }); if (!tut) dropChime(); }
       nextItem = t + ITEM_EVERY;
     }
 
