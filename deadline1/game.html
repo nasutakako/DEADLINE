@@ -335,6 +335,12 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 .guide, #titleScreen .go.guide { position: relative; animation: guidering .8s step-end infinite; }
 .guide::after { content: '➤'; position: absolute; right: 8px; bottom: 2px; font-size: 20px; line-height: 1; color: #fff; pointer-events: none; animation: guidebob .45s ease-in-out infinite alternate; text-shadow: 0 1px 3px rgba(0,0,0,.7); }   /* (pointing up and to the left, at the button) */
 @keyframes guidering { 0%, 49% { box-shadow: 0 0 0 0 rgba(255, 210, 80, .9); filter: none; } 50%, 100% { box-shadow: 0 0 0 4px rgba(255, 210, 80, .8); background-color: rgba(255, 210, 80, .55); filter: brightness(1.25); } }
+/* while guiding: every other button on the title and the list dimmed; the reveal after: the pressable ones flash 2 s */
+body.guiding #titleScreen button:not(.guide), body.guiding #who button:not(.guide), body.guiding #tutScreen button:not(.guide) { filter: brightness(.35) saturate(.6); }
+#titleScreen button, #who button, #tutScreen button { transition: filter .4s; }
+body.reveal #titleScreen button:not(.locked), body.reveal #who button { animation: revealblink .4s step-end 5; }
+@keyframes revealblink { 0% { box-shadow: 0 0 0 3px rgba(255, 210, 80, .9); filter: brightness(1.5); } 50% { box-shadow: none; filter: none; } }
+#tutBackBtn.guide::after { right: -28px; bottom: 0; }   /* (a small button: the arrow outside its corner, off the words) */
 #tutPicks .guide { animation-name: guideringin; border-color: rgba(255, 210, 80, .9); }   /* (inside the scrolling list: the ring drawn inward, not cut off) */
 @keyframes guideringin { 0%, 49% { box-shadow: inset 0 0 0 1px rgba(255, 210, 80, .9); } 50%, 100% { box-shadow: inset 0 0 0 4px rgba(255, 210, 80, .9); background-color: rgba(255, 210, 80, .3); } }
 @keyframes guidebob { from { transform: translate(-4px, -4px) rotate(-135deg); } to { transform: translate(0, 0) rotate(-135deg); } }
@@ -1866,7 +1872,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <div class="picks" id="tutPicks">
         <button class="pick" data-tut="first1" type="button"><b>基本1 基本操作</b><span><i>走る・ダッシュ・</i><i>爆弾・</i><i>「!」を踏む・</i><i>ランチャー</i></span></button>
         <button class="pick" data-tut="first2" type="button"><b>基本2 鬼の種類</b><span><i>バリア鬼・</i><i>黄色い鬼・</i><i>黒い鬼・</i><i>大砲鬼</i></span></button>
-        <button class="pick" data-tut="first3" type="button"><b>基本3 マップの仕掛け</b><span><i>加速装置・</i><i>封鎖と開通・</i><i>落とし穴</i></span></button>
+        <button class="pick" data-tut="first3" type="button"><b>マップの仕掛け</b><span><i>加速装置・</i><i>封鎖と開通・</i><i>落とし穴</i></span></button>
         <button class="pick" data-tut="rk_d1" type="button"><b>マップ1</b><span><i>停電・</i><i>警備鬼</i></span></button>
         <button class="pick" data-tut="rk_d2" type="button"><b>マップ2</b><span><i>ワープポイント・</i><i>瞬間移動の鬼</i></span></button>
         <button class="pick" data-tut="rk_d3" type="button"><b>マップ3</b><span><i>分裂する黄色い鬼・</i><i>影の鬼・</i><i>影分身ダッシュ</i></span></button>
@@ -12721,7 +12727,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const firstSteps = () => {
     const all = [...TUT[1].filter(x => !x.end && !x.tail && !x.rk), ...TUT[2].filter(x => !x.end && !x.tail && !x.rk), ...TUT[3].filter(x => x.pit && !x.end)];
     if (!tutPart) return [...all.filter(x => firstPart(x) <= 2 && !x.sl), { say: 'これで基本はおしまい', end: true }];
-    return [...all.filter(x => firstPart(x) === tutPart && !x.sl), { say: `基本${tutPart}はおしまい`, end: true }];
+    return [...all.filter(x => firstPart(x) === tutPart && !x.sl), { say: tutPart === 3 ? 'マップの仕掛けはおしまい' : `基本${tutPart}はおしまい`, end: true }];
   };
   const m1Steps = () => [{ say: '[1分から]毎分、10秒の[停電]。|道と建物が見えなくなる', set: () => { enemies.length = 0; tut.oni = []; tut.outAt = t; }, go: () => tut.outAt != null && t >= tut.outAt + OUTAGE_LEN + 0.3 }, ...TUT[1].filter(x => x.sl)];
   TUT.m1 = [...m1Steps(), { say: 'マップ1の仕掛けはこれでおしまい', end: true }];   // (1-1: the map's own gimmicks only)
@@ -12761,10 +12767,21 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (!t || !t.closest('#titleScreen, #who, #tutScreen') || t.closest('.guide')) return;
     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
   }, { capture: true, passive: false });
+  // (the basics done: back to the title pointed at, and there every button that can be pressed flashes for 2 s, lit again)
+  let revealT = 0;
   function guideShow() {
-    const next = !basicsDone(1) ? 'first1' : !basicsDone(2) ? 'first2' : null;
+    const sn = tutSeen(), old = sn.first || sn[1] || sn.guided;
+    let next = old ? null : !basicsDone(1) ? 'first1' : !basicsDone(2) ? 'first2' : 'back';
+    // (checked a moment later: leaving a practice passes the title on its way back to the list)
+    if (next === 'back' && state === 'title') setTimeout(() => {
+      if (state !== 'title' || tutSeen().guided) return;
+      tutMark('guided'); guideShow();
+      document.body.classList.add('reveal'); clearTimeout(revealT); revealT = setTimeout(() => document.body.classList.remove('reveal'), 2000);
+    }, 0);
     guideOn = next;
-    $('tutListBtn').classList.toggle('guide', !!next);
+    document.body.classList.toggle('guiding', !!next);
+    $('tutListBtn').classList.toggle('guide', next === 'first1' || next === 'first2');
+    $('tutBackBtn').classList.toggle('guide', next === 'back');
     for (const b of document.querySelectorAll('#tutPicks .pick')) b.classList.toggle('guide', b.dataset.tut === next);
   }
   $('welGoBtn').addEventListener('click', () => { if (state !== 'welcome') return; tap(); $('welcomeScreen').hidden = true; state = 'title'; rankRun = false; special = null; tutReplay = 'first'; tutPart = 0; tutFromList = false; start(3, undefined, 'd1'); });
