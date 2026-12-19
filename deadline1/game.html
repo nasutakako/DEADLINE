@@ -3127,7 +3127,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     { k: 'acc', label: 'アクセサリー', items: [
       ['ac_toki', '闘気(金)', 500, '金色の闘気がメラメラ燃え、走ると後ろへたなびく。どのスキンにも重ねられる', 'radial-gradient(circle,#fff6c0 0 28%,#ffc21a 40%,#ff8a00 52%,rgba(255,140,0,.5) 62%,rgba(0,0,0,0) 74%)'],
       ['ac_toki_r', '闘気(赤)', 500, '赤い闘気がメラメラ燃え、走ると後ろへたなびく。どのスキンにも重ねられる', 'radial-gradient(circle,#ffd0c0 0 28%,#ff3a24 40%,#d00000 52%,rgba(230,0,0,.5) 62%,rgba(0,0,0,0) 74%)'],
-      ['ac_toki_b', '闘気(青)', 500, '青い闘気がメラメラ燃え、走ると後ろへたなびく。どのスキンにも重ねられる', 'radial-gradient(circle,#d0ecff 0 28%,#2a7cff 40%,#0030d0 52%,rgba(0,60,255,.5) 62%,rgba(0,0,0,0) 74%)'] ] },
+      ['ac_toki_b', '闘気(青)', 500, '青い闘気がメラメラ燃え、走ると後ろへたなびく。どのスキンにも重ねられる', 'radial-gradient(circle,#d0ecff 0 28%,#2a7cff 40%,#0030d0 52%,rgba(0,60,255,.5) 62%,rgba(0,0,0,0) 74%)'],
+      ['ac_kage', '影', 500, '影の鬼と同じ、ぼやけた影がゆらゆら揺れる。どのスキンにも重ねられる', 'radial-gradient(circle,#3a2d52 0 30%,rgba(96,78,132,.85) 42%,rgba(96,78,132,.55) 54%,rgba(96,78,132,.25) 64%,rgba(0,0,0,0) 76%)'] ] },
   ];
   // the runner's looks: brushed-metal colours (light, middle, shadow), the glow under it, and a moving extra
   const SKIN = {
@@ -3205,6 +3206,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ac_toki: { fx: 'toki', tk: ['255,190,15', '255,135,0', '215,80,0'] },
     ac_toki_r: { fx: 'toki', tk: ['255,65,45', '230,0,0', '165,0,0'] },
     ac_toki_b: { fx: 'toki', tk: ['55,145,255', '0,60,255', '0,25,200'] },
+    ac_kage: { fx: 'kage' },
   };
   // ★120 or ★250; the plain-colour runner skins free (everyone has them). Skins not listed: 500円 -> ★250
   const STAR_PRICE = {
@@ -3214,7 +3216,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     rk_laser: 120, rk_ice: 250, rk_plasma: 250, rk_comic: 250, rk_energy: 500, rk_energy_r: 500, rk_energy_y: 500, rk_dragon: 700,
     bs_star: 120, bs_ice: 250, bs_thunder: 250, bs_blast: 380,
     dash_petal: 120, dash_frost: 250, dash_bolt: 250, dash_shadow: 250, dash_warp: 250, dash_steam: 250, dash_blink: 250, dash_comic: 250, dash_nitro_y: 500, dash_nitro_r: 500, dash_nitro_b: 500, dash_dragon: 700,
-    sk_shopstar: 250, sk_gold: 500, ac_toki: 500, ac_toki_r: 500, ac_toki_b: 500,
+    sk_shopstar: 250, sk_gold: 500, ac_toki: 500, ac_toki_r: 500, ac_toki_b: 500, ac_kage: 500,
     br_glass: 120, br_emf: 250, br_comic: 250, br_aura: 500, br_aura_r: 500, br_aura_b: 500, br_dragon: 700,
   };
   const FREE_SKINS = ['sk_jade', 'sk_sakura', 'sk_shion', 'sk_silver', 'sk_ai'];
@@ -8751,7 +8753,18 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // what a skin draws under the runner (flames) and over it (rings, stars, halo)
   let goldLast = null;   // (黄金: where the runner was last drawn, to shed gold dust only on the move)
   function skinUnder(L, x, y, r, now, dir = -Math.PI / 2) { return silverRun(L && L.sv, () => skinUnder0(L, x, y, r, now, dir)); }
+  // the shade oni's aura (and the 影 accessory, the same): a shadow swaying slowly round the whole body, paler than
+  // the oni's own black, its edge soft, as stacked thin layers thickening toward the body
+  function shadeAura(cx, cy, r, ph, now) {
+    for (const k of [1.3, 1.1, 0.9, 0.7, 0.5]) {
+      ctx.fillStyle = 'rgba(96,78,132,0.34)'; ctx.beginPath();
+      for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2, w = 0.26 + 0.07 * Math.sin(a * 4 + now * 3.3 + ph) + 0.05 * Math.sin(a * 6 - now * 2.4 + ph) + 0.03 * Math.sin(a * 3 + now * 4.6);
+        const rr = r * (0.95 + k * w); i ? ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr) : ctx.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+      ctx.closePath(); ctx.fill();
+    }
+  }
   function skinUnder0(L, x, y, r, now, dir) {
+    if (L.fx === 'kage') { shadeAura(x, y, r, 0, now); return; }
     if (L.fx === 'mouse') {
       // the cord: out of its back, snaking a little as it is dragged along
       const bx = -Math.cos(dir), by = -Math.sin(dir), nx = -by, ny = bx;
@@ -11009,11 +11022,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         const vl0 = Math.hypot(e.vx, e.vy) || 1;
         // (worn round it, to tell it from the black oni at a glance: a black aura swaying slowly round the whole body, as
         // the 闘気 accessory does, a faint violet edge along it)
-        { const ph = e.bias * 7, band = (k, col) => { ctx.fillStyle = col; ctx.beginPath();
-            for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2, w = 0.26 + 0.07 * Math.sin(a * 4 + now * 3.3 + ph) + 0.05 * Math.sin(a * 6 - now * 2.4 + ph) + 0.03 * Math.sin(a * 3 + now * 4.6);
-              const rr = r * (0.95 + k * w); i ? ctx.lineTo(e.x + Math.cos(a) * rr, e.y + Math.sin(a) * rr) : ctx.moveTo(e.x + Math.cos(a) * rr, e.y + Math.sin(a) * rr); }
-            ctx.closePath(); ctx.fill(); };
-          band(1.25, 'rgba(150,110,230,0.22)'); band(1.1, 'rgba(6,2,12,0.85)'); band(0.6, 'rgba(24,12,40,0.9)'); }
+        shadeAura(e.x, e.y, r, e.bias * 7, now);
         // (the wisp trailing behind it kept, laid over the aura so it still shows: smoky twins fading out behind)
         for (let k = 3; k >= 1; k--) { ctx.fillStyle = `rgba(52,30,88,${0.62 - k * 0.13})`; ctx.beginPath(); ctx.arc(e.x - e.vx / vl0 * k * 0.2, e.y - e.vy / vl0 * k * 0.2, r * (1 - k * 0.15), 0, Math.PI * 2); ctx.fill(); }
         ctx.globalAlpha = 0.78 + Math.sin(now * 9 + e.bias * 7) * 0.12;
