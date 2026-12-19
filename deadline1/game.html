@@ -6690,7 +6690,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // first). Picked at random among those; there is always one
   let carves = [];   // { at, tiles: [tile index, ...], on }
   const carveTimes = () => sealTimes();   // (one for each street that shuts: two a minute on stage 3, one on stage 2)
-  const sealRun = () => (stageN === 2 || stageN === 3) && !tut && !plainRun();   // (none on stage 1)   // (stage 2 too, from the same 3:00)
+  const sealRun = () => stageN >= 1 && stageN <= 3 && !tut && !plainRun();   // (stages 1 and 2: from 0:50 every minute, between the blackouts)
   // 地形総入れ替え (the rank race and the specials): at 8:00 and every 6 min after, the whole town is pulled down and
   // built again: a new layout in the same look (a siren and every building lit purple for SWAP_WARN s first). Every
   // building bursts; every oni bursts and is gone; the runner is moved to the nearest street. The streets shut and cut so far go with the old town; those still to come are
@@ -6931,7 +6931,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
 
   // (none at a minute the whole town is built again (the rank race, the specials): that is change enough)
   const sealPer = () => stLite() ? 1 : stageN === 3 && (townBase || mapSkin) !== 'd4' ? 2 : 1;   // (STAGE4, few blocks: one each)   // (streets shut, and blocks cut, a minute: two each on stage 3 (the rank race, the specials), one on stage 2)
-  const sealTimes = () => { const a = [], n = sealPer(); for (let m = stLite() ? 30 : SEAL_EVERY_FROM, st = stLite() ? 30 : 60; m <= t + SEAL_WARN; m += st) if (!(swapRun() && isSwapAt(m))) for (let k = 0; k < n; k++) a.push(m); return a; };
+  const sealTimes = () => { const a = [], n = sealPer(); for (let m = stLite() ? 50 : SEAL_EVERY_FROM, st = 60; m <= t + SEAL_WARN; m += st) if (!(swapRun() && isSwapAt(m))) for (let k = 0; k < n; k++) a.push(m); return a; };
   // every open tile reachable from every other (the streets must stay one piece)
   function allJoined() {
     let start = -1, total = 0; for (let i = 0; i < COLS * ROWS; i++) if (grid[i] !== 1) { total++; if (start < 0) start = i; }
@@ -14468,7 +14468,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ${sec('拾えるもの', [`爆弾の箱: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}
       <section><h3>鬼の出方</h3>${tbl(waves)}${li([n === 4 ? `一度に出る鬼は${ONI_WAVE_MAX}体まで。マップにいる鬼は最大${ONI_MAP_MAX}体` : `一度に出る鬼は${ONI_WAVE_MAX}体まで`, n <= 3 ? ('出口が開いたあとは、鬼が出るたびに1体ずつ増えて1レベルずつ速くなる(Lv25まで)。早めに脱出しよう') : '', '鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(n === 4 ? !!(daily && daily.key === 'd1') : n >= 2, n <= 3 && route === 'fuse'), '鬼は20秒ごとに速くなる。逃走者も鬼に合わせて速くなる'])}</section>
       ${sec('鬼の種類', kinds)}
-      ${n <= 2 ? sec('時間で変わること', [...(n === 2 ? ['30秒ごと: 通路か広場が1か所ふさがり、建物が1か所削れて道になる', 'ふさがる道は10秒前から赤く点滅(最後の3秒は速く点滅)。10秒の間に逃走者が通り抜けると、その場でふさがる。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前に道になり、10秒間は水色の加速レーン(逃走者だけ速くなる。最後の3秒は速く点滅)。通り抜けると水色は消え、ふつうの道になる'] : []), '1分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく']) : ''}${n === 3 ? sec('時間で変わること', [`3分から毎分: 通路か広場が${n === 3 ? 2 : 1}か所ふさがる(赤く光って予告。出口の近くはふさがらない)`, `3分から毎分: 建物が${n === 3 ? 2 : 1}か所削れて道になる(水色に光って予告。出口の近くは削れない)`, 'ふさがる道は10秒前から赤く点滅(最後の3秒は速く点滅)。10秒の間に逃走者が通り抜けると、その場でふさがる。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前に道になり、10秒間は水色の加速レーン(逃走者だけ速くなる。最後の3秒は速く点滅)。通り抜けると水色は消え、ふつうの道になる']) : ''}
+      ${n <= 2 ? sec('時間で変わること', [...(['50秒から毎分: 通路か広場が1か所ふさがり、建物が1か所削れて道になる', 'ふさがる道は10秒前から赤く点滅(最後の3秒は速く点滅)。10秒の間に逃走者が通り抜けると、その場でふさがる。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前に道になり、10秒間は水色の加速レーン(逃走者だけ速くなる。最後の3秒は速く点滅)。通り抜けると水色は消え、ふつうの道になる']), ...(route === 'home' ? ['1分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく'] : [])]) : ''}${n === 3 ? sec('時間で変わること', [`3分から毎分: 通路か広場が${n === 3 ? 2 : 1}か所ふさがる(赤く光って予告。出口の近くはふさがらない)`, `3分から毎分: 建物が${n === 3 ? 2 : 1}か所削れて道になる(水色に光って予告。出口の近くは削れない)`, 'ふさがる道は10秒前から赤く点滅(最後の3秒は速く点滅)。10秒の間に逃走者が通り抜けると、その場でふさがる。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前に道になり、10秒間は水色の加速レーン(逃走者だけ速くなる。最後の3秒は速く点滅)。通り抜けると水色は消え、ふつうの道になる']) : ''}
       ${own.filter(Boolean).length ? sec('このマップ', own) : ''}
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
     $('rankInfoTitle').textContent = 'ステージ詳細'; $('rankInfoScreen').hidden = false;
