@@ -6633,7 +6633,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const OUTAGE_AT = 600, OUTAGE_EVERY = 120, OUTAGE_LEN = 10, OUTAGE_DARK = 1, OUT_PRE = 3;
   // every stage 3 (story, rank race, specials): from 1:30, every minute (RANK_OUTAGE_AT) (how long can you last). A replay plays its own
   // run's (the old ones: from 10:00, every 2 min)
-  const RANK_OUTAGE_AT = 90, RANK_OUTAGE_EVERY = 60;   // (from 1:30, every minute: マップ1's own gimmick seen from early on, each one clear of the 2-minute exits' 30 s)
+  const RANK_OUTAGE_AT = 60, RANK_OUTAGE_EVERY = 60;   // (from 1:30, every minute: マップ1's own gimmick seen from early on, each one clear of the 2-minute exits' 30 s)
   let repOutAt = null, repOutEvery = null;
   const outAt = () => rp ? (repOutAt ?? OUTAGE_AT) : stLite() ? 60 : stage1Out() ? RANK_OUTAGE_AT : 1e9;   // (blackouts on STAGE1 only, its own gimmick (in the town it turns into too); a replay plays its own run's)
   const stage1Out = () => rankRun && stageN === 3 && (townBase || mapSkin) === 'd1';
@@ -6931,7 +6931,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
 
   // (none at a minute the whole town is built again (the rank race, the specials): that is change enough)
   const sealPer = () => stLite() ? 1 : stageN === 3 && (townBase || mapSkin) !== 'd4' ? 2 : 1;   // (STAGE4, few blocks: one each)   // (streets shut, and blocks cut, a minute: two each on stage 3 (the rank race, the specials), one on stage 2)
-  const sealTimes = () => { const a = [], n = sealPer(); for (let m = stLite() ? 50 : SEAL_EVERY_FROM, st = 60; m <= t + SEAL_WARN; m += st) if (!(swapRun() && isSwapAt(m))) for (let k = 0; k < n; k++) a.push(m); return a; };
+  const sealTimes = () => { const a = [], n = sealPer(); for (let m = stLite() || rankRun ? 50 : SEAL_EVERY_FROM, st = 60; m <= t + SEAL_WARN; m += st) if (!(swapRun() && (isSwapAt(m) || isSwapAt(m + SEAL_WARN)))) for (let k = 0; k < n; k++) a.push(m); return a; };
   // every open tile reachable from every other (the streets must stay one piece)
   function allJoined() {
     let start = -1, total = 0; for (let i = 0; i < COLS * ROWS; i++) if (grid[i] !== 1) { total++; if (start < 0) start = i; }
@@ -12773,7 +12773,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const here = x => x.say.startsWith('1-3からは') ? Object.assign({}, x, { say: x.say.replace('1-3からは', 'このマップでは') }) : x;   // (the shadow dash: here, not "from 1-3 on")
     own.splice(0, own.length, ...own.map(here));
     // (STAGE1: the blackout, shown once: 10 s of it, as in the race)
-    if (sk === 'd1') own.push({ say: '[1分30秒から]毎分、10秒の[停電]。|道と建物が見えなくなる', set: () => { enemies.length = 0; tut.oni = []; tut.outAt = t; }, go: () => tut.outAt != null && t >= tut.outAt + OUTAGE_LEN + 0.3 });
+    if (sk === 'd1') own.push({ say: '[1分から]毎分、10秒の[停電]。|道と建物が見えなくなる', set: () => { enemies.length = 0; tut.oni = []; tut.outAt = t; }, go: () => tut.outAt != null && t >= tut.outAt + OUTAGE_LEN + 0.3 });
     if (sk === 'd1') own.push(...TUT[1].filter(x => x.sl));
     const rk = basics ? [...TUT[1].filter(x => x.rk), ...TUT[2].filter(x => x.rk)] : [];
     if (!own0) own.length = 0;
@@ -14422,7 +14422,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
         ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, route === 'fuse'), '鬼はLv1から始まり、1分でLv15、2分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>
       <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.1秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者の1.5倍の速さでまっすぐ飛び、交差点で逃走者が見えたらそちらへ曲がる(1回まで)。見えなければまっすぐ進み、壁に当たるか5秒で弾けて消える。当たると10秒間巨大化し、捕まる距離が1.8倍に(バリアは球では減らない。爆弾で球を消せる)' + '。マップに1体はいるように出てくる', '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
-      <section><h3>時間で変わること</h3>${li(['3分から毎分: 通路か広場が2か所ふさがり、建物が2か所削れて道になる(マップ4は1か所ずつ。赤と水色に光って予告)', 'ふさがる道は10秒前から赤く点滅(最後の3秒は速く点滅)。10秒の間に逃走者が通り抜けると、その場でふさがる。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前に道になり、10秒間は水色の加速レーン(逃走者だけ速くなる。最後の3秒は速く点滅)。通り抜けると水色は消え、ふつうの道になる', '1分30秒から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく。マップ1にいる間だけ', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
+      <section><h3>時間で変わること</h3>${li(['50秒から毎分: 通路か広場が2か所ふさがり、建物が2か所削れて道になる(マップ4は1か所ずつ。赤と水色に光って予告)', 'ふさがる道は10秒前から赤く点滅(最後の3秒は速く点滅)。10秒の間に逃走者が通り抜けると、その場でふさがる。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前に道になり、10秒間は水色の加速レーン(逃走者だけ速くなる。最後の3秒は速く点滅)。通り抜けると水色は消え、ふつうの道になる', '1分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく。マップ1にいる間だけ', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
       <section><h3>今週のマップ(${weekMapName()})</h3>${li([...own, '加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'])}</section>
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
     $('rankInfoTitle').textContent = 'ステージ詳細'; $('rankInfoScreen').hidden = false;
