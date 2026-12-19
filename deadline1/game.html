@@ -970,6 +970,7 @@ body.ontitle .pad .who .records { flex: 1 1 auto; }
 @media (max-width: 520px) { #titleScreen .row .go { white-space: normal !important; font-size: 14px !important; padding: 10px 6px !important; word-break: keep-all; overflow-wrap: anywhere; } }
 #titleScreen .row .go { align-self: stretch; white-space: nowrap; }
 #titleScreen .row .go[hidden], .mrow[hidden] { display: none !important; }
+#titleScreen .row #tutListBtn { grid-column: 1 / -1; }
 @media (max-width: 520px) { #titleScreen .row #tutListBtn { font-size: 12.5px !important; letter-spacing: 0; white-space: nowrap !important; } }
 #titleScreen .lifepill { position: absolute; top: max(10px, var(--sa-top)); right: 60px; z-index: 3; height: 42px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px;
   border: 1px solid var(--line); border-radius: 21px; background: rgba(16, 19, 28, .78); color: var(--ink); cursor: pointer; font: inherit; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
@@ -1678,7 +1679,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <div class="records" id="records" role="button" tabindex="0" aria-label="各ステージの記録を見る"></div>
       <p class="rotate">横向きがおすすめ。スマホを横にすると画面いっぱいで遊べます。</p>
       <span class="label bgmhint" id="bgmHint">♪ 画面をタップするとBGMが流れます</span>
-      <div class="row"><button class="go" id="startBtn" type="button">ステージ1</button><button class="go alt" id="start2Btn" type="button">ステージ2</button><button class="go" id="practiceBtn" type="button" hidden>練習場</button><button class="go alt tutl" id="tutListBtn" type="button">チュートリアル一覧</button><button class="go alt" id="rankPlayBtn" type="button">ランクレース</button><button class="go alt special" id="specialBtn" type="button">スペシャル</button><button class="go alt" id="start3Btn" type="button" hidden>ステージ3</button></div>
+      <div class="row"><button class="go" id="startBtn" type="button">ステージ1</button><button class="go alt" id="start2Btn" type="button">ステージ2</button><button class="go alt" id="rankPlayBtn" type="button">ランクレース</button><button class="go alt special" id="specialBtn" type="button">スペシャル</button><button class="go alt tutl" id="tutListBtn" type="button">チュートリアル一覧</button><button class="go" id="practiceBtn" type="button" hidden>練習場</button><button class="go alt" id="start3Btn" type="button" hidden>ステージ3</button></div>
     </div>
   </div>
 
@@ -2137,10 +2138,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const DAILY_LABELS = DAILY.map(d => [d.key, '生存課題 ' + d.name]);
   // stage 2 opens once stage 1 is escaped, stage 3 once stage 2 is; the daily nights (生存課題) once stage 1 is
   const unlocked = n => n <= 1 || (ART_ONLY && n === 3) || isCleared(n === 4 ? 1 : Math.min(n, 3) - 1);
-  // ランクレース: open once 1-3 is escaped (whatever this week's map)
+  // ランクレース: open once this week's map's stage 2 is escaped
   // (the artifact only: the ranking open from the start, and the 12:00 try-out; the site and the app build set this false)
   const ART_ONLY = false;
-  function rankOpen() { return true; }   // (for now open to all from the start; it was: once 3-1 (the first story's last map) is escaped)   // (once 1-3 is escaped, as the specials)
+  function rankOpen() { return mapCleared(2, weekSkin()); }   // (this week's map's stage 2 escaped: 2-1 for マップ1, …)
   function updateLocks() {
     const locked = [];
     { const b = $('rankPlayBtn'); if (b) b.dataset.label = 'ランクレース'; }
@@ -2156,7 +2157,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         b.classList.toggle('locked', !ok); b.setAttribute('aria-disabled', ok ? 'false' : 'true');
         b.textContent = ok ? b.dataset.label : '🔒 ' + b.dataset.label;
         // small underneath: this week's map, or (locked) what opens it (the map's name kept off the big line, which it crowded)
-        { const sm = document.createElement('small'); sm.className = 'locknote'; sm.textContent = ok ? `今週のマップ: ${weekMapName()}` : '3-1クリアで解放'; b.append(sm); }
+        { const sm = document.createElement('small'); sm.className = 'locknote'; sm.textContent = ok ? `今週のマップ: ${weekMapName()}` : `${mapName(2, weekSkin())}クリアで解放`; b.append(sm); }
+        if (!ok) locked.push(`ランクレースは${mapName(2, weekSkin())}をクリアすると解放`);
         continue;
       }
       if (n === 4 && b.classList.contains('mrow')) {
@@ -12978,14 +12980,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const STORY_NIGHT = { home: 1, cyber: 2, shadow: 3, fuse: 4 };
   const stageKicker = n => `ステージ ${mapName(n)}`;
   // what clearing each story's stage 3 gives: [slot, item, name]
-  // a map's first clear: ★30 / ★50 / ★70 for its stage 1 / 2 / 3 (once each, by mail)
-  const FIRST_STARS = [0, 30, 50, 70];
+  // a map's first clear: ★50 / ★100 / ★70 for its stage 1 / 2 / 3 (once each, by mail)
+  const FIRST_STARS = [0, 50, 100, 70];
   function firstClearPrize(n, skin) {
     const id = 'fc-' + skin + n, st = FIRST_STARS[n] || 0;
     if (!st || tut || mailFind(id)) return 0;
     mailSend({ id, k: 'star', n: st, t: `${mapName(n, skin)} 初回クリア報酬`, b: '★' + st }); return st;
   }
-  // the stories' own prizes are gone: a map's first clear (★30 / 50 / 70) is all
+  // the stories' own prizes are gone: a map's first clear (★50 / 100 / 70) is all
   const STORY_STARS = {};
   const STORY_PRIZE = {};
   const STORY_NOTE = { home: 'クリアで1-2解放', cyber: 'クリアで1-3解放', shadow: 'クリアで1-4解放', fuse: '' };
@@ -13002,7 +13004,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const mapCleared = (n, skin) => !!(records.mclear || {})[MCLEAR[skin] + n] || (skin === 'd1' && (n === 3 ? storyDone('d1') : !!(records.cleared || {})[n]));
   const MAP_LOCKS = { d2: ['3-1をクリアで解放', '1-2をクリアで解放', '2-2をクリアで解放'], d3: ['3-2をクリアで解放', '1-3をクリアで解放', '2-3をクリアで解放'], d4: ['3-3をクリアで解放', '1-4をクリアで解放', '2-4をクリアで解放'] };
   const mapPicks = () => { try { return JSON.parse(localStorage.getItem(MAP_KEY)) || {}; } catch (_) { return {}; } };
-  const liteOpen = (n, skin) => { const i = LITE_ORDER.indexOf(skin); return i <= 0 ? unlocked(n) : mapCleared(n, LITE_ORDER[i - 1]); };
+  const liteOpen = (n, skin) => { if (n === 2) return mapCleared(1, skin); const i = LITE_ORDER.indexOf(skin); return i <= 0 ? unlocked(n) : mapCleared(n, LITE_ORDER[i - 1]); };   // (2-k opens with 1-k)
   const mapPick = n => { const k = mapPicks()[n]; return MAP_CHOICE && n <= 2 ? (k in MCLEAR && liteOpen(n, k) ? k : 'd1') : MAP_CHOICE && n === 3 && k in MCLEAR && mapOpen(n, k) ? k : 'd1'; };
   const mapName = (n, skin = recSkin(n)) => n <= 2 && MAP_CHOICE ? n + '-' + (LITE_ORDER.indexOf(skin) + 1) : MAP_NAMES[skin][Math.min(3, Math.max(1, n)) - 1];
   function mapChoose(n, skin) {
@@ -13024,7 +13026,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const nm = document.createElement('b'); nm.textContent = (lock ? '🔒 ' : '') + mapName(n, skin);
       b.append(im, nm);
       if (!lock && mapCleared(n, skin)) { const sub = document.createElement('small'); sub.className = 'mclr'; sub.textContent = 'CLEAR'; b.append(sub); b.classList.add('done'); }
-      else { const sub = document.createElement('small'); sub.className = lock ? '' : 'prize'; sub.textContent = lite ? (lock ? `${skin === 'd1' ? 'ステージ' + (n - 1) : mapName(n, LITE_ORDER[LITE_ORDER.indexOf(skin) - 1])}をクリアで解放` : `初回クリアで★${FIRST_STARS[n]}` + (skin !== 'd4' ? `・${mapName(n, LITE_ORDER[LITE_ORDER.indexOf(skin) + 1])}解放` : '')) : lock ? `${MAP_LOCKS[skin][n - 1]}・初回クリアで★${FIRST_STARS[n]}` : n < 3 ? `初回クリアで★${FIRST_STARS[n]}・${MAP_NAMES[skin][n]}解放` : `初回クリアで★${FIRST_STARS[3]}` + (STORY_NOTE[ROUTE[skin]] ? '・' + STORY_NOTE[ROUTE[skin]].replace(/^クリアで/, '') : ''); b.append(sub); }
+      else { const sub = document.createElement('small'); sub.className = lock ? '' : 'prize'; sub.textContent = lite ? (lock ? `${n === 2 ? mapName(1, skin) : mapName(n, LITE_ORDER[LITE_ORDER.indexOf(skin) - 1])}をクリアで解放` : `初回クリアで★${FIRST_STARS[n]}` + (n === 1 && skin !== 'd4' ? `・${mapName(n, LITE_ORDER[LITE_ORDER.indexOf(skin) + 1])}解放` : '')) : lock ? `${MAP_LOCKS[skin][n - 1]}・初回クリアで★${FIRST_STARS[n]}` : n < 3 ? `初回クリアで★${FIRST_STARS[n]}・${MAP_NAMES[skin][n]}解放` : `初回クリアで★${FIRST_STARS[3]}` + (STORY_NOTE[ROUTE[skin]] ? '・' + STORY_NOTE[ROUTE[skin]].replace(/^クリアで/, '') : ''); b.append(sub); }
       b.setAttribute('aria-pressed', String(on));
       b.addEventListener('click', () => { if (lock) { lockedTap(n === 1 ? 1 : n); return; } if (!on) { tap(); mapChoose(n, skin); } });
       box.append(b);
