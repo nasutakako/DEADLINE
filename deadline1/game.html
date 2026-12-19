@@ -225,7 +225,7 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 @media (prefers-reduced-motion: reduce) { body.cyberui .countdown, body.cyberui .countdown::before, body.arcadeui .countdown, body.arcadeui .countdown::after { animation: none; } }
 /* ---- the opening (about 4.5 s; a tap skips it): the red line drawn across, a runner chased along it by three oni,
    the name dropping in letter by letter, and an oni falling into place as the dot of the i ---- */
-.intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; align-content: center; gap: 12px; background: #07080d; overflow: hidden; cursor: pointer; animation: introOut .5s ease-in 4.1s forwards; }
+.intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; align-content: center; gap: 12px; background: #07080d; overflow: hidden; cursor: pointer; }
 .intro[hidden] { display: none; }
 .intro:not(.play), .intro:not(.play) *, .intro:not(.play)::after { animation-play-state: paused !important; }
 .introline { position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px; background: var(--oni); box-shadow: 0 0 18px rgba(255,59,48,.9), 0 0 50px rgba(255,59,48,.5); transform-origin: left center; transform: scaleX(0); animation: introLine .55s cubic-bezier(.7,0,.3,1) .1s forwards, introLineGo .4s ease-in 2s forwards; }
@@ -245,6 +245,8 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 .idot { position: absolute; left: 50%; bottom: .47em; width: .28em; height: .28em; margin-left: -.14em; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffc0b8, #d8251a 55%, #3a0402); box-shadow: 0 0 16px rgba(255,59,48,.8);
   opacity: 0; transform: translateY(-3em); animation: introDot .7s cubic-bezier(.3,1.5,.6,1) 2.6s forwards, introSquash .35s ease-out 3.25s; }
 .ieye { position: absolute; top: 34%; left: 52%; width: 26%; height: 26%; border-radius: 50%; background: #0c0f16; animation: introLook 1s steps(1) 3.4s forwards; }
+.introtap { font-family: var(--f-say); font-size: clamp(14px, 3.4vmin, 20px); font-weight: 700; letter-spacing: .3em; color: #fff; opacity: 0; animation: introFade .5s ease-out 3.6s forwards, introBlink 1.4s ease-in-out 4.1s infinite; }
+@keyframes introBlink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 .introsub { font-family: var(--f-say); font-size: clamp(13px, 3vmin, 18px); letter-spacing: .5em; color: var(--muted); opacity: 0; animation: introFade .5s ease-out 3.2s forwards; }
 .intro::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(255,30,30,0) 45%, rgba(255,30,30,.28) 100%); opacity: 0; animation: introSiren 1s ease-in-out 1.6s 2; }
 @keyframes introLine { to { transform: scaleX(1); } }
@@ -357,6 +359,7 @@ body.leaning .hud, body.leaning .pad, body.leaning .sys, body.leaning .controls 
 .hotnum { display: inline-block; transform: scale(1.4); filter: brightness(1.35) saturate(1.2); text-shadow: 0 0 8px currentColor; transition: transform .18s, filter .18s; }
 #pKills, #pCount, #pNext, #kills, #count, #time { display: inline-block; transition: transform .25s, filter .25s; transform-origin: right center; }
 #time { transform-origin: center; }
+body.leaning .stage :is(#overScreen, #clearScreen) { -webkit-mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent), linear-gradient(to bottom, transparent, #000 6px, #000 calc(100% - 6px), transparent); mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent), linear-gradient(to bottom, transparent, #000 6px, #000 calc(100% - 6px), transparent); }   /* (a result: only its very edge faded, so none of it is lost at the top) */
 @media (min-aspect-ratio: 5/4) { body.leaning header.hud { align-items: center; text-align: center; } }   /* (the time over the middle of its buttons) */
 body.leaning .stage .overlay { z-index: 3; -webkit-mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent), linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 40px), transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent), linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-composite: intersect; }   /* (its dark and blur fading out at its edges: no box round it) */
 #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
@@ -1656,6 +1659,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   <div class="introchase"><i class="irun"></i><i class="ioni"></i><i class="ioni"></i><i class="ioni"></i></div>
   <div class="introlog"><b style="--d:0">D</b><b style="--d:1">E</b><b style="--d:2">A</b><b style="--d:3">D</b><b class="red" style="--d:4">L</b><b class="red istem" style="--d:5"><span class="ibar"></span><span class="idot"><span class="ieye"></span></span></b><b class="red" style="--d:6">N</b><b class="red" style="--d:7">E</b></div>
   <div class="introsub">鬼から逃げ切れ</div>
+  <div class="introtap">タップしてスタート</div>
 </div>
 <main class="stage" id="stage">
   <div id="tiltw"><canvas id="cv"></canvas></div>
@@ -1833,8 +1837,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <h2 class="clear">チュートリアル一覧</h2>
       <div class="picks" id="tutPicks">
         <button class="pick" data-tut="first1" type="button"><b>基本1 基本操作</b><span><i>走る・ダッシュ・</i><i>爆弾・</i><i>「!」を踏む・</i><i>ランチャー</i></span></button>
-        <button class="pick" data-tut="first2" type="button"><b>基本2 マップの仕掛け</b><span><i>加速装置・</i><i>封鎖と開通・</i><i>落とし穴</i></span></button>
-        <button class="pick" data-tut="first3" type="button"><b>基本3 鬼の種類</b><span><i>黄色い鬼・</i><i>バリア鬼・</i><i>黒い鬼・</i><i>大砲鬼</i></span></button>
+        <button class="pick" data-tut="first2" type="button"><b>基本2 鬼の種類</b><span><i>黄色い鬼・</i><i>バリア鬼・</i><i>黒い鬼・</i><i>大砲鬼</i></span></button>
+        <button class="pick" data-tut="first3" type="button"><b>基本3 マップの仕掛け</b><span><i>加速装置・</i><i>封鎖と開通・</i><i>落とし穴</i></span></button>
         <button class="pick" data-tut="rk_d1" type="button"><b>マップ1</b><span><i>停電・</i><i>警備鬼</i></span></button>
         <button class="pick" data-tut="rk_d2" type="button"><b>マップ2</b><span><i>ワープポイント・</i><i>瞬間移動の鬼</i></span></button>
         <button class="pick" data-tut="rk_d3" type="button"><b>マップ3</b><span><i>分裂する黄色い鬼・</i><i>影の鬼・</i><i>影分身ダッシュ</i></span></button>
@@ -4068,13 +4072,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       el.replaceWith(fresh); el = fresh;
       el.classList.remove('play'); el.hidden = false;
       const done = () => { if (run === live && !el.hidden) { el.hidden = true; try { Rank.prizeOpen(); } catch (_) {} setTimeout(() => { try { firstRun(); } catch (_) {} }, 300); } };
-      el.addEventListener('animationend', e => { if (e.animationName === 'introOut') done(); });
-      el.addEventListener('pointerdown', e => { e.preventDefault(); done(); });
+            el.addEventListener('pointerdown', e => { e.preventDefault(); done(); });
       let shown = !('IntersectionObserver' in window), ready = false, started = false;
       const go = () => {
         if (started || run !== live || !shown || !ready || document.visibilityState === 'hidden' || !innerWidth || !innerHeight) return;
         started = true;
-        requestAnimationFrame(() => requestAnimationFrame(() => { if (run !== live) return; el.classList.add('play'); setTimeout(done, 5200); }));
+        requestAnimationFrame(() => requestAnimationFrame(() => { if (run !== live) return; el.classList.add('play'); }));
       };
       if (!shown) { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { shown = true; io.disconnect(); go(); } }); io.observe(el); }
       document.addEventListener('visibilitychange', go);
@@ -4810,9 +4813,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (only the changed tiles copied over, a little past their edges: the town round them kept just as it was, its
     // lamps and lots where they were)
     const c = mapCache.getContext('2d'), tw = W / COLS, th = H / ROWS, E = 0.1; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
-    for (const i of tiles) { const x = i % COLS, y = Math.floor(i / COLS);
-      const px = Math.max(0, Math.floor((x - E) * tw)), py = Math.max(0, Math.floor((y - E) * th)), pw = Math.min(W, Math.ceil((x + 1 + E) * tw)) - px, ph = Math.min(H, Math.ceil((y + 1 + E) * th)) - py;
-      c.drawImage(patchCv, px, py, pw, ph, px, py, pw, ph); }
+    { const px = Math.floor(R[0] * tw), py = Math.floor(R[1] * th), pw = Math.ceil(R[2] * tw) - px, ph = Math.ceil(R[3] * th) - py; c.drawImage(patchCv, px, py, pw, ph, px, py, pw, ph); }
     c.restore();
   }
   // 焼け跡: over the town a swap turned to, its own look kept, the marks of a great fire: soot scorched across the
@@ -5907,12 +5908,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         }
       }
     }
-    // cable trays down the aisles
-    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
-      if (grid[idx(x, y)] === 1) continue;
-      if (y % 4 === 0 && !walk(x, y - 1) && walk(x - 1, y) && walk(x + 1, y)) { m.fillStyle = 'rgba(20,60,50,0.9)'; m.fillRect(x, y + 0.12, 1, 0.07); m.fillStyle = 'rgba(57,255,140,0.25)'; m.fillRect(x, y + 0.12, 1, 0.015); }
-      if (x % 4 === 0 && !walk(x + 1, y) && walk(x, y - 1) && walk(x, y + 1)) { m.fillStyle = 'rgba(20,60,50,0.9)'; m.fillRect(x + 0.81, y, 0.07, 1); m.fillStyle = 'rgba(57,255,140,0.25)'; m.fillRect(x + 0.81, y, 0.015, 1); }
-    }
+    // (no cable trays along the racks' feet and sides any more: they read as stray lines)
     m.strokeStyle = 'rgba(255,190,60,0.5)'; m.lineWidth = 0.05; m.setLineDash([0.3, 0.3]); m.strokeRect(0.2, 0.2, COLS - 0.4, ROWS - 0.4); m.setLineDash([]);
     m.strokeStyle = 'rgba(57,255,140,0.5)'; m.lineWidth = 0.06; m.strokeRect(0.04, 0.04, COLS - 0.08, ROWS - 0.08);
   }
@@ -7563,7 +7559,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
     // (ステージ1・2: from 1:00 one black oni always about — one of a wave's oni turned black, stepping out with the rest,
     // never a "!" of its own ahead of them)
-    if (stLite()) { if (t >= 60 && !tut && !enemies.some(e => e.black) && !pending.some(p => p.black)) { const c = pending.filter(p => !p.intro && !p.tut && !p.shoot && !p.bomber && !p.tough && !p.amb); if (c.length) c[Math.floor(Math.random() * c.length)].black = true; } }
+    if (stLite()) { if (stageN === 2 && t >= 60 && !tut && !enemies.some(e => e.black) && !pending.some(p => p.black)) { const c = pending.filter(p => !p.intro && !p.tut && !p.shoot && !p.bomber && !p.tough && !p.amb); if (c.length) c[Math.floor(Math.random() * c.length)].black = true; } }
     else if (stageN === 2 && t >= EXIT_AT2 && !P.black2) { const c = pending.filter(p => !p.intro && !p.tut && !p.shoot && !p.bomber && !p.tough && !p.amb); if (c.length) { P.black2 = true; c[Math.floor(Math.random() * c.length)].black = true; } }   // (the same: with the next wave)
     { const lv = outageLevel(t); if (lv !== (P.outLv ?? 0)) { if (!(P.outLv > 0) && lv > 0 && outageAt(t) >= 0 && outageAt(t) < 0.2) { noise(0.25, 0.06); tone(60, 0.4, 'sawtooth', 0.04, 40); } tone(lv > 0.5 ? 1400 : 2100, 0.02, 'square', 0.03); P.outLv = lv; } }
     // as each blackout ends, one launcher drops in the street, besides the usual ones (it lies as long as they do)
@@ -8060,12 +8056,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('cScore').textContent = fmtTime(t);
     $('nextStageBtn').textContent = `ステージ${stageN + 1}へ`;
     // stage 2 is the last stage: no item pick, offer a jump back to stage 1 instead
-    const last = stageN >= 3;
+    const last = stageN >= 3 || (MAP_CHOICE && stageN === 2);   // (stage 2 is the last one for now: no stage 3)
     if (!last) bgmStart(songFor(stageN + 1));  // the next stage's waiting music under the item pick
     $('clearPicks').hidden = last;
     if (last) $('cMsg').textContent = '全ステージ制覇。もう一度挑むか、タイトルに戻るかを選べる。';
     $('cMsg').classList.toggle('story', last && MAP_CHOICE);
-    if (last && MAP_CHOICE) {
+    if (last && MAP_CHOICE && stageN === 2) $('cMsg').textContent = fcStars ? `初回クリア報酬 ★${fcStars}(✉️メールで受け取れる)` : '';
+    else if (last && MAP_CHOICE) {
       const route = ROUTE[mapSkin], got = [fcStars ? '初回クリア報酬★' + fcStars : '', STORY_STARS[route] ? givePrize(route) : ''].filter(Boolean).join('と');
       $('cMsg').textContent = `${STORY_LAST[route]} クリア。` + (got ? `${got}を獲得した。タイトル右上の✉️(メール)から受け取れる。` : 'もう一度挑むか、タイトルに戻るかを選べる。');
     }
@@ -8073,9 +8070,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('cRank').textContent = rankText(stageN, crank);
     { const top = stageBest(ownKey); bestCell($('cNext'), top); $('cNext').className = crank === 1 ? 'new' : ''; }
     if (fcStars && !last) $('cMsg').classList.add('story');
-    if (!last) $('cMsg').textContent = (fcStars ? `初回クリア報酬 ★${fcStars}(✉️メールで受け取れる)。` : '') + (stageN === 1
-      ? '地上に出た。ステージ2へ進むか、もう一度挑むか、タイトルに戻るかを選べる。'
-      : 'ステージ3へ進むか、もう一度挑むか、タイトルに戻るかを選べる。');
+    if (!last) $('cMsg').textContent = fcStars ? `初回クリア報酬 ★${fcStars}(✉️メールで受け取れる)` : '';
     ui.clear.hidden = false; celebrate('clear', crank === 1); titleChime('cTitles'); prepShare('clear'); fitResultSoon(ui.clear);
   }
   // a story's prize: into what the player owns, and on at once if that slot is still the standard one;
@@ -8088,7 +8083,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
 
   function nextStage(item) {
-    if (state !== 'clear' || stageN >= 3) return;
+    if (state !== 'clear' || stageN >= 3 || (MAP_CHOICE && stageN >= 2)) return;
     // every stage played uses one play, the next one after a clear too (none left: the recovery screen, the clear screen stays)
     if (!lifeUse()) return;
     // nothing is carried over: the next stage starts as a fresh one does, one bomb and the item just chosen
@@ -12310,12 +12305,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const tutSeen = () => { try { return JSON.parse(localStorage.getItem(TUT_KEY)) || {}; } catch (_) { return {}; } };
   // the tutorial a stage starts with: its own, or on 隔離区画 the warp points ('w')
   // (the DEADLINE2 maps: only 隔離区画 has one, the warp points; 電脳都市 and 無限回路 bring nothing new)
-  const tutKeyOf = n => { const sk = n <= 2 && townBase ? townBase : mapSkin; return n === 4 ? n : n === 2 && townBase ? 2 : sk === 'd4' ? (n === 1 ? 'b1' : n === 2 ? 'b2' : n) : sk === 'd3' ? (n <= 3 ? 'k' + n : n) : sk === 'd2' ? (n === 1 ? 'w' : n === 2 ? 'c2' : null) : n; };
+  const tutKeyOf = n => { const sk = n <= 2 && townBase ? townBase : mapSkin; return n === 4 ? n : n === 2 && townBase ? (townBase === 'd1' ? '21' : 2) : sk === 'd4' ? (n === 1 ? 'b1' : n === 2 ? 'b2' : n) : sk === 'd3' ? (n <= 3 ? 'k' + n : n) : sk === 'd2' ? (n === 1 ? 'w' : n === 2 ? 'c2' : null) : n === 1 ? 'm1' : n; };
   // a story's stage 3 has its own: its prize, then the pits (if not seen yet), then the way out at 6:30
   const tutKey = n => tutReplay === 'first' ? 'first' : typeof tutReplay === 'string' && tutReplay.startsWith('rk_') ? tutReplay : n === 3 && rankRun && !tutReplay ? 'rk_' + mapSkin : n === 3 && MAP_CHOICE && !rankRun && tutReplay !== 3 && ROUTE[mapSkin] !== 'shadow' ? ({ home: '3h', cyber: '3c', fuse: '3b' })[ROUTE[mapSkin]] : tutKeyOf(n);
   // (a ランクレース never stops for a practice, whatever map it runs on)
   // (the rank race (練習場 too), the first time on each of its maps: that map's own gimmicks; a special never stops for one)
-  const tutNeed = n => { if (rankRun && n === 3 && !tutReplay) return !tutSeen()['rk_' + mapSkin]; if ((rankRun || special) && n === 3) return false; const k = tutKey(n); return k != null && (k === 'w' || (n >= 1 && n <= 3)) && (tutReplay === k || (!tutSeen()[k] && !(n === 1 && townBase && townBase !== 'd1' && !tutReplay && tutSeen()['rk_' + townBase]))); };
+  const tutNeed = n => { if (rankRun && n === 3 && !tutReplay) return !tutSeen()['rk_' + mapSkin]; if ((rankRun || special) && n === 3) return false; const k = tutKey(n); return k != null && (k === 'w' || (n >= 1 && n <= 3)) && (tutReplay === k || (!tutSeen()[k] && !(n === 1 && townBase && !tutReplay && tutSeen()['rk_' + townBase]))); };
   function tutMark(n) { const s = tutSeen(); s[n] = true; try { localStorage.setItem(TUT_KEY, JSON.stringify(s)); } catch (_) {} }
   // a practice oni comes out of a short ! warning a few streets away
   const tutOni = o => { tut.want = Object.assign({}, o); tut.oni = []; tutWarn(o.at || tutSpot(5, 8), Object.assign({ t: 0.8, tut: true }, o)); };
@@ -12667,11 +12662,17 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the basics: 1-1's and 2-1's practice and the pits, as one on STAGE1's map (the pits are on every map)
   // (from the list, in three: 1 the controls, 2 the map's gimmicks, 3 the kinds of oni; the first run after install: all three)
   let tutPart = 0;
-  const firstPart = x => /黄色い鬼|バリア鬼|割れた鬼|黒い鬼|大砲鬼|巨大化|球に当たると|球は/.test(x.say) ? 3 : x.pit || /加速装置|ふさが|削れ/.test(x.say) ? 2 : 1;
+  const firstPart = x => /黄色い鬼|バリア鬼|割れた鬼|黒い鬼|大砲鬼|巨大化|球に当たると|球は/.test(x.say) ? 2 : x.pit || /加速装置|ふさが|削れ/.test(x.say) ? 3 : 1;
   const firstSteps = () => {
     const all = [...TUT[1].filter(x => !x.end && !x.tail), ...TUT[2].filter(x => !x.end && !x.tail), ...TUT[3].filter(x => x.pit && !x.end)];
-    if (!tutPart) return [...all.filter(x => firstPart(x) === 1 && !x.sl), { say: 'これで基本はおしまい', end: true }];
+    if (!tutPart) return [...all.filter(x => firstPart(x) <= 2 && !x.sl), { say: 'これで基本はおしまい', end: true }];
     return [...all.filter(x => firstPart(x) === tutPart && !x.sl), { say: `基本${tutPart}はおしまい`, end: true }];
+  };
+  const m1Steps = () => [{ say: '[1分から]毎分、10秒の[停電]。|道と建物が見えなくなる', set: () => { enemies.length = 0; tut.oni = []; tut.outAt = t; }, go: () => tut.outAt != null && t >= tut.outAt + OUTAGE_LEN + 0.3 }, ...TUT[1].filter(x => x.sl)];
+  TUT.m1 = [...m1Steps(), { say: '[1分]で右端に出口が開く。|[鍵]を拾って出口へ', end: true }];
+  const stage2Steps = tk => {
+    const all = [...TUT[2].filter(x => !x.end && !x.tail), ...TUT[3].filter(x => x.pit && !x.end)];
+    return [...all.filter(x => firstPart(x) === 3), ...(tk === '21' ? m1Steps() : []), { say: '[2分]で出口が開く。|[鍵]を拾って出口へ', end: true }];
   };
   function rankTutSteps(sk) {
     const body = x => !x.end && !x.tail;
@@ -12691,7 +12692,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     try { if (localStorage.getItem(FIRST_KEY)) return; localStorage.setItem(FIRST_KEY, '1'); } catch (e) { return; }
     const seen = tutSeen(); if (seen[1] || seen[2] || seen.first) return;   // (an old player: they know it)
     if (state !== 'title' || !ui.title || ui.title.hidden) return;
-    $('welcomeScreen').hidden = false; state = 'welcome';   // (first a word of welcome: はじめる, or とばす for one who knows the game)
+    rankRun = false; special = null; tutReplay = 'first'; tutPart = 0; tutFromList = false; start(3, undefined, 'd1');
   }
   $('welGoBtn').addEventListener('click', () => { if (state !== 'welcome') return; tap(); $('welcomeScreen').hidden = true; state = 'title'; rankRun = false; special = null; tutReplay = 'first'; tutPart = 0; tutFromList = false; start(3, undefined, 'd1'); });
   $('welSkipBtn').addEventListener('click', () => { if (state !== 'welcome') return; tap(); $('welcomeScreen').hidden = true; tutMark(1); tutMark(2); tutMark(3); toTitle(); });
@@ -12701,7 +12702,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (const h of holes) { const d = Math.hypot(h.x - COLS / 2, h.y - ROWS / 2); if (d < hd) { hd = d; hole = h; } }
     const tk = tutKey(stageN);
     // a story's stage 3 teaches the pits too, before its last word, the first time
-    let steps = String(tk).startsWith('rk_') ? rankTutSteps(tk.slice(3)) : tk === 'first' ? firstSteps() : TUT[tk];
+    let steps = String(tk).startsWith('rk_') ? rankTutSteps(tk.slice(3)) : tk === 'first' ? firstSteps() : (tk === 2 || tk === '21') && townBase ? stage2Steps(tk) : TUT[tk];
     if (!steps.length) { tutMark(tk); tut = null; startCount(); return; }
     const pre = { '3h': 3, '3c': 3, '3b': 3, k3: 3, k1: 1, k2: 2, b1: 1, c2: 2, b2: 2 }[tk], last = steps.filter(x => x.tail || x.end);
     let preDone = false;
@@ -12714,6 +12715,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     steps = steps.filter(s => (!s.pit || hole) && (!s.warp || warps.length === 2));
     if (steps.every(s => s.tail || s.end) && tutReplay !== tk) { tutMark(tk); tut = null; startCount(); return; }   // (only the times: the stage details tell them)
     tut = { n: tk, pre: preDone ? pre : 0, i: -1, steps, hole, oni: [], run: 0, lx: P.x, ly: P.y };
+    $('tutSkip').hidden = tutReplay === 'first' && !tutFromList;   // (the first run's basics: not skipped)
     for (const s of pending) dropWarn(s);
     pending = []; nextSpawn = nextItem = 1e9; P.nextR = 1e9; P.black2 = true;
     state = 'play'; input.stick = null;
@@ -12748,8 +12750,15 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('tutBar').classList.remove('ok'); $('tutSay').textContent = typeof msg === 'string' ? msg : '捕まった! もう一度'; $('tutNext').hidden = true; tutGlow('');
     shake = reduceMotion ? 0 : 0.2; tone(220, 0.25, 'sawtooth', 0.06, -80);
   }
+  // (shut in where a street closed over the runner: out to the nearest open street before the step again)
+  function tutFree() {
+    if (walk(Math.floor(P.x), Math.floor(P.y))) return;
+    let best = null, bd = 1e9;
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { if (!walk(x, y)) continue; const d = Math.hypot(x + 0.5 - P.x, y + 0.5 - P.y); if (d < bd) { bd = d; best = [x, y]; } }
+    if (best) { P.x = best[0] + 0.5; P.y = best[1] + 0.5; P.vx = P.vy = 0; tut.lx = P.x; tut.ly = P.y; flow(best[0], best[1]); }
+  }
   function tutTick(dt) {
-    if (tut.redo > 0) { tut.redo -= dt; if (tut.redo <= 0) { tut.redo = 0; P.inv = 0.8; tut.i--; tutNext(); } return; }
+    if (tut.redo > 0) { tut.redo -= dt; if (tut.redo <= 0) { tut.redo = 0; P.inv = 0.8; tutFree(); tut.i--; tutNext(); } return; }
     const st = tut.steps[tut.i];
     tut.wait += dt;
     tut.run += Math.hypot(P.x - tut.lx, P.y - tut.ly); tut.lx = P.x; tut.ly = P.y;
@@ -12777,7 +12786,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (!tut) return;
     tutGlow('');
     const s = tutSave;
-    tutMark(tut.n); if (tut.pre) tutMark(tut.pre);
+    tutMark(tut.n); if (tut.pre) tutMark(tut.pre); if (tut.n === '21') tutMark(2);
     if (tutReplay === 'first' && !tutFromList) { tutMark(1); bgmStop(); tutQuit(); toTitle(); return; }   // (the first one after install: back to the title)
     if (tutReplay) { bgmStop(); toTitle(); openTutList(); return; }
     tut = null; $('tutBar').hidden = true;
@@ -12820,7 +12829,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let tutTap = 0;
   const tutBtn = (el, fn) => { const go = () => { const now = performance.now(); if (now - tutTap < 400) return; tutTap = now; fn(); }; el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); go(); }); el.addEventListener('click', go); };
   tutBtn($('tutNext'), () => { if (!tut || state !== 'play' || tut.ok > 0) return; tap(); tut.steps[tut.i].end ? tutFinish() : tutNext(); });
-  tutBtn($('tutSkip'), () => { if (!tut || state !== 'play') return; tap(); tutFinish(); });
+  tutBtn($('tutSkip'), () => { if (!tut || state !== 'play' || (tutReplay === 'first' && !tutFromList)) return; tap(); tutFinish(); });
 
   // ---------- the caught screen: one tip instead of the runner's words ----------
   const TIPS = {
@@ -14303,7 +14312,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       : n === 1 ? ['ふつうの鬼(赤)がほとんど', '先回りの鬼(黄色): まれにまざる(約6%)。逃走者の行く先に回り込む']
       : n === 2 ? ['先回りの鬼(黄色): ときどきまざる(約13%)', 'バリア鬼: 爆発に1回耐える。マップにいないとき、ときどきまざる']
       : ['先回りの鬼(黄色)とバリア鬼がよくまざる', '2分〜4分: 1分ごとに黒い鬼(逃走者より速い)が1体まざる', '4分から: 黒い鬼が、マップに必ず1体はいるように出てくる', '4分から: バリア鬼が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず2体はいるように出てくる'];
-    if (n <= 2) kinds.push('1分から: 逃走者より速い黒い鬼が、マップに必ず1体はいるように出てくる', ...(n <= 2 ? ['最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.1秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者の1.5倍の速さでまっすぐ飛び、交差点で逃走者が見えたらそちらへ曲がる(1回まで)。見えなければまっすぐ進み、壁に当たるか5秒で弾けて消える。当たると10秒間巨大化し、捕まる距離が1.8倍に(バリアは球では減らない。爆弾で球を消せる)' + '。マップに1体はいるように出てくる'] : []), (n === 1 ? '鬼はLv1から始まり、1分で最高速のLv10になる' : '鬼はLv5から始まり、2分で最高速のLv20になる'), );
+    if (n <= 2) kinds.push(...(n === 2 ? ['1分から: 逃走者より速い黒い鬼が、マップに必ず1体はいるように出てくる'] : []), ...(n <= 2 ? ['最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.1秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者の1.5倍の速さでまっすぐ飛び、交差点で逃走者が見えたらそちらへ曲がる(1回まで)。見えなければまっすぐ進み、壁に当たるか5秒で弾けて消える。当たると10秒間巨大化し、捕まる距離が1.8倍に(バリアは球では減らない。爆弾で球を消せる)' + '。マップに1体はいるように出てくる'] : []), (n === 1 ? '鬼はLv1から始まり、1分で最高速のLv10になる' : '鬼はLv5から始まり、2分で最高速のLv20になる'), );
     const own = [];
     if (n === 4 && daily && daily.key === 'd1') own.push('加速装置が10か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'); else if (ms >= 2) own.push('加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない');
     // (the survival nights always have their two pits, on whichever map they are played)
@@ -14519,7 +14528,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   $('quitBtn').addEventListener('click', () => { tap(); toTitle(); });
   $('spBackBtn').addEventListener('click', () => { tap(); const sp = !!special; toTitle(); if (sp) openSpList(); });   // (a special: back to the page of specials)
   // 次のステージへ: to the next stage's map pick (its details readable there), then its item pick, as a start from the title
-  $('nextStageBtn').addEventListener('click', () => { if (state !== 'clear' || stageN >= 3) return; begin(stageN + 1); });
+  $('nextStageBtn').addEventListener('click', () => { if (state !== 'clear' || stageN >= 3 || (MAP_CHOICE && stageN >= 2)) return; begin(stageN + 1); });
   for (const b of document.querySelectorAll('#startPicks .pick')) b.addEventListener('click', () => { if (state === 'startpick') tap(), spSel(b.dataset.item); });
   $('spNextBtn').addEventListener('click', () => { if (state !== 'startpick') return; tap(); if (practice) openPrTimes(); else spStep('item'); });
   $('spPrevBtn').addEventListener('click', () => { if (state !== 'startpick') return; tap(); if (practice) openPrTimes(); else spStep('map'); });
