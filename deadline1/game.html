@@ -2110,7 +2110,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const rankLike = () => rankRun || plainRun();
   // ステージ1・2 (1-1 / 2-1): the rank race's speed (Lv15 up to Lv25 in a minute), a street shut and a block cut every 30 s, a blackout every minute from 1:00, one black oni always about from 1:00
   const stLite = () => (stageN === 1 || stageN === 2) && !rankRun && !special && !practice;   // (the rank race's oni: its kinds, from Lv10 up)
-  const specialOpen = () => true;   // (open to all: the stories are put away for now; it was once 3-1 is escaped)
+  const specialOpen = () => mapCleared(2, 'd1');   // (once 2-1 is escaped)
   // ---------- weekly ranking: stage 3 with no way out, on one map a week (Japan time, the week from Monday) ----------
   let rankRun = false;
   // (a try-out for the late game, not kept: a ranking run that starts at 12:00, nothing of it saved or sent)
@@ -2148,8 +2148,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // スペシャル: its name underneath, or (locked) what opens it
     { const b = $('specialBtn'), ok = specialOpen();
       if (b) { b.classList.toggle('locked', !ok); b.setAttribute('aria-disabled', ok ? 'false' : 'true'); b.textContent = ok ? 'スペシャル' : '🔒 スペシャル';
-        const sm = document.createElement('small'); sm.className = 'locknote'; sm.textContent = ok ? `${SPECIALS.length}ステージ` : '3-1クリアで解放'; b.append(sm); }
-      if (!ok) locked.push('スペシャルは3-1をクリアすると解放'); }
+        const sm = document.createElement('small'); sm.className = 'locknote'; sm.textContent = ok ? `${SPECIALS.length}ステージ` : '2-1クリアで解放'; b.append(sm); }
+      if (!ok) locked.push('スペシャルは2-1をクリアすると解放'); }
     for (const n of [2, 3, 4, 'rankPlay']) {
       const b = $(n === 'rankPlay' ? 'rankPlayBtn' : 'start' + n + 'Btn'); if (!b) continue;
       if (n === 'rankPlay') {
@@ -4186,6 +4186,22 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const ln = document.createElement('small'); ln.textContent = 'プレイ画面でボタンとスティックの位置・大きさを調整する';
     lay.append(lt, la, ln); lay.addEventListener('click', () => { tap(); layOpen(); });
     box.append(lay);
+    // データをリセット: every clear, record, star, item and tutorial seen goes (the settings and the name stay); tapped twice
+    const rs = document.createElement('button'); rs.type = 'button'; rs.className = 'setrow setlay';
+    const rt = document.createElement('b'); rt.textContent = 'データをリセット'; const ra = document.createElement('i'); ra.className = 'go2'; ra.textContent = '›';
+    const rn = document.createElement('small'); rn.textContent = 'クリア状況・記録・★・アイテムを消して最初から遊ぶ';
+    let rsArm = false;
+    rs.append(rt, ra, rn); rs.addEventListener('click', () => {
+      tap();
+      if (!rsArm) { rsArm = true; rt.textContent = 'もう一度押すとリセット'; rn.textContent = '元には戻せません'; return; }
+      try {
+        const keep = [SET_KEY, FRESH_KEY, SHOP_RESET_KEY];
+        for (const k of Object.keys(localStorage)) if (k.startsWith(REC_KEY) && !keep.includes(k)) localStorage.removeItem(k);
+        for (const k of ['onigokko-best', FIRST_KEY, ITEM_LS]) localStorage.removeItem(k);
+      } catch (_) {}
+      location.reload();
+    });
+    box.append(rs);
   }
   // ---------- the layout editor: each control nudged (dx, dy in px) and sized (60%-160%), kept wholly on screen ----------
   // (バリア and ランチャー: their own buttons on the arcade, dragon and handheld panels)
