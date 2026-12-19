@@ -1197,6 +1197,8 @@ body.swap:not(.ontitle) { grid-template-columns: minmax(0, 1fr) auto; grid-templ
 .mapsel:has(.mapcard:nth-child(4)) .mapcard { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; row-gap: 3px; padding: 4px 5px; align-content: start; }
 .mapsel:has(.mapcard:nth-child(4)) .mapcard .thumb { grid-row: auto; width: 100%; height: 34px; }
 .mapsel:has(.mapcard:nth-child(4)) .mapcard small:not(.story) { grid-column: auto; font-size: 9.5px; }
+/* (the prize line on one line: no lone character carried over; tighter, and smaller if it must be) */
+body .mapsel .mapcard small.prize { white-space: nowrap !important; letter-spacing: 0 !important; }
 .mapsel:has(.mapcard:nth-child(4)) .mapcard b { font-size: 13px; }
 @media (max-width: 520px) { .mapsel:has(.mapcard:nth-child(4)) { flex-wrap: wrap; } .mapsel:has(.mapcard:nth-child(4)) .mapcard { flex: 1 1 calc(50% - 3px); } }
 @media (max-width: 720px) { .pick b { font-size: 12.5px; letter-spacing: 0; } }
@@ -13183,7 +13185,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const nm = document.createElement('b'); nm.textContent = (lock ? '🔒 ' : '') + mapName(n, skin);
       b.append(im, nm);
       if (!lock && mapCleared(n, skin)) { const sub = document.createElement('small'); sub.className = 'mclr'; sub.textContent = 'CLEAR'; b.append(sub); b.classList.add('done'); }
-      else { const sub = document.createElement('small'); sub.className = lock ? '' : 'prize'; sub.textContent = lite ? (lock ? `${n === 2 ? mapName(1, skin) : mapName(n, LITE_ORDER[LITE_ORDER.indexOf(skin) - 1])}をクリアで解放` : `初回クリアで★${FIRST_STARS[n]}` + (n === 1 && skin !== 'd4' ? `・${mapName(n, LITE_ORDER[LITE_ORDER.indexOf(skin) + 1])}解放` : '')) : lock ? `${MAP_LOCKS[skin][n - 1]}・初回クリアで★${FIRST_STARS[n]}` : n < 3 ? `初回クリアで★${FIRST_STARS[n]}・${MAP_NAMES[skin][n]}解放` : `初回クリアで★${FIRST_STARS[3]}` + (STORY_NOTE[ROUTE[skin]] ? '・' + STORY_NOTE[ROUTE[skin]].replace(/^クリアで/, '') : ''); b.append(sub); }
+      else { const sub = document.createElement('small'); sub.className = lock ? '' : 'prize'; sub.textContent = lite ? (lock ? `${n === 2 ? mapName(1, skin) : mapName(n, LITE_ORDER[LITE_ORDER.indexOf(skin) - 1])}をクリアで解放` : `初回クリアで★${FIRST_STARS[n]}` + (n === 1 && skin !== 'd4' ? `・${mapName(n, LITE_ORDER[LITE_ORDER.indexOf(skin) + 1])}解放` : '')) : lock ? `${MAP_LOCKS[skin][n - 1]}・初回クリアで★${FIRST_STARS[n]}` : n < 3 ? `初回クリアで★${FIRST_STARS[n]}・${MAP_NAMES[skin][n]}解放` : `初回クリアで★${FIRST_STARS[3]}` + (STORY_NOTE[ROUTE[skin]] ? '・' + STORY_NOTE[ROUTE[skin]].replace(/^クリアで/, '') : ''); b.append(sub);
+        // (kept on one line: where it does not fit, a little smaller till it does)
+        if (sub.className === 'prize') requestAnimationFrame(() => { let f = parseFloat(getComputedStyle(sub).fontSize) || 10; for (let k = 0; k < 8 && sub.scrollWidth > sub.clientWidth + 1 && f > 7.5; k++) { f -= 0.5; sub.style.setProperty('font-size', f + 'px', 'important'); } }); }
       b.setAttribute('aria-pressed', String(on));
       b.addEventListener('click', () => { if (lock) { lockedTap(n === 1 ? 1 : n); return; } if (!on) { tap(); mapChoose(n, skin); } });
       box.append(b);
