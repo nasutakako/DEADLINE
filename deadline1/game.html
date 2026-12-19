@@ -1242,11 +1242,15 @@ body.swap:not(.ontitle) { grid-template-columns: minmax(0, 1fr) auto; grid-templ
 #equipScreen .shophead .shopnote { display: none; }
 .eqlist .shopsec { width: 100%; }
 .eqlist .shoptile { cursor: pointer; }
-.eqlist .shoptile.on { border-color: #5dff9e; box-shadow: inset 0 0 0 1px #5dff9e; }
-.eqlist .shoptile.on .pr { color: #5dff9e; }
+.eqlist .shoptile.on { border-color: #ffcf5a; box-shadow: inset 0 0 0 1px #ffcf5a; background: rgba(255,207,90,.08); }
+.eqlist .shoptile.on .pr { color: #ffcf5a; }
+/* (装備中 and 所持 told apart at a glance: the one worn a yellow tag, the others just owned, in grey) */
+body #equipList .shoptile.owned:not(.on) .pr { color: var(--muted); }
+body #equipList .shoptile.on .pr { color: #111; background: #ffcf5a; padding: 1px 8px; border-radius: 99px; }
+body #equipList .shoptile.on .pr::before { content: '✓ '; }
 .eqlist .shoptile.on::after { display: none; }
 .eqlist .shoptile.sel { border-color: #ff9bd6; box-shadow: inset 0 0 0 1px #ff9bd6; background: rgba(255,120,200,.07); }
-.eqlist .shoptile.on.sel { border-color: #5dff9e; box-shadow: inset 0 0 0 1px #5dff9e, 0 0 0 2px #ff9bd6; }
+.eqlist .shoptile.on.sel { border-color: #ffcf5a; box-shadow: inset 0 0 0 1px #ffcf5a, 0 0 0 2px #ff9bd6; }
 .eqlist .eqhint { display: block; margin-top: 6px; font-size: 11px; color: var(--muted); }
 .who.inline .idcard { flex: 1 1 140px; }
 .who.inline .menu { flex: 2 1 260px; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
