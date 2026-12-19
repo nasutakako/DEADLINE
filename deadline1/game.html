@@ -361,6 +361,8 @@ body.guiding #titleScreen button:not(.guide), body.guiding #who button:not(.guid
 .tutbar .trow button { white-space: nowrap; }
 .tutbar button { font: inherit; font-size: 12px; font-weight: 800; padding: 7px 10px; border-radius: 7px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--ink); cursor: pointer; touch-action: manipulation; }
 .tutbar button.go { background: var(--lamp); border-color: var(--lamp); color: #111; }
+.tutbar button.go.blink { animation: tutgoblink .8s step-end infinite; }
+@keyframes tutgoblink { 0% { background: #fff6c8; border-color: #fff; box-shadow: 0 0 0 2px rgba(255, 210, 80, .9), 0 0 12px rgba(255, 210, 80, .8); } 50% { background: var(--lamp); border-color: var(--lamp); box-shadow: none; } }
 .tutbar button[hidden] { display: none; }
 /* a narrow screen: the words take the whole width, the step count and the buttons go on a row under them */
 @media (max-width: 760px) { .tutbar { flex-wrap: wrap; row-gap: 6px; } .tutbar p { order: -1; flex: 1 1 100%; } .tutbar .trow { margin-left: auto; flex-direction: row; } }
@@ -12839,6 +12841,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const noSkip = tutReplay === 'first' && !tutFromList;
     $('tutSkip').hidden = noSkip || !!st.end;
     $('tutNext').hidden = !st.info && !st.end && noSkip;
+    $('tutNext').classList.toggle('blink', !!(st.info || st.end));   // (nothing to practise: 次へ flashes, so no one waits for a show)
     $('tutNext').textContent = st.end ? (tutReplay === 'first' && !tutFromList ? 'タイトルへ' : tutReplay ? '一覧へ戻る' : '本番スタート') : '次へ';
     tutGlow(st.btn);
     // the closing words (supplies, the exit): the practice's oni are done with, and so is any cover from being caught
@@ -12940,7 +12943,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // touch-down and the click that may follow it count once
   let tutTap = 0;
   const tutBtn = (el, fn) => { const go = () => { const now = performance.now(); if (now - tutTap < 400) return; tutTap = now; fn(); }; el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); go(); }); el.addEventListener('click', go); };
-  tutBtn($('tutNext'), () => { if (!tut || state !== 'play' || tut.ok > 0) return; tap(); tut.steps[tut.i].end ? tutFinish() : tutNext(); });
+  // (次へ on a step still waiting for its practice: what that step had going is put away first, the blackout, the oni, the ball)
+  function tutClean() {
+    tut.outAt = null; enemies.length = 0; tut.oni = []; pending.length = 0; orbs.length = 0;
+    for (let k = items.length - 1; k >= 0; k--) if (items[k].born === 1e9) items.splice(k, 1);
+    tut.feint = null; tut.pinc = null; tut.want = null; P.bigT = 0; elems = elems.filter(o => o.k !== 'mark');
+    if (tut.seal) { if (t < tut.seal.at) { seals = seals.filter(q => q !== tut.seal.sq); carves = carves.filter(q => q !== tut.seal.cq); } tut.seal = null; }
+  }
+  tutBtn($('tutNext'), () => { if (!tut || state !== 'play' || tut.ok > 0) return; tap(); const st = tut.steps[tut.i]; if (st.end) { tutFinish(); return; } if (!st.info) tutClean(); tutNext(); });
   tutBtn($('tutSkip'), () => { if (!tut || state !== 'play' || (tutReplay === 'first' && !tutFromList)) return; tap(); tutFinish(); });
 
   // ---------- the caught screen: one tip instead of the runner's words ----------
