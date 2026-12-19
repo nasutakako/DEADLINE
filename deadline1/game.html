@@ -8778,7 +8778,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         ctx.fillStyle = col; ctx.beginPath();
         for (let i = 0; i <= 72; i++) {
           const a = i / 72 * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), back = Math.max(0, ca * bx + sa * by);
-          const w = 0.2 + 0.16 * back + 0.06 * Math.sin(a * 7 + now * 9) + 0.05 * Math.sin(a * 11 - now * 13) + 0.04 * Math.sin(a * 5 + now * 6);   // (the quick flame ripple as first made: the flicker was its direction jittering, now smoothed)
+          const w = 0.2 + 0.16 * back + 0.05 * Math.sin(a * 7 + now * 9) + 0.035 * Math.sin(a * 11 - now * 13) + 0.03 * Math.sin(a * 5 + now * 6);   // (the quick flame ripple, in the thinner sway asked for)
           const rr = r * (0.93 + k * w), px = x + ca * rr + bx * r * k * 0.12 * back, py = y + sa * rr + by * r * k * 0.12 * back;
           i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
         }
@@ -8934,7 +8934,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       for (let i = 0; i < 10; i++) {
         const u = now * 1.4 + i * 0.37, ph = u % 1, a = i * 2.39996 + Math.floor(u) * 1.3, d = r * (1.02 + ph * 0.55);
         const px = x + Math.cos(a) * d + bx * ph * r * 0.5, py = y + Math.sin(a) * d + by * ph * r * 0.5;
-        ctx.fillStyle = `rgba(${i % 3 ? cL : '255,255,255'},${Math.sin(ph * Math.PI) * 0.8})`;   // (fading in as well as out: no mote pops up out of nothing) ctx.beginPath(); ctx.arc(px, py, r * 0.08 * (1 - ph * 0.5), 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(${i % 3 ? cL : '255,255,255'},${(1 - ph) * 0.9})`; ctx.beginPath(); ctx.arc(px, py, r * 0.08 * (1 - ph * 0.5), 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
     } else if (L.fx === 'bands') {
@@ -11012,7 +11012,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         // (worn round it, to tell it from the black oni at a glance: a black aura swaying slowly round the whole body, as
         // the 闘気 accessory does, a faint violet edge along it)
         { const ph = e.bias * 7, band = (k, col) => { ctx.fillStyle = col; ctx.beginPath();
-            for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2, w = 0.3 + 0.14 * Math.sin(a * 4 + now * 3.3 + ph) + 0.1 * Math.sin(a * 6 - now * 2.4 + ph) + 0.06 * Math.sin(a * 3 + now * 4.6);
+            for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2, w = 0.26 + 0.07 * Math.sin(a * 4 + now * 3.3 + ph) + 0.05 * Math.sin(a * 6 - now * 2.4 + ph) + 0.03 * Math.sin(a * 3 + now * 4.6);
               const rr = r * (0.95 + k * w); i ? ctx.lineTo(e.x + Math.cos(a) * rr, e.y + Math.sin(a) * rr) : ctx.moveTo(e.x + Math.cos(a) * rr, e.y + Math.sin(a) * rr); }
             ctx.closePath(); ctx.fill(); };
           band(1.25, 'rgba(150,110,230,0.22)'); band(1.1, 'rgba(6,2,12,0.85)'); band(0.6, 'rgba(24,12,40,0.9)'); }
