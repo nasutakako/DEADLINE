@@ -1858,7 +1858,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <h2 class="clear">チュートリアル一覧</h2>
       <div class="picks" id="tutPicks">
         <button class="pick" data-tut="first1" type="button"><b>基本1 基本操作</b><span><i>走る・ダッシュ・</i><i>爆弾・</i><i>「!」を踏む・</i><i>ランチャー</i></span></button>
-        <button class="pick" data-tut="first2" type="button"><b>基本2 鬼の種類</b><span><i>黄色い鬼・</i><i>バリア鬼・</i><i>黒い鬼・</i><i>大砲鬼</i></span></button>
+        <button class="pick" data-tut="first2" type="button"><b>基本2 鬼の種類</b><span><i>バリア鬼・</i><i>黄色い鬼・</i><i>黒い鬼・</i><i>大砲鬼</i></span></button>
         <button class="pick" data-tut="first3" type="button"><b>基本3 マップの仕掛け</b><span><i>加速装置・</i><i>封鎖と開通・</i><i>落とし穴</i></span></button>
         <button class="pick" data-tut="rk_all" type="button"><b>ランクレース</b><span><i>バリア・</i><i>ランチャー・</i><i>2分ごとの出口</i></span></button>
         <button class="pick" data-tut="rk_d1" type="button"><b>マップ1</b><span><i>停電・</i><i>警備鬼</i></span></button>
@@ -12623,8 +12623,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { btn: 'dash', say: '[ダッシュ]を押すと、一瞬だけ速く走れる', go: () => S3.dashes > 0 },
       { say: '[黄色い箱]を拾うと爆弾が増える。|拾ってみよう', set: () => tutItem(tutSpot(3, 5)), go: () => P.stock > tut.s0 },
       { btn: 'mine', say: '[爆弾]は0.9秒後に爆発し、円の中の鬼を倒す。|鬼を引きつけて倒そう', set: () => { tut.refill = true; tutOni({}); }, go: tutDown },
-      { say: '[黄色い鬼]は行く手に回り込んでくる。|[光る脇道]に入って止まろう', set: tutFeint, go: tutFeintGo },
-      { say: '黄色い鬼が脇道に釣られた', info: true, set: () => { P.inv = 0; enemies.length = 0; tut.oni = []; tut.feint = null; } },
       { say: '鬼は[!]から出てくる。|出る前に踏むと鬼は出ない。踏んでみよう', set: () => tutWarn(tutSpot(3, 5), { t: SPAWN_WARN * 0.45, hold: true }), go: () => S3.stomps > 0 },
       { rk: true, say: '[!]を10回踏むごとに[バリア]が届く', info: true },
       { btn: 'item', say: '[ランチャー]はボタンに触れて、|撃ちたい方向へ[はじく]と撃てる。|撃ってみよう', set: () => { if (!bag.includes('launcher')) bag.push('launcher'); itemSel = 'launcher'; }, go: () => S3.items > 0 },
@@ -12640,6 +12638,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { btn: 'mine', say: '[バリア鬼]は爆発に1回耐える。|爆弾でバリアを割ろう', set: () => { tut.refill = true; tutOni({ tough: true }); }, go: () => tut.oni.some(e => !e.tough || e.dead) },
       // the barrier just broke: hold the daze long enough to read about it
       { btn: 'mine', say: '割れた鬼はしばらく怯み、触れても平気。|[もう一度爆弾]で倒そう', set: () => { tut.refill = true; for (const e of tut.oni) if (!e.dead) e.stun = 1e9; }, go: tutDown },
+      { say: '[黄色い鬼]は行く手に回り込んでくる。|[光る脇道]に入って止まろう', set: tutFeint, go: tutFeintGo },
+      { say: '黄色い鬼が脇道に釣られた', info: true, set: () => { P.inv = 0; enemies.length = 0; tut.oni = []; tut.feint = null; } },
       { btn: 'mine', say: '[黒い鬼]は自分より速い。|[爆弾]を先に置いて待ち伏せしよう', set: () => { tut.refill = true; tutOni({ black: true }); }, go: tutDown },
       { say: '[大砲鬼]は一直線に見えると|[球を1発]撃ってくる', set: tutShooter, go: () => { if (orbs.length) tut.orbOut = true; return !!tut.orbOut && !orbs.length; } },
       { say: '球に当たると[10秒間巨大化]して、|鬼に捕まりやすくなる', info: true, set: () => { P.small = false; enemies.length = 0; tut.oni = []; tut.want = null; orbs.length = 0; P.bigT = BIG_T; } },
