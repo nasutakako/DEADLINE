@@ -11009,7 +11009,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (e.shade || e.shLook) {
         // the yellow oni's shadow: a smoky dark twin, flickering, a wisp trailing behind
         const vl0 = Math.hypot(e.vx, e.vy) || 1;
-        for (let k = 1; k <= 3; k++) { ctx.fillStyle = `rgba(20,10,36,${0.32 - k * 0.08})`; ctx.beginPath(); ctx.arc(e.x - e.vx / vl0 * k * 0.16, e.y - e.vy / vl0 * k * 0.16, r * (1 - k * 0.15), 0, Math.PI * 2); ctx.fill(); }
         // (worn round it, to tell it from the black oni at a glance: a black aura swaying slowly round the whole body, as
         // the 闘気 accessory does, a faint violet edge along it)
         { const ph = e.bias * 7, band = (k, col) => { ctx.fillStyle = col; ctx.beginPath();
@@ -11017,6 +11016,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
               const rr = r * (0.95 + k * w); i ? ctx.lineTo(e.x + Math.cos(a) * rr, e.y + Math.sin(a) * rr) : ctx.moveTo(e.x + Math.cos(a) * rr, e.y + Math.sin(a) * rr); }
             ctx.closePath(); ctx.fill(); };
           band(1.25, 'rgba(150,110,230,0.22)'); band(1.1, 'rgba(6,2,12,0.85)'); band(0.6, 'rgba(24,12,40,0.9)'); }
+        // (the wisp trailing behind it kept, laid over the aura so it still shows: smoky twins fading out behind)
+        for (let k = 3; k >= 1; k--) { ctx.fillStyle = `rgba(52,30,88,${0.62 - k * 0.13})`; ctx.beginPath(); ctx.arc(e.x - e.vx / vl0 * k * 0.2, e.y - e.vy / vl0 * k * 0.2, r * (1 - k * 0.15), 0, Math.PI * 2); ctx.fill(); }
         ctx.globalAlpha = 0.78 + Math.sin(now * 9 + e.bias * 7) * 0.12;
       }
       if (e.bomber && e.fuseT != null && !PX.on()) {
