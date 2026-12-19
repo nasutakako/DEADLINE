@@ -12653,7 +12653,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const firstPart = x => /黄色い鬼|バリア鬼|割れた鬼|黒い鬼|大砲鬼|巨大化|球に当たると|球は/.test(x.say) ? 3 : x.pit || /加速装置|ふさが|削れ/.test(x.say) ? 2 : 1;
   const firstSteps = () => {
     const all = [...TUT[1].filter(x => !x.end && !x.tail), ...TUT[2].filter(x => !x.end && !x.tail), ...TUT[3].filter(x => x.pit && !x.end)];
-    if (!tutPart) return [...all, { say: 'これで基本はおしまい。|[ステージ1]で1分逃げ切ろう', end: true }];
+    if (!tutPart) return [...all.filter(x => firstPart(x) === 1 && !x.sl), { say: 'これで基本はおしまい', end: true }];
     return [...all.filter(x => firstPart(x) === tutPart && !x.sl), { say: `基本${tutPart}はおしまい`, end: true }];
   };
   function rankTutSteps(sk) {
@@ -12714,7 +12714,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;');
     $('tutSay').innerHTML = st.say.split('|').map(l => '<i>' + esc(l).replace(/\[([^\]]+)\]/g, '<b>$1</b>') + '</i>').join('');
     $('tutNext').hidden = !st.info && !st.end;
-    $('tutNext').textContent = st.end ? (tutReplay === 'first' && !tutFromList ? 'ステージ1へ' : tutReplay ? '一覧へ戻る' : '本番スタート') : '次へ';
+    $('tutNext').textContent = st.end ? (tutReplay === 'first' && !tutFromList ? 'タイトルへ' : tutReplay ? '一覧へ戻る' : '本番スタート') : '次へ';
     tutGlow(st.btn);
     // the closing words (supplies, the exit): the practice's oni are done with, and so is any cover from being caught
     if (st.tail || st.end) { enemies.length = 0; tut.oni = []; tut.pinc = null; tut.feint = null; P.inv = 0; }
@@ -12761,7 +12761,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     tutGlow('');
     const s = tutSave;
     tutMark(tut.n); if (tut.pre) tutMark(tut.pre);
-    if (tutReplay === 'first' && !tutFromList) { tutMark(1); tutMark(2); tutMark(3); bgmStop(); tutQuit(); toTitle(); start(1, undefined, 'd1'); return; }   // (the first one after install: on to ステージ1)
+    if (tutReplay === 'first' && !tutFromList) { tutMark(1); bgmStop(); tutQuit(); toTitle(); return; }   // (the first one after install: back to the title)
     if (tutReplay) { bgmStop(); toTitle(); openTutList(); return; }
     tut = null; $('tutBar').hidden = true;
     kills = s.kills; total = s.total; bag = s.bag; rocketKills = s.rk;
