@@ -4191,9 +4191,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const rt = document.createElement('b'); rt.textContent = 'データをリセット'; const ra = document.createElement('i'); ra.className = 'go2'; ra.textContent = '›';
     const rn = document.createElement('small'); rn.textContent = 'クリア状況・記録・★・アイテムを消して最初から遊ぶ';
     let rsArm = false;
-    rs.append(rt, ra, rn); rs.addEventListener('click', () => {
+    rs.append(rt, ra, rn); rs.addEventListener('click', async () => {
       tap();
       if (!rsArm) { rsArm = true; rt.textContent = 'もう一度押すとリセット'; rn.textContent = '元には戻せません'; return; }
+      if (rs.disabled) return; rs.disabled = true; rt.textContent = 'リセット中…';
+      // the saved copy on the server too (else it comes back, merged in, on the next start)
+      if (recDoc) { try { await recDoc.delete(); } catch (_) { try { await recDoc.set(freshen({ titles: [], title: '', dstat: {}, shop: {}, star: { e: 0, s: 0 }, rkPaid: 0, mail: [] })); } catch (__) {} } }
       try {
         const keep = [SET_KEY, FRESH_KEY, SHOP_RESET_KEY];
         for (const k of Object.keys(localStorage)) if (k.startsWith(REC_KEY) && !keep.includes(k)) localStorage.removeItem(k);
