@@ -6079,6 +6079,23 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // street light, shop light spilling onto the pavement, and the plazas as courts, lawns and pitches
   // the burnt town's (a town turned to at a swap) ash and sparks: a few embers rising and fading, flakes of ash drifting down (drawn each frame, few
   // of them, so light on a phone)
+  // 第4層 (red): now and then a little burst off a block's edge, as the 封鎖/開通 burst throws (mapPop), in the colours of fire
+  let zapSrc = null, zapLast = 0, zapNext = 0;
+  function drawZap(now) {
+    const key = hopN + ':' + COLS + 'x' + ROWS;
+    if (!zapSrc || zapSrc.grid !== grid || zapSrc.key !== key) {
+      const all = [];
+      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { if (grid[idx(x, y)] !== 1) continue;
+        for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (walk(x + dx, y + dy)) all.push({ x, y, dx, dy }); }
+      zapSrc = { grid, key, list: all }; zapNext = now + 0.5; zapLast = now;
+    }
+    const run = state === 'play'; if (!run) zapNext += Math.max(0, Math.min(0.1, now - zapLast)); zapLast = now; zapNext = Math.min(zapNext, now + 1.5);
+    if (!run || now < zapNext || !zapSrc.list.length) return;
+    zapNext = now + 0.35 + Math.random() * 0.9;
+    const q = zapSrc.list[Math.floor(Math.random() * zapSrc.list.length)], al = 0.2 + Math.random() * 0.6;
+    const x = q.dx ? q.x + (q.dx > 0 ? 1 : 0) : q.x + al, y = q.dy ? q.y + (q.dy > 0 ? 1 : 0) : q.y + al, cols = ['#ff4a1a', '#ffb02e', '#fff0c0'];
+    for (let k = 0; k < 16; k++) { const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 4.5; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 0.8 + Math.random() * 0.5, c: cols[k % 3], up: 1, fd: 0.9 }); }
+  }
   function drawRuinFx(now) {
     // (STAGE1's turned town: a red edge round the map, beating, as if the oni were always close behind)
     // (STAGE1's turned town: the yellow light out of the blocks stuttering, as the lights do just before a blackout —
@@ -10911,6 +10928,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     PX.cam(ox + sx, oy + sy);
     const now = performance.now() / 1000;
     drawRuinFx(now);
+    if (rkLook() === 'red') drawZap(now);   // (第4層: little fire-coloured bursts off the blocks now and then)
     // 停電: the dark goes over the streets and the blocks only; everything drawn after it (the runner, every oni, every
     // device on the map, the items on the road and every effect of theirs) shows through it
     { const lv = outageLevel(rp ? rp.time : t); if (lv > 0) { ctx.fillStyle = `rgba(4,5,12,${OUTAGE_DARK * lv})`; ctx.fillRect(-1, -1, COLS + 2, ROWS + 2); } }
