@@ -5006,19 +5006,19 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   // (STAGE4's turned town: each lantern drawn as one — a paper body lit from inside, its ribs, the black caps top and
   // bottom, the cord it hangs from and a short tassel, a soft halo round it)
-  // a paper lantern seen at a slant from above: its top cap and cord up to the string, a tall round of lit paper banded by ribs, a dark foot
+  // a paper lantern seen from high above, tipped only a little: nearly round, its top cap and cord set a touch toward the top, the ribs as slightly flattened rings
   function lanternTop(m, cx, cy, r) {
     const h = m.createRadialGradient(cx, cy, 0, cx, cy, r * 3.4); h.addColorStop(0, 'rgba(255,170,80,0.38)'); h.addColorStop(1, 'rgba(255,120,50,0)'); m.fillStyle = h; m.fillRect(cx - r * 3.4, cy - r * 3.4, r * 6.8, r * 6.8);
-    const rx = r * 0.92, ry = r * 1.12, top = cy - ry, foot = cy + ry;
-    m.strokeStyle = 'rgba(26,16,14,0.55)'; m.lineWidth = 0.016; m.beginPath(); m.moveTo(cx, top - r * 0.5); m.lineTo(cx, top); m.stroke();
-    const g = m.createRadialGradient(cx - rx * 0.25, cy - ry * 0.2, r * 0.15, cx, cy, ry);
+    const ry = r * 1.04, capY = cy - r * 0.42;
+    const g = m.createRadialGradient(cx, cy - r * 0.25, r * 0.15, cx, cy, ry);
     g.addColorStop(0, '#fff2c0'); g.addColorStop(0.45, '#ffad48'); g.addColorStop(0.8, '#e2432a'); g.addColorStop(1, '#7e170e');
-    m.fillStyle = g; m.beginPath(); m.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); m.fill();
-    m.strokeStyle = 'rgba(110,25,10,0.5)'; m.lineWidth = r * 0.07;
-    for (const k of [-0.5, 0, 0.5]) { const yy = cy + ry * k, w = rx * Math.sqrt(1 - k * k); m.beginPath(); m.ellipse(cx, yy, w, w * 0.28, 0, 0, Math.PI); m.stroke(); }
-    m.fillStyle = '#2a1410';
-    m.beginPath(); m.ellipse(cx, top + r * 0.06, rx * 0.5, r * 0.14, 0, 0, Math.PI * 2); m.fill();
-    m.beginPath(); m.ellipse(cx, foot - r * 0.04, rx * 0.45, r * 0.11, 0, 0, Math.PI * 2); m.fill();
+    m.fillStyle = g; m.beginPath(); m.ellipse(cx, cy, r, ry, 0, 0, Math.PI * 2); m.fill();
+    m.save(); m.clip();
+    m.strokeStyle = 'rgba(110,25,10,0.5)'; m.lineWidth = r * 0.08;
+    for (const k of [0.55, 0.8]) { m.beginPath(); m.ellipse(cx, cy - r * 0.42 * (1 - k), r * k, r * k * 0.86, 0, 0, Math.PI * 2); m.stroke(); }
+    m.restore();
+    m.fillStyle = '#2a1410'; m.beginPath(); m.ellipse(cx, capY, r * 0.34, r * 0.28, 0, 0, Math.PI * 2); m.fill();
+    m.strokeStyle = 'rgba(26,16,14,0.55)'; m.lineWidth = 0.016; m.beginPath(); m.moveTo(cx, capY); m.lineTo(cx, cy - ry - r * 0.3); m.stroke();
   }
   // the strings the lanterns hang on (マップ4, every look): a dark cord along each row of crossings, plain to see
   function lanternStrings(m, rowOk, bridgeRow = () => false) {
@@ -8650,8 +8650,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // The shadow oni hang back to close in from the other side, so they are ranked among themselves only: the nearest
     // of them takes the bait as fully as the nearest oni does, from up to a building or two off (the lure radius)
     const near = (a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y);
-    // (a shadow oni past its 5 s, moving as a yellow one now, still counts among the shadows: the shadow dash takes it as before)
-    for (const list of [seen.filter(e => !e.shade && !e.shLook).sort(near), seen.filter(e => e.shade || e.shLook).sort(near)])
+    // (only a shadow oni within its first 5 s is ranked among the shadows; past that it is a yellow one in all but its look, and takes the bait as the yellow ones do)
+    for (const list of [seen.filter(e => !e.shade).sort(near), seen.filter(e => e.shade).sort(near)])
       list.forEach((e, i) => { const d = c.life * Math.pow(0.6, i); if (d >= 0.35) { e.decoy = c; e.decoyT = d; got.push(e); } });
   }
   function elemTick(dt) {
