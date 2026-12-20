@@ -5185,7 +5185,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       rk_green: { A: [40, 255, 150], B: [150, 110, 40], g: '#050c08', r: ['#0c1a12', '#09140e'], b: [10, 22, 15, 7, 11, 8] },   // (green with red: a dark ochre brown)
       rk_blue: { A: [0, 229, 255], B: [255, 43, 214], g: '#070a14', r: ['#0b1124', '#090e1c'], b: [12, 15, 32, 8, 8, 14] },   // (2-2's blue neon, as it was)
       rk_mag: { A: [255, 43, 214], B: [255, 40, 110], g: '#0a0710', r: ['#170d1e', '#120a18'], b: [20, 12, 26, 9, 7, 11] },   // (magenta with red: rose)
-      rk_mag0: { A: [255, 43, 214], B: [255, 70, 70], g: '#090814', r: ['#110d26', '#0d0a1e'], b: [15, 12, 32, 9, 7, 14] },   // (the earlier magenta and red)
+      rk_mag0: { A: [255, 43, 214], B: [255, 70, 70], g: '#04020a', r: ['#090514', '#070410'], b: [8, 5, 18, 5, 3, 9], space: true },   // (the earlier magenta and red)
       rk_black: { A: [52, 52, 58], B: [120, 14, 26], glow: [255, 25, 45], g: '#000000', r: ['#000000', '#000000'], b: [11, 11, 12, 6, 6, 6] } }[look] || null;   // (black: its own buildings black-edged, the others black mixed with red)
     const A = RK ? RK.A : blk ? [200, 200, 200] : mapStage() >= 3 ? [255, 43, 214] : [0, 229, 255], B = RK ? RK.B : blk ? [110, 110, 110] : mapStage() >= 3 ? [255, 70, 70] : [255, 43, 214];
     const c = (k, a) => `rgba(${k[0]},${k[1]},${k[2]},${a})`;
@@ -5198,6 +5198,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (v === 2) { m.fillStyle = c(A, 0.22); for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) m.fillRect(x + 0.11 + a * 0.25, y + 0.11 + b * 0.25, 0.04, 0.04); }
     }
     // lane dashes on straight road
+    const SP = RK && RK.space;   // (第5層: deep space — nebulae and stars on the streets, the blocks as endless mirrored corridors)
+    if (SP) {
+      for (let n = 0; n < 9; n++) { const x = rnd() * COLS, y = rnd() * ROWS, rr = 3 + rnd() * 5, k = n % 3 ? [140, 40, 255] : [255, 43, 214], g = m.createRadialGradient(x, y, 0, x, y, rr);
+        g.addColorStop(0, c(k, 0.14)); g.addColorStop(0.5, c(k, 0.05)); g.addColorStop(1, c(k, 0)); m.fillStyle = g; m.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
+      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { if (grid[idx(x, y)] === 1) continue;
+        for (let n = 0; n < 3; n++) { if (rnd() < 0.45) continue; const big = rnd() < 0.12, sz = big ? 0.05 : 0.025; m.fillStyle = rnd() < 0.7 ? `rgba(235,225,255,${big ? 0.9 : 0.35 + rnd() * 0.4})` : `rgba(255,140,235,${0.5 + rnd() * 0.4})`; m.fillRect(x + rnd(), y + rnd(), sz, sz); } }
+    }
     const G = RK && RK.glow;   // (the black look: a warning's fluorescent red in its lines and light)
     m.strokeStyle = G ? c(G, 0.5) : c(B, 0.4); m.lineWidth = 0.04; m.setLineDash([0.3, 0.22]);
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
@@ -5247,7 +5254,39 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       m.stroke();
     }
     m.restore();
-    for (const [wx, wy] of windows) { const bc = bcol.get(idx(Math.floor(wx), Math.floor(wy))); m.fillStyle = bc ? c(bc, 0.7) : rnd() < (blk ? 0.3 : 0.5) ? c(A, 0.75) : c(B, 0.6); m.fillRect(wx, wy, 0.07, 0.07); }   // (the turned town: a building's windows in its own colour)
+    if (SP) {
+      // each block as a corridor going on for ever: its edge repeated inward, each frame closer to the last and fainter,
+      // turning from magenta to deep blue, with the four corners run back to the far end (an L-shaped block: frames along its edges)
+      const seen = new Uint8Array(COLS * ROWS), N = 9, col = i => { const u = i / (N - 1); return [Math.round(255 - 195 * u), Math.round(43 + 17 * u), Math.round(214 - 14 * u + 41 * Math.sin(u * 3))]; };
+      for (let i0 = 0; i0 < COLS * ROWS; i0++) {
+        if (seen[i0] || grid[i0] !== 1) continue;
+        const comp = [i0]; seen[i0] = 1;
+        for (let q = 0; q < comp.length; q++) { const i = comp[q], x = i % COLS, y = (i / COLS) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= COLS || Y >= ROWS) continue; const n = Y * COLS + X; if (!seen[n] && grid[n] === 1) { seen[n] = 1; comp.push(n); } } }
+        let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+        for (const i of comp) { const x = i % COLS, y = (i / COLS) | 0; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1); }
+        const W = x1 - x0, H = y1 - y0;
+        if (comp.length === W * H) {
+          const half = Math.min(W, H) / 2, ins = i => half * 0.92 * (1 - Math.pow(0.74, i + 1)), last = ins(N - 1);
+          m.lineWidth = 0.022;
+          for (let i = 0; i < N; i++) { const d = ins(i); m.strokeStyle = c(col(i), 0.55 * Math.pow(0.8, i)); m.strokeRect(x0 + d, y0 + d, W - 2 * d, H - 2 * d); }
+          m.strokeStyle = c([200, 60, 240], 0.22); m.beginPath();
+          for (const [ax, ay, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) { m.moveTo(ax + sx * 0.06, ay + sy * 0.06); m.lineTo(ax + sx * last, ay + sy * last); }
+          m.stroke();
+          const g = m.createRadialGradient((x0 + x1) / 2, (y0 + y1) / 2, 0, (x0 + x1) / 2, (y0 + y1) / 2, half * 0.5);
+          g.addColorStop(0, 'rgba(150,90,255,0.18)'); g.addColorStop(1, 'rgba(150,90,255,0)'); m.fillStyle = g; m.fillRect(x0 + last, y0 + last, W - 2 * last, H - 2 * last);
+        } else {
+          const D = [0.1, 0.18, 0.245, 0.295, 0.33, 0.355];
+          m.lineWidth = 0.022;
+          for (const i of comp) { const x = i % COLS, y = (i / COLS) | 0, up = walk(x, y - 1), dn = walk(x, y + 1), lf = walk(x - 1, y), rt = walk(x + 1, y);
+            D.forEach((d, k) => { m.strokeStyle = c(col(k), 0.55 * Math.pow(0.75, k)); m.beginPath();
+              const a0 = lf ? x + d : x, a1 = rt ? x + 1 - d : x + 1, b0 = up ? y + d : y, b1 = dn ? y + 1 - d : y + 1;
+              if (up) { m.moveTo(a0, y + d); m.lineTo(a1, y + d); } if (dn) { m.moveTo(a0, y + 1 - d); m.lineTo(a1, y + 1 - d); }
+              if (lf) { m.moveTo(x + d, b0); m.lineTo(x + d, b1); } if (rt) { m.moveTo(x + 1 - d, b0); m.lineTo(x + 1 - d, b1); }
+              m.stroke(); }); }
+        }
+      }
+    }
+    if (!SP) for (const [wx, wy] of windows) { const bc = bcol.get(idx(Math.floor(wx), Math.floor(wy))); m.fillStyle = bc ? c(bc, 0.7) : rnd() < (blk ? 0.3 : 0.5) ? c(A, 0.75) : c(B, 0.6); m.fillRect(wx, wy, 0.07, 0.07); }   // (the turned town: a building's windows in its own colour)
     // a hard neon frame round the city
     m.strokeStyle = G ? c(G, 0.8) : c(A, 0.6); m.lineWidth = 0.06; m.strokeRect(0.04, 0.04, COLS - 0.08, ROWS - 0.08);
   }
