@@ -6537,6 +6537,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   function collide(e) {
     const r = e.r;
+    // (pushed right into a block (by another oni, a blast, a street shutting): out by the nearest side onto a street, never left inside it)
+    { const tx = Math.floor(e.x), ty = Math.floor(e.y);
+      if (!walk(tx, ty)) { let best = null, bd = Infinity;
+        for (const [ok, d, x, y] of [[walk(tx - 1, ty), e.x - tx, tx - r - 0.001, e.y], [walk(tx + 1, ty), tx + 1 - e.x, tx + 1 + r + 0.001, e.y], [walk(tx, ty - 1), e.y - ty, e.x, ty - r - 0.001], [walk(tx, ty + 1), ty + 1 - e.y, e.x, ty + 1 + r + 0.001]])
+          if (ok && d < bd) { bd = d; best = [x, y]; }
+        if (best) { e.x = best[0]; e.y = best[1]; } else { const n = nearOpen(e.x, e.y); e.x = n.x; e.y = n.y; } } }
     const x0 = Math.floor(e.x - r), x1 = Math.floor(e.x + r), y0 = Math.floor(e.y - r), y1 = Math.floor(e.y + r);
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
       if (walk(tx, ty)) continue;
