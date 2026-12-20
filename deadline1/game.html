@@ -5015,9 +5015,24 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     m.strokeStyle = 'rgba(110,25,10,0.5)'; m.lineWidth = r * 0.08;
     for (const k of [0.55, 0.78]) { m.beginPath(); m.arc(cx, cy, r * k, 0, Math.PI * 2); m.stroke(); }
   }
+  // the strings the lanterns hang on (マップ4, every look): a dark cord along each row of crossings, plain to see
+  function lanternStrings(m, rowOk) {
+    m.strokeStyle = 'rgba(14,8,8,0.92)'; m.lineWidth = 0.035; m.beginPath();
+    for (let y = 0; y < ROWS; y += 4) if (rowOk(y)) { m.moveTo(0, y + 0.1); m.lineTo(COLS, y + 0.1); }
+    m.stroke();
+  }
+  // a paper lantern by day, its light out: the red paper and its ribs, no glow
+  function lanternOff(m, cx, cy, r) {
+    const g = m.createRadialGradient(cx - r * 0.25, cy - r * 0.25, r * 0.1, cx, cy, r);
+    g.addColorStop(0, '#f1a08a'); g.addColorStop(0.55, '#c8402c'); g.addColorStop(1, '#5e140c');
+    m.fillStyle = g; m.beginPath(); m.arc(cx, cy, r, 0, Math.PI * 2); m.fill();
+    m.strokeStyle = 'rgba(60,12,6,0.6)'; m.lineWidth = r * 0.08;
+    for (const k of [0.55, 0.78]) { m.beginPath(); m.arc(cx, cy, r * k, 0, Math.PI * 2); m.stroke(); }
+    m.fillStyle = '#1a0d07'; m.beginPath(); m.arc(cx, cy, r * 0.22, 0, Math.PI * 2); m.fill();
+  }
   function fadeLanternBodies(m) {
     if (TILT.on && !FLAT_TOWN) { lant3 = true; return; }   // (in the leaning town they hang up off the street: drawn with the blocks)
-    if (FLAT_TOWN) { for (const [x, y] of fadeLanterns) lanternTop(m, x + 0.5, y + 0.2, 0.2); return; }
+    if (FLAT_TOWN) { lanternStrings(m, y => fadeLanterns.some(q => q[1] === y)); for (const [x, y] of fadeLanterns) lanternTop(m, x + 0.5, y + 0.2, 0.2); return; }
     for (const [x, y] of fadeLanterns) {
       const cx = x + 0.5, cy = y + 0.2, rx = 0.13, ry = 0.17;
       const h = m.createRadialGradient(cx, cy, 0, cx, cy, 0.5); h.addColorStop(0, 'rgba(255,180,90,0.4)'); h.addColorStop(1, 'rgba(255,140,60,0)'); m.fillStyle = h; m.fillRect(cx - 0.5, cy - 0.5, 1, 1);
@@ -5928,9 +5943,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (TILT.on && !FLAT_TOWN) { lant3 = true; continue; }   // (in the leaning town they hang up off the street: drawn with the blocks)
       lanternTop(m, lx, ly, 0.2);
     }
-    if (!TILT.on || FLAT_TOWN) { m.strokeStyle = 'rgba(30,20,20,0.6)'; m.lineWidth = 0.015; m.beginPath();
-    for (let y = 0; y < ROWS; y += 4) { m.moveTo(0, y + 0.1); m.lineTo(COLS, y + 0.1); }
-    m.stroke(); }
+    if (!TILT.on || FLAT_TOWN) lanternStrings(m, () => true);
     m.strokeStyle = 'rgba(255,90,52,0.55)'; m.lineWidth = 0.06; m.strokeRect(0.04, 0.04, COLS - 0.08, ROWS - 0.08);
   }
 
@@ -6257,9 +6270,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
           if (TILT.on && !FLAT_TOWN) { lant3 = true; continue; }
           lanternTop(m, lx, ly, 0.2);
         }
-        if (!TILT.on || FLAT_TOWN) { m.strokeStyle = 'rgba(30,20,20,0.6)'; m.lineWidth = 0.015; m.beginPath();
-        for (let y = 0; y < ROWS; y += 4) if (!(y >= 3 && y <= 6)) { m.moveTo(0, y + 0.1); m.lineTo(COLS, y + 0.1); }
-        m.stroke(); }
+        if (!TILT.on || FLAT_TOWN) lanternStrings(m, y => !(y >= 3 && y <= 6));
+        } else {
+        // (1-4 by day: the same paper lanterns strung down its streets, not lit)
+        lanternStrings(m, y => !(y >= 3 && y <= 6));
+        for (let y = 0; y < ROWS; y += 4) for (let x = 0; x < COLS; x++) if (walk(x, y) && !(x % 2)) lanternOff(m, x + 0.5, y + 0.18, 0.2);
         }
       }
       if (!DUSK) return;
