@@ -1913,7 +1913,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   </div>
 
   <div class="overlay" id="startPickScreen" data-step="map" hidden>
-    <div class="mispanel" id="misPanel" hidden><div class="mpcard"><div class="mphead"><b>今日のミッション</b><span id="misPanelSum"></span><button class="ghost" id="misClose" type="button">閉じる</button></div><ol id="spMisList"></ol><p class="mpnote">1つ達成ごとに★1(ショップで交換)。どのステージ・ランクレースで遊んでも進む</p></div></div>
+    <div class="mispanel" id="misPanel" hidden><div class="mpcard"><div class="mphead"><b>今日のミッション</b><span id="misPanelSum"></span><button class="ghost" id="misClose" type="button">閉じる</button></div><ol id="spMisList"></ol><p class="mpnote">1つ達成ごとに★1(ショップで交換)。どのステージ・5層脱出で遊んでも進む</p></div></div>
     <div class="card">
       <span class="kicker exitk" id="spKicker">STAGE 2</span>
       <span class="pbest" id="spBest" hidden></span>
@@ -1944,7 +1944,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     <div class="card rkprize">
       <span class="kicker">RANKING REWARD</span>
       <h2>ランキング報酬</h2>
-      <p>ランクレースの結果が出ました。</p>
+      <p>5層脱出の結果が出ました。</p>
       <ol class="rkplist" id="rkPrizeBody"></ol>
       <p class="rkptotal" id="rkPrizeTotal"></p>
       <div class="row"><button class="go" id="rkPrizeOk" type="button">受け取る</button></div>
@@ -1960,7 +1960,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   <div class="overlay" id="mailScreen" hidden>
     <div class="card rankcard rinfo memocard mailcard">
       <div class="memohead"><h2>メール</h2><span class="kicker">MAIL</span><button class="ghost mailall" id="mailAll" type="button" hidden>まとめて受け取る</button><button class="ghost maildel" id="mailDel" type="button" hidden>受け取り済みを削除</button><button class="ghost" id="mailClose" type="button">閉じる</button></div>
-      <p class="memohint" id="mailHint">ログインボーナス、ステージクリアの報酬、ランクレースの報酬がここに届く。</p>
+      <p class="memohint" id="mailHint">ログインボーナス、ステージクリアの報酬、5層脱出の報酬がここに届く。</p>
       <div class="rinfobody mailbody" id="mailBody"></div>
     </div>
   </div>
@@ -2202,7 +2202,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         b.textContent = ok ? b.dataset.label : '🔒 ' + b.dataset.label;
         // small underneath: this week's map, or (locked) what opens it (the map's name kept off the big line, which it crowded)
         { const sm = document.createElement('small'); sm.className = 'locknote'; sm.textContent = `マップ2 ・ ${RK_LAYERS}層`; b.append(sm); }
-        if (!ok) locked.push(`ランクレースは${mapName(2, weekSkin())}をクリアすると解放`);
+        if (!ok) locked.push(`5層脱出は${mapName(2, weekSkin())}をクリアすると解放`);
         continue;
       }
       if (n === 4 && b.classList.contains('mrow')) {
@@ -2422,7 +2422,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         }
         if (!got.length) return;
         records.rkPaid = got[got.length - 1].w;
-        for (const g of got) if (g.stars > 0) mailSend({ id: 'rk' + g.w, k: 'star', n: g.stars, t: 'ランクレース報酬', b: `${weekDays(g.w)}の週 ・ ${g.rank ? g.rank + '位' : '順位外'}` }, true);
+        for (const g of got) if (g.stars > 0) mailSend({ id: 'rk' + g.w, k: 'star', n: g.stars, t: '5層脱出報酬', b: `${weekDays(g.w)}の週 ・ ${g.rank ? g.rank + '位' : '順位外'}` }, true);
         saveRecords(); mailPaint();
       } finally { prizeBusy = false; }
     }
@@ -3875,7 +3875,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     else price.append(mk('s', null, pk.yen.toLocaleString() + '円'), document.createTextNode('いまは無料'));
     head.append(mk('div', 'cat', '★'), mk('h3', null, '★' + pk.pack), price);
     big.append(sw, head);
-    const what = mk('div', 'blk'); what.append(mk('span', null, '使いみち'), mk('p', null, '★はショップのアイテムやスキンとの交換に使える(★120〜★1500。どれも見た目だけが変わる)。今日のミッション(毎日10個まで)・ログインボーナス(毎日★5)・ランクレースの報酬・共有でも集められる。'));
+    const what = mk('div', 'blk'); what.append(mk('span', null, '使いみち'), mk('p', null, '★はショップのアイテムやスキンとの交換に使える(★120〜★1500。どれも見た目だけが変わる)。今日のミッション(毎日10個まで)・ログインボーナス(毎日★5)・5層脱出の報酬・共有でも集められる。'));
     const act = mk('div', 'shopact'), btn = mk('button', 'go', Store.live() ? `${pp || pk.yen.toLocaleString() + '円'}で購入` : '無料で受け取る（テスト中）'); btn.type = 'button';
     btn.addEventListener('click', async () => {
       tap(); btn.disabled = true;
@@ -14423,7 +14423,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const n = mailList().filter(x => !x.got).length;
     $('mailAll').hidden = n < 2;
     $('mailDel').hidden = !mailList().some(x => x.got && !x.del);
-    $('mailHint').textContent = n ? `未受け取り ${n}件 ・ 所持 ★${starHave()}` : `ログインボーナス、ステージクリアの報酬、ランクレースの報酬がここに届く。所持 ★${starHave()}`;
+    $('mailHint').textContent = n ? `未受け取り ${n}件 ・ 所持 ★${starHave()}` : `ログインボーナス、ステージクリアの報酬、5層脱出の報酬がここに届く。所持 ★${starHave()}`;
     mailPaint();
   }
   // what was just taken: a chime, and the list again
@@ -14535,7 +14535,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const LAYER_TXT = { home: ownOf('home'), cyber: ownOf('cyber'), shacc: ['黄色い鬼の中に、影のアクセサリーを付けた鬼がまじる(鬼が出るたびに10%。一度に1体まで)。この鬼だけが、近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる。影分身ダッシュはない'], fuse: ownOf('fuse').filter(x => !/^落とし穴/.test(x)), '': ['黒い鬼(逃走者より速い)が、マップに必ず3体はいるように出てくる'] };
     const cols = one ? RK_ORDER.map((c, i) => `<b>第${i + 1}層 ${RK_NAME[c]}</b>: ` + LAYER_TXT[RK_ROUTE[c]].join('。')) : [];
     $('rankInfoBody').innerHTML = `
-      <section><h3>${one ? MODE_NAME : 'ランクレース'}</h3>${li([one ? `マップ2の${RK_LAYERS}つの層を順に抜けて脱出する。第${RK_LAYERS}層の出口をくぐるとクリア(ランキングはない)` : '捕まるまでの逃走時間で競う', one ? '2分ごとに右端に出口が30秒だけ開く(鍵はいらない)。30秒以内にくぐらないとそこで終わり。くぐると次の層へ。鬼は全部いなくなり、次の鬼は5秒後' : '2分ごとに右端に出口が30秒だけ開く(鍵はいらない)。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる'])}</section>
+      <section><h3>${one ? MODE_NAME : '5層脱出'}</h3>${li([one ? `マップ2の${RK_LAYERS}つの層を順に抜けて脱出する。第${RK_LAYERS}層の出口をくぐるとクリア(ランキングはない)` : '捕まるまでの逃走時間で競う', one ? '2分ごとに右端に出口が30秒だけ開く(鍵はいらない)。30秒以内にくぐらないとそこで終わり。くぐると次の層へ。鬼は全部いなくなり、次の鬼は5秒後' : '2分ごとに右端に出口が30秒だけ開く(鍵はいらない)。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる'])}</section>
       ${one ? `<section><h3>層の色と出てくる鬼</h3>${li(cols)}</section>` : ''}
       ${one ? '' : `<section><h3>報酬(★)</h3>${li(['週が終わったときの順位で★がもらえる(週明けに✉️(メール)に届く)', '順位は名前を登録してランキングに載った記録で決まる', `101位以下・名前なしでも、その週に1回遊べば★${RANK_PRIZE_LOW}`])}<table><tr><th>順位</th><th>★</th></tr>${RANK_PRIZE.map(([r, n], i) => `<tr><td>${r <= 3 ? r + '位' : (RANK_PRIZE[i - 1][0] + 1) + '〜' + r + '位'}</td><td>★${n}</td></tr>`).join('')}<tr><td>101位以下</td><td>★${RANK_PRIZE_LOW}</td></tr></table></section>`}
       <section><h3>補給</h3>${li(['2分から毎分届く: 爆弾2個', one ? '爆弾もバリアも、持てる数に上限はない' : `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', one ? '「!」を10回踏むごとに、バリアが1個届く(装着していなければ自動で装着される)' : '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
@@ -14608,7 +14608,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       body.innerHTML = `
       <section><h3>今週(${weekMapName()})</h3>${li([now])}</section>
       <section><h3>もらえる★</h3><table><tr><th>週の最終順位</th><th>★</th></tr>${rows.map(([a, n]) => `<tr><td>${a}</td><td>★${n}</td></tr>`).join('')}</table></section>
-      <section><h3>しくみ</h3>${li(['ランクレースは毎週月曜に始まり、日曜の終わりに締め切り(日本時間)', '週が終わったあと、最初にゲームを開いたときに★がタイトル右上の✉️(メール)に届く(開かなかった週の分もまとめて)', '順位は名前を登録してランキングに載った、その週の最高記録で決まる。同じタイムは同じ順位', `101位以下・名前が未登録でも、その週に1回遊べば★${RANK_PRIZE_LOW}`, 'その週に一度も遊ばなければ報酬はなし'])}</section>`;
+      <section><h3>しくみ</h3>${li(['5層脱出は毎週月曜に始まり、日曜の終わりに締め切り(日本時間)', '週が終わったあと、最初にゲームを開いたときに★がタイトル右上の✉️(メール)に届く(開かなかった週の分もまとめて)', '順位は名前を登録してランキングに載った、その週の最高記録で決まる。同じタイムは同じ順位', `101位以下・名前が未登録でも、その週に1回遊べば★${RANK_PRIZE_LOW}`, 'その週に一度も遊ばなければ報酬はなし'])}</section>`;
     };
     paint(0); $('rankInfoTitle').textContent = 'ランキング報酬'; $('rankInfoScreen').hidden = false;
     const r = await Rank.weekRank(); if (r && !$('rankInfoScreen').hidden && $('rankInfoTitle').textContent === 'ランキング報酬') paint(r);
@@ -14799,7 +14799,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (const sk of ['d1', 'd2', 'd3', 'd4']) for (const n of [1, 2, 3]) add(sk + ':' + n, `${MAP_NAMES[sk][n - 1]}(テスト・記録なし)`);
     sel.value = ''; sel.hidden = false;
   }
-  $('spMapSel').addEventListener('change', () => { if (state !== 'startpick' || !rankRun) return; const v = $('spMapSel').value; if (v) { const [sk, n] = v.split(':'); mapSkin = sk; testSkin = sk; testN = +n; testLate = 0.01; } else { testSkin = null; testN = null; testLate = 0; mapSkin = weekSkin(); } $('spKicker').textContent = `ランクレース ${v ? MAP_NAMES[testSkin][testN - 1] + '(テスト)' : weekMapName()}`; });
+  $('spMapSel').addEventListener('change', () => { if (state !== 'startpick' || !rankRun) return; const v = $('spMapSel').value; if (v) { const [sk, n] = v.split(':'); mapSkin = sk; testSkin = sk; testN = +n; testLate = 0.01; } else { testSkin = null; testN = null; testLate = 0; mapSkin = weekSkin(); } $('spKicker').textContent = `5層脱出 ${v ? MAP_NAMES[testSkin][testN - 1] + '(テスト)' : weekMapName()}`; });
   $('spGoBtn').addEventListener('click', () => { if (state === 'startpick') { if (rankRun && testLate && testLate < 1) testRk = true; tap(); spStart(); if (practice) { misLive = false; misRender(); } } });   // (練習場: no missions either)
   for (const [id, at] of [['spTestBtn', 720], ['spTest2Btn', 895], ['spTest3Btn', 295], ['spTest4Btn', 472]]) $(id).addEventListener('click', () => { if (!ART_ONLY || state !== 'startpick' || special || !(rankRun || (id === 'spTest3Btn' && pendingStart === 3))) return; tap(); testLate = at; testRk = rankRun; testSkin = null; spStart(); misLive = false; misRender(); });
   // (for now, on the site as well: the rank race from 7:52 on any of the four maps, as a try-out (nothing recorded))
