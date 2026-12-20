@@ -1944,7 +1944,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     <div class="card rkprize">
       <span class="kicker">RANKING REWARD</span>
       <h2>ランキング報酬</h2>
-      <p>5層脱出の結果が出ました。</p>
       <ol class="rkplist" id="rkPrizeBody"></ol>
       <p class="rkptotal" id="rkPrizeTotal"></p>
       <div class="row"><button class="go" id="rkPrizeOk" type="button">受け取る</button></div>
@@ -1960,7 +1959,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   <div class="overlay" id="mailScreen" hidden>
     <div class="card rankcard rinfo memocard mailcard">
       <div class="memohead"><h2>メール</h2><span class="kicker">MAIL</span><button class="ghost mailall" id="mailAll" type="button" hidden>まとめて受け取る</button><button class="ghost maildel" id="mailDel" type="button" hidden>受け取り済みを削除</button><button class="ghost" id="mailClose" type="button">閉じる</button></div>
-      <p class="memohint" id="mailHint">ログインボーナス、ステージクリアの報酬、5層脱出の報酬がここに届く。</p>
+      <p class="memohint" id="mailHint">ログインボーナス、ステージクリアの報酬がここに届く。</p>
       <div class="rinfobody mailbody" id="mailBody"></div>
     </div>
   </div>
@@ -14483,7 +14482,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const n = mailList().filter(x => !x.got).length;
     $('mailAll').hidden = n < 2;
     $('mailDel').hidden = !mailList().some(x => x.got && !x.del);
-    $('mailHint').textContent = n ? `未受け取り ${n}件 ・ 所持 ★${starHave()}` : `ログインボーナス、ステージクリアの報酬、5層脱出の報酬がここに届く。所持 ★${starHave()}`;
+    $('mailHint').textContent = n ? `未受け取り ${n}件 ・ 所持 ★${starHave()}` : `ログインボーナス、ステージクリアの報酬がここに届く。所持 ★${starHave()}`;
     mailPaint();
   }
   // what was just taken: a chime, and the list again
@@ -14668,7 +14667,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       body.innerHTML = `
       <section><h3>今週(${weekMapName()})</h3>${li([now])}</section>
       <section><h3>もらえる★</h3><table><tr><th>週の最終順位</th><th>★</th></tr>${rows.map(([a, n]) => `<tr><td>${a}</td><td>★${n}</td></tr>`).join('')}</table></section>
-      <section><h3>しくみ</h3>${li(['5層脱出は毎週月曜に始まり、日曜の終わりに締め切り(日本時間)', '週が終わったあと、最初にゲームを開いたときに★がタイトル右上の✉️(メール)に届く(開かなかった週の分もまとめて)', '順位は名前を登録してランキングに載った、その週の最高記録で決まる。同じタイムは同じ順位', `101位以下・名前が未登録でも、その週に1回遊べば★${RANK_PRIZE_LOW}`, 'その週に一度も遊ばなければ報酬はなし'])}</section>`;
+      <section><h3>しくみ</h3>${li(['週が終わったあと、最初にゲームを開いたときに★がタイトル右上の✉️(メール)に届く(開かなかった週の分もまとめて)', '順位は名前を登録してランキングに載った、その週の最高記録で決まる。同じタイムは同じ順位', `101位以下・名前が未登録でも、その週に1回遊べば★${RANK_PRIZE_LOW}`, 'その週に一度も遊ばなければ報酬はなし'])}</section>`;
     };
     paint(0); $('rankInfoTitle').textContent = 'ランキング報酬'; $('rankInfoScreen').hidden = false;
     const r = await Rank.weekRank(); if (r && !$('rankInfoScreen').hidden && $('rankInfoTitle').textContent === 'ランキング報酬') paint(r);
