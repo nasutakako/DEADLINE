@@ -1878,13 +1878,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <h2 class="clear">チュートリアル一覧</h2>
       <div class="picks" id="tutPicks">
         <button class="pick" data-tut="first1" type="button"><b>基本1 基本操作</b><span><i>走る・ダッシュ・</i><i>爆弾・</i><i>「!」を踏む・</i><i>ランチャー</i></span></button>
-        <button class="pick" data-tut="first2" type="button"><b>基本2 鬼の種類</b><span><i>バリア鬼・</i><i>黄色い鬼・</i><i>黒い鬼・</i><i>大砲鬼</i></span></button>
-        <button class="pick" data-tut="first3" type="button"><b>マップの仕掛け</b><span><i>加速装置・</i><i>封鎖と開通・</i><i>落とし穴</i></span></button>
-        <button class="pick" data-tut="rk_d1" type="button"><b>マップ1</b><span><i>停電・</i><i>警備鬼</i></span></button>
-        <button class="pick" data-tut="rk_d2" type="button"><b>マップ2</b><span><i>ワープポイント・</i><i>瞬間移動の鬼</i></span></button>
-        <button class="pick" data-tut="rk_d3" type="button"><b>マップ3</b><span><i>分裂する黄色い鬼・</i><i>影の鬼・</i><i>影分身ダッシュ</i></span></button>
-        <button class="pick" data-tut="rk_d4" type="button"><b>マップ4</b><span><i>自爆鬼・</i><i>誘爆</i></span></button>
-        <button class="pick" data-tut="rk_all" type="button"><b>5層脱出</b><span><i>バリア・</i><i>ランチャー・</i><i>2分ごとの出口</i></span></button>
+        <button class="pick" data-tut="first2" type="button"><b>基本2 鬼の種類</b><span><i>バリア鬼・</i><i>先回りの鬼・</i><i>大砲鬼・</i><i>黒い鬼</i></span></button>
+        <button class="pick" data-tut="first3" type="button"><b>基本3 マップの仕掛け</b><span><i>加速装置・</i><i>落とし穴・</i><i>ワープ・</i><i>封鎖と開通</i></span></button>
+        <button class="pick" data-tut="rk_ly1" type="button"><b>第1層</b><span><i>サーチライト鬼</i></span></button>
+        <button class="pick" data-tut="rk_ly2" type="button"><b>第2層</b><span><i>ワープ鬼</i></span></button>
+        <button class="pick" data-tut="rk_ly3" type="button"><b>第3層</b><span><i>影分身鬼</i></span></button>
+        <button class="pick" data-tut="rk_ly4" type="button"><b>第4層</b><span><i>自爆鬼</i></span></button>
+        <button class="pick" data-tut="rk_ly5" type="button"><b>第5層</b><span><i>黒い鬼3体</i></span></button>
       </div>
       <div class="row"><button class="ghost" id="tutBackBtn" type="button">チュートリアルを終わる</button></div>
     </div>
@@ -3488,7 +3488,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   function shadeSplit(o) {
     o.split = true;
-    const sh = Object.assign({}, o, { amb: false, shade: true, parent: o, bias: 1 - o.bias, x: o.x, y: o.y, vx: -o.vx, vy: -o.vy, stun: 0.25, born: t, fd: null, split: true, pinT: PINCER_T });
+    const sh = Object.assign({}, o, { amb: false, shAcc: false, shade: true, parent: o, bias: 1 - o.bias, x: o.x, y: o.y, vx: -o.vx, vy: -o.vy, stun: 0.25, born: t, fd: null, split: true, pinT: PINCER_T });
     // (the side it closes from: the runner's heading, or straight on from the oni through the runner)
     { const sp = Math.hypot(P.mx || 0, P.my || 0), dx = P.x - o.x, dy = P.y - o.y, dl = Math.hypot(dx, dy) || 1; sh.pinDir = sp > 1 ? [P.mx / sp, P.my / sp] : [dx / dl, dy / dl]; }
     enemies.push(sh); if (o.tut && tut) tut.oni.push(sh);
@@ -12844,7 +12844,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const firstSteps = () => {
     const all = [...TUT[1].filter(x => !x.end && !x.tail && !x.rk), ...TUT[2].filter(x => !x.end && !x.tail && !x.rk), ...TUT[3].filter(x => x.pit && !x.end)];
     if (!tutPart) return [...all.filter(x => firstPart(x) <= 2 && !x.sl), { say: 'これで基本はおしまい', end: true }];
-    return [...all.filter(x => firstPart(x) === tutPart && !x.sl), { say: tutPart === 3 ? 'マップの仕掛けはおしまい' : `基本${tutPart}はおしまい`, end: true }];
+    if (tutPart === 3) {   // (基本3: 加速装置, 落とし穴, ワープ, 封鎖と開通, in that order)
+      const p3 = all.filter(x => firstPart(x) === 3 && !x.sl);
+      return [...p3.filter(x => /加速装置/.test(x.say)), ...p3.filter(x => x.pit), ...TUT.w.filter(x => x.warp), ...p3.filter(x => x.own), { say: '基本3はおしまい', end: true }];
+    }
+    return [...all.filter(x => firstPart(x) === tutPart && !x.sl), { say: `基本${tutPart}はおしまい`, end: true }];
   };
   const sealSteps = () => TUT[2].filter(x => x.own && /ふさが|削れ/.test(x.say)).map((x, k) => k ? x : Object.assign({}, x, { say: '[50秒から]毎分、' + x.say }));   // (taught once, on 1-1)
   const m1Steps = () => [...sealSteps(), { say: '[1分から]毎分、10秒の[停電]。|道と建物が見えなくなる', set: () => { enemies.length = 0; tut.oni = []; tut.outAt = t; }, go: () => tut.outAt != null && t >= tut.outAt + OUTAGE_LEN + 0.3 }, ...TUT[1].filter(x => x.sl)];
@@ -12855,9 +12859,20 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   };
   // the rank race's own rules, taught on the first rank race (whatever its map): the barrier for stomps, the launcher
   // for kills, and the way on every 2 minutes
+  // 5層脱出's layers, each its own oni (from the list)
+  const layerSteps = n => {
+    const body = x => !x.end && !x.tail, end = { say: `第${n}層(${RK_NAME[RK_ORDER[n - 1]]})の練習はおしまい`, end: true };
+    if (n === 1) return [...TUT[1].filter(x => x.sl), end];
+    if (n === 2) return [...TUT.w.filter(x => body(x) && !x.warp), end];
+    if (n === 3) return [{ say: '[影のアクセサリー]を付けた[黄色い鬼]は、近づくと[影の鬼]と分裂し、|先へ回り込んで[挟み撃ち]にしてくる', info: true },
+      { btn: 'mine', say: '[本体]を爆弾で倒すと影の鬼も消える。|倒してみよう', set: () => { tut.refill = true; tutOni({ amb: true, shAcc: true }); }, go: tutDown }, end];
+    if (n === 4) return [...TUT.b1.filter(body), end];
+    return [{ btn: 'mine', say: '[黒い鬼]が[3体]出てくる。|[爆弾]を先に置いて待ち伏せしよう', set: () => { tut.refill = true; tut.want = null; tut.oni = []; for (const [a, b] of [[4, 6], [6, 8], [8, 10]]) tutWarn(tutSpot(a, b), { t: 0.8, tut: true, black: true }); }, go: () => tut.oni.length >= 3 && tut.oni.every(e => e.dead) }, end];
+  };
   function rankTutSteps(sk, basics = false, own0 = true) {
+    if (/^ly\d$/.test(sk)) return layerSteps(+sk[2]);
     const body = x => !x.end && !x.tail;
-    const own = sk === 'd2' ? TUT.w.filter(body) : sk === 'd3' ? TUT.k1.filter(body) : sk === 'd4' ? TUT.b1.filter(body) : [];
+    const own = sk === 'd2' ? [] : sk === 'd3' ? TUT.k1.filter(body) : sk === 'd4' ? TUT.b1.filter(body) : [];
     const here = x => x.say.startsWith('1-3からは') ? Object.assign({}, x, { say: x.say.replace('1-3からは', 'このマップでは') }) : x;   // (the shadow dash: here, not "from 1-3 on")
     own.splice(0, own.length, ...own.map(here));
     // (STAGE1: the blackout, shown once: 10 s of it, as in the race)
@@ -13019,7 +13034,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (the basics 1 and 2: always open. The rest: once met in play, its own practice seen there)
     const sn = tutSeen(), MEET = { first3: () => sn[2] || sn['21'] || sn.first3, rk_all: () => sn.rk, rk_d1: () => sn.rk_d1 || sn.m1 || sn[1], rk_d2: () => sn.rk_d2 || sn.w, rk_d3: () => sn.rk_d3 || sn.k1, rk_d4: () => sn.rk_d4 || sn.b1 };
     for (const b of document.querySelectorAll('#tutPicks .pick')) {
-      const k = b.dataset.tut, met = k === 'first1' || k === 'first2' ? true : MEET[k] ? !!MEET[k]() : null;
+      const k = b.dataset.tut, met = true;   // (every practice open: the list is the basics and the five layers now)
       const [skin, n] = TUT_STAGE[k] || ['d1', 1], open = met != null ? met : skin === 'd1' ? unlocked(n) : mapOpen(n, skin);
       b.classList.toggle('locked', !open);
       const nm = b.querySelector('b'); if (!nm.dataset.name) nm.dataset.name = nm.textContent;
@@ -13035,8 +13050,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (state !== 'tutlist') return;
     if (b.classList.contains('locked')) { initAudio(); tone(196, 0.12, 'square', 0.04); setTimeout(() => tone(147, 0.16, 'square', 0.04), 90); if (b.animate) b.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 260 }); return; }
     tap(); $('tutScreen').hidden = true; const k = b.dataset.tut; rankRun = false; special = null;
-    if (k.startsWith('first')) { tutReplay = 'first'; tutPart = +k.slice(5) || 0; tutFromList = true; start(3, undefined, 'd1'); return; }
-    if (k.startsWith('rk_')) { tutReplay = k; start(3, undefined, k === 'rk_all' ? 'd2' : k.slice(3)); return; }
+    if (k.startsWith('first')) { tutReplay = 'first'; tutPart = +k.slice(5) || 0; tutFromList = true; start(3, undefined, tutPart === 3 ? 'd2' : 'd1'); return; }   // (基本3 on マップ2: its warp points)
+    if (k.startsWith('rk_')) { tutReplay = k; start(3, undefined, k === 'rk_all' || k.startsWith('rk_ly') ? 'd2' : k.slice(3)); return; }
     if (k === '3h' || k === '3c' || k === '3b') { tutReplay = k; start(3, undefined, Object.keys(ROUTE).find(sk => ROUTE[sk] === ({ '3h': 'home', '3c': 'cyber', '3b': 'fuse' })[k])); return; }
     if (['k1', 'k2', 'k3', 'b1', 'b2', 'c2'].includes(k)) { tutReplay = k; start(+k[1], undefined, k[0] === 'b' ? 'd4' : k[0] === 'c' ? 'd2' : 'd3'); return; }
     tutReplay = k === 'w' ? 'w' : +k; start(k === 'w' ? 1 : +k, undefined, k === 'w' ? 'd2' : 'd1');
