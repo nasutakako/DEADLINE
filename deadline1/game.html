@@ -7640,9 +7640,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (P.shootAt == null) P.shootAt = P.shotOnce ? t + SHOOT_GAP : t;
       if (t >= P.shootAt) { const w = pending.find(q => !q.black && !q.bomber && !q.tough && !q.amb && !q.shade); if (w) { w.shoot = true; P.shootAt = null; P.shotOnce = true; } }   // (one of the oni on their way carries it: no oni more than there would be)
     }
-    // (ステージ1・2: from 1:00 one black oni always about — one of a wave's oni turned black, stepping out with the rest,
+    // (ステージ2: from 2:00 one black oni always about — one of a wave's oni turned black, stepping out with the rest,
     // never a "!" of its own ahead of them)
-    if (stLite()) { if (stageN === 2 && t >= 60 && !tut && !enemies.some(e => e.black) && !pending.some(p => p.black)) { const c = pending.filter(p => !p.intro && !p.tut && !p.shoot && !p.bomber && !p.tough && !p.amb); if (c.length) c[Math.floor(Math.random() * c.length)].black = true; } }
+    if (stLite()) { if (stageN === 2 && t >= 120 && !tut && !enemies.some(e => e.black) && !pending.some(p => p.black)) { const c = pending.filter(p => !p.intro && !p.tut && !p.shoot && !p.bomber && !p.tough && !p.amb && !(p.wave <= (P.blackWave ?? -1))); if (c.length) { const w = c[Math.floor(Math.random() * c.length)]; w.black = true; P.blackWave = w.wave; } } }   // (from 2:00, as on the rank race; its "!" stepped on: none in that wave, the next one brings it)
     else if (stageN === 2 && t >= EXIT_AT2 && !P.black2) { const c = pending.filter(p => !p.intro && !p.tut && !p.shoot && !p.bomber && !p.tough && !p.amb); if (c.length) { P.black2 = true; c[Math.floor(Math.random() * c.length)].black = true; } }   // (the same: with the next wave)
     { const lv = outageLevel(t); if (lv !== (P.outLv ?? 0)) { if (!(P.outLv > 0) && lv > 0 && outageAt(t) >= 0 && outageAt(t) < 0.2) { noise(0.25, 0.06); tone(60, 0.4, 'sawtooth', 0.04, 40); } tone(lv > 0.5 ? 1400 : 2100, 0.02, 'square', 0.03); P.outLv = lv; } }
     // as each blackout ends, one launcher drops in the street, besides the usual ones (it lies as long as they do)
@@ -12700,7 +12700,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { own: true, say: '[赤く光った]道は、[通り抜ける]か10秒でふさがる。|中の[鬼は潰れる](自分も捕まる)', set: tutSealDemo, go: tutSealGo },
       { own: true, say: '建物が削れて[水色の道]になる。|通ると[加速]する', info: true },
       { tail: true, say: '2分から爆弾が支給される', info: true },
-      { say: '[2分]で出口が開く。|[大砲鬼]は最初から、[黒い鬼]は1分から現れる', end: true },
+      { say: '[2分]で出口が開く。|[大砲鬼]は最初から、[黒い鬼]は2分から現れる', end: true },
     ],
     3: [
       { pit: true, say: '[落とし穴]のふたに乗って離れると開く。|乗ってみよう', set: () => tutHolePlace(tut.hole), go: () => { const h = holes.find(q => q.open); if (h) tut.hole = h; return !!h; } },
@@ -12739,16 +12739,16 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // 電脳都市 and 縁日通り: no new rule of their own, only the stage's times (and stage 2's lessons, the first time)
     c2: [
       { tail: true, say: '2分から爆弾が支給される', info: true },
-      { say: '[2分]で出口が開く。|[大砲鬼]は最初から、[黒い鬼]は1分から現れる', end: true },
+      { say: '[2分]で出口が開く。|[大砲鬼]は最初から、[黒い鬼]は2分から現れる', end: true },
     ],
     b2: [
       { tail: true, say: '2分から爆弾が支給される', info: true },
-      { say: '[2分]で出口が開く。|[大砲鬼]は最初から、[黒い鬼]は1分から現れる', end: true },
+      { say: '[2分]で出口が開く。|[大砲鬼]は最初から、[黒い鬼]は2分から現れる', end: true },
     ],
     k2: [
       // (the practice's oni go, and with them the cover that kept the runner from being caught while reading)
       { tail: true, say: '2分から爆弾が支給される', info: true, set: () => { enemies.length = 0; tut.oni = []; tut.pinc = null; P.inv = 0; } },
-      { say: '[2分]で出口が開く。|[大砲鬼]は最初から、[黒い鬼]は1分から現れる', end: true },
+      { say: '[2分]で出口が開く。|[大砲鬼]は最初から、[黒い鬼]は2分から現れる', end: true },
     ],
     '3c': [
       { tail: true, say: '2分から毎分補給が届く', info: true },
@@ -12993,7 +12993,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ],
     2: [
       '2分から爆弾が支給される',
-      '2分で出口が開く。1分から自分より速い黒い鬼が1体現れる',
+      '2分で出口が開く。2分から自分より速い黒い鬼が1体現れる',
       '4分から鬼が一度に4体出る。5分からは5体',
     ],
     mid: [
@@ -14457,7 +14457,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       : n === 1 ? ['ふつうの鬼(赤)がほとんど', '先回りの鬼(黄色): まれにまざる(約6%)。逃走者の行く先に回り込む']
       : n === 2 ? ['先回りの鬼(黄色): ときどきまざる(約13%)', 'バリア鬼: 爆発に1回耐える。マップにいないとき、ときどきまざる']
       : ['先回りの鬼(黄色)とバリア鬼がよくまざる', '2分〜4分: 1分ごとに黒い鬼(逃走者より速い)が1体まざる', '4分から: 黒い鬼が、マップに必ず1体はいるように出てくる', '4分から: バリア鬼が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず2体はいるように出てくる'];
-    if (n <= 2) kinds.push(...(n === 2 ? ['1分から: 逃走者より速い黒い鬼が、マップに必ず1体はいるように出てくる'] : []), ...(n <= 2 ? ['最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.1秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者の1.5倍の速さでまっすぐ飛び、交差点で逃走者が見えたらそちらへ曲がる(1回まで)。見えなければまっすぐ進み、壁に当たるか5秒で弾けて消える。当たると10秒間巨大化し、捕まる距離が1.8倍に(バリアは球では減らない。爆弾で球を消せる)' + '。マップに1体はいるように出てくる'] : []), (n === 1 ? '鬼はLv1から始まり、1分で最高速のLv10になる' : '鬼はLv5から始まり、2分で最高速のLv20になる'), );
+    if (n <= 2) kinds.push(...(n === 2 ? ['2分から: 逃走者より速い黒い鬼が、マップに必ず1体はいるように出てくる(「!」を踏んで消すと、その回は出てこない)'] : []), ...(n <= 2 ? ['最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.1秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者の1.5倍の速さでまっすぐ飛び、交差点で逃走者が見えたらそちらへ曲がる(1回まで)。見えなければまっすぐ進み、壁に当たるか5秒で弾けて消える。当たると10秒間巨大化し、捕まる距離が1.8倍に(バリアは球では減らない。爆弾で球を消せる)' + '。マップに1体はいるように出てくる'] : []), (n === 1 ? '鬼はLv1から始まり、1分で最高速のLv10になる' : '鬼はLv5から始まり、2分で最高速のLv20になる'), );
     const own = [];
     if (n === 4 && daily && daily.key === 'd1') own.push('加速装置が10か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'); else if (ms >= 2) own.push('加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない');
     // (the survival nights always have their two pits, on whichever map they are played)
