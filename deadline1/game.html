@@ -12759,10 +12759,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (!tutPart) return [...all.filter(x => firstPart(x) <= 2 && !x.sl), { say: 'これで基本はおしまい', end: true }];
     return [...all.filter(x => firstPart(x) === tutPart && !x.sl), { say: tutPart === 3 ? 'マップの仕掛けはおしまい' : `基本${tutPart}はおしまい`, end: true }];
   };
-  const m1Steps = () => [{ say: '[1分から]毎分、10秒の[停電]。|道と建物が見えなくなる', set: () => { enemies.length = 0; tut.oni = []; tut.outAt = t; }, go: () => tut.outAt != null && t >= tut.outAt + OUTAGE_LEN + 0.3 }, ...TUT[1].filter(x => x.sl)];
+  const sealSteps = () => TUT[2].filter(x => x.own && /ふさが|削れ/.test(x.say)).map((x, k) => k ? x : Object.assign({}, x, { say: '[50秒から]毎分、' + x.say }));   // (taught once, on 1-1)
+  const m1Steps = () => [...sealSteps(), { say: '[1分から]毎分、10秒の[停電]。|道と建物が見えなくなる', set: () => { enemies.length = 0; tut.oni = []; tut.outAt = t; }, go: () => tut.outAt != null && t >= tut.outAt + OUTAGE_LEN + 0.3 }, ...TUT[1].filter(x => x.sl)];
   TUT.m1 = [...m1Steps(), { say: 'マップ1の仕掛けはこれでおしまい', end: true }];   // (1-1: the map's own gimmicks only)
   const stage2Steps = tk => {
-    const all = [...TUT[2].filter(x => !x.end && !x.tail && !x.rk), ...TUT[3].filter(x => x.pit && !x.end)];
+    const all = [...TUT[2].filter(x => !x.end && !x.tail && !x.rk && !(x.own && /ふさが|削れ/.test(x.say))), ...TUT[3].filter(x => x.pit && !x.end)];
     return [...all.filter(x => firstPart(x) === 3), { say: '[2分]で出口が開く。|[鍵]を拾って出口へ', end: true }];
   };
   // the rank race's own rules, taught on the first rank race (whatever its map): the barrier for stomps, the launcher
