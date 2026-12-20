@@ -12823,7 +12823,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // a story's stage 3 teaches the pits too, before its last word, the first time
     let steps = String(tk).startsWith('rk_') ? (tk === 'rk_all' ? rankTutSteps('', true, false) : tutReplay ? rankTutSteps(tk.slice(3)) : rankTutSteps(tk.slice(3), !tutSeen().rk, !tutSeen()[tk])) : tk === 'first' ? firstSteps() : (tk === 2 || tk === '21') && townBase ? stage2Steps(tk) : TUT[tk];
     if (!steps.length) { tutMark(tk); tut = null; startCount(); return; }
-    const pre = { '3h': 3, '3c': 3, '3b': 3, k3: 3, k1: 1, k2: 2, b1: 1, c2: 2, b2: 2 }[tk], last = steps.filter(x => x.tail || x.end);
+    const pre = { '3h': 3, '3c': 3, '3b': 3, k3: 3 }[tk]   // (stages 1 and 2: the map's own only, never the basics put in front), last = steps.filter(x => x.tail || x.end);
     let preDone = false;
     if (pre) {
       const want = tutReplay === tk ? tk === '3h' : !tutSeen()[pre];
