@@ -2684,8 +2684,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ['u14', '全層制圧', '1回で警備鬼・瞬間移動の鬼・影分身鬼・自爆鬼・黒い鬼をすべて倒す', r => r.search && r.blink && r.kage && r.bomber && r.black],
     ['u15', '最深部の掃除屋', '第5層で黒い鬼を3体倒す', r => r.black5 >= 3],
     ['u16', '無傷の地上', 'バリアを1回も割られずにランクレースの第5層の出口を抜ける', r => r.clear && r.saves === 0],
-    ['u17', '爆弾の倉庫番', '爆弾を20個持つ', r => r.bombHeld >= 20],
-    ['u18', 'バリア貯金', 'バリアを10個持つ', r => r.barHeld >= 10],
+    ['u17', '爆弾の倉庫番', `爆弾を上限の${MINE_MAX}個まで持つ`, r => r.bombHeld >= MINE_MAX],
+    ['u18', 'バリア貯金', 'バリアを装着しながら、もう1個持つ', r => r.barHeld >= 2],
     ['u19', '寄り道上手', '第1層で爆弾の箱を10個拾う', r => r.box1 >= 10],
     ['u20', 'スペシャル入門', 'スペシャルを遊ぶ', r => !!r.sp],
     ['u21', '黒の中の一般人', '黒鬼ラッシュで3分逃げ切る', r => r.sp === 'sp1' && r.time >= 180],
@@ -3365,7 +3365,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let rkSeq = ['blue', 'mag', 'red', 'mag0', 'black'];
   const rkShuffle = () => { const a = RK_ORDER.filter(c => c !== 'black'); do { for (let k = a.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [a[k], a[r]] = [a[r], a[k]]; } } while (RK_ROUTE[a[0]] === ''); rkSeq = [...a, 'black']; };   // (as the rank race: never the black oni's layer first)
   const rkLayer = () => { const c = rkLook(); return c ? rkSeq.indexOf(c) : -1; };
-  const noCap = () => stageN === 3 && rankRun && !special;
+  const noCap = () => false;   // (the caps are back on the ランクレース too: bombs 3, barriers 1 worn and 1 spare)
   const mineMax = () => noCap() ? 1e9 : MINE_MAX;
   function giveBarrier() { if (!P.barrier) P.barrier = true; else if (noCap() || !bag.includes('barrier')) bag.push('barrier'); }
   const rkLook = () => stageN === 3 && town && typeof town.look === 'string' && town.look.startsWith('rk_') ? town.look.slice(3) : null;
@@ -14519,7 +14519,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('rankInfoBody').innerHTML = `
       <section><h3>${one ? MODE_NAME : 'ランクレース'}</h3>${li([one ? `捕まるまでの逃走時間で競う(今週と歴代のランキング)。マップ2の${RK_LAYERS}つの層を順にめぐり、第${RK_LAYERS}層の次は第1層に戻る` : '捕まるまでの逃走時間で競う', one ? '2分ごとに右端に出口が30秒だけ開く(鍵はいらない)。30秒以内にくぐらないとそこで終わり。くぐると次の層へ。鬼は全部いなくなり、次の鬼は5秒後' : '2分ごとに右端に出口が30秒だけ開く(鍵はいらない)。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる'])}</section>
       ${one ? `<section><h3>層ごとの色と出てくる鬼</h3>${li(cols)}</section>` : ''}
-      <section><h3>補給</h3>${li(['2分から毎分届く: 爆弾2個', one ? '爆弾もバリアも、持てる数に上限はない' : `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', one ? '「!」を10回踏むごとに、バリアが1個届く(装着していなければ自動で装着される)' : '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
+      <section><h3>補給</h3>${li(['2分から毎分届く: 爆弾2個', `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
       <section><h3>拾えるもの</h3>${li([`爆弾の箱: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
       ${`<section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
         ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, one || route === 'fuse'), '鬼はLv1から始まり、1分でLv15、2分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>`}
