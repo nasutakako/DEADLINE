@@ -1875,11 +1875,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         <button class="pick" data-tut="first1" type="button"><b>基本1 基本操作</b><span><i>走る・ダッシュ・</i><i>爆弾・</i><i>「!」を踏む・</i><i>ランチャー</i></span></button>
         <button class="pick" data-tut="first2" type="button"><b>基本2 鬼の種類</b><span><i>バリア鬼・</i><i>先回りの鬼・</i><i>大砲鬼・</i><i>黒い鬼</i></span></button>
         <button class="pick" data-tut="first3" type="button"><b>基本3 マップの仕掛け</b><span><i>加速装置・</i><i>落とし穴・</i><i>ワープ・</i><i>封鎖と開通</i></span></button>
-        <button class="pick" data-tut="rk_ly1" type="button"><b>第1層</b><span><i>サーチライト鬼</i></span></button>
-        <button class="pick" data-tut="rk_ly2" type="button"><b>第2層</b><span><i>ワープ鬼</i></span></button>
-        <button class="pick" data-tut="rk_ly3" type="button"><b>第3層</b><span><i>影分身鬼</i></span></button>
-        <button class="pick" data-tut="rk_ly4" type="button"><b>第4層</b><span><i>自爆鬼</i></span></button>
-        <button class="pick" data-tut="rk_ly5" type="button"><b>第5層</b><span><i>黒い鬼3体</i></span></button>
+        <button class="pick" data-tut="rk_ly1" type="button"><b>青</b><span><i>サーチライト鬼</i></span></button>
+        <button class="pick" data-tut="rk_ly2" type="button"><b>赤紫</b><span><i>ワープ鬼</i></span></button>
+        <button class="pick" data-tut="rk_ly3" type="button"><b>黒</b><span><i>影分身鬼</i></span></button>
+        <button class="pick" data-tut="rk_ly4" type="button"><b>赤</b><span><i>自爆鬼</i></span></button>
+        <button class="pick" data-tut="rk_ly5" type="button"><b>赤紫(宇宙)</b><span><i>黒い鬼3体</i></span></button>
       </div>
       <div class="row"><button class="ghost" id="tutBackBtn" type="button">チュートリアルを終わる</button></div>
     </div>
@@ -12856,7 +12856,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // for kills, and the way on every 2 minutes
   // ランクレース's layers, each its own oni (from the list)
   const layerSteps = n => {
-    const body = x => !x.end && !x.tail, end = { say: `第${n}層(${RK_NAME[RK_ORDER[n - 1]]})の練習はおしまい`, end: true };
+    const body = x => !x.end && !x.tail, end = { say: `${['青', '赤紫', '黒', '赤', '赤紫(宇宙)'][n - 1]}の層の練習はおしまい`, end: true };   // (by colour: the order of the layers changes every run)
     if (n === 1) return [...TUT[1].filter(x => x.sl), end];
     if (n === 2) return [...TUT.w.filter(x => body(x) && !x.warp), end];
     if (n === 3) return [{ say: '[影のアクセサリー]を付けた[黄色い鬼]は、近づくと[影の鬼]と分裂し、|先へ回り込んで[挟み撃ち]にしてくる', info: true },
