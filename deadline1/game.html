@@ -3417,14 +3417,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const RK_ORDER = ['blue', 'mag', 'black', 'red', 'mag0'], RK_ROUTE = { blue: 'home', mag: 'cyber', black: 'shacc', red: 'fuse', mag0: '' };   // (each layer's oni go with the layer: 1 警備鬼, 2 瞬間移動, 3 影分身, 4 自爆, 5 黒い鬼; mag0: the earlier magenta and red)
   const RK_NAME = { red: '赤', black: '黒', green: '緑', blue: '青', mag: '赤紫', mag0: '赤紫' };
   const MODE_NAME = '5層脱出', RK_LAYERS = RK_ORDER.length;
-  // each layer's oni: their level (not shown), how many a wave, how many black ones about; the first layer drops bombs and
+  // 5層脱出's oni come as the rank race's did (3 a wave, 4 from 1:00, 5 from 2:00 …; Lv1 → 25 by 2:00). The first layer drops bombs and
   // launchers twice as often (stock up there), the rest as ever. No cap on the bombs or the barriers held
-  const RK_LV0 = [1, 10, 15, 20, 25], RK_LV = [10, 15, 20, 25, 30], RK_BATCH = [3, 5, 7, 7, 8], RK_BLACK = [0, 1, 2, 2, 3];
-  const RK_RAMP = 30;   // (each layer: from its first level up to its top in the first 30 s on it)
   const rkLayer = () => { const c = rkLook(); return c ? RK_ORDER.indexOf(c) : -1; };
-  // the level at time tt on this layer; and how many oni a wave brings (第1層 3, 4 from 1:00; 第2層 5, 6 from 3:00)
-  const rkLvAt = tt => { const L = rkLayer(), t0 = L <= 0 ? 0 : hopT >= 0 ? hopT : L * HOP_EVERY; return RK_LV0[L] + Math.floor((RK_LV[L] - RK_LV0[L]) * Math.min(1, Math.max(0, tt - t0) / RK_RAMP)); };
-  const rkBatch = () => { const L = rkLayer(); return L === 0 ? (t >= 60 ? 4 : 3) : L === 1 ? (t >= 180 ? 6 : 5) : RK_BATCH[L]; };
   const noCap = () => stageN === 3 && rankRun && !special;
   const mineMax = () => noCap() ? 1e9 : MINE_MAX;
   function giveBarrier() { if (!P.barrier) P.barrier = true; else if (noCap() || !bag.includes('barrier')) bag.push('barrier'); }
@@ -5185,7 +5180,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       rk_blue: { A: [0, 229, 255], B: [255, 43, 214], g: '#070a14', r: ['#0b1124', '#090e1c'], b: [12, 15, 32, 8, 8, 14] },   // (2-2's blue neon, as it was)
       rk_mag: { A: [255, 43, 214], B: [255, 40, 110], g: '#0a0710', r: ['#170d1e', '#120a18'], b: [20, 12, 26, 9, 7, 11] },   // (magenta with red: rose)
       rk_mag0: { A: [255, 43, 214], B: [255, 70, 70], g: '#04020a', r: ['#090514', '#070410'], b: [8, 5, 18, 5, 3, 9], space: true },   // (the earlier magenta and red)
-      rk_black: { A: [52, 52, 58], B: [120, 14, 26], glow: [255, 25, 45], g: '#000000', r: ['#000000', '#000000'], b: [11, 11, 12, 6, 6, 6] } }[look] || null;   // (black: its own buildings black-edged, the others black mixed with red)
+      rk_black: { A: [178, 180, 188], B: [120, 14, 26], glow: [255, 25, 45], g: '#1c1d20', r: ['#2a2b2f', '#232427'], b: [48, 49, 53, 14, 14, 15], shade: true } }[look] || null;   // (第3層: grey — grey streets, grey blocks edged in light grey or red-black, the red warning glow, and each block's shadow on the street)
     const A = RK ? RK.A : blk ? [200, 200, 200] : mapStage() >= 3 ? [255, 43, 214] : [0, 229, 255], B = RK ? RK.B : blk ? [110, 110, 110] : mapStage() >= 3 ? [255, 70, 70] : [255, 43, 214];
     const c = (k, a) => `rgba(${k[0]},${k[1]},${k[2]},${a})`;
     m.fillStyle = RK ? RK.g : blk ? '#020202' : dim ? '#010103' : '#070a14'; m.fillRect(0, 0, COLS, ROWS);
@@ -5221,6 +5216,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const k = G ? G : (x + y) % 8 ? A : B, g = m.createRadialGradient(x + 0.5, y + 0.5, 0, x + 0.5, y + 0.5, 1.7);
       g.addColorStop(0, c(k, dim ? 0.08 : G ? 0.05 : 0.16)); g.addColorStop(1, c(k, 0));
       m.fillStyle = g; m.fillRect(x - 1.3, y - 1.3, 3.6, 3.6);
+    }
+    if (RK && RK.shade) {   // (each block's shadow cast down and to the right onto the street: the blocks' outline shifted, filled once)
+      m.fillStyle = 'rgba(0,0,0,0.5)'; m.beginPath();
+      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (grid[idx(x, y)] === 1) m.rect(x + 0.32, y + 0.32, 1, 1);
+      m.fill('nonzero');
     }
     // buildings: black slabs, glowing edges where they meet the street, pixel windows
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
@@ -7572,7 +7572,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (black: 1 from 4:00, 2 from 6:00 on; the rank race: 1 from 2:00, 2 from 4:00)
     // (the rank race (ノーギミック too): 1 from 2:00, 2 from 4:00, 3 from 6:00; past a town swap one more for each
     // swap — 4 from 8:00, 5 from 14:00, 6 from 20:00 ...)
-    if (k === 'black' && rkLook()) return RK_BLACK[rkLayer()];   // (5層脱出: by the layer)
+    if (k === 'black' && rkLook()) return RK_ROUTE[rkLook()] === '' ? 3 : t >= 240 ? 2 : t >= 120 ? 1 : 0;   // (5層脱出, as the rank race: 1 from 2:00, 2 from 4:00; the black oni's layer three)
     if (k === 'black') return rankLike() ? (overSwaps ? 3 + overSwaps : t >= 360 ? 3 : t >= 240 ? 2 : t >= 120 ? 1 : 0) : t >= 360 ? 2 : t >= 240 ? 1 : 0;
     return 0;   // (the yellow ones: by chance only, as there nearly always is one about anyway)
   }
@@ -7589,7 +7589,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const rankBatch = () => t < 60 ? 3 : t < 120 ? 4 : (lateWave() || Math.min(wave3(), ONI_WAVE_MAX)) + 2;   // (the rank race: 3 a wave, 4 from 1:00, 5 from 2:00, then two more than wave3)
   const wave3 = () => t >= 720 ? 10 : t >= 660 ? 9 : t >= 600 ? 8 : t >= 420 ? 7 : t >= 360 ? 6 : t >= 300 ? 5 : t >= 240 ? 4 : 3;
   const spawnBatch = () => stLite() ? (stageN === 1 ? (liteIntro() ? 1 : 2) : 3) : stageN === 3 && rankRun ?   // (ステージ1: 2 a wave; ステージ2: 3, and 4 from 2:00 (its exit opening, below))
-     (rkLayer() >= 0 ? rkBatch() : rankBatch()) : stageN === 1 && exitOpen ? 5 + Math.floor((t - alarmAt) / 30) : stageN >= 3 || (stageN === 2 && t >= 240) ? wave3() : Math.min(3, Math.max(stageN, 1 + Math.floor(t / 40)));
+     rankBatch() : stageN === 1 && exitOpen ? 5 + Math.floor((t - alarmAt) / 30) : stageN >= 3 || (stageN === 2 && t >= 240) ? wave3() : Math.min(3, Math.max(stageN, 1 + Math.floor(t / 40)));
   // stage 3 starts at the stage 2 speed
   // (the tutorial: the oni at stage 3's opening speed, whatever stage it is taught on)
   // how fast the oni speed up every 20 s. Stage 1 (every world) as ever. Stages 2 and 3 of a story start at 3.05 and climb
@@ -7614,7 +7614,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (waves queued at the last town swap; town swaps so far)
   const overOn = () => rankPace() && overSwaps > 0;
   const capOf = n => n > 0 ? OVER_MAXLV : WAVE_MAXLV;   // (the top after n town swaps: Lv30 (7.4) from 8:00 on, no higher)
-  const lvCap = () => rkLayer() >= 0 ? RK_LV[rkLayer()] : stLite() ? (stageN === 1 ? 10 : 20) : Math.min(overOn() ? capOf(overSwaps) : WAVE_MAXLV, prCap());   // (ステージ1 to Lv10, ステージ2 to Lv20)
+  const lvCap = () => stLite() ? (stageN === 1 ? 10 : 20) : Math.min(overOn() ? capOf(overSwaps) : WAVE_MAXLV, prCap());   // (ステージ1 to Lv10, ステージ2 to Lv20)
   // (練習場's difficulty: ゆっくり the oni to Lv15, Lv20 past the swap; 普通 Lv20, then Lv25; 本番 as the race)
   const PR_DIFF = [['散歩', 99, 99], ['本番', 99, 99]];   // (散歩: no oni at all, nothing to catch the runner — just the map to walk)
   let prDiff = 1;
@@ -7628,11 +7628,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // ステージ1: Lv1 up to Lv10 over 1:00; ステージ2: Lv5 up to Lv20 over 2:00 (the rank race: Lv1 to Lv25 over 2:00)
   const rampFrom = () => stLite() ? (stageN === 1 ? 1 : 5) : RAMP_FROM, rampTo = () => stLite() ? (stageN === 1 ? 60 : 120) : RAMP_TO, rampTop = () => stLite() ? (stageN === 1 ? 10 : 20) : WAVE_MAXLV;
   const rankRamp = () => ((stageN === 3 && rankRun && !special) || stLite()) && !tut;
-  const rampLv = tt => { tt = Math.max(0, tt); if (rkLayer() >= 0 && !tut) return rkLvAt(tt);
+  const rampLv = tt => { tt = Math.max(0, tt);
     // (the rank race in two legs: Lv1 to Lv15 over the first minute, then on to Lv25 at 2:00)
     const lv = stLite() ? rampFrom() + Math.floor(tt * (rampTop() - rampFrom()) / rampTo()) : tt < 60 ? 1 + Math.floor(tt * 14 / 60) : 15 + Math.floor((tt - 60) * 10 / 60);
     return Math.min(lvCap(), rampTop(), lv); };
-  const nextWaveLv = () => rkLayer() >= 0 && !tut ? rkLvAt(t + SPAWN_WARN) : overOn() ? lvCap() : rankRamp() ? rampLv(t + SPAWN_WARN) : (special && !special.plain) || rankRun ? Math.min(WAVE_MAXLV, lvCap()) : Math.min(WAVE_MAXLV, (rankLike() ? RANK_LV0 : 1) + WAVE_LV * waveLvN);
+  const nextWaveLv = () => overOn() ? lvCap() : rankRamp() ? rampLv(t + SPAWN_WARN) : (special && !special.plain) || rankRun ? Math.min(WAVE_MAXLV, lvCap()) : Math.min(WAVE_MAXLV, (rankLike() ? RANK_LV0 : 1) + WAVE_LV * waveLvN);
   const rankPace = () => (stageN === 3 && (rankRun || !!special)) || stLite();   // (a special runs at the rank race's pace)
   const enemyStep = () => rankPace() ? RANK_STEP : storyPace() ? storyStep() : ENEMY_STEP_LONG;
   const enemyTop = () => rankPace() ? WAVE_TOP : storyPace() ? 3.05 + 24 * storyStep() : ENEMY_MAX;
@@ -7708,7 +7708,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       }
     }
     if (!rankPace()) level = 1 + Math.floor(t / LV_EVERY);
-    else if (rkLayer() >= 0 && !tut) level = rkLvAt(t);   // (5層脱出: the layer's level, climbing its first 30 s)
     else if (rankRamp() && !overOn() && !swapClimb) level = Math.max(level || 1, rampLv(t));
     // the stage's music gives way to the title music alone: at 2:00 on stages 1 and 2, 6:00 on stage 3 and the survival nights
     // (stage 3 walks the story's music first: stage 1's, stage 2's from 2:00, its own from 4:00)
@@ -7734,7 +7733,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const kp = randomRoad(8); keyPos = { x: kp.x, y: kp.y };
       tone(523, 0.1, 'square', 0.05); setTimeout(() => tone(659, 0.1, 'square', 0.05), 110); setTimeout(() => tone(784, 0.2, 'square', 0.05), 220);
     }
-    if (hopRun() && t >= 480 && !overSwaps && !rkLook()) { overSwaps = 1; overBase = waveLvN; swapClimb = { next: t + 1 }; }   // (8:00: the top Lv30, climbed a level a second)
+    if (hopRun() && t >= 480 && !overSwaps) { overSwaps = 1; overBase = waveLvN; swapClimb = { next: t + 1 }; }   // (8:00: the top Lv30, climbed a level a second)
     if (hopRun()) {
       const k = Math.floor(t / HOP_EVERY);
       if (!exitOpen && k >= 1 && t - k * HOP_EVERY < HOP_OPEN && hopAt !== k * HOP_EVERY) {
@@ -14599,10 +14598,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ${one ? '' : `<section><h3>報酬(★)</h3>${li(['週が終わったときの順位で★がもらえる(週明けに✉️(メール)に届く)', '順位は名前を登録してランキングに載った記録で決まる', `101位以下・名前なしでも、その週に1回遊べば★${RANK_PRIZE_LOW}`])}<table><tr><th>順位</th><th>★</th></tr>${RANK_PRIZE.map(([r, n], i) => `<tr><td>${r <= 3 ? r + '位' : (RANK_PRIZE[i - 1][0] + 1) + '〜' + r + '位'}</td><td>★${n}</td></tr>`).join('')}<tr><td>101位以下</td><td>★${RANK_PRIZE_LOW}</td></tr></table></section>`}
       <section><h3>補給</h3>${li(['2分から毎分届く: 爆弾2個', one ? '爆弾もバリアも、持てる数に上限はない' : `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', one ? '「!」を10回踏むごとに、バリアが1個届く(装着していなければ自動で装着される)' : '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
       <section><h3>拾えるもの</h3>${li([`爆弾の箱: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT(), one ? '第1層だけ、爆弾の箱もランチャーも2倍のペースで落ちてくる' : ''])}</section>
-      ${one ? `<section><h3>鬼の出方</h3><table><tr><th>層</th><th>鬼の速さ</th><th>一度に出る鬼</th><th>黒い鬼</th></tr>${RK_ORDER.map((c, i) => `<tr><td>第${i + 1}層 ${RK_NAME[c]}</td><td>Lv${RK_LV0[i]}→${RK_LV[i]}</td><td>${i === 0 ? '3体(1分から4体)' : i === 1 ? '5体(3分から6体)' : RK_BATCH[i] + '体'}</td><td>${RK_BLACK[i] ? RK_BLACK[i] + '体' : 'なし'}</td></tr>`).join('')}</table>
-        ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, true), `鬼の速さは層に入ってから${RK_RAMP}秒でその層の上限まで上がる(第5層がいちばん速い)。逃走者も鬼に合わせて速くなる`])}</section>` : `<section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
-        ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, route === 'fuse'), '鬼はLv1から始まり、1分でLv15、2分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>`}
-      <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', one ? '黒い鬼(逃走者より速い)は、層ごとに決まった数(上の表)がマップに必ずいるように出てくる' : '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.1秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者の1.5倍の速さでまっすぐ飛び、交差点で逃走者が見えたらそちらへ曲がる(1回まで)。見えなければまっすぐ進み、壁に当たるか5秒で弾けて消える。当たると10秒間巨大化し、捕まる距離が1.8倍に(バリアは球では減らない。爆弾やランチャーで球を消せる)' + '。マップに1体はいるように出てくる', one ? '' : '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', one ? '' : '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
+      ${`<section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
+        ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, one || route === 'fuse'), '鬼はLv1から始まり、1分でLv15、2分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>`}
+      <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', one ? '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる(第5層は3体)' : '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.1秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者の1.5倍の速さでまっすぐ飛び、交差点で逃走者が見えたらそちらへ曲がる(1回まで)。見えなければまっすぐ進み、壁に当たるか5秒で弾けて消える。当たると10秒間巨大化し、捕まる距離が1.8倍に(バリアは球では減らない。爆弾やランチャーで球を消せる)' + '。マップに1体はいるように出てくる', one ? '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる(第5層は3体。黒い鬼はこれより増えない)' : '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', one ? '' : '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
       <section><h3>時間で変わること</h3>${li(['50秒から毎分: 通路か広場が2か所ふさがり、建物が2か所削れて道になる(マップ4は1か所ずつ。赤と水色に光って予告)', 'ふさがる道は10秒前から赤く点滅(最後の3秒は速く点滅)。10秒の間に逃走者が通り抜けると、その場でふさがる。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前に道になり、10秒間は水色の加速レーン(逃走者だけ速くなる。最後の3秒は速く点滅)。通り抜けると水色は消え、ふつうの道になる', one ? '' : '1分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく。マップ1にいる間だけ', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
       <section><h3>${one ? 'マップ2(どの色でも)' : `今週のマップ(${weekMapName()})`}</h3>${li([...(one ? own0.cyber.filter(x => !/^瞬間移動/.test(x)) : own), '加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'])}</section>
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
