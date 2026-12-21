@@ -7531,7 +7531,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   const exitAt = () => stageN === 3 ? STORY_EXIT : stageN === 2 ? EXIT_AT2 : EXIT_AT;
   // stage 3's waves by the clock (stage 2 goes by them too from 4:00: four at once, five at 5:00, ...)
-  const rankBatch = () => t < 60 ? 3 : t < 120 ? 4 : (lateWave() || Math.min(wave3(), ONI_WAVE_MAX)) + 2;   // (the rank race: 3 a wave, 4 from 1:00, 5 from 2:00, then two more than wave3)
+  const rankBatch = () => rkLook() ? (hopN >= 4 ? 8 : hopN >= 2 ? 7 : hopN >= 1 ? (t >= 180 ? 6 : 5) : t >= 60 ? 4 : 3)   // (ランクレース: 3, 4 at 1:00, 5 through the 2:00 exit, 6 at 3:00, 7 through the 4:00 exit, 8 (the most) through the 8:00 one)
+    : t < 60 ? 3 : t < 120 ? 4 : (lateWave() || Math.min(wave3(), ONI_WAVE_MAX)) + 2;   // (the rank race: 3 a wave, 4 from 1:00, 5 from 2:00, then two more than wave3)
   const wave3 = () => t >= 720 ? 10 : t >= 660 ? 9 : t >= 600 ? 8 : t >= 420 ? 7 : t >= 360 ? 6 : t >= 300 ? 5 : t >= 240 ? 4 : 3;
   const spawnBatch = () => stLite() ? (stageN === 1 ? (liteIntro() ? 1 : 2) : 3) : stageN === 3 && rankRun ?   // (ステージ1: 2 a wave; ステージ2: 3, and 4 from 2:00 (its exit opening, below))
      rankBatch() : stageN === 1 && exitOpen ? 5 + Math.floor((t - alarmAt) / 30) : stageN >= 3 || (stageN === 2 && t >= 240) ? wave3() : Math.min(3, Math.max(stageN, 1 + Math.floor(t / 40)));
@@ -10971,21 +10972,18 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (kind === 'shoot') {
         ctx.strokeStyle = `rgba(80,170,255,${0.5 + 0.5 * pulse})`; ctx.lineWidth = 0.11; ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, Math.PI * 2); ctx.stroke();
       } else if (kind === 'black') {
-        ctx.strokeStyle = wk === 'black' ? `rgba(235,238,245,${0.65 + 0.35 * pulse})` : `rgba(190,196,206,${0.5 + 0.4 * pulse})`; ctx.lineWidth = wk === 'black' ? 0.2 : 0.16; ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = `rgba(190,196,206,${0.5 + 0.4 * pulse})`; ctx.lineWidth = 0.16; ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, Math.PI * 2); ctx.stroke();
         ctx.strokeStyle = '#050506'; ctx.lineWidth = 0.11; ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, Math.PI * 2); ctx.stroke();
       } else if (kind === 'bomber') {
-        ctx.strokeStyle = wk === 'red' ? `rgba(255,226,80,${0.6 + 0.4 * pulse})` : `rgba(255,138,26,${0.5 + 0.5 * pulse})`; ctx.lineWidth = wk === 'red' ? 0.11 : 0.09; ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,138,26,${0.5 + 0.5 * pulse})`; ctx.lineWidth = wk ? 0.11 : 0.09; ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, Math.PI * 2); ctx.stroke();
         for (let i = 0; i < 3; i++) { const a = now * 5 + i * Math.PI * 2 / 3, sx = p.x + Math.cos(a) * rr, sy = p.y + Math.sin(a) * rr;
           ctx.fillStyle = i % 2 ? '#fff3c0' : '#ffcf5a'; ctx.beginPath(); ctx.arc(sx, sy, 0.06 + 0.03 * Math.abs(Math.sin(now * 20 + i)), 0, Math.PI * 2); ctx.fill(); }
       } else {
-        ctx.strokeStyle = wk === 'red' ? `rgba(255,255,255,${pulse})` : `rgba(255,59,48,${pulse})`;
+        ctx.strokeStyle = `rgba(255,59,48,${pulse})`;
         ctx.lineWidth = wk ? 0.09 : 0.07;
         ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, Math.PI * 2); ctx.stroke();
       }
-      // (the rank race's colours: the ! on a dark round with a white edge, so it reads on every one of them; on the red
-      // one the ring of a plain oni's ! white, not red on red)
-      if (wk) { ctx.fillStyle = 'rgba(0,0,0,0.62)'; ctx.beginPath(); ctx.arc(p.x, p.y - 0.01, 0.34, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffffff'; ctx.fillRect(p.x - 0.085, p.y - 0.315, 0.17, 0.43); ctx.fillRect(p.x - 0.085, p.y + 0.125, 0.17, 0.17); }
+      // (the rank race: the first design kept, the rings only drawn a touch thicker)
       ctx.fillStyle = '#ff3b30';
       ctx.fillRect(p.x - 0.05, p.y - 0.28, 0.1, 0.36);
       ctx.fillRect(p.x - 0.05, p.y + 0.16, 0.1, 0.1);
@@ -14508,7 +14506,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the weekly ranking's details: what comes when, from the game's own numbers
   function rankInfo() {
     const sk = weekSkin(), route = ROUTE[sk], li = a => '<ul>' + a.filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>';
-    const waves = [['0:00', '3体'], ['1:00', '4体'], ['2:00', '5体'], ['4:00', '1分ごとに1体ずつ増える(8:00で10体)']];
+    const waves = [['0:00', '3体'], ['1:00', '4体'], ['2:00の出口を通ったあと', '5体'], ['3:00', '6体'], ['4:00の出口を通ったあと', '7体'], ['8:00の出口を通ったあと', '8体(これ以上は増えない)']];
     const own0 = { home: ['警備鬼が出る(鬼が出るたびに10%。一度に1体まで)。赤い光で見回りし、光に入ると見つかって10秒間ターゲットされ、ほかの鬼をすり抜けて黒い鬼と同じ速さで追ってくる。ターゲットマークが消えるまで逃げ切るとライトが消えて普通の鬼に戻る', '落とし穴が2か所。ふたに乗って離れると開き、通った鬼をまとめて落とす(自分が落ちても確保)。一度使うと40秒使えない'],
       cyber: ['瞬間移動の鬼(ピンク)が出る(鬼が出るたびに10%。一度に1体まで)。少し離れると5秒に1回、逃走者の進む先を読んで、行く手へ瞬間移動して回り込んでくる。飛ぶ先は0.5秒前にピンクの円で予告される。速さは赤い鬼と同じ', '落とし穴が2か所(使うと40秒使えない)', 'ワープポイントが2つ。触れるともう一方へ飛ぶ。一度使うと1分30秒使えない'],
       shadow: ['影分身ダッシュが自動で使える。ダッシュした場所に影の分身が残り、近くの鬼が分身を追う', '落とし穴が2か所(使うと40秒使えない)', '先回りの鬼(黄色)は近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる。建物の影に入っても追ってくる'],
