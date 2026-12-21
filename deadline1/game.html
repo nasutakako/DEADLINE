@@ -7406,17 +7406,19 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (stages 1 and 2 on each map: the map's own oni comes for sure, as the second "!" (on 1-1, after its first four))
     let force = null;
     if (stLite() && stageN <= 2 && !tut && !allBlack && !liteIntro() && !P.ownOnce && (P.ownN = (P.ownN || 0) + 1) >= 2) { P.ownOnce = true; force = { d1: 'search', d2: 'blink', d3: 'amb', d4: 'bomber' }[townBase || mapSkin] || null; }
-    // (ランクレース's red layer: the first ! on it a bomber for sure, then 1 in 10 like the other layers' own oni)
-    const rkFuse = !!rkLook() && fuseStory() && !tut, bmbFirst = rkFuse && P && P.bmbHop !== hopN;
-    const bomber = force === 'bomber' || !force && !allBlack && fuseStory() && enemies.filter(o => o.bomber).length + pending.filter(o => o.bomber).length < BOMBER_MAX[n] && (bmbFirst || Math.random() < (rkFuse ? OWN_RATE : BOMBER_RATE[n]));
-    if (bomber && rkFuse) P.bmbHop = hopN;
+    // (ランクレース: on every layer the first ! is that layer's own oni for sure — bomber, 警備鬼, 瞬間移動の鬼 or the 影
+    // one, whichever the colour — then 1 in 10; and never turned into a black one after)
+    const rkOwn = !!rkLook() && !tut, ownFirst = rkOwn && P && P.ownHop !== hopN, rkFuse = rkOwn && fuseStory();
+    const bomber = force === 'bomber' || !force && !allBlack && fuseStory() && enemies.filter(o => o.bomber).length + pending.filter(o => o.bomber).length < BOMBER_MAX[n] && (ownFirst || Math.random() < (rkFuse ? OWN_RATE : BOMBER_RATE[n]));
     if (bomber) { p = farRoad(); for (let k = 0; k < 8 && onThing(p); k++) p = farRoad(); }
     const kinds = k => enemies.filter(o => o[k] && !o.dead).length + pending.filter(o => o[k]).length;
     const own = !allBlack && !bomber && !liteIntro() && !force;
     // (OWN_RATE a !, as many on the map at most as bombers)
-    const search = own && homeStory() && kinds('search') < BOMBER_MAX[n] && Math.random() < OWN_RATE;
-    const blink = own && cyberStory() && kinds('blink') < BOMBER_MAX[n] && Math.random() < OWN_RATE;
-    const shAcc = own && !search && !blink && routeNow() === 'shacc' && kinds('shAcc') < BOMBER_MAX[n] && Math.random() < OWN_RATE;   // (ランクレース's blue layer: a yellow oni in the 影 accessory)
+    const roll = () => ownFirst || Math.random() < OWN_RATE;
+    const search = own && homeStory() && kinds('search') < BOMBER_MAX[n] && roll();
+    const blink = own && cyberStory() && kinds('blink') < BOMBER_MAX[n] && roll();
+    const shAcc = own && !search && !blink && routeNow() === 'shacc' && kinds('shAcc') < BOMBER_MAX[n] && roll();
+    if (rkOwn && (bomber || search || blink || shAcc)) P.ownHop = hopN;   // (ランクレース's blue layer: a yellow oni in the 影 accessory)
     if (liteIntro()) { const k = LITE_INTRO[P.introN || 0]; P.introN = (P.introN || 0) + 1; if (k.shoot) { P.shotOnce = true; P.shootAt = null; } pending.push({ x: p.x, y: p.y, t: SPAWN_WARN, bomber: false, wave, intro: true, ...k }); return; }
     pending.push(allBlack ? { x: p.x, y: p.y, t: SPAWN_WARN, bomber: false, black: true, wave } : { x: p.x, y: p.y, t: SPAWN_WARN, bomber, search: search || force === 'search', blink: blink || force === 'blink', amb: force === 'amb' || shAcc, shAcc, wave });
     if (rankPace()) pending[pending.length - 1].lv = nextWaveLv();
@@ -7705,7 +7707,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // stage 2: when the exit opens, one black oni (faster than you) joins the chase
     if (!tut && t >= shooterFrom() && !enemies.some(e => e.shoot) && !pending.some(w => w.shoot)) {   // (大砲鬼: one about, another SHOOT_GAP s after one goes)
       if (P.shootAt == null) P.shootAt = P.shotOnce ? t + SHOOT_GAP : t;
-      if (t >= P.shootAt) { const w = pending.find(q => !q.black && !q.bomber && !q.tough && !q.amb && !q.shade); if (w) { w.shoot = true; P.shootAt = null; P.shotOnce = true; } }   // (one of the oni on their way carries it: no oni more than there would be)
+      if (t >= P.shootAt) { const w = pending.find(q => !q.black && !q.bomber && !q.tough && !q.amb && !q.shade && !q.search && !q.blink && !q.shAcc); if (w) { w.shoot = true; P.shootAt = null; P.shotOnce = true; } }   // (one of the oni on their way carries it: no oni more than there would be)
     }
     // (ステージ2: from 2:00 one black oni always about — one of a wave's oni turned black, stepping out with the rest,
     // never a "!" of its own ahead of them)
@@ -7763,7 +7765,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // if a kind is short (counting the map and the oni already warned), the next wave makes up the shortfall
     // (two barrier oni at once when there are none). Stomping a "!" still cancels it, and the wave after makes up again.
     if (stageN === 3 && t >= kindFrom() && pending.length) {
-      const free = pending.filter(p => !p.black && !p.tough && !p.amb && !p.bomber && !p.shoot).sort(() => Math.random() - 0.5);
+      const free = pending.filter(p => !p.black && !p.tough && !p.amb && !p.bomber && !p.shoot && !p.search && !p.blink && !p.shAcc).sort(() => Math.random() - 0.5);
       for (const k of ['black', 'tough']) {
         const have = enemies.filter(e => e[k]).length + pending.filter(p => p[k]).length;
         for (let n = kindNeed(k) - have; n > 0; n--) { const p = free.pop(); if (p) { p[k] = true; if (k === 'bomber') { const q = farRoad(); p.x = q.x; p.y = q.y; } } }
