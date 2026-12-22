@@ -334,7 +334,10 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 #prScreen .prpicks .pick { align-items: center; justify-content: center; text-align: center; padding: 10px 6px; cursor: pointer; }
 .prpicks .pick b { font-size: 16px; color: var(--lamp); }
 #prScreen .prpicks .pick .prblack { font-size: 12px; color: var(--muted); }
+#prScreen .prpicks .pick:not(.on):hover, #prScreen .prpicks .pick:not(.on):focus-visible { border-color: var(--line); }   /* (a touch leaves :hover behind: only the picked one in green) */
 .prpicks .pick.on { border-color: #5dff9e; box-shadow: 0 0 0 1px #5dff9e inset; }
+#prScreen .prpicks .pick.locked { opacity: .45; cursor: default; }
+#prScreen .prpicks .pick .prlock { font-size: 10.5px; color: var(--muted); }
 @media (max-width: 520px) { #prScreen .prpicks, #prScreen #prTimes, #prScreen #prDiffs { grid-template-columns: repeat(3, minmax(0, 1fr)); } #prScreen .prpicks .pick { flex-direction: column; } }
 #spListScreen .card { max-height: 100%; display: flex; flex-direction: column; overflow: hidden; }
 #spListPicks { grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
@@ -14651,6 +14654,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     misOpen = false; $('misPanel').hidden = true;
     if (step === 'item') { spSel(spItem); misList(); }
     $('spGoBtn').textContent = practice ? '難易度選択へ' : 'スタート'; if (practice) $('spBackBtn').textContent = 'マップ選択へ戻る';
+    $('spPrevBtn').style.display = practice ? 'none' : '';   // (練習場: the one way back, マップ選択へ戻る)
     sc.scrollTop = 0; const c = sc.querySelector('.card'); if (c) c.scrollTop = 0;
     if (step === 'map') fitStandby();
   }
@@ -14901,8 +14905,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     else {
       fill($('prDiffs'), PR_DIFF.map(([n, , d], i) => [i, n, d]), prDiff, v => { prDiff = v; });
       const can = prCleared(prLk); if (!can) prExit = true;
-      $('prExitLab').hidden = $('prExits').hidden = !can;
-      if (can) fill($('prExits'), [[true, '出口あり', '2分で開く出口を抜けるとクリア'], [false, '出口なし', '捕まるまで逃げ続ける']], prExit, v => { prExit = v; });
+      $('prExitLab').hidden = $('prExits').hidden = false;
+      fill($('prExits'), [[true, '出口あり', '2分で開く出口を抜けるとクリア'], [false, '出口なし', '捕まるまで逃げ続ける']], prExit, v => { prExit = v; });
+      if (!can) { const lb = $('prExits').children[1]; lb.classList.add('locked'); lb.querySelector('b').textContent = '🔒 出口なし'; lb.querySelector('small').remove();
+        const nt = document.createElement('small'); nt.className = 'prlock'; nt.textContent = '出口ありクリアで解放'; lb.append(nt);
+        lb.replaceWith(lb.cloneNode(true)); $('prExits').children[1].addEventListener('click', () => { initAudio(); tone(196, 0.12, 'square', 0.04); }); }   // (locked: no pick, a low note)
     }
     $('prGoBtn').textContent = prStep === 'map' ? 'アイテム選択へ' : 'スタート';
     $('prBackBtn').textContent = prStep === 'map' ? 'タイトルへ' : 'アイテム選択へ戻る';
@@ -14951,7 +14958,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   $('practiceBtn').addEventListener('click', () => prOpen());
   // 練習場: the map → the item pick → the difficulty (and the exit) → start
-  const prItems = () => { $('prScreen').hidden = true; state = 'startpick'; $('spKicker').textContent = `練習場 ${RK_NAME[prLk]}`; $('startPickScreen').hidden = false; spStep('item'); fitStandby(); };
+  // (behind the item pick and the difficulty: the picked map's own look)
+  const prBack = () => { try { town = { skin: 'd2', n: 2, look: 'rk_' + prLk, from: 'd2' }; townBase = 'd2'; renderMapCache(); } catch (e) {} };
+  const prItems = () => { prBack(); $('prScreen').hidden = true; state = 'startpick'; $('spKicker').textContent = `練習場 ${RK_NAME[prLk]}`; $('startPickScreen').hidden = false; spStep('item'); fitStandby(); };
   $('prGoBtn').addEventListener('click', () => { if (state !== 'prlist') return; tap();
     testLate = 0.01; testRk = true; testSkin = 'd2'; testN = 2; mapSkin = 'd2';
     if (prStep === 'map') { prItems(); return; }
