@@ -154,7 +154,7 @@ button:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
 .goal { color: var(--ink); line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }  /* break only between words, never inside バリア */
 .goal.barrier { color: var(--runner); }
 .goal.exit { color: #5dff9e; }
-/* (the rank race and 練習場: from 5 s before the exit opens till it shuts, the time in red, popping each second — transform only, the layout kept) */
+/* (the rank race and 練習場: while the exit is open, the time in red, popping each second — transform only, the layout kept) */
 #time.exitT { color: #ff4a3a; text-shadow: 0 0 8px rgba(255,60,40,.85), 0 0 18px rgba(255,40,20,.5); display: inline-block; }
 #time.exitT.pop { animation: exitPop .45s cubic-bezier(.2,1.6,.4,1); }
 @keyframes exitPop { 0% { transform: scale(1.25); } 100% { transform: scale(1); } }
@@ -7406,17 +7406,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         ctx.strokeStyle = wt ? `rgba(185,0,0,${0.6 + a * 0.4})` : `rgba(255,140,130,${0.5 + a * 0.5})`; ctx.lineWidth = late ? 0.09 : 0.06; ctx.strokeRect(x + 0.08, y + 0.08, 0.84, 0.84); }
     }
   }
-  // the rank race and 練習場: from 5 s before the exit opens till it shuts, the time in red, a pop and a tick each second
+  // the rank race and 練習場: while the exit is open, the time in red, a pop and a tick each second
   let exitTick = -1;
   function drawExitCall(now) {
-    let n = 0, red = false;
-    if (!rp && hopRun() && P && state === 'play' && !tut) {
-      if (exitOpen) { n = Math.ceil(hopAt + HOP_OPEN - t); red = true; }
-      else if (!(prOn() && !prExit) && t >= HOP_EVERY - HOP_SOON) { const l = HOP_EVERY - (t % HOP_EVERY); if (l <= HOP_SOON) n = Math.ceil(l); }
-    }
+    const n = !rp && hopRun() && P && state === 'play' && !tut && exitOpen ? Math.ceil(hopAt + HOP_OPEN - t) : 0;
     const el = ui.time; el.classList.toggle('exitT', n > 0);
     if (n <= 0) { exitTick = -1; el.classList.remove('pop'); return; }
-    if (n !== exitTick) { exitTick = n; if (!red || n <= 5) tone(red ? 880 : 660, 0.07, 'square', 0.035); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+    if (n !== exitTick) { exitTick = n; tone(n <= 5 ? 880 : 660, 0.07, 'square', 0.035); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
   }
   function drawShift(now) {
     if (!shift) return;
@@ -8053,7 +8049,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       let black = !!s.black;
       let tough = !black && (!!s.tough || (stageN >= 2 && (stageN >= 3 ? !toughWave : !enemies.some(o => o.tough)) && Math.random() < baseRate));
       // (the yellow one a little more often on stage 2, where no black oni comes before the exit opens: 12% -> 15% an oni)
-      let amb = !black && !tough && (!!s.amb || (!enemies.some(o => o.amb) && Math.random() < baseRate * (stageN === 1 ? 0.5 : stageN === 2 ? 1.25 : 1)));
+      let amb = !black && !tough && (!!s.amb || (!enemies.some(o => o.amb && !o.shAcc && !o.dead) && Math.random() < baseRate * (stageN === 1 ? 0.5 : stageN === 2 ? 1.25 : 1)));
       // a daily night: every oni of its one kind
       if (daily) { black = daily.key === 'd1'; amb = daily.key === 'd2'; tough = daily.key === 'd3'; }
       // 黒鬼ラッシュ: every oni black (the kinds stage 3 keeps about are dropped with it)
