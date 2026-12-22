@@ -1895,7 +1895,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         <button class="pick" data-tut="first1" type="button"><b>基本1 基本操作</b><span><i>走る・ダッシュ・</i><i>爆弾・</i><i>「!」を踏む・</i><i>ランチャー</i></span></button>
         <button class="pick" data-tut="first2" type="button"><b>基本2 鬼の種類</b><span><i>バリア鬼・</i><i>先回りの鬼・</i><i>大砲鬼・</i><i>黒い鬼</i></span></button>
         <button class="pick" data-tut="first3" type="button"><b>基本3 マップの仕掛け</b><span><i>加速装置・</i><i>落とし穴・</i><i>ワープ・</i><i>封鎖と開通</i></span></button>
-        <button class="pick" data-tut="first4" type="button"><b>基本4 階層の鬼</b><span><i>サーチライト鬼・</i><i>ワープ鬼・</i><i>影分身鬼・</i><i>自爆鬼</i></span></button>
+        <button class="pick" data-tut="first4" type="button"><b>基本4 マップ別の鬼</b><span><i>サーチライト鬼・</i><i>ワープ鬼・</i><i>影分身鬼・</i><i>自爆鬼</i></span></button>
       </div>
       <div class="row"><button class="ghost" id="tutBackBtn" type="button">チュートリアルを終わる</button></div>
     </div>
@@ -2666,13 +2666,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ['t58', '風になった気がする', '加速装置を使う', r => r.pads >= 1],
     ['t59', 'ワープ中毒', '1回でワープを5回使う', r => r.warps >= 5],
     ['t60', '加速装置ジャンキー', '1回で加速装置を10回使う', r => r.pads >= 10],
-    ['t61', '手ぶらで地上へ', 'アイテムを使わずにランクレースの第5層の出口を抜ける', r => r.clear && r.items === 0],
+    ['t61', '手ぶらで地上へ', 'アイテムを使わずにランクレースの5マップ目の出口を抜ける', r => r.clear && r.items === 0],
     ['t62', '先回りの先回り', '1回で黄色い鬼を10体倒す', r => r.amb >= 10],
     ['t63', 'メンタル鋼', '鬼が同時に45体いる中を生き延びる', r => r.maxOni >= 45],
     ['t64', '無双ゲーの住人', '1回で鬼を150体倒す', r => r.kills >= 150],
     ['t65', '待ち伏せ返しの民', '1回で黄色い鬼を30体倒す', r => r.amb >= 30],
     ['t66', '壁ドン', '1回でバリア鬼を30体倒す', r => r.tough >= 30],
-    ['t67', '素手で地上へ', '爆弾を使わずにランクレースの第5層の出口を抜ける', r => r.clear && r.bombs === 0],
+    ['t67', '素手で地上へ', '爆弾を使わずにランクレースの5マップ目の出口を抜ける', r => r.clear && r.bombs === 0],
     ['t68', '罠の沼', '1回で落とし穴に鬼を25体落とす', r => r.pit >= 25],
     ['t69', '一撃必殺', '爆弾1発で鬼を8体倒す', r => r.maxBlast >= 8],
     ['t71', 'ロケランおじさん', 'ランチャー1発で鬼を5体倒す', r => r.maxRocket >= 5],
@@ -2685,13 +2685,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ['t87', '生活の一部', '通算300回遊ぶ', (r, a) => a.plays >= 300],
     ['t88', 'ワープ常習犯', 'ワープを通算100回使う', (r, a) => (a.warps || 0) >= 100],
     ['t89', 'ニトロ中毒', '加速装置を通算100回使う', (r, a) => (a.pads || 0) >= 100],
-    ['u01', '階段おりた', 'ランクレースで第2層に着く', r => r.layer >= 2],
-    ['u02', '中層の住人', 'ランクレースで第3層に着く', r => r.layer >= 3],
-    ['u03', '深層ダイバー', 'ランクレースで第4層に着く', r => r.layer >= 4],
-    ['u04', '最深部の客', 'ランクレースで第5層に着く', r => r.layer >= 5],
-    ['u05', '地上の光', 'ランクレースで第5層の出口を抜ける', r => r.clear],
-    ['u06', '脱出の常連', 'ランクレースで第5層の出口を通算5回抜ける', (r, a) => (a.clear || 0) >= 5],
-    ['u07', '出口が実家', 'ランクレースで第5層の出口を通算20回抜ける', (r, a) => (a.clear || 0) >= 20],
+    ['u01', '階段おりた', 'ランクレースで2マップ目に着く', r => r.layer >= 2],
+    ['u02', '中層の住人', 'ランクレースで3マップ目に着く', r => r.layer >= 3],
+    ['u03', '深層ダイバー', 'ランクレースで4マップ目に着く', r => r.layer >= 4],
+    ['u04', '最深部の客', 'ランクレースで5マップ目に着く', r => r.layer >= 5],
+    ['u05', '地上の光', 'ランクレースで5マップ目の出口を抜ける', r => r.clear],
+    ['u06', '脱出の常連', 'ランクレースで5マップ目の出口を通算5回抜ける', (r, a) => (a.clear || 0) >= 5],
+    ['u07', '出口が実家', 'ランクレースで5マップ目の出口を通算20回抜ける', (r, a) => (a.clear || 0) >= 20],
     ['u08', '層マニア', 'ランクレースを通算10回遊ぶ', (r, a) => (a.tw || 0) >= 10],
     ['u09', '層の亡霊', 'ランクレースを通算50回遊ぶ', (r, a) => (a.tw || 0) >= 50],
     ['u10', '見回りご苦労', '警備鬼を倒す', r => r.search >= 1],
@@ -2699,11 +2699,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ['u12', '本体見破り', '影分身鬼(影のアクセサリーの黄色い鬼)を倒す', r => r.kage >= 1],
     ['u13', '導火線カット', '自爆鬼を倒す', r => r.bomber >= 1],
     ['u14', '全層制圧', '1回で警備鬼・瞬間移動の鬼・影分身鬼・自爆鬼・黒い鬼をすべて倒す', r => r.search && r.blink && r.kage && r.bomber && r.black],
-    ['u15', '最深部の掃除屋', '第5層で黒い鬼を3体倒す', r => r.black5 >= 3],
-    ['u16', '無傷の地上', 'バリアを1回も割られずにランクレースの第5層の出口を抜ける', r => r.clear && r.saves === 0],
+    ['u15', '最深部の掃除屋', '5マップ目で黒い鬼を3体倒す', r => r.black5 >= 3],
+    ['u16', '無傷の地上', 'バリアを1回も割られずにランクレースの5マップ目の出口を抜ける', r => r.clear && r.saves === 0],
     ['u17', '爆弾の倉庫番', `爆弾を上限の${MINE_MAX}個まで持つ`, r => r.bombHeld >= MINE_MAX],
     ['u18', 'バリア貯金', 'バリアを装着しながら、もう1個持つ', r => r.barHeld >= 2],
-    ['u19', '寄り道上手', '第1層で爆弾の箱を10個拾う', r => r.box1 >= 10],
+    ['u19', '寄り道上手', '1マップ目で爆弾の箱を10個拾う', r => r.box1 >= 10],
     ['u20', 'スペシャル入門', 'スペシャルを遊ぶ', r => !!r.sp],
     ['u21', '黒の中の一般人', '黒鬼ラッシュで3分逃げ切る', r => r.sp === 'sp1' && r.time >= 180],
     ['u22', '黒鬼ラッシュ常連', '黒鬼ラッシュで6分逃げ切る', r => r.sp === 'sp1' && r.time >= 360],
@@ -8722,7 +8722,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const top = stageBest(ownKey), isNew = rank === 1;
     bestCell($('rBest'), top);
     $('rBest').className = isNew ? 'new' : '';
-    $('rMsg').textContent = rkLook() ? `${MODE_NAME} 第${rkLayer() + 1}層で確保された。最後は鬼の速さ Lv${oniLvNow()}/${lvCap()} だった。`
+    $('rMsg').textContent = rkLook() ? `${MODE_NAME} ${rkLayer() + 1}マップ目で確保された。最後は鬼の速さ Lv${oniLvNow()}/${lvCap()} だった。`
       : isNew
       ? `自己ベスト更新。最後は鬼の速さ Lv${oniLvNow()}/${lvCap()} だった。`
       : top && top.escaped ? `${stageLabel(stageN)}で確保された。このステージは ${fmtTime(top.time)} で脱出済み。`
@@ -11478,7 +11478,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     hudKey = key;
     ui.time.textContent = fmt(t || 0);
     ui.stageNo.textContent = sN;
-    const SN = tut && tutChain ? 'チュートリアル 基本4' : tut && tutReplay === 'first' ? 'チュートリアル 基本' + (tutPart || '') : tut && String(tut.n).startsWith('rk_') && !rankRun ? 'チュートリアル ' + MAP_NAMES[mapSkin][2] : sN === 4 && daily ? '生存課題 ' + daily.name : sN === 3 && special ? special.name :   /* (the HUD's corner: the special's name alone, so it keeps to two lines) */ sN === 3 && rankRun && practice && rkLook() ? `練習場 ${RK_NAME[rkLook()]}(${PR_DIFF[prDiff][0]})` : sN === 3 && rankRun ? `${practice ? '練習' : MODE_NAME} ${rkLook() ? `第${rkLayer() + 1}層(${RK_NAME[rkLook()]})` : MAP_NAMES[townBase || mapSkin][(RANK_N[townBase || mapSkin] || 3) - 1]}` : `ステージ${sN} ${mapName(sN)}`;
+    const SN = tut && tutChain ? 'チュートリアル 基本4' : tut && tutReplay === 'first' ? 'チュートリアル 基本' + (tutPart || '') : tut && String(tut.n).startsWith('rk_') && !rankRun ? 'チュートリアル ' + MAP_NAMES[mapSkin][2] : sN === 4 && daily ? '生存課題 ' + daily.name : sN === 3 && special ? special.name :   /* (the HUD's corner: the special's name alone, so it keeps to two lines) */ sN === 3 && rankRun && practice && rkLook() ? `練習場 ${RK_NAME[rkLook()]}(${PR_DIFF[prDiff][0]})` : sN === 3 && rankRun ? `${practice ? '練習' : MODE_NAME} ${rkLook() ? `${rkLayer() + 1}マップ目(${RK_NAME[rkLook()]})` : MAP_NAMES[townBase || mapSkin][(RANK_N[townBase || mapSkin] || 3) - 1]}` : `ステージ${sN} ${mapName(sN)}`;
     { const k = itemCur(), n = bag.filter(x => x === k).length, kinds = ITEM_KINDS.filter(x => bag.includes(x)).length;
       $('itemLabel').textContent = bag.length ? ITEM_SHORT[k] : 'アイテム'; $('itemLabel').className = bag.length ? k : '';
       ui.itemName.textContent = bag.length ? `×${n}` : 'なし'; ui.itemName.className = bag.length ? k : '';
@@ -12943,7 +12943,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { pit: true, say: '開いた穴に[鬼を誘い込もう]。|通った鬼は落ちる', set: () => tutOni({ at: tutBeyond(tut.hole) }), go: () => S3.pit > 0 },
       { pit: true, say: '一度使うと[40秒]ふさがる。|使えるとふたが光る。少し待ってみよう', go: () => tut.coolSeen && !(tut.hole.cool > 0) && !(tut.hole.flash > 0.6) },
       { pit: true, say: '[自分が落ちても確保]になるので注意', info: true },
-      { say: MAP_CHOICE ? 'ランクレースは[2分ごと]に出口が開く。|くぐると次の層へ' : '出口はない。|捕まるまで逃げ続けよう', end: true },
+      { say: MAP_CHOICE ? 'ランクレースは[2分ごと]に出口が開く。|くぐると次のマップへ' : '出口はない。|捕まるまで逃げ続けよう', end: true },
     ],
     '3h': [
       { tail: true, say: '2分から毎分補給が届く', info: true },
@@ -13017,7 +13017,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // for kills, and the way on every 2 minutes
   // ランクレース's layers, each its own oni (from the list)
   const layerSteps = n => {
-    const LN = ['海底', '転移', '黄昏', '地底', '宇宙'], body = x => !x.end && !x.tail, end = { say: tutChain ? (n < 4 ? `次は${LN[n]}の鬼` : '基本4はおしまい') : `${LN[n - 1]}の層の練習はおしまい`, end: true };   // (by colour: the order of the layers changes every run)
+    const LN = ['海底', '転移', '黄昏', '地底', '宇宙'], body = x => !x.end && !x.tail, end = { say: tutChain ? (n < 4 ? `次は${LN[n]}の鬼` : '基本4はおしまい') : `${LN[n - 1]}のマップの練習はおしまい`, end: true };   // (by colour: the order of the layers changes every run)
     if (n === 1) return [...TUT[1].filter(x => x.sl), end];
     if (n === 2) return [...TUT.w.filter(x => body(x) && !x.warp), end];
     if (n === 3) return [{ say: '[影のアクセサリー]を付けた[黄色い鬼]は、近づくと[影の鬼]と分裂し、|先へ回り込んで[挟み撃ち]にしてくる', info: true },
@@ -13038,7 +13038,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (!own0) own.length = 0;
     if (!own.length && !rk.length) return [];
     return [...rk, ...(own.length ? [{ say: `このマップ(${MAP_NAMES[sk][2]})の仕掛けを練習しよう`, info: true }, ...own] : []),
-      { say: sk === 'd2' || !sk ? '[2分ごと]に右端に出口が開く。[30秒以内]にくぐらないとアウト。|くぐると次の層へ。[5層目]の次は1層目に戻る' : '[2分ごと]に右端に[鍵のいらない出口]が開く。|くぐると次のマップへ。前のマップの鬼は消える', end: true }];
+      { say: sk === 'd2' || !sk ? '[2分ごと]に右端に出口が開く。[30秒以内]にくぐらないとアウト。|くぐると次のマップへ。[5マップ目]の次は1マップ目に戻る' : '[2分ごと]に右端に[鍵のいらない出口]が開く。|くぐると次のマップへ。前のマップの鬼は消える', end: true }];
   }
   // after the opening: no practice straight away any more, the title with the way to the basics pointed at
   const FIRST_KEY = 'dl_first_v1';
@@ -14703,15 +14703,15 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const one = sk === 'd2';   // (the one race on マップ2's colours)
     const pit = x => !/^落とし穴/.test(x) && !/^ワープポイント/.test(x) && !/^マップの/.test(x), ownOf = r => (own0[r] || []).filter(pit);
     const LAYER_TXT = { home: ownOf('home'), cyber: ownOf('cyber'), shacc: ['黄色い鬼の中に、影のアクセサリーを付けた鬼がまじる(鬼が出るたびに10%。一度に1体まで)。この鬼だけが、近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる。影分身ダッシュはない'], fuse: ownOf('fuse').filter(x => !/^落とし穴/.test(x)), '': ['黒い鬼(逃走者より速い)が、マップに必ず3体はいるように出てくる'] };
-    const cols = one ? ['層の順番は毎回ランダム。ただし宇宙は必ず第5層。第5層の次は第1層に戻り、同じ順番で回る', ...RK_ORDER.map(c => `<b>${RK_NAME[c]}</b>: ` + LAYER_TXT[RK_ROUTE[c]].join('。'))] : [];
+    const cols = one ? ['マップの順番は毎回ランダム。ただし宇宙は必ず5マップ目。5マップ目の次は1マップ目に戻り、同じ順番で回る', ...RK_ORDER.map(c => `<b>${RK_NAME[c]}</b>: ` + LAYER_TXT[RK_ROUTE[c]].join('。'))] : [];
     $('rankInfoBody').innerHTML = `
-      <section><h3>${one ? MODE_NAME : 'ランクレース'}</h3>${li([one ? `捕まるまでの逃走時間で競う(今週と歴代のランキング)。マップ2の${RK_LAYERS}つの層を順にめぐり、第${RK_LAYERS}層の次は第1層に戻る` : '捕まるまでの逃走時間で競う', one ? '2分ごとに右端に出口が30秒だけ開く(鍵はいらない)。30秒以内にくぐらないとそこで終わり。くぐると次の層へ。鬼は全部いなくなり、次の鬼は5秒後' : '2分ごとに右端に出口が30秒だけ開く(鍵はいらない)。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる'])}</section>
-      ${one ? `<section><h3>層ごとの名前と出てくる鬼</h3>${li(cols)}</section>` : ''}
+      <section><h3>${one ? MODE_NAME : 'ランクレース'}</h3>${li([one ? `捕まるまでの逃走時間で競う(今週と歴代のランキング)。${RK_LAYERS}つのマップを順にめぐり、${RK_LAYERS}マップ目の次は1マップ目に戻る` : '捕まるまでの逃走時間で競う', one ? '2分ごとに右端に出口が30秒だけ開く(鍵はいらない)。30秒以内にくぐらないとそこで終わり。くぐると次のマップへ。鬼は全部いなくなり、次の鬼は5秒後' : '2分ごとに右端に出口が30秒だけ開く(鍵はいらない)。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる'])}</section>
+      ${one ? `<section><h3>マップごとの名前と出てくる鬼</h3>${li(cols)}</section>` : ''}
       <section><h3>補給</h3>${li(['2分から毎分届く: 爆弾2個', `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
       <section><h3>拾えるもの</h3>${li([`爆弾の箱: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
       ${`<section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
-        ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, one || route === 'fuse'), one ? '鬼はLv1から始まり、1分でLv15、2分でLv25になる。第5層を抜けて1周すると、Lv30まで1秒に1つずつ上がる。逃走者も鬼に合わせて速くなる' : '鬼はLv1から始まり、1分でLv15、2分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>`}
-      <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', one ? '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる(第5層は3体)。1周すると3体(宇宙は4体)、2周すると4体(宇宙は5体)' : '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.1秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者の1.5倍の速さでまっすぐ飛び、交差点で逃走者が見えたらそちらへ曲がる(1回まで)。見えなければまっすぐ進み、壁に当たるか5秒で弾けて消える。当たると10秒間巨大化し、捕まる距離が1.8倍に(バリアは球では減らない。爆弾やランチャーで球を消せる)' + '。マップに1体はいるように出てくる', one ? '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる(第5層は3体。黒い鬼はこれより増えない)' : '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', one ? '' : '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
+        ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, one || route === 'fuse'), one ? '鬼はLv1から始まり、1分でLv15、2分でLv25になる。5マップ目を抜けて1周すると、Lv30まで1秒に1つずつ上がる。逃走者も鬼に合わせて速くなる' : '鬼はLv1から始まり、1分でLv15、2分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>`}
+      <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', one ? '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる(5マップ目は3体)。1周すると3体(宇宙は4体)、2周すると4体(宇宙は5体)' : '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.1秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者の1.5倍の速さでまっすぐ飛び、交差点で逃走者が見えたらそちらへ曲がる(1回まで)。見えなければまっすぐ進み、壁に当たるか5秒で弾けて消える。当たると10秒間巨大化し、捕まる距離が1.8倍に(バリアは球では減らない。爆弾やランチャーで球を消せる)' + '。マップに1体はいるように出てくる', one ? '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる(5マップ目は3体。黒い鬼はこれより増えない)' : '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', one ? '' : '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
       <section><h3>時間で変わること</h3>${li(['50秒から毎分: 通路か広場が2か所ふさがり、建物が2か所削れて道になる(マップ4は1か所ずつ。赤と水色に光って予告)', 'ふさがる道は10秒前から赤く点滅(最後の3秒は速く点滅)。10秒の間に逃走者が通り抜けると、その場でふさがる。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前に道になり、10秒間は水色の加速レーン(逃走者だけ速くなる。最後の3秒は速く点滅)。通り抜けると水色は消え、ふつうの道になる', one ? '' : '1分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく。マップ1にいる間だけ', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
       <section><h3>${one ? 'マップ2(どの色でも)' : `今週のマップ(${weekMapName()})`}</h3>${li([...(one ? own0.cyber.filter(x => !/^瞬間移動/.test(x)) : own), '加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'])}</section>
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
@@ -14832,7 +14832,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ui.title.hidden = true; ui.over.hidden = true; ui.clear.hidden = true; ui.pause.hidden = true;
     $('spMis').hidden = true; $('spMaps').hidden = true;
     $('spKicker').textContent = MODE_NAME; bestLine('spBest', 3); rkStat(); $('spRankBtn').hidden = false; $('spTestBtn').hidden = $('spTest2Btn').hidden = $('spTest3Btn').hidden = $('spTest4Btn').hidden = !ART_ONLY; for (let k = 1; k <= 4; k++) $('spTry' + k).hidden = true; $('spMapSel').hidden = true; testSkin = null; testLate = 0;
-    $('spMsg').textContent = `${MODE_NAME}。マップ2の${RK_LAYERS}つの層をめぐる。\n・捕まるまでの逃走時間を世界と競う\n・2分ごとに右端に出口が開く。30秒以内にくぐらないとアウト\n・層ごとに出てくる鬼が変わる。順番は毎回ランダム、宇宙は必ず第${RK_LAYERS}層\n・第${RK_LAYERS}層の次は第1層に戻る\n補給アイテムを1つ選ぶと始まる。`;
+    $('spMsg').textContent = `${MODE_NAME}。${RK_LAYERS}つのマップをめぐる。\n・捕まるまでの逃走時間を世界と競う\n・2分ごとに右端に出口が開く。30秒以内にくぐらないとアウト\n・マップごとに出てくる鬼が変わる。順番は毎回ランダム、宇宙は必ず${RK_LAYERS}マップ目\n・${RK_LAYERS}マップ目の次は1マップ目に戻る\n補給アイテムを1つ選ぶと始まる。`;
     $('startPickScreen').hidden = false;
     mono('spMono', 3, 'standby');
     fitStandby();
