@@ -2199,8 +2199,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         const ok = rankOpen();
         b.classList.toggle('locked', !ok); b.setAttribute('aria-disabled', ok ? 'false' : 'true');
         b.textContent = ok ? b.dataset.label : '🔒 ' + b.dataset.label;
-        // small underneath: this week's map, or (locked) what opens it (the map's name kept off the big line, which it crowded)
-        { const sm = document.createElement('small'); sm.className = 'locknote'; sm.textContent = `マップ2 ・ ${RK_LAYERS}層`; b.append(sm); }
+        // (nothing small underneath: the map and the layers need no line on the title)
         if (!ok) locked.push(`ランクレースは${mapName(2, weekSkin())}をクリアすると解放`);
         continue;
       }
