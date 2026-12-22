@@ -6050,7 +6050,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // 第4層 (red): now and then a little burst off a block's edge, as the 封鎖/開通 burst throws (mapPop), in the colours of fire
   // 黄昏: the blocks' shadows, short at first; once half the layer's time is gone the sun is lower and they stretch,
   // growing over a few seconds (the map redrawn a step at a time)
-  const SHADE_SHORT = 0.32, SHADE_LONG = 0.62;
+  const SHADE_SHORT = 0.32, SHADE_LONG = 0.9;
   let shadeLen = SHADE_SHORT;
   function shadeGrow(dt) {
     const from = hopT >= 0 ? hopT : 0, mid = (from + (Math.floor(from / HOP_EVERY) + 1) * HOP_EVERY) / 2;
