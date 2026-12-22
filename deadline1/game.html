@@ -330,9 +330,10 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 #prScreen #prExits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #prScreen[data-step="map"] .prdiff, #prScreen[data-step="diff"] .prmap, #prScreen .prdiff[hidden] { display: none !important; }
 #prScreen #prTimes { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding-bottom: 4px; }
-#prScreen #prTimes .pick { flex: 0 0 auto; width: 150px; padding: 6px; gap: 4px; scroll-snap-align: start; flex-direction: column; }
+#prScreen .card { max-width: min(900px, 100%); }   /* (練習場: the card as wide as the screen lets, more maps in view) */
+#prScreen #prTimes .pick { flex: 1 0 128px; max-width: 180px; padding: 6px; gap: 4px; scroll-snap-align: start; flex-direction: column; }
 #prScreen #prTimes .pick .prthumb { display: block; width: 100%; aspect-ratio: 16 / 11; border-radius: 6px; background: #000 center / cover no-repeat; border: 1px solid rgba(255,255,255,.12); }
-@media (max-height: 520px) { #prScreen #prTimes .pick { width: 128px; } }
+@media (max-height: 520px) { #prScreen #prTimes .pick { flex-basis: 118px; } }
 @media (max-height: 520px) { #prScreen .card { gap: 4px; padding-top: 10px; padding-bottom: 10px; } #prScreen .kicker { display: none; } #prScreen h2 { font-size: 24px; margin: 0; } #prScreen .prnote { font-size: 11px; }
   #prScreen .prpicks .pick { padding: 5px 6px; gap: 1px; } #prScreen .prpicks .pick b { font-size: 14px; } #prScreen .prpicks .pick .prblack { font-size: 10.5px; } #prScreen .prlab { font-size: 10.5px; } #prScreen .row .go, #prScreen .row .ghost { padding-top: 8px; padding-bottom: 8px; } }
 #prScreen .prpicks .pick { align-items: center; justify-content: center; text-align: center; padding: 10px 6px; cursor: pointer; }
