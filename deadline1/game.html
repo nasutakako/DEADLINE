@@ -240,12 +240,17 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 .intro .idot.black .ieye { z-index: 2; }
 /* (closing in: the red letters' glow kept off the ring round the oni) */
 .intro.closing .introlog b.red { text-shadow: none; } .intro.closing .ibar { box-shadow: none; } .intro.closing .introline { display: none; }
-/* キラン: a four-pointed glint over the ball as it turns */
-.ikira { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 6; }
-.ikira i { position: absolute; left: 0; top: 0; background: #fff; border-radius: 50%; box-shadow: 0 0 6px #fff, 0 0 14px rgba(200,220,255,.9); }
-.ikira i:nth-child(1) { width: 64px; height: 3px; margin: -1.5px 0 0 -32px; }
-.ikira i:nth-child(2) { width: 3px; height: 64px; margin: -32px 0 0 -1.5px; }
-.ikira i:nth-child(3) { width: 18px; height: 18px; margin: -9px 0 0 -9px; background: radial-gradient(circle, #fff, rgba(255,255,255,0) 70%); box-shadow: none; }
+/* キラン: a band of light runs over the ball from its top left to its bottom right, and the ball turns black behind it */
+.intro .idot.turning { overflow: hidden; }
+.intro .idot.turning .ieye { z-index: 2; }
+.iwipe { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 31% 29%, #878a91 2.5%, #222428 45%, #030304 100%); z-index: 1; pointer-events: none; }
+.isheen { position: absolute; left: 50%; top: 50%; width: 300%; height: 30%; margin: -15% 0 0 -150%; background: linear-gradient(180deg, rgba(255,255,255,0), rgba(220,235,255,.35) 30%, #fff 47%, #fff 53%, rgba(220,235,255,.35) 70%, rgba(255,255,255,0)); z-index: 3; pointer-events: none; }
+/* and as the band leaves it, a small hard glint on the ball's shine (up at its left): キン */
+.iglint { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 6; }
+.iglint i { position: absolute; left: 0; top: 0; background: #fff; border-radius: 50%; box-shadow: 0 0 4px #fff, 0 0 9px rgba(210,230,255,.9); }
+.iglint i:nth-child(1) { width: 20px; height: 2px; margin: -1px 0 0 -10px; }
+.iglint i:nth-child(2) { width: 2px; height: 20px; margin: -10px 0 0 -1px; }
+.iglint i:nth-child(3) { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; }
 /* then the eye lights up red */
 .intro .ieye.red { background: #ff2a1a; box-shadow: 0 0 3px 1px rgba(255,60,40,.95), 0 0 10px 3px rgba(255,0,0,.7); transition: background .25s, box-shadow .25s; }
 .intro.out { transition: opacity .35s ease-in; opacity: 0; }
@@ -4089,12 +4094,25 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         const a = iris.animate ? iris.animate([at(r0), at(r1)], { duration: 1100, easing: 'cubic-bezier(.55,0,.3,1)', fill: 'forwards' }) : null;
         const next = () => {
           if (run !== live) return;
-          // キラン: the glint, and the oni a glossy black ball in the same instant
-          if (dot) dot.classList.add('black');
-          const kira = document.createElement('div'); kira.className = 'ikira'; kira.innerHTML = '<i></i><i></i><i></i>';
-          kira.style.left = (cx + r1 * 0.35) + 'px'; kira.style.top = (cy - r1 * 0.4) + 'px'; el.append(kira);
-          if (kira.animate) kira.animate([{ transform: 'scale(0) rotate(0deg)', opacity: 1 }, { transform: 'scale(1) rotate(45deg)', opacity: 1, offset: 0.35 }, { transform: 'scale(0) rotate(90deg)', opacity: 0 }], { duration: 520, easing: 'ease-out', fill: 'forwards' });
-          tone(2637, 0.08, 'triangle', 0.05); setTimeout(() => tone(3520, 0.14, 'triangle', 0.04), 60);
+          // キラン: a band of light runs over the oni from its top left to its bottom right, and it turns black behind the band
+          if (dot) {
+            const w = dot.getBoundingClientRect().width || 20, D = 520, E = 'cubic-bezier(.45,0,.35,1)';
+            dot.classList.add('turning');
+            const wipe = document.createElement('i'), sheen = document.createElement('i'); wipe.className = 'iwipe'; sheen.className = 'isheen'; dot.append(wipe, sheen);
+            const fin = () => {
+              dot.classList.add('black'); dot.classList.remove('turning'); wipe.remove(); sheen.remove();
+              // キン: the glint on its shine, small and quick
+              const rr = dot.getBoundingClientRect(), g = document.createElement('div'); g.className = 'iglint'; g.innerHTML = '<i></i><i></i><i></i>';
+              g.style.left = (rr.left + rr.width * 0.32) + 'px'; g.style.top = (rr.top + rr.height * 0.29) + 'px'; el.append(g);
+              if (g.animate) g.animate([{ transform: 'scale(0) rotate(-20deg)', opacity: 1 }, { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: 0.3 }, { transform: 'scale(0.2) rotate(15deg)', opacity: 0 }], { duration: 380, easing: 'ease-out', fill: 'forwards' }).onfinish = () => g.remove(); else g.remove();
+              tone(3136, 0.07, 'triangle', 0.035); setTimeout(() => tone(4186, 0.12, 'sine', 0.025), 45);
+            };
+            if (wipe.animate) {
+              wipe.animate([{ clipPath: 'polygon(0% 0%, -20% 0%, 0% -20%)' }, { clipPath: 'polygon(0% 0%, 220% 0%, 0% 220%)' }], { duration: D, easing: E, fill: 'forwards' });
+              sheen.animate([{ transform: `translate(${-0.65 * w}px, ${-0.65 * w}px) rotate(-45deg)`, opacity: 0.2 }, { opacity: 1, offset: 0.3 }, { opacity: 1, offset: 0.7 }, { transform: `translate(${0.65 * w}px, ${0.65 * w}px) rotate(-45deg)`, opacity: 0 }], { duration: D, easing: E, fill: 'forwards' }).onfinish = fin;
+            } else fin();
+          }
+          tone(1760, 0.3, 'sine', 0.012, 900);   // (the sweep: a soft rising whisper)
           // a beat later, once it reads as black: the eye lights red
           setTimeout(() => { if (run !== live) return; const eye = dot && dot.querySelector('.ieye'); if (eye) eye.classList.add('red'); tone(110, 0.4, 'sawtooth', 0.05, -30); }, 750);
           setTimeout(() => { if (run !== live) return; el.classList.add('out'); setTimeout(done, 380); }, 1900);
