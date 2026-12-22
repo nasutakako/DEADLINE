@@ -3382,7 +3382,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // stage opens with one the runner can outrun and it reaches its top speed as the oni get fast
   const bomberSpeed = () => Math.min(runnerSpeed() * bomberMult(), enemySpeed() * 1.5);
   const bomberR = () => BLAST * 1.5;   // (1.5 times a bomb's, on every stage)
-  const BOMBER_FX = 1.4;   // (its firework drawn this much past its reach: a bomb's rings run out to about 1.4 times its reach, so the bomber's look is 1.5 times a bomb's)
   // マップ1's own oni, the 警備鬼: it walks the streets slowly, a red searchlight (red so it shows by day too)
   // thrown ahead of it, stopped by the blocks, at no more than Lv SEARCH_LV's pace. The runner caught in the light is
   // seen: marked for SEARCH_MARK s (a target on them), and till the mark is gone it runs straight after them as fast as
@@ -8464,19 +8463,22 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
   }
   // a bomber taken down by a barrier or a launcher: it goes up as a firework too (a show only: no blast, no harm)
+  // a bomber goes up in the 大爆発 look (the fireball and the double ring), at 1.5 times a bomb's size, with its embers
+  function bomberBig(x, y) {
+    booms.push({ x, y, t: 0, fx: 'bomb_grav', life: 0.85, r: bomberR(), seed: Math.random() * 6.28 });
+    for (let i = 0; i < 60; i++) { const a = Math.random() * Math.PI * 2, sp = 3 + Math.random() * 10; sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, a: 1.1, c: ['#fff6d8', '#ffcf5a', '#ff7a3c', '#ffcf5a'][i % 4] }); }
+  }
   function bomberPop(e) {
     if (!e || !e.bomber || e.blown) return;
     e.blown = true; e.fuseT = null;
-    try { sfx.firework(); } catch (_) {}
-    const cols = fwBoom(e.x, e.y, bomberR() * BOMBER_FX, 2.0);
-    for (let i = 0; i < 20; i++) { const a = Math.random() * Math.PI * 2, sp = 3 + Math.random() * 6; sparks.push({ x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, a: 1, c: `rgb(${cols[i % 2]})` }); }
+    bomberBig(e.x, e.y); tone(55, 0.8, 'sawtooth', 0.12, 25); noise(0.6, 0.15);
   }
   function bomberBlow(e, self) {
     if (e.blown) return;
     e.blown = true; e.dead = true; e.fuseT = null;
-    // a bomber goes up as a firework, 1.5 times a bomb's size (bomberR), on every stage
-    { sfx.firework(); const cols = fwBoom(e.x, e.y, bomberR() * BOMBER_FX, 2.4); for (let i = 0; i < 24; i++) { const a = Math.random() * Math.PI * 2, sp = 3 + Math.random() * 6; sparks.push({ x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, a: 1, c: `rgb(${cols[i % 2]})` }); } }
-    shake = reduceMotion ? 0 : Math.max(shake, 0.3); flash = Math.max(flash, 0.35);
+    // a bomber goes up in the 大爆発 look, 1.5 times a bomb's size (bomberR), on every stage
+    bomberBig(e.x, e.y);
+    shake = reduceMotion ? 0 : Math.max(shake, 0.5); flash = Math.max(flash, 0.6);
     tone(80, 0.5, 'sawtooth', 0.12, 28); noise(0.4, 0.13);
     // going off on its own it harms no oni; set off by the runner's blast it takes the oni round it with it
     if (!self) for (const o of enemies) {
