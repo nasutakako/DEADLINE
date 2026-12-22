@@ -572,7 +572,7 @@ body.picking :is(#briefScreen, #startPickScreen) h2 { font-size: min(26px, 6.5vh
   .sys { flex-direction: row; gap: 6px; }
   .sys .btn { flex: 1; padding: 6px 0; font-size: 11px; letter-spacing: 0; }
   .hud { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; }
-  .hud .goal { height: calc(11px * 1.35 * 4); overflow: hidden; flex: 0 0 auto; }   /* (always the rank race's four lines high: the buttons under it keep their size; a longer line shrinks to fit) */
+  .hud .goal { overflow: hidden; flex: 0 0 auto; }   /* (a fixed two lines high, set in goalFit: the buttons under it keep their size; a longer line shrinks to fit) */
   .time { font-size: 20px; }
   .stats, .next, .bestline { display: none; }
   .controls { flex-direction: column; justify-content: flex-end; min-height: 0; }
@@ -11469,10 +11469,15 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let hudKey = '';
   const hm = { k: 0, s: 0, c: 0, kT: -9, sT: -9, cT: -9 };   // (the milestones passed, and when)
   // the label over the time, in landscape: its box is a fixed four lines; a text that runs longer gets smaller letters
+  // the label over the time, in landscape: its box a fixed two lines (the size the buttons under it are at their biggest);
+  // a longer text gets tighter, then smaller letters to fit
   let goalFitKey = '';
-  const goalFit = () => { const g = ui.goal, k = g.textContent + '|' + innerWidth + 'x' + innerHeight; if (k === goalFitKey) return; goalFitKey = k;
-    g.style.fontSize = ''; if (getComputedStyle(g).overflow !== 'hidden') return;
-    for (let f = 10.5; f >= 7 && g.scrollHeight > g.clientHeight + 1; f -= 0.5) g.style.fontSize = f + 'px'; };
+  const goalFit = () => { const g = ui.goal, k = g.textContent + '|' + innerWidth + 'x' + innerHeight + '|' + g.clientWidth; if (k === goalFitKey) return; goalFitKey = k;
+    g.style.fontSize = ''; g.style.height = ''; g.style.letterSpacing = ''; g.style.lineHeight = '';
+    if (getComputedStyle(g).overflow !== 'hidden') return;
+    const f0 = parseFloat(getComputedStyle(g).fontSize); g.style.height = (f0 * 1.35 * 2).toFixed(1) + 'px';
+    if (g.scrollHeight > g.clientHeight + 1) { g.style.letterSpacing = '0'; g.style.lineHeight = '1.2'; }
+    for (let f = f0 - 0.5; f >= 6 && g.scrollHeight > g.clientHeight + 1; f -= 0.5) g.style.fontSize = f + 'px'; };
   const hot = (els, v) => { for (const el of els) { if (!el) continue; el.classList.toggle('hotnum', v); const p = el.closest('.pi, .clock, .stat, .next'); if (p) p.classList.toggle('hot', v); } };
   const FADE_SEL = '.padinfo > .pi, #misBox, header.hud > *, nav.sys > *';   // (not the buttons: they stay as they are)
   function hud() {
