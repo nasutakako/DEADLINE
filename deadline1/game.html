@@ -6090,9 +6090,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const run = state === 'play'; if (!run) zapNext += Math.max(0, Math.min(0.1, now - zapLast)); zapLast = now; zapNext = Math.min(zapNext, now + 1.5);
     if (!run || now < zapNext || !zapSrc.list.length) return;
     zapNext = now + 0.35 + Math.random() * 0.9;
+    for (let n = 0, N = hopN >= RK_LAYERS ? 4 : 1; n < N; n++) {   // (from the second lap: bursts off four places at once)
     const q = zapSrc.list[Math.floor(Math.random() * zapSrc.list.length)], al = 0.2 + Math.random() * 0.6;
     const x = q.dx ? q.x + (q.dx > 0 ? 1 : 0) : q.x + al, y = q.dy ? q.y + (q.dy > 0 ? 1 : 0) : q.y + al, cols = ['#ff4a1a', '#ffb02e', '#fff0c0'];
-    for (let k = 0; k < 16; k++) { const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 4.5; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 0.8 + Math.random() * 0.5, c: cols[k % 3], up: 1, fd: 0.9 }); }
+    for (let k = 0; k < 16; k++) { const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 4.5; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 0.8 + Math.random() * 0.5, c: cols[k % 3], up: 1, fd: 0.9 }); } }
   }
   // 海底 (the first-design blue): little bubbles out of the blocks now and then — a few at a time off a block's street
   // side, rising slowly with a wobble, staying a while, then popping (a ring and a few droplets)
@@ -6109,10 +6110,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (!run) bubNext += Math.max(0, Math.min(0.1, now - bubLast)); bubLast = now; bubNext = Math.min(bubNext, now + 1.5);
     if (run && now >= bubNext && bubSrc.list.length) {
       bubNext = now + 0.35 + Math.random() * 0.9;
+      for (let nn = 0, NN = hopN >= RK_LAYERS ? 4 : 1; nn < NN; nn++) {   // (from the second lap: out of four places at once)
       const q = bubSrc.list[Math.floor(Math.random() * bubSrc.list.length)], al = 0.2 + Math.random() * 0.6;
       const x = q.dx ? q.x + (q.dx > 0 ? 1 : 0) : q.x + al, y = q.dy ? q.y + (q.dy > 0 ? 1 : 0) : q.y + al, n = 3 + Math.floor(Math.random() * 4);
       for (let k = 0; k < n; k++) bubs.push({ x: x + (Math.random() - 0.5) * 0.2, y: y + (Math.random() - 0.5) * 0.2, vx: q.dx * (0.25 + Math.random() * 0.3) + (Math.random() - 0.5) * 0.2, vy: q.dy * (0.25 + Math.random() * 0.3) - 0.2,
         r: 0.04 + Math.random() * 0.08, age: -k * 0.12, life: 1.6 + Math.random() * 1.2, ph: Math.random() * 6.28 });
+      }
     }
     ctx.save();
     for (const b of bubs) {
@@ -7634,7 +7637,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   const exitAt = () => stageN === 3 ? STORY_EXIT : stageN === 2 ? EXIT_AT2 : EXIT_AT;
   // stage 3's waves by the clock (stage 2 goes by them too from 4:00: four at once, five at 5:00, ...)
-  const rankBatch = () => rkLook() ? (hopN >= 5 ? 10 : hopN >= 4 ? 9 : hopN >= 3 ? 8 : hopN >= 2 ? 7 : hopN >= 1 ? (t >= 180 ? 6 : 5) : t >= 60 ? 4 : 3)   // (ランクレース: 3, 4 at 1:00, 5 through the 2:00 exit, 6 at 3:00, 7 through the 4:00 exit, 8 the 6:00 one, 9 the 8:00 one, 10 (the most) the 10:00 one)
+  const rankBatch = () => rkLook() ? Math.min(10, 3 + Math.floor(t / 60))   // (ランクレース: 3, then one more every minute, the exits or not: 10 (the most) from 7:00)
     : t < 60 ? 3 : t < 120 ? 4 : (lateWave() || Math.min(wave3(), ONI_WAVE_MAX)) + 2;   // (the rank race: 3 a wave, 4 from 1:00, 5 from 2:00, then two more than wave3)
   const wave3 = () => t >= 720 ? 10 : t >= 660 ? 9 : t >= 600 ? 8 : t >= 420 ? 7 : t >= 360 ? 6 : t >= 300 ? 5 : t >= 240 ? 4 : 3;
   const spawnBatch = () => stLite() ? (stageN === 1 ? (liteIntro() ? 1 : 2) : 3) : stageN === 3 && rankRun ?   // (ステージ1: 2 a wave; ステージ2: 3, and 4 from 2:00 (its exit opening, below))
@@ -10960,6 +10963,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     drawRuinFx(now);
     if (rkLook() === 'red') drawZap(now);
     if (rkLook() === 'black') shadeGrow(state === 'play' ? Math.max(0, Math.min(0.05, now - (shadeGrow.last || now))) : 0); shadeGrow.last = now;
+    if (rkLook() === 'black' && shadeLen > SHADE_SHORT) {   // (黄昏: the evening light warming the whole map as the shadows stretch)
+      const k = Math.min(1, (shadeLen - SHADE_SHORT) / (SHADE_LONG - SHADE_SHORT));
+      ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(255,150,50,${0.28 * k})`; ctx.fillRect(0, 0, COLS, ROWS);
+      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(255,140,60,${0.035 * k})`; ctx.fillRect(0, 0, COLS, ROWS); ctx.restore();
+    }
     if (rkLook() === 'blue') drawBubbles(now);
     if (rkLook() === 'mag0') drawSpace(now);   // (宇宙: the stars drifting by)   // (海底: bubbles out of the blocks now and then)
       // (第4層: little fire-coloured bursts off the blocks now and then)
@@ -14646,7 +14654,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the weekly ranking's details: what comes when, from the game's own numbers
   function rankInfo() {
     const sk = weekSkin(), route = ROUTE[sk], li = a => '<ul>' + a.filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>';
-    const waves = [['0:00', '3体'], ['1:00', '4体'], ['2:00の出口を通ったあと', '5体'], ['3:00', '6体'], ['4:00の出口を通ったあと', '7体'], ['6:00の出口を通ったあと', '8体'], ['8:00の出口を通ったあと', '9体'], ['10:00の出口を通ったあと', '10体(これ以上は増えない)']];
+    const waves = [['0:00', '3体'], ['1:00', '4体'], ['2:00', '5体'], ['3:00', '6体'], ['4:00', '7体'], ['5:00', '8体'], ['6:00', '9体'], ['7:00', '10体(これ以上は増えない)']];
     const own0 = { home: ['警備鬼が出る(鬼が出るたびに10%。一度に1体まで)。海中ライトのような青白い光で見回りし、光に入ると見つかって10秒間ターゲットされ、ほかの鬼をすり抜けて黒い鬼と同じ速さで追ってくる。ターゲットマークが消えるまで逃げ切るとライトが消えて普通の鬼に戻る', '落とし穴が2か所。ふたに乗って離れると開き、通った鬼をまとめて落とす(自分が落ちても確保)。一度使うと40秒使えない'],
       cyber: ['瞬間移動の鬼(ピンク)が出る(鬼が出るたびに10%。一度に1体まで)。少し離れると5秒に1回、逃走者の進む先を読んで、行く手へ瞬間移動して回り込んでくる。飛ぶ先は0.7秒前にピンクの円で予告される。速さは赤い鬼と同じ', '落とし穴が2か所(使うと40秒使えない)', 'ワープポイントが2つ。触れるともう一方へ飛ぶ。一度使うと1分30秒使えない'],
       shadow: ['影分身ダッシュが自動で使える。ダッシュした場所に影の分身が残り、近くの鬼が分身を追う', '落とし穴が2か所(使うと40秒使えない)', '先回りの鬼(黄色)は近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる。建物の影に入っても追ってくる'],
