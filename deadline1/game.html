@@ -3361,9 +3361,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const MODE_NAME = 'ランクレース', RK_LAYERS = RK_ORDER.length;
   // ランクレース's oni come as the rank race's did (3 a wave, 4 from 1:00, 5 from 2:00 …; Lv1 → 25 by 2:00). The first layer drops bombs and
   // launchers twice as often (stock up there), the rest as ever. No cap on the bombs or the barriers held
-  // each run's order of the layers: all but black shuffled, black always the 5th; round and round in that order
-  let rkSeq = ['blue', 'mag', 'red', 'mag0', 'black'];
-  const rkShuffle = () => { const a = RK_ORDER.filter(c => c !== 'black'); do { for (let k = a.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [a[k], a[r]] = [a[r], a[k]]; } } while (RK_ROUTE[a[0]] === ''); rkSeq = [...a, 'black']; };   // (as the rank race: never the black oni's layer first)
+  // each run's order of the layers: all but the space magenta shuffled, that one always the 5th; round and round in that order
+  let rkSeq = ['blue', 'mag', 'black', 'red', 'mag0'];
+  const rkShuffle = () => { const a = RK_ORDER.filter(c => c !== 'mag0'); for (let k = a.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [a[k], a[r]] = [a[r], a[k]]; } rkSeq = [...a, 'mag0']; };   // (the four shuffled; the earlier magenta (space, the black oni's layer) always the 5th)
   const rkLayer = () => { const c = rkLook(); return c ? rkSeq.indexOf(c) : -1; };
   const noCap = () => false;   // (the caps are back on the ランクレース too: bombs 3, barriers 1 worn and 1 spare)
   const mineMax = () => noCap() ? 1e9 : MINE_MAX;
@@ -14519,14 +14519,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const one = sk === 'd2';   // (the one race on マップ2's colours)
     const pit = x => !/^落とし穴/.test(x) && !/^ワープポイント/.test(x) && !/^マップの/.test(x), ownOf = r => (own0[r] || []).filter(pit);
     const LAYER_TXT = { home: ownOf('home'), cyber: ownOf('cyber'), shacc: ['黄色い鬼の中に、影のアクセサリーを付けた鬼がまじる(鬼が出るたびに10%。一度に1体まで)。この鬼だけが、近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる。影分身ダッシュはない'], fuse: ownOf('fuse').filter(x => !/^落とし穴/.test(x)), '': ['黒い鬼(逃走者より速い)が、マップに必ず3体はいるように出てくる'] };
-    const cols = one ? ['層の色の順番は毎回ランダム。ただし黒は必ず第5層。第5層の次は第1層に戻り、同じ順番で回る', ...[...RK_ORDER.filter(c => c !== 'black'), 'black'].map(c => `<b>${RK_NAME[c]}</b>: ` + LAYER_TXT[RK_ROUTE[c]].join('。'))] : [];
+    const cols = one ? ['層の色の順番は毎回ランダム。ただし赤紫(宇宙)は必ず第5層。第5層の次は第1層に戻り、同じ順番で回る', ...RK_ORDER.map(c => `<b>${c === 'mag0' ? '赤紫(宇宙)' : RK_NAME[c]}</b>: ` + LAYER_TXT[RK_ROUTE[c]].join('。'))] : [];
     $('rankInfoBody').innerHTML = `
       <section><h3>${one ? MODE_NAME : 'ランクレース'}</h3>${li([one ? `捕まるまでの逃走時間で競う(今週と歴代のランキング)。マップ2の${RK_LAYERS}つの層を順にめぐり、第${RK_LAYERS}層の次は第1層に戻る` : '捕まるまでの逃走時間で競う', one ? '2分ごとに右端に出口が30秒だけ開く(鍵はいらない)。30秒以内にくぐらないとそこで終わり。くぐると次の層へ。鬼は全部いなくなり、次の鬼は5秒後' : '2分ごとに右端に出口が30秒だけ開く(鍵はいらない)。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる'])}</section>
       ${one ? `<section><h3>層ごとの色と出てくる鬼</h3>${li(cols)}</section>` : ''}
       <section><h3>補給</h3>${li(['2分から毎分届く: 爆弾2個', `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
       <section><h3>拾えるもの</h3>${li([`爆弾の箱: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
       ${`<section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
-        ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, one || route === 'fuse'), one ? '鬼はLv1から始まり、1分でLv15、2分でLv25になる。黒の層を抜けて1周すると、Lv30まで1秒に1つずつ上がる。逃走者も鬼に合わせて速くなる' : '鬼はLv1から始まり、1分でLv15、2分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>`}
+        ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, one || route === 'fuse'), one ? '鬼はLv1から始まり、1分でLv15、2分でLv25になる。第5層を抜けて1周すると、Lv30まで1秒に1つずつ上がる。逃走者も鬼に合わせて速くなる' : '鬼はLv1から始まり、1分でLv15、2分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>`}
       <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', one ? '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる(第5層は3体)' : '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.1秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者の1.5倍の速さでまっすぐ飛び、交差点で逃走者が見えたらそちらへ曲がる(1回まで)。見えなければまっすぐ進み、壁に当たるか5秒で弾けて消える。当たると10秒間巨大化し、捕まる距離が1.8倍に(バリアは球では減らない。爆弾やランチャーで球を消せる)' + '。マップに1体はいるように出てくる', one ? '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる(第5層は3体。黒い鬼はこれより増えない)' : '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', one ? '' : '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
       <section><h3>時間で変わること</h3>${li(['50秒から毎分: 通路か広場が2か所ふさがり、建物が2か所削れて道になる(マップ4は1か所ずつ。赤と水色に光って予告)', 'ふさがる道は10秒前から赤く点滅(最後の3秒は速く点滅)。10秒の間に逃走者が通り抜けると、その場でふさがる。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前に道になり、10秒間は水色の加速レーン(逃走者だけ速くなる。最後の3秒は速く点滅)。通り抜けると水色は消え、ふつうの道になる', one ? '' : '1分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく。マップ1にいる間だけ', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
       <section><h3>${one ? 'マップ2(どの色でも)' : `今週のマップ(${weekMapName()})`}</h3>${li([...(one ? own0.cyber.filter(x => !/^瞬間移動/.test(x)) : own), '加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'])}</section>
@@ -14648,7 +14648,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ui.title.hidden = true; ui.over.hidden = true; ui.clear.hidden = true; ui.pause.hidden = true;
     $('spMis').hidden = true; $('spMaps').hidden = true;
     $('spKicker').textContent = MODE_NAME; bestLine('spBest', 3); rkStat(); $('spRankBtn').hidden = false; $('spTestBtn').hidden = $('spTest2Btn').hidden = $('spTest3Btn').hidden = $('spTest4Btn').hidden = !ART_ONLY; for (let k = 1; k <= 4; k++) $('spTry' + k).hidden = true; $('spMapSel').hidden = true; testSkin = null; testLate = 0;
-    $('spMsg').textContent = `${MODE_NAME}。マップ2の${RK_LAYERS}つの層をめぐる。\n・捕まるまでの逃走時間を世界と競う\n・2分ごとに右端に出口が開く。30秒以内にくぐらないとアウト\n・層の色で出てくる鬼が変わる。色の順番は毎回ランダム、黒は必ず第${RK_LAYERS}層\n・第${RK_LAYERS}層の次は第1層に戻る\n補給アイテムを1つ選ぶと始まる。`;
+    $('spMsg').textContent = `${MODE_NAME}。マップ2の${RK_LAYERS}つの層をめぐる。\n・捕まるまでの逃走時間を世界と競う\n・2分ごとに右端に出口が開く。30秒以内にくぐらないとアウト\n・層の色で出てくる鬼が変わる。色の順番は毎回ランダム、赤紫(宇宙)は必ず第${RK_LAYERS}層\n・第${RK_LAYERS}層の次は第1層に戻る\n補給アイテムを1つ選ぶと始まる。`;
     $('startPickScreen').hidden = false;
     mono('spMono', 3, 'standby');
     fitStandby();
@@ -14689,7 +14689,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('spListScreen').hidden = false;
   }
   // 練習場: one of the four maps the rank race is run on, from 0:00 or a later time; the rank race's rules, nothing recorded
-  const PR_TIMES = [[0.01, '第1層から', 0], [120, '第2層から', 1], [240, '第3層から', 2], [360, '第4層から', 2], [480, '第5層(黒)から', 2]];   // (ランクレース: a layer each, at its time)   // (7:58: the swap's last 2 s and its show, into the turned town; its 4 black oni)   // (and the black oni about by then)
+  const PR_TIMES = [[0.01, '第1層から', 0], [120, '第2層から', 1], [240, '第3層から', 2], [360, '第4層から', 2], [480, '第5層(赤紫・宇宙)から', 3]];   // (ランクレース: a layer each, at its time)   // (7:58: the swap's last 2 s and its show, into the turned town; its 4 black oni)   // (and the black oni about by then)
   let prSkin = 'd2', prAt = 0.01;
   function openPractice() {
     state = 'prlist'; ui.title.hidden = true;
