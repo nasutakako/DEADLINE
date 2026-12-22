@@ -6055,7 +6055,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const SHADE_SHORT = 0.32, SHADE_LONG = 0.9;
   let shadeLen = SHADE_SHORT;
   function shadeGrow(dt) {
-    const from = hopT >= 0 ? hopT : 0, mid = (from + (Math.floor(from / HOP_EVERY) + 1) * HOP_EVERY) / 2;
+    const from = hopT >= 0 ? hopT : 0, mid = prOn() ? PR_LATE : (from + (Math.floor(from / HOP_EVERY) + 1) * HOP_EVERY) / 2;   // (練習場: at 1:30)
     const want = t >= mid ? SHADE_LONG : SHADE_SHORT;
     if (Math.abs(want - shadeLen) < 1e-6) return;
     const nl = want > shadeLen ? Math.min(want, shadeLen + dt * 0.06) : want;
@@ -6092,7 +6092,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const run = state === 'play'; if (!run) zapNext += Math.max(0, Math.min(0.1, now - zapLast)); zapLast = now; zapNext = Math.min(zapNext, now + 1.5);
     if (!run || now < zapNext || !zapSrc.list.length) return;
     zapNext = now + 0.35 + Math.random() * 0.9;
-    for (let n = 0, N = hopN >= RK_LAYERS ? 4 : 1; n < N; n++) {   // (from the second lap: bursts off four places at once)
+    for (let n = 0, N = hopN >= RK_LAYERS || (prOn() && t >= PR_LATE) ? 4 : 1; n < N; n++) {   // (from the second lap: bursts off four places at once)
     const q = zapSrc.list[Math.floor(Math.random() * zapSrc.list.length)], al = 0.2 + Math.random() * 0.6;
     const x = q.dx ? q.x + (q.dx > 0 ? 1 : 0) : q.x + al, y = q.dy ? q.y + (q.dy > 0 ? 1 : 0) : q.y + al, cols = ['#ff4a1a', '#ffb02e', '#fff0c0'];
     for (let k = 0; k < 16; k++) { const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 4.5; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 0.8 + Math.random() * 0.5, c: cols[k % 3], up: 1, fd: 0.9 }); } }
@@ -6112,7 +6112,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (!run) bubNext += Math.max(0, Math.min(0.1, now - bubLast)); bubLast = now; bubNext = Math.min(bubNext, now + 1.5);
     if (run && now >= bubNext && bubSrc.list.length) {
       bubNext = now + 0.35 + Math.random() * 0.9;
-      for (let nn = 0, NN = hopN >= RK_LAYERS ? 4 : 1; nn < NN; nn++) {   // (from the second lap: out of four places at once)
+      for (let nn = 0, NN = hopN >= RK_LAYERS || (prOn() && t >= PR_LATE) ? 4 : 1; nn < NN; nn++) {   // (from the second lap: out of four places at once)
       const q = bubSrc.list[Math.floor(Math.random() * bubSrc.list.length)], al = 0.2 + Math.random() * 0.6;
       const x = q.dx ? q.x + (q.dx > 0 ? 1 : 0) : q.x + al, y = q.dy ? q.y + (q.dy > 0 ? 1 : 0) : q.y + al, n = 3 + Math.floor(Math.random() * 4);
       for (let k = 0; k < n; k++) bubs.push({ x: x + (Math.random() - 0.5) * 0.2, y: y + (Math.random() - 0.5) * 0.2, vx: q.dx * (0.25 + Math.random() * 0.3) + (Math.random() - 0.5) * 0.2, vy: q.dy * (0.25 + Math.random() * 0.3) - 0.2,
@@ -7443,6 +7443,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     { const lsk = stLite() && !tutReplay ? mapPick(stageN) : null; town = lsk ? liteTown(stageN, lsk) : null; townBase = town ? lsk : null; if (town) mapSkin = town.skin; }   // (a map's own tutorial from the list keeps its map)
     // a ranking run's map comes from a seed kept with it, so its replay can build the same streets
     if (rankRun && stageN === 3 && !special && mapSkin === 'd2' && !tutReplay) { rkShuffle(); if (practice) { rkSeq = [prLk, ...RK_ORDER.filter(c => c !== prLk)]; prWaves = 0; } town = { skin: 'd2', n: 2, look: 'rk_' + rkSeq[0], from: 'd2' }; townBase = 'd2'; }   // (ランクレース: マップ2, its first layer)
+    if (stageN === 3 && typeof tutReplay === 'string' && /^rk_ly[1-5]$/.test(tutReplay)) { town = { skin: 'd2', n: 2, look: 'rk_' + RK_ORDER[+tutReplay[5] - 1], from: 'd2' }; townBase = 'd2'; }   // (a layer's tutorial: on that layer's own look)
     if (rankRun && stageN === 3) { repSeed = (Math.random() * 4294967296) >>> 0; seeded(repSeed, genMap); } else genMap();
     resize();
     flowKey = -1;
@@ -7669,16 +7670,18 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (waves queued at the last town swap; town swaps so far)
   const overOn = () => rankPace() && overSwaps > 0;
   const capOf = n => n > 0 ? OVER_MAXLV : WAVE_MAXLV;   // (the top after n town swaps: Lv30 (7.4) from 8:00 on, no higher)
-  const lvCap = () => stLite() ? (stageN === 1 ? 10 : 20) : Math.min(overOn() ? capOf(overSwaps) : WAVE_MAXLV, prCap());   // (ステージ1 to Lv10, ステージ2 to Lv20)
+  const lvCap = () => prOn() ? PR_DIFF[prDiff][1] : stLite() ? (stageN === 1 ? 10 : 20) : Math.min(overOn() ? capOf(overSwaps) : WAVE_MAXLV, prCap());   // (ステージ1 to Lv10, ステージ2 to Lv20)
   // (練習場's difficulty: ゆっくり the oni to Lv15, Lv20 past the swap; 普通 Lv20, then Lv25; 本番 as the race)
-  // 練習場: one layer (prLk) for 2 minutes; through the exit at 2:00 is a clear. Its difficulty: the oni's pace times 0.75, 1 or 1.25
-  // (the runner as in the race). The oni: 3 a wave, one more every wave, 10 at most; black ones 1 from 1:00, 2 from 1:30 (宇宙 3)
-  const PR_DIFF = [['易しい', 0.75, '鬼の速さ 0.75倍'], ['普通', 1, 'ランクレースと同じ'], ['難しい', 1.25, '鬼の速さ 1.25倍']];
+  // 練習場: one layer (prLk) for 2 minutes; through the exit at 2:00 is a clear. Its difficulty: the top level, Lv20, 25 or 30,
+  // reached at 1:30 from Lv1. The oni: 3 a wave, one more every wave, 10 at most; black ones 1 from 1:00, 2 from 1:30 (宇宙 3)
+  const PR_DIFF = [['易しい', 20, '鬼の速さはLv20まで'], ['普通', 25, '鬼の速さはLv25まで'], ['難しい', 30, '鬼の速さはLv30まで']];   // (Lv1 at the start, the top at 1:30)
   let prDiff = 1, prLk = 'blue', prWaves = 0;
   const PR_STAR = 100;   // (each layer's first clear: ★100, twice that with an ad)
   const prWalk = () => false;
   const prCap = () => 99;
-  const drillK = () => practice && !tut && rankRun ? PR_DIFF[prDiff][1] : 1;
+  const drillK = () => 1;   // (the difficulty is the top level now, not a pace multiplier)
+  const prOn = () => practice && rankRun && stageN === 3 && !tut;
+  const PR_LATE = 90;   // (練習場 1:30: the top level, the second song, the layer's late look)
   const prCleared = lk => !!(records.prClear && records.prClear[lk]);
   const waveSpd = L => L <= WAVE_MAXLV ? Math.min(WAVE_TOP, 3.05 + (L - 1) * WAVE_STEP) : Math.min(OVER_TOP, WAVE_TOP + (L - WAVE_MAXLV) * OVER_STEP);
   let waveLvN = 0;   // (waves queued so far this run)
@@ -7686,11 +7689,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // (the rank race: the oni from Lv1, Lv15 at 1:00, at the top (Lv25) at 2:00)
   const RAMP_TO = 120, RAMP_FROM = 1;
   // ステージ1: Lv1 up to Lv10 over 1:00; ステージ2: Lv5 up to Lv20 over 2:00 (the rank race: Lv1 to Lv25 over 2:00)
-  const rampFrom = () => stLite() ? (stageN === 1 ? 1 : 5) : RAMP_FROM, rampTo = () => stLite() ? (stageN === 1 ? 60 : 120) : RAMP_TO, rampTop = () => stLite() ? (stageN === 1 ? 10 : 20) : WAVE_MAXLV;
+  const rampFrom = () => stLite() ? (stageN === 1 ? 1 : 5) : RAMP_FROM, rampTo = () => stLite() ? (stageN === 1 ? 60 : 120) : RAMP_TO, rampTop = () => prOn() ? PR_DIFF[prDiff][1] : stLite() ? (stageN === 1 ? 10 : 20) : WAVE_MAXLV;
   const rankRamp = () => ((stageN === 3 && rankRun && !special) || stLite()) && !tut;
   const rampLv = tt => { tt = Math.max(0, tt);
     // (the rank race in two legs: Lv1 to Lv15 over the first minute, then on to Lv25 at 2:00)
-    const lv = stLite() ? rampFrom() + Math.floor(tt * (rampTop() - rampFrom()) / rampTo()) : tt < 60 ? 1 + Math.floor(tt * 14 / 60) : 15 + Math.floor((tt - 60) * 10 / 60);
+    const lv = prOn() ? 1 + Math.floor(tt * (PR_DIFF[prDiff][1] - 1) / PR_LATE) : stLite() ? rampFrom() + Math.floor(tt * (rampTop() - rampFrom()) / rampTo()) : tt < 60 ? 1 + Math.floor(tt * 14 / 60) : 15 + Math.floor((tt - 60) * 10 / 60);
     return Math.min(lvCap(), rampTop(), lv); };
   const nextWaveLv = () => overOn() ? lvCap() : rankRamp() ? rampLv(t + SPAWN_WARN) : (special && !special.plain) || rankRun ? Math.min(WAVE_MAXLV, lvCap()) : Math.min(WAVE_MAXLV, (rankLike() ? RANK_LV0 : 1) + WAVE_LV * waveLvN);
   const rankPace = () => (stageN === 3 && (rankRun || !!special)) || stLite();   // (a special runs at the rank race's pace)
@@ -12342,7 +12345,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const songFor = n => { const sk = townBase || mapSkin; return (sk === 'd2' ? SONGS2 : sk === 'd3' ? SONGS3 : sk === 'd4' ? SONGS4 : SONGS)[Math.min(3, Math.max(1, n === 4 && daily && dailyLook ? dailyLook.n : n))]; };
   const titleSong = () => mapSkin === 'd2' ? SONGS2.title : SONGS.title;
   // after the first town swap (the rank race, the specials): the battle theme
-  const playSong = () => stageN === 3 && ((rankRun && !special) ? P && P.clash : (rankRun || special) && swaps.some(q => q.on && q.seed)) && !tut ? SONG_CLASH : t >= (stageN >= 3 ? 360 : stageN === 2 ? 240 : 120) ? titleSong() : songFor(stageN === 3 ? 1 + Math.floor(t / 120) : stageN);
+  const playSong = () => prOn() ? (t >= HOP_EVERY ? SONGS.title : songFor(t >= PR_LATE ? 2 : 1)) : stageN === 3 && ((rankRun && !special) ? P && P.clash : (rankRun || special) && swaps.some(q => q.on && q.seed)) && !tut ? SONG_CLASH : t >= (stageN >= 3 ? 360 : stageN === 2 ? 240 : 120) ? titleSong() : songFor(stageN === 3 ? 1 + Math.floor(t / 120) : stageN);
 
   // tutorial: "practice run" (112 BPM, D dorian). Bright but still electro: a tight kick on 1 and 3,
   // a rim on 2 and 4, a 16th shaker, a plucked bass and a bouncing arpeggio with a dotted echo;
@@ -13037,7 +13040,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     guideShow();
     try { if (!localStorage.getItem(FIRST_KEY)) localStorage.setItem(FIRST_KEY, '1'); } catch (e) {}
   }
-  // the basics not yet done (a new player): 基本1 then 基本2, picked from the list, the way there pointed at
+  // the basics not yet done (a new player): 基本1, 基本2, then 基本3, picked from the list, the way there pointed at
   const basicsDone = p => { const s = tutSeen(); return !!(s['first' + p] || s.first || s[1] || s[2]); };
   let guideOn = null;
   // while the way is pointed: on the title and the list, only the pointed button answers
@@ -13050,7 +13053,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // (the basics done: back to the title pointed at, and there the dimming lifted)
   function guideShow() {
     const sn = tutSeen(), old = sn.first || sn[1] || sn.guided;
-    let next = old ? null : !basicsDone(1) ? 'first1' : !basicsDone(2) ? 'first2' : 'back';
+    let next = old ? null : !basicsDone(1) ? 'first1' : !basicsDone(2) ? 'first2' : !basicsDone(3) ? 'first3' : 'back';
     // (checked a moment later: leaving a practice passes the title on its way back to the list)
     if (next === 'back' && state === 'title') setTimeout(() => {
       if (state !== 'title' || tutSeen().guided) return;
@@ -13058,7 +13061,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }, 0);
     guideOn = next;
     document.body.classList.toggle('guiding', !!next);
-    $('tutListBtn').classList.toggle('guide', next === 'first1' || next === 'first2');
+    $('tutListBtn').classList.toggle('guide', next === 'first1' || next === 'first2' || next === 'first3');
     $('tutBackBtn').classList.toggle('guide', next === 'back');
     for (const b of document.querySelectorAll('#tutPicks .pick')) b.classList.toggle('guide', b.dataset.tut === next);
   }
