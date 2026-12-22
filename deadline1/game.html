@@ -322,14 +322,14 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 #prScreen .prlab { font-size: 12px; letter-spacing: .1em; color: var(--muted); }
 #prScreen .prpicks { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 #prScreen #prTimes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-#prScreen #prDiffs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#prScreen #prDiffs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-height: 520px) { #prScreen .card { gap: 4px; padding-top: 10px; padding-bottom: 10px; } #prScreen .kicker { display: none; } #prScreen h2 { font-size: 24px; margin: 0; } #prScreen .prnote { font-size: 11px; }
   #prScreen .prpicks .pick { padding: 5px 6px; gap: 1px; } #prScreen .prpicks .pick b { font-size: 14px; } #prScreen .prpicks .pick .prblack { font-size: 10.5px; } #prScreen .prlab { font-size: 10.5px; } #prScreen .row .go, #prScreen .row .ghost { padding-top: 8px; padding-bottom: 8px; } }
 #prScreen .prpicks .pick { align-items: center; justify-content: center; text-align: center; padding: 10px 6px; cursor: pointer; }
 .prpicks .pick b { font-size: 16px; color: var(--lamp); }
 #prScreen .prpicks .pick .prblack { font-size: 12px; color: var(--muted); }
 .prpicks .pick.on { border-color: #5dff9e; box-shadow: 0 0 0 1px #5dff9e inset; }
-@media (max-width: 520px) { #prScreen .prpicks, #prScreen #prTimes, #prScreen #prDiffs { grid-template-columns: repeat(2, minmax(0, 1fr)); } #prScreen .prpicks .pick { flex-direction: column; } }
+@media (max-width: 520px) { #prScreen .prpicks, #prScreen #prTimes, #prScreen #prDiffs { grid-template-columns: repeat(3, minmax(0, 1fr)); } #prScreen .prpicks .pick { flex-direction: column; } }
 #spListScreen .card { max-height: 100%; display: flex; flex-direction: column; overflow: hidden; }
 #spListPicks { grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 #spListPicks .pick { align-items: center; justify-content: center; text-align: center; padding: 16px 10px; cursor: pointer; }
@@ -1021,7 +1021,7 @@ body.ontitle .pad .who .records { flex: 1 1 auto; }
 @media (max-width: 520px) { #titleScreen .row .go { white-space: normal !important; font-size: 14px !important; padding: 10px 6px !important; word-break: keep-all; overflow-wrap: anywhere; } }
 #titleScreen .row .go { align-self: stretch; white-space: nowrap; }
 #titleScreen .row .go[hidden], .mrow[hidden] { display: none !important; }
-#titleScreen .row #tutListBtn { grid-column: 1 / -1; }
+#titleScreen .go.prac { background: #1f6f78; }   /* (練習場 and チュートリアル一覧 side by side over the two races) */
 @media (max-width: 520px) { #titleScreen .row #tutListBtn { font-size: 12.5px !important; letter-spacing: 0; white-space: nowrap !important; } }
 #titleScreen .lifepill { position: absolute; top: max(10px, var(--sa-top)); right: 60px; z-index: 3; height: 42px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px;
   border: 1px solid var(--line); border-radius: 21px; background: rgba(16, 19, 28, .78); color: var(--ink); cursor: pointer; font: inherit; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
@@ -1732,7 +1732,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <div class="records" id="records" role="button" tabindex="0" aria-label="各ステージの記録を見る"></div>
       <p class="rotate">横向きがおすすめ。スマホを横にすると画面いっぱいで遊べます。</p>
       <span class="label bgmhint" id="bgmHint">♪ 画面をタップするとBGMが流れます</span>
-      <div class="row"><button class="go" id="startBtn" type="button" hidden>ステージ1</button><button class="go alt" id="start2Btn" type="button" hidden>ステージ2</button><button class="go" id="rankPlayBtn" type="button">ランクレース</button><button class="go alt special" id="specialBtn" type="button">スペシャル</button><button class="go alt tutl" id="tutListBtn" type="button">チュートリアル一覧</button><button class="go" id="practiceBtn" type="button" hidden>練習場</button><button class="go alt" id="start3Btn" type="button" hidden>ステージ3</button></div>
+      <div class="row"><button class="go" id="startBtn" type="button" hidden>ステージ1</button><button class="go alt" id="start2Btn" type="button" hidden>ステージ2</button><button class="go alt prac" id="practiceBtn" type="button">練習場</button><button class="go alt tutl" id="tutListBtn" type="button">チュートリアル一覧</button><button class="go" id="rankPlayBtn" type="button">ランクレース</button><button class="go alt special" id="specialBtn" type="button">スペシャル</button><button class="go alt" id="start3Btn" type="button" hidden>ステージ3</button></div>
     </div>
   </div>
 
@@ -1849,10 +1849,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         <div><span class="label">到達</span><b id="cTime">ステージ1</b></div>
         <div><span class="label">撃破</span><b id="cKills">0体</b></div>
         <div><span class="label">阻止</span><b id="cTotal">0回</b></div>
-        <div><span class="label">ベスト</span><b id="cNext">--</b></div>
+        <div><span class="label" id="cNextLab">ベスト</span><b id="cNext">--</b></div>
       </div>
       <p id="cMsg"></p>
       <div class="award" id="cTitles" hidden></div>
+      <div class="row" id="prAdRow" hidden><button class="go" id="prAdBtn" type="button">広告を見て★2倍</button></div>
       <div class="endrow"><div class="row"><button class="ghost" id="againBtn" type="button">もう一度</button><button class="ghost" id="clearTitleBtn" type="button">タイトルへ</button></div>
       <div class="sharerow"><span class="label">シェア</span><button class="ghost share" id="cShare" type="button">X</button><button class="ghost share" id="cLine" type="button">LINE</button><span class="sharestar" id="cShareStar"></span></div></div>
       <div class="row nextrow" id="clearPicks"><button class="go" id="nextStageBtn" type="button">次のステージへ</button></div>
@@ -1897,17 +1898,17 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <div class="row"><button class="ghost" id="tutBackBtn" type="button">チュートリアルを終わる</button></div>
     </div>
   </div>
-  <!-- 練習場: the rank race's rules, nothing recorded; a map of the four and a time to start from -->
+  <!-- 練習場: one of the five layers for 2 minutes, out through the exit to clear it; a difficulty, then the item pick -->
   <div class="overlay" id="prScreen" hidden>
     <div class="card">
       <span class="kicker">PRACTICE</span>
       <h2 class="clear" id="prTitle">練習場</h2>
       <div class="picks prpicks" id="prMaps" hidden></div>
-      <span class="prlab">始める時間</span>
+      <span class="prlab">マップ</span>
       <div class="picks prpicks" id="prTimes"></div>
       <span class="prlab">難易度</span>
       <div class="picks prpicks" id="prDiffs"></div>
-      <div class="row"><button class="go" id="prGoBtn" type="button">アイテム選択へ</button><button class="ghost" id="prBackBtn" type="button">マップ選択へ</button></div>
+      <div class="row"><button class="go" id="prGoBtn" type="button">アイテム選択へ</button><button class="ghost" id="prBackBtn" type="button">タイトルへ</button></div>
     </div>
   </div>
   <!-- スペシャル: a page of its stages, by name only; one picked goes on to its stand-by, then the item pick -->
@@ -3557,7 +3558,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     e.vx += (dx / dl * v - e.vx) * Math.min(1, dt * 12);
     e.vy += (dy / dl * v - e.vy) * Math.min(1, dt * 12);
     const ox = e.x, oy = e.y;
-    move(e, e.vx, e.vy, dt);
+    move(e, e.vx * drillK(), e.vy * drillK(), dt);
     // never into the shadow the runner hides in: slide along its edge instead
     const banned = (x, y) => !!shadeBan && shadeBan.has(idx(Math.floor(x), Math.floor(y)));
     if (banned(e.x, e.y)) { const nx = e.x, ny = e.y; e.x = ox; if (banned(e.x, e.y)) { e.x = nx; e.y = oy; if (banned(e.x, e.y)) { e.x = ox; e.y = oy; e.vx = e.vy = 0; } } }
@@ -4034,7 +4035,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       clearInterval(adTimer); adRun.n++;
       // the second one follows on its own
       if (adRun.n < adRun.of) { adPlay(); return; }
-      btn.disabled = false; btn.textContent = adRun.cont ? '閉じて続ける' : `閉じて${adRun.k}回復`;
+      btn.disabled = false; btn.textContent = adRun.cont ? '閉じて続ける' : adRun.prx ? '閉じて受け取る' : `閉じて${adRun.k}回復`;
     }, 1000);
   }
   function adStart(k) {
@@ -4047,6 +4048,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if ($('adClose').disabled || !adRun) return;
     if (adRun.n < adRun.of) return;
     if (adRun.cont) { adRun = null; $('adScreen').hidden = true; contRevive(); return; }
+    if (adRun.prx) { adRun = null; $('adScreen').hidden = true; if (!prAdOk) return; prAdOk = false; starW().e += PR_STAR; saveRecords(); $('prAdRow').hidden = true; $('cMsg').textContent = `広告ボーナス ★${PR_STAR}。合計 ★${PR_STAR * 2}を獲得した。所持 ★${starHave()}`; tone(1568, 0.07, 'triangle', 0.05); setTimeout(() => tone(2093, 0.14, 'triangle', 0.05), 90); return; }
     const k = adRun.k; adRun = null;
     if (k === 3) lifeData.ad3Day = todayKey();
     $('adScreen').hidden = true; lifeGive(k); $('lifeMsg').textContent = `${k}回復した!`;
@@ -7440,7 +7442,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     placeWho(); pickDims(); waveTally = {};
     { const lsk = stLite() && !tutReplay ? mapPick(stageN) : null; town = lsk ? liteTown(stageN, lsk) : null; townBase = town ? lsk : null; if (town) mapSkin = town.skin; }   // (a map's own tutorial from the list keeps its map)
     // a ranking run's map comes from a seed kept with it, so its replay can build the same streets
-    if (rankRun && stageN === 3 && !special && mapSkin === 'd2' && !tutReplay) { rkShuffle(); town = { skin: 'd2', n: 2, look: 'rk_' + rkSeq[0], from: 'd2' }; townBase = 'd2'; }   // (ランクレース: マップ2, its first layer)
+    if (rankRun && stageN === 3 && !special && mapSkin === 'd2' && !tutReplay) { rkShuffle(); if (practice) { rkSeq = [prLk, ...RK_ORDER.filter(c => c !== prLk)]; prWaves = 0; } town = { skin: 'd2', n: 2, look: 'rk_' + rkSeq[0], from: 'd2' }; townBase = 'd2'; }   // (ランクレース: マップ2, its first layer)
     if (rankRun && stageN === 3) { repSeed = (Math.random() * 4294967296) >>> 0; seeded(repSeed, genMap); } else genMap();
     resize();
     flowKey = -1;
@@ -7623,6 +7625,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (black: 1 from 4:00, 2 from 6:00 on; the rank race: 1 from 2:00, 2 from 4:00)
     // (the rank race (ノーギミック too): 1 from 2:00, 2 from 4:00, 3 from 6:00; past a town swap one more for each
     // swap — 4 from 8:00, 5 from 14:00, 6 from 20:00 ...)
+    if (k === 'black' && rkLook() && practice) return t >= 90 ? (RK_ROUTE[rkLook()] === '' ? 3 : 2) : t >= 60 ? 1 : 0;   // (練習場: 1 from 1:00, 2 from 1:30 (宇宙 3))
     if (k === 'black' && rkLook()) { const sp = RK_ROUTE[rkLook()] === '', lap = Math.floor(hopN / RK_LAYERS); return lap >= 2 ? (sp ? 5 : 4) : lap >= 1 ? (sp ? 4 : 3) : sp ? (t >= 120 ? 3 : 0) : t >= 240 ? 2 : t >= 120 ? 1 : 0; }   // (a lap done: 3 on every layer, 宇宙 4; two laps: 4, 宇宙 5)   // (as the rank race: 1 from 2:00, 2 from 4:00; the black oni's layer three)
     if (k === 'black') return rankLike() ? (overSwaps ? 3 + overSwaps : t >= 360 ? 3 : t >= 240 ? 2 : t >= 120 ? 1 : 0) : t >= 360 ? 2 : t >= 240 ? 1 : 0;
     return 0;   // (the yellow ones: by chance only, as there nearly always is one about anyway)
@@ -7637,7 +7640,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   const exitAt = () => stageN === 3 ? STORY_EXIT : stageN === 2 ? EXIT_AT2 : EXIT_AT;
   // stage 3's waves by the clock (stage 2 goes by them too from 4:00: four at once, five at 5:00, ...)
-  const rankBatch = () => rkLook() ? Math.min(10, 3 + Math.floor(t / 60))   // (ランクレース: 3, then one more every minute, the exits or not: 10 (the most) from 7:00)
+  const rankBatch = () => rkLook() ? (practice ? Math.min(10, 3 + prWaves) : Math.min(10, 3 + Math.floor(t / 60)))   // (ランクレース: 3, then one more every minute, the exits or not: 10 (the most) from 7:00)
     : t < 60 ? 3 : t < 120 ? 4 : (lateWave() || Math.min(wave3(), ONI_WAVE_MAX)) + 2;   // (the rank race: 3 a wave, 4 from 1:00, 5 from 2:00, then two more than wave3)
   const wave3 = () => t >= 720 ? 10 : t >= 660 ? 9 : t >= 600 ? 8 : t >= 420 ? 7 : t >= 360 ? 6 : t >= 300 ? 5 : t >= 240 ? 4 : 3;
   const spawnBatch = () => stLite() ? (stageN === 1 ? (liteIntro() ? 1 : 2) : 3) : stageN === 3 && rankRun ?   // (ステージ1: 2 a wave; ステージ2: 3, and 4 from 2:00 (its exit opening, below))
@@ -7668,10 +7671,15 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const capOf = n => n > 0 ? OVER_MAXLV : WAVE_MAXLV;   // (the top after n town swaps: Lv30 (7.4) from 8:00 on, no higher)
   const lvCap = () => stLite() ? (stageN === 1 ? 10 : 20) : Math.min(overOn() ? capOf(overSwaps) : WAVE_MAXLV, prCap());   // (ステージ1 to Lv10, ステージ2 to Lv20)
   // (練習場's difficulty: ゆっくり the oni to Lv15, Lv20 past the swap; 普通 Lv20, then Lv25; 本番 as the race)
-  const PR_DIFF = [['散歩', 99, 99], ['本番', 99, 99]];   // (散歩: no oni at all, nothing to catch the runner — just the map to walk)
-  let prDiff = 1;
-  const prWalk = () => practice && prDiff === 0 && state === 'play';
-  const prCap = () => practice && rankRun && stageN === 3 && PR_DIFF[prDiff][1] < 99 ? PR_DIFF[prDiff][overSwaps > 0 && t > 0 ? 2 : 1] : 99;   // (t > 0: a run's start, before its swaps are reset, is before any swap)
+  // 練習場: one layer (prLk) for 2 minutes; through the exit at 2:00 is a clear. Its difficulty: the oni's pace times 0.75, 1 or 1.25
+  // (the runner as in the race). The oni: 3 a wave, one more every wave, 10 at most; black ones 1 from 1:00, 2 from 1:30 (宇宙 3)
+  const PR_DIFF = [['易しい', 0.75, '鬼の速さ 0.75倍'], ['普通', 1, 'ランクレースと同じ'], ['難しい', 1.25, '鬼の速さ 1.25倍']];
+  let prDiff = 1, prLk = 'blue', prWaves = 0;
+  const PR_STAR = 100;   // (each layer's first clear: ★100, twice that with an ad)
+  const prWalk = () => false;
+  const prCap = () => 99;
+  const drillK = () => practice && !tut && rankRun ? PR_DIFF[prDiff][1] : 1;
+  const prCleared = lk => !!(records.prClear && records.prClear[lk]);
   const waveSpd = L => L <= WAVE_MAXLV ? Math.min(WAVE_TOP, 3.05 + (L - 1) * WAVE_STEP) : Math.min(OVER_TOP, WAVE_TOP + (L - WAVE_MAXLV) * OVER_STEP);
   let waveLvN = 0;   // (waves queued so far this run)
   const RANK_LV0 = 10;   // (ノーギミック: the oni start at Lv10, about the runner's own pace, not Lv1; the rank race at the top, Lv25)
@@ -7854,7 +7862,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // a story stage with its exit open: the wave there was, one more at once and one more every 15 s after, no cap (no staying on)
       // (a story stage with its exit open: each wave one oni more than the last and the oni a level faster (to Lv25), so as not to stay on)
       else if (stageN <= 3 && exitOpen && !rankRun && !special && !tut) { P.exitWaves = (P.exitWaves || 0) + 1; batch = (stLite() && stageN === 2 ? 3 : [0, 3, 4, 6][stageN]) + P.exitWaves; }   // (ステージ2: 4 at 2:00, then one more a wave)
-      else if (stageN === 3 && rankRun) batch = rankBatch();   // (the rank race: 3 a wave, 4 from 1:00, 5 from 2:00)   // (the rank race opens with 5, not 3: every wave after two more as well — 6 at 4:00 … 10 at 8:00, 11 at 9:00, one more each minute)
+      else if (stageN === 3 && rankRun) { batch = rankBatch(); if (practice) prWaves++; }   // (the rank race: 3 a wave, 4 from 1:00, 5 from 2:00)   // (the rank race opens with 5, not 3: every wave after two more as well — 6 at 4:00 … 10 at 8:00, 11 at 9:00, one more each minute)
       else batch = lateWave() || Math.min(batch, ONI_WAVE_MAX);   // (every stage: at most 6 a wave; stage 3 more from 7:00, one more each minute from 9:00)
       waveSeq++;
       if (bomberWave) { bomberWave = false; bomberPack(batch); } else for (let i = 0; i < batch; i++) queueSpawn();
@@ -7982,7 +7990,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       keyPos = null; hasKey = true; flash = Math.max(flash, 0.2);
       tone(1047, 0.08, 'square', 0.05); setTimeout(() => tone(1319, 0.08, 'square', 0.05), 80); setTimeout(() => tone(1568, 0.16, 'square', 0.05), 160);
     }
-    if (!air && exitOpen && hasKey && P.x > COLS - 0.5 && Math.abs(P.y - (exitY + 0.5)) < 0.55 * reachK()) { if (hopRun()) { hopShow = { k: 0, y: exitY }; flash = 0; P.vx = P.vy = 0; for (let k = 0; k < 3; k++) tn(880 * Math.pow(0.78, k), 0.09, 'square', 0.05, 700 * Math.pow(0.78, k), k * 0.3); return; } stageClear(); return; }
+    if (!air && exitOpen && hasKey && P.x > COLS - 0.5 && Math.abs(P.y - (exitY + 0.5)) < 0.55 * reachK()) { if (hopRun() && practice) { prClear(); return; } if (hopRun()) { hopShow = { k: 0, y: exitY }; flash = 0; P.vx = P.vy = 0; for (let k = 0; k < 3; k++) tn(880 * Math.pow(0.78, k), 0.09, 'square', 0.05, 700 * Math.pow(0.78, k), k * 0.3); return; } stageClear(); return; }
 
     for (const it of items) if (!air && Math.hypot(it.x - P.x, it.y - P.y) < ITEM_GRAB * reachK() && (it.rk || P.stock < mineMax())) {
       it.taken = true;
@@ -8139,7 +8147,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const v = (e.search && !e.lightOff ? (e.alert > 0 ? runnerSpeed() * BLACK_MULT : searchSpd(es)) : e.black ? runnerSpeed() * BLACK_MULT : e.bomber ? (e.fuseT != null ? runnerSpeed() * BOMBER_LIT : bomberSpeed()) : Math.min(es * e.var, runnerSpeed() * PLAIN_MAX)) * (e.slowT > 0 ? e.slowK : 1) * (air ? JUMP_ONI : 1);
       e.vx += (dx / dl * v - e.vx) * Math.min(1, dt * 12);
       e.vy += (dy / dl * v - e.vy) * Math.min(1, dt * 12);
-      move(e, e.vx, e.vy, dt);
+      move(e, e.vx * drillK(), e.vy * drillK(), dt);
     }
     for (let i = 0; i < enemies.length; i++) for (let j = i + 1; j < enemies.length; j++) {
       const p = enemies[i], q = enemies[j];
@@ -8289,11 +8297,31 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
   }
 
+  // 練習場: out through the exit at 2:00 — the layer cleared. Its first clear pays ★100 at once, and an ad once more as much
+  let prAdOk = false;
+  function prClear() {
+    bgmStop(); state = 'clear'; input.stick = null;
+    const lk = rkLook() || prLk, first = !prCleared(lk);
+    records.prClear = Object.assign(records.prClear || {}, { [lk]: 1 });
+    if (first) starW().e += PR_STAR;
+    saveRecords();
+    $('cKicker').textContent = '練習場 CLEAR';
+    $('cScoreLabel').textContent = `練習場 ${RK_NAME[lk]} 逃走時間`; $('cScore').textContent = fmtTime(t); $('cRank').textContent = '';
+    $('cTime').textContent = RK_NAME[lk]; $('cNextLab').textContent = '難易度'; $('cKills').textContent = kills + '体'; $('cTotal').textContent = (P && P.stompN || 0) + '回'; $('cNext').textContent = PR_DIFF[prDiff][0]; $('cNext').className = '';
+    $('cMono').hidden = true; $('cTitles').hidden = true; $('clearPicks').hidden = true; $('cShare').closest('.sharerow').hidden = true;
+    $('cMsg').classList.add('story');
+    $('cMsg').textContent = first ? `初回クリア報酬 ★${PR_STAR}を獲得した。所持 ★${starHave()}` : 'このマップの初回クリア報酬は受け取り済み';
+    prAdOk = first; $('prAdRow').hidden = !first; $('prAdBtn').textContent = `広告を見て★2倍(+${PR_STAR})`;
+    $('againBtn').textContent = '練習場へ';
+    tone(523, 0.1, 'square', 0.05); setTimeout(() => tone(659, 0.1, 'square', 0.05), 110); setTimeout(() => tone(1047, 0.3, 'square', 0.05), 220);
+    ui.clear.hidden = false; celebrate('clear', false); fitResultSoon(ui.clear);
+  }
+  $('prAdBtn').addEventListener('click', () => { if (state !== 'clear' || !prAdOk) return; tap(); adRun = { n: 0, of: 1, k: 0, prx: true }; adPlay(); });
   function stageClear() {
     if (testLate) { misEnd(); caught('esc'); return; }   // (a try-out's way out: nothing written down)
     misEnd();
     bgmStop();
-    state = 'clear'; input.stick = null;
+    state = 'clear'; input.stick = null; $('prAdRow').hidden = true; $('cNextLab').textContent = 'ベスト'; $('cShare').closest('.sharerow').hidden = false;
     $('cKicker').textContent = `STAGE ${stageN} CLEAR`;
     $('cTime').textContent = 'ステージ' + stageN;   // (the same four as the caught screen: 到達 撃破 阻止 ベスト)
     $('cKills').textContent = kills + '体';
@@ -8476,7 +8504,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (d > 0) { let bd = d; for (const [nx, ny] of [[tx + 1, ty], [tx - 1, ty], [tx, ty + 1], [tx, ty - 1]]) { if (!pwalk(nx, ny)) continue; const nd = e.pfd[idx(nx, ny)]; if (nd >= 0 && nd < bd) { bd = nd; gx = nx + 0.5; gy = ny + 0.5; } } }
     const dx = gx - e.x, dy = gy - e.y, dl = Math.hypot(dx, dy) || 1;
     e.vx += (dx / dl * v - e.vx) * Math.min(1, dt * 8); e.vy += (dy / dl * v - e.vy) * Math.min(1, dt * 8);
-    move(e, e.vx, e.vy, dt);
+    move(e, e.vx * drillK(), e.vy * drillK(), dt);
     return d;
   }
   function searchStep(e, dt, es) {
@@ -8617,7 +8645,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('rMsg').textContent = `${stageLabel(stageN)}で落とし穴に落ちた。`;
   }
   let contUsed = false, contPending = false;
-  const contCan = () => stageN <= 3 && !rankRun && !special && !daily && !tut && !testLate && !contUsed;
+  const contCan = () => (practice ? rankRun && !tut : stageN <= 3 && !rankRun && !special && !daily && !tut && !testLate) && !contUsed;   // (練習場 too: once a run)
   // (the store review: after the 5th run played to its end (a catch, not a tutorial or a walk), the App Store's own
   // review sheet, once, in the app only (the in-app-review plugin); on the web nothing)
   const REV_KEY = 'dl_review_v1';
@@ -8634,11 +8662,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function caught(quiet) {
     if (prWalk() && quiet !== 'esc') return;   // (練習場 散歩: nothing ends the walk but 停止)
     if (quiet !== 'esc' && state === 'play') reviewTick();
-    if (testLate) {
+    if (testLate && !(practice && !quiet && contCan())) {
       // the try-out: only the time, nothing recorded
       bgmStop(); state = 'caught'; caughtTimer = 1.0; shake = reduceMotion ? 0 : 0.5; flash = 1; tone(220, 0.6, 'sawtooth', 0.09, 55); buzz('caught');
       document.querySelector('#overScreen h2').textContent = quiet === 'esc' ? '脱出' : '確保';
-      const from = practice ? PR_DIFF[prDiff][0] + ' ' + MAP_NAMES[testSkin || 'd1'][(testN || 3) - 1] + ' ' + (testLate < 1 ? '0:00' : Math.floor(testLate / 60) + ':' + String(Math.round(testLate) % 60).padStart(2, '0')) : testLate < 1 ? (testSkin ? MAP_NAMES[testSkin][(testN || 3) - 1] + ' 最初' : '最初') : testLate === 720 ? '12分' : testLate === 295 ? '4分55秒' : testLate === 472 ? '7分52秒' : '14分55秒'; $('rScoreLabel').textContent = `${practice ? '練習' : 'テスト'}(${from}から) 逃走時間`; $('rScore').textContent = fmtTime(t); $('rRank').textContent = `${from}からの${fmtTime(t - testLate)}。記録は残らない`;
+      const from = practice ? PR_DIFF[prDiff][0] + ' ' + MAP_NAMES[testSkin || 'd1'][(testN || 3) - 1] + ' ' + (testLate < 1 ? '0:00' : Math.floor(testLate / 60) + ':' + String(Math.round(testLate) % 60).padStart(2, '0')) : testLate < 1 ? (testSkin ? MAP_NAMES[testSkin][(testN || 3) - 1] + ' 最初' : '最初') : testLate === 720 ? '12分' : testLate === 295 ? '4分55秒' : testLate === 472 ? '7分52秒' : '14分55秒'; $('rScoreLabel').textContent = practice ? `練習場 ${RK_NAME[prLk]}(${PR_DIFF[prDiff][0]}) 逃走時間` : `テスト(${from}から) 逃走時間`; $('rScore').textContent = fmtTime(t); $('rRank').textContent = practice ? '2分で開く出口を抜けるとクリア' : `${from}からの${fmtTime(t - testLate)}。記録は残らない`;
       $('rStars').hidden = true; $('rShare').closest('.sharerow').hidden = true; $('rTime').textContent = (P && P.stompN || 0) + '回'; $('rKills').textContent = kills + '体'; $('retryBtn').textContent = practice ? 'もう一度練習' : 'もう一度テスト';
       return;
     }
@@ -11441,7 +11469,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     hudKey = key;
     ui.time.textContent = fmt(t || 0);
     ui.stageNo.textContent = sN;
-    const SN = tut && tutReplay === 'first' ? 'チュートリアル 基本' + (tutPart || '') : tut && String(tut.n).startsWith('rk_') && !rankRun ? 'チュートリアル ' + MAP_NAMES[mapSkin][2] : sN === 4 && daily ? '生存課題 ' + daily.name : sN === 3 && special ? special.name :   /* (the HUD's corner: the special's name alone, so it keeps to two lines) */ sN === 3 && rankRun ? `${practice ? '練習' : MODE_NAME} ${rkLook() ? `第${rkLayer() + 1}層(${RK_NAME[rkLook()]})` : MAP_NAMES[townBase || mapSkin][(RANK_N[townBase || mapSkin] || 3) - 1]}` : `ステージ${sN} ${mapName(sN)}`;
+    const SN = tut && tutReplay === 'first' ? 'チュートリアル 基本' + (tutPart || '') : tut && String(tut.n).startsWith('rk_') && !rankRun ? 'チュートリアル ' + MAP_NAMES[mapSkin][2] : sN === 4 && daily ? '生存課題 ' + daily.name : sN === 3 && special ? special.name :   /* (the HUD's corner: the special's name alone, so it keeps to two lines) */ sN === 3 && rankRun && practice && rkLook() ? `練習場 ${RK_NAME[rkLook()]}(${PR_DIFF[prDiff][0]})` : sN === 3 && rankRun ? `${practice ? '練習' : MODE_NAME} ${rkLook() ? `第${rkLayer() + 1}層(${RK_NAME[rkLook()]})` : MAP_NAMES[townBase || mapSkin][(RANK_N[townBase || mapSkin] || 3) - 1]}` : `ステージ${sN} ${mapName(sN)}`;
     { const k = itemCur(), n = bag.filter(x => x === k).length, kinds = ITEM_KINDS.filter(x => bag.includes(x)).length;
       $('itemLabel').textContent = bag.length ? ITEM_SHORT[k] : 'アイテム'; $('itemLabel').className = bag.length ? k : '';
       ui.itemName.textContent = bag.length ? `×${n}` : 'なし'; ui.itemName.className = bag.length ? k : '';
@@ -13418,7 +13446,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
 
   // ---------- flow control ----------
   function start(n = 1, item, skin) {
-    if (!tutReplay && !testLate && !lifeUse()) return;   // (the practice and the try-outs use no play)
+    if (!tutReplay && (!testLate || practice) && !lifeUse()) return;   // (the try-outs use no play; 練習場 does)
     misEnd(); mapSkin = skin || (n === 3 && special ? special.skin : n === 3 && rankRun ? (testLate && testSkin ? testSkin : weekSkin()) : n <= 3 ? mapPick(n) : n === 4 && dailyLook ? dailyLook.skin : 'd1');
     initAudio(); bgmStop();  // the count is heard alone; the stage's stand-by music comes back on GO
     ui.title.hidden = true; ui.over.hidden = true; ui.pause.hidden = true; ui.clear.hidden = true; $('startPickScreen').hidden = true; $('briefScreen').hidden = true;
@@ -13666,7 +13694,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (P && P.pit) P.r = Math.max(0.02, P.r - dt * 0.4);
       caughtTimer -= dt; shake = Math.max(0, shake - dt); flash = Math.max(0, flash - dt * 1.5);
       if (caughtTimer <= 0 && contPending) { state = 'cont'; contShow(); }
-      else if (caughtTimer <= 0) { state = 'over'; $('overRankBtn').hidden = !(stageN === 3 && (rankRun || (special && special.ranked))); ui.over.hidden = false; if (overCele) celebrate('over', true); else { const tg = ui.over.querySelector('.celetag'); if (tg) tg.classList.remove('on'); } fitRow(ui.over.querySelector('.card .endrow > .row')); fitResultSoon(ui.over); titleChime('rTitles'); starChime(); prepShare('over'); }
+      else if (caughtTimer <= 0) { state = 'over'; $('overRankBtn').hidden = practice || !(stageN === 3 && (rankRun || (special && special.ranked))); ui.over.hidden = false; if (overCele) celebrate('over', true); else { const tg = ui.over.querySelector('.celetag'); if (tg) tg.classList.remove('on'); } fitRow(ui.over.querySelector('.card .endrow > .row')); fitResultSoon(ui.over); titleChime('rTitles'); starChime(); prepShare('over'); }
     }
     if (state === 'replay') repTick(dt);
     draw(); if (state !== 'replay') hud();
@@ -14835,15 +14863,21 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const PR_TIMES = [[0.01, '第1層から', 0], [120, '第2層から', 1], [240, '第3層から', 2], [360, '第4層から', 2], [480, '第5層(宇宙)から', 3]];   // (ランクレース: a layer each, at its time)   // (7:58: the swap's last 2 s and its show, into the turned town; its 4 black oni)   // (and the black oni about by then)
   let prSkin = 'd2', prAt = 0.01;
   function openPractice() {
-    state = 'prlist'; ui.title.hidden = true;
-    const fill = (box, items, on, pick) => { box.textContent = ''; for (const [v, txt, nb, note] of items) { const b = document.createElement('button'); b.className = 'pick' + (v === on ? ' on' : ''); b.type = 'button'; const nm = document.createElement('b'); nm.textContent = txt; b.append(nm);
-      if (nb != null) { const sm = document.createElement('small'); sm.className = 'prblack'; sm.textContent = `黒い鬼 ${nb}体`; b.append(sm); }
+    state = 'prlist'; ui.title.hidden = true; ui.clear.hidden = true; ui.over.hidden = true;
+    const fill = (box, items, on, pick) => { box.textContent = ''; for (const [v, txt, note] of items) { const b = document.createElement('button'); b.className = 'pick' + (v === on ? ' on' : ''); b.type = 'button'; const nm = document.createElement('b'); nm.textContent = txt; b.append(nm);
       if (note) { const sm = document.createElement('small'); sm.className = 'prblack'; sm.textContent = note; b.append(sm); }
       b.addEventListener('click', () => { if (state !== 'prlist') return; tap(); pick(v); openPractice(); }); box.append(b); } };
-    $('prTitle').textContent = `練習場 ${MAP_NAMES[prSkin][(RANK_N[prSkin] || 3) - 1]}`;
-    fill($('prTimes'), PR_TIMES, prAt, v => { prAt = v; });
-    fill($('prDiffs'), PR_DIFF.map(([n], i) => [i, n, null, i === 0 ? '鬼は出ない。マップを自由に歩ける' : 'ランクレースと同じ']), prDiff, v => { prDiff = v; });
+    $('prTitle').textContent = '練習場';
+    fill($('prTimes'), RK_ORDER.map(lk => [lk, RK_NAME[lk], prCleared(lk) ? 'クリア済み' : `初回クリア ★${PR_STAR}`]), prLk, v => { prLk = v; });
+    fill($('prDiffs'), PR_DIFF.map(([n, , d], i) => [i, n, d]), prDiff, v => { prDiff = v; });
     $('prScreen').hidden = false;
+  }
+  // 練習場 from the title (or again from its clear): the race's stand-by set up underneath, then the layer and difficulty
+  function prOpen() {
+    beginRank(); $('startPickScreen').hidden = true;
+    practice = true; testLate = 0.01; testRk = true; testSkin = 'd2'; testN = 2; mapSkin = 'd2';
+    $('spRk').hidden = true; $('spRankBtn').hidden = true; $('spBest').hidden = true; $('spBackBtn').textContent = 'タイトルへ';
+    openPractice();
   }
   // the first page: the four STAGEs as cards with their pictures, as a story's map pick
   function practiceMaps() {
@@ -14879,20 +14913,19 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('startPickScreen').hidden = true; state = 'prlist';
     openPractice();
   }
-  $('practiceBtn').addEventListener('click', () => { tap(); beginPractice(); });
+  $('practiceBtn').addEventListener('click', () => prOpen());
   $('prGoBtn').addEventListener('click', () => { if (state !== 'prlist') return; tap();
-    $('prScreen').hidden = true; testLate = prAt; testRk = true; testSkin = prSkin; testN = RANK_N[prSkin] || 3; mapSkin = prSkin;
-    const at = PR_TIMES.find(([v]) => v === prAt);
-    $('spKicker').textContent = `練習場 ${MAP_NAMES[prSkin][testN - 1]} ・ ${at ? at[1] : ''} ・ ${PR_DIFF[prDiff][0]}`;
+    $('prScreen').hidden = true; testLate = 0.01; testRk = true; testSkin = 'd2'; testN = 2; mapSkin = 'd2';
+    $('spKicker').textContent = `練習場 ${RK_NAME[prLk]} ・ ${PR_DIFF[prDiff][0]}`;
     state = 'startpick'; $('startPickScreen').hidden = false; spStep('item'); fitStandby(); });
-  $('prBackBtn').addEventListener('click', () => { tap(); $('prScreen').hidden = true; state = 'startpick'; $('startPickScreen').hidden = false; spStep('map'); fitStandby(); });
+  $('prBackBtn').addEventListener('click', () => { tap(); toTitle(); });
   $('specialBtn').addEventListener('click', () => specialOpen() ? (tap(), openSpList()) : lockedTap('special'));
   $('spListBackBtn').addEventListener('click', () => { tap(); toTitle(); });
   $('rankPlayBtn').addEventListener('click', () => rankOpen() ? beginRank() : lockedTap('rankPlay'));
   updateLocks();
   $('retryBtn').addEventListener('click', () => testLate ? (rankRun = testRk, state = 'startpick', spStart(), misLive = false, misRender()) : stageN === 3 && special ? beginSpecial(special) : stageN === 3 && rankRun ? beginRank() : begin(stageN));
   $('menuBtn').addEventListener('click', () => { tap(); toTitle(); });
-  $('againBtn').addEventListener('click', () => stageN === 3 && rankRun && !special ? beginRank() : begin(stageN));
+  $('againBtn').addEventListener('click', () => practice ? prOpen() : stageN === 3 && rankRun && !special ? beginRank() : begin(stageN));
   $('clearTitleBtn').addEventListener('click', () => { tap(); toTitle(); });
   $('quitBtn').addEventListener('click', () => { tap(); toTitle(); });
   $('spBackBtn').addEventListener('click', () => { tap(); const sp = !!special; toTitle(); if (sp) openSpList(); });   // (a special: back to the page of specials)
