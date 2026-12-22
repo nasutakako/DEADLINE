@@ -572,6 +572,7 @@ body.picking :is(#briefScreen, #startPickScreen) h2 { font-size: min(26px, 6.5vh
   .sys { flex-direction: row; gap: 6px; }
   .sys .btn { flex: 1; padding: 6px 0; font-size: 11px; letter-spacing: 0; }
   .hud { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; }
+  .hud .goal { height: calc(11px * 1.35 * 4); overflow: hidden; flex: 0 0 auto; }   /* (always the rank race's four lines high: the buttons under it keep their size; a longer line shrinks to fit) */
   .time { font-size: 20px; }
   .stats, .next, .bestline { display: none; }
   .controls { flex-direction: column; justify-content: flex-end; min-height: 0; }
@@ -11467,6 +11468,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const fmt = s => { const m = Math.floor(s / 60), r = s - m * 60; return String(m).padStart(2, '0') + ':' + r.toFixed(1).padStart(4, '0'); };
   let hudKey = '';
   const hm = { k: 0, s: 0, c: 0, kT: -9, sT: -9, cT: -9 };   // (the milestones passed, and when)
+  // the label over the time, in landscape: its box is a fixed four lines; a text that runs longer gets smaller letters
+  let goalFitKey = '';
+  const goalFit = () => { const g = ui.goal, k = g.textContent + '|' + innerWidth + 'x' + innerHeight; if (k === goalFitKey) return; goalFitKey = k;
+    g.style.fontSize = ''; if (getComputedStyle(g).overflow !== 'hidden') return;
+    for (let f = 10.5; f >= 7 && g.scrollHeight > g.clientHeight + 1; f -= 0.5) g.style.fontSize = f + 'px'; };
   const hot = (els, v) => { for (const el of els) { if (!el) continue; el.classList.toggle('hotnum', v); const p = el.closest('.pi, .clock, .stat, .next'); if (p) p.classList.toggle('hot', v); } };
   const FADE_SEL = '.padinfo > .pi, #misBox, header.hud > *, nav.sys > *';   // (not the buttons: they stay as they are)
   function hud() {
@@ -11501,6 +11507,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       else if (toB > 0) { ui.goal.textContent = `${SN} ・ 補給まで ${fmt(toB).slice(0, 5)}`; ui.goal.className = 'label goal'; }
       else { ui.goal.textContent = `${SN} ・ 出口まで ${fmt(toE).slice(0, 5)}`; ui.goal.className = 'label goal barrier'; }
     } else { ui.goal.textContent = tut ? SN + ' ・ 練習中' : SN; ui.goal.className = 'label goal'; }
+    goalFit();
     ui.count.textContent = P && P.stompN || 0;   // 阻止: the ! stamped out this run (every 10th brings a barrier)
     ui.lv.textContent = `Lv${oniLvNow()}/${lvCap()}`;
     ui.kills.textContent = kills || 0;
