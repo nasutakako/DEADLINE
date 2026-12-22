@@ -1920,7 +1920,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <div class="picks prpicks prdiff" id="prDiffs"></div>
       <span class="prlab prdiff" id="prExitLab">出口</span>
       <div class="picks prpicks prdiff" id="prExits"></div>
-      <div class="row"><button class="go" id="prGoBtn" type="button">アイテム選択へ</button><button class="ghost" id="prBackBtn" type="button">タイトルへ</button><button class="ghost" id="prTitleBtn" type="button" hidden>タイトルへ</button></div>
+      <div class="row"><button class="go" id="prGoBtn" type="button">アイテム選択へ</button><button class="ghost" id="prBackBtn" type="button">タイトルへ</button></div>
     </div>
   </div>
   <!-- スペシャル: a page of its stages, by name only; one picked goes on to its stand-by, then the item pick -->
@@ -1950,7 +1950,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         <button class="pick launcher" data-item="launcher" type="button"><em class="pic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19l3-1 8-8a4.2 4.2 0 0 0 1-5 4.2 4.2 0 0 0-5 1l-8 8-1 3z"/><path d="M13.5 7.5l3 3"/><path d="M6 14l4 4"/><path d="M4.5 21.5l2.5-2.5"/></svg></em><b>2 ・ ランチャー</b><span><i>前方の通路の</i><i>鬼を全部倒す</i></span></button>
       </div>
       <p class="stepitem" id="spItemMsg">補給アイテムを1つ選んで、スタート。<small class="spnote">バリアは手持ち1個まで(装着中の1個とは別)</small></p>
-      <div class="row sprow"><button class="go stepmap" id="spNextBtn" type="button">アイテム選択へ</button><button class="go stepitem" id="spGoBtn" type="button">スタート</button><button class="ghost stepmap" id="spInfoBtn" type="button">ステージ詳細</button><button class="ghost stepmap" id="spRankBtn" type="button" hidden>ランキング</button><button class="ghost stepmap" id="spTestBtn" type="button" hidden>テスト: 12分から</button><button class="ghost stepmap" id="spTest2Btn" type="button" hidden>テスト: 14分55秒から</button><button class="ghost stepmap" id="spTest3Btn" type="button" hidden>テスト: 4分55秒から</button><button class="ghost stepmap" id="spTest4Btn" type="button" hidden>テスト: 7分52秒から</button><button class="ghost stepmap sptry" id="spTry1" type="button" hidden>7:52〜 3-1</button><button class="ghost stepmap sptry" id="spTry2" type="button" hidden>7:52〜 3-2</button><button class="ghost stepmap sptry" id="spTry3" type="button" hidden>7:52〜 3-3</button><button class="ghost stepmap sptry" id="spTry4" type="button" hidden>7:52〜 3-4</button><select class="ghost stepmap sptry" id="spMapSel" hidden aria-label="マップ"></select><button class="ghost stepitem" id="spPrevBtn" type="button">戻る</button><button class="ghost toright" id="spBackBtn" type="button">タイトルへ</button><button class="ghost" id="spPrTitleBtn" type="button" hidden>タイトルへ</button></div>
+      <div class="row sprow"><button class="go stepmap" id="spNextBtn" type="button">アイテム選択へ</button><button class="go stepitem" id="spGoBtn" type="button">スタート</button><button class="ghost stepmap" id="spInfoBtn" type="button">ステージ詳細</button><button class="ghost stepmap" id="spRankBtn" type="button" hidden>ランキング</button><button class="ghost stepmap" id="spTestBtn" type="button" hidden>テスト: 12分から</button><button class="ghost stepmap" id="spTest2Btn" type="button" hidden>テスト: 14分55秒から</button><button class="ghost stepmap" id="spTest3Btn" type="button" hidden>テスト: 4分55秒から</button><button class="ghost stepmap" id="spTest4Btn" type="button" hidden>テスト: 7分52秒から</button><button class="ghost stepmap sptry" id="spTry1" type="button" hidden>7:52〜 3-1</button><button class="ghost stepmap sptry" id="spTry2" type="button" hidden>7:52〜 3-2</button><button class="ghost stepmap sptry" id="spTry3" type="button" hidden>7:52〜 3-3</button><button class="ghost stepmap sptry" id="spTry4" type="button" hidden>7:52〜 3-4</button><select class="ghost stepmap sptry" id="spMapSel" hidden aria-label="マップ"></select><button class="ghost stepitem" id="spPrevBtn" type="button">戻る</button><button class="ghost toright" id="spBackBtn" type="button">タイトルへ</button></div>
     </div>
   </div>
 
@@ -13078,7 +13078,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     guideShow();
     try { if (!localStorage.getItem(FIRST_KEY)) localStorage.setItem(FIRST_KEY, '1'); } catch (e) {}
   }
-  // the basics not yet done (a new player): 基本1, 基本2, then 基本3, picked from the list, the way there pointed at
+  // the basics not yet done (a new player): 基本1, 基本2, 基本3, then 基本4, picked from the list, the way there pointed at
   const basicsDone = p => { const s = tutSeen(); return !!(s['first' + p] || s.first || s[1] || s[2]); };
   let guideOn = null;
   // while the way is pointed: on the title and the list, only the pointed button answers
@@ -13091,7 +13091,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // (the basics done: back to the title pointed at, and there the dimming lifted)
   function guideShow() {
     const sn = tutSeen(), old = sn.first || sn[1] || sn.guided;
-    let next = old ? null : !basicsDone(1) ? 'first1' : !basicsDone(2) ? 'first2' : !basicsDone(3) ? 'first3' : 'back';
+    let next = old ? null : !basicsDone(1) ? 'first1' : !basicsDone(2) ? 'first2' : !basicsDone(3) ? 'first3' : !basicsDone(4) ? 'first4' : 'back';
     // (checked a moment later: leaving a practice passes the title on its way back to the list)
     if (next === 'back' && state === 'title') setTimeout(() => {
       if (state !== 'title' || tutSeen().guided) return;
@@ -13099,7 +13099,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }, 0);
     guideOn = next;
     document.body.classList.toggle('guiding', !!next);
-    $('tutListBtn').classList.toggle('guide', next === 'first1' || next === 'first2' || next === 'first3');
+    $('tutListBtn').classList.toggle('guide', next === 'first1' || next === 'first2' || next === 'first3' || next === 'first4');
     $('tutBackBtn').classList.toggle('guide', next === 'back');
     for (const b of document.querySelectorAll('#tutPicks .pick')) b.classList.toggle('guide', b.dataset.tut === next);
   }
@@ -14682,8 +14682,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('spHead').textContent = step === 'item' ? 'アイテム選択' : special ? 'スペシャル' : practice ? '練習場' : rankRun ? MODE_NAME : daily ? '今日のマップ' : pendingStart <= 2 ? 'ステージ' + pendingStart : 'マップ選択';
     misOpen = false; $('misPanel').hidden = true;
     if (step === 'item') { spSel(spItem); misList(); }
-    $('spGoBtn').textContent = practice ? '難易度選択へ' : 'スタート'; if (practice) $('spBackBtn').textContent = 'マップ選択へ';
-    $('spPrTitleBtn').hidden = !(practice && step === 'item');
+    $('spGoBtn').textContent = practice ? '難易度選択へ' : 'スタート'; if (practice) $('spBackBtn').textContent = 'マップ選択へ戻る';
     $('spPrevBtn').style.display = practice ? 'none' : '';
     $('spBackBtn').classList.toggle('toright', !practice);   // (練習場: マップ選択へ戻る right beside 難易度選択へ)   // (練習場: the one way back, マップ選択へ戻る)
     sc.scrollTop = 0; const c = sc.querySelector('.card'); if (c) c.scrollTop = 0;
@@ -14943,7 +14942,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         lb.replaceWith(lb.cloneNode(true)); $('prExits').children[1].addEventListener('click', () => { initAudio(); tone(196, 0.12, 'square', 0.04); }); }   // (locked: no pick, a low note)
     }
     $('prGoBtn').textContent = prStep === 'map' ? 'アイテム選択へ' : 'スタート';
-    $('prBackBtn').textContent = prStep === 'map' ? 'タイトルへ' : 'アイテム選択へ'; $('prTitleBtn').hidden = prStep === 'map';
+    $('prBackBtn').textContent = prStep === 'map' ? 'タイトルへ' : 'アイテム選択へ戻る';
     $('prScreen').hidden = false;
   }
   // 練習場 from the title (or again from its clear): the race's stand-by set up underneath, then the layer and difficulty
@@ -14996,8 +14995,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     testLate = 0.01; testRk = true; testSkin = 'd2'; testN = 2; mapSkin = 'd2';
     if (prStep === 'map') { prItems(); return; }
     $('prScreen').hidden = true; state = 'startpick'; spStart(); misLive = false; misRender(); });
-  $('prTitleBtn').addEventListener('click', () => { if (state !== 'prlist') return; tap(); toTitle(); });
-  $('spPrTitleBtn').addEventListener('click', () => { if (state !== 'startpick' || !practice) return; tap(); toTitle(); });
   $('prBackBtn').addEventListener('click', () => { if (state !== 'prlist') return; tap(); if (prStep === 'map') toTitle(); else prItems(); });
   $('specialBtn').addEventListener('click', () => specialOpen() ? (tap(), openSpList()) : lockedTap('special'));
   $('spListBackBtn').addEventListener('click', () => { tap(); toTitle(); });
