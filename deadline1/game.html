@@ -11461,7 +11461,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     { const mx = oniMaxed(), lv = oniLvNow(), el = $('pLv'), climb = !!rkLook() && !tut && hopN >= RK_LAYERS && !!P && lv < lvCap();
       el.textContent = `Lv${lv}/${lvCap()}`; $('pSpd').classList.toggle('max', mx);
       // (the climb to Lv30 after a lap: drawn big, each new level popping; it stays big a moment on reaching the top)
-      if (climb) hud.climbT = t; const big = climb || (hud.climbT != null && t - hud.climbT < 2.5 && hopN >= RK_LAYERS && !!rkLook());
+      if (climb || (!!rkLook() && !tut && !!P && lv >= lvCap() && hud.lvWas != null && hud.lvWas < lv)) hud.climbT = t;   // (and the moment it reaches the top, Lv25/25 or Lv30/30)
+      const big = state === 'play' && (climb || (hud.climbT != null && t - hud.climbT >= 0 && t - hud.climbT < 2.5 && !!rkLook()));   // (not on the result)
       $('pSpd').classList.toggle('climb', big); $('lvStat').classList.toggle('climb', big);
       if (big && hud.lvWas != null && lv > hud.lvWas) for (const e2 of [el, ui.lv]) { e2.classList.remove('pop'); void e2.offsetWidth; e2.classList.add('pop'); }
       hud.lvWas = lv; if (!P) hud.climbT = null; }
