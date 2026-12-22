@@ -1875,10 +1875,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         <button class="pick" data-tut="first1" type="button"><b>基本1 基本操作</b><span><i>走る・ダッシュ・</i><i>爆弾・</i><i>「!」を踏む・</i><i>ランチャー</i></span></button>
         <button class="pick" data-tut="first2" type="button"><b>基本2 鬼の種類</b><span><i>バリア鬼・</i><i>先回りの鬼・</i><i>大砲鬼・</i><i>黒い鬼</i></span></button>
         <button class="pick" data-tut="first3" type="button"><b>基本3 マップの仕掛け</b><span><i>加速装置・</i><i>落とし穴・</i><i>ワープ・</i><i>封鎖と開通</i></span></button>
-        <button class="pick" data-tut="rk_ly1" type="button"><b>青</b><span><i>サーチライト鬼</i></span></button>
-        <button class="pick" data-tut="rk_ly2" type="button"><b>赤紫</b><span><i>ワープ鬼</i></span></button>
-        <button class="pick" data-tut="rk_ly3" type="button"><b>黒</b><span><i>影分身鬼</i></span></button>
-        <button class="pick" data-tut="rk_ly4" type="button"><b>赤</b><span><i>自爆鬼</i></span></button>
+        <button class="pick" data-tut="rk_ly1" type="button"><b>海底</b><span><i>サーチライト鬼</i></span></button>
+        <button class="pick" data-tut="rk_ly2" type="button"><b>転移</b><span><i>ワープ鬼</i></span></button>
+        <button class="pick" data-tut="rk_ly3" type="button"><b>黄昏</b><span><i>影分身鬼</i></span></button>
+        <button class="pick" data-tut="rk_ly4" type="button"><b>地底</b><span><i>自爆鬼</i></span></button>
         <button class="pick" data-tut="rk_ly5" type="button"><b>宇宙</b><span><i>黒い鬼3体</i></span></button>
       </div>
       <div class="row"><button class="ghost" id="tutBackBtn" type="button">チュートリアルを終わる</button></div>
@@ -3357,7 +3357,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the 5th layer's exit, cleared. Green: the 警備鬼. Red-purple: the 瞬間移動の鬼. Blue: now and then a yellow oni wearing
   // the 影 accessory, the one that splits off a shadow oni (no shadow dash). Red: the bomber. Black: the black oni, three
   const RK_ORDER = ['blue', 'mag', 'black', 'red', 'mag0'], RK_ROUTE = { blue: 'home', mag: 'cyber', black: 'shacc', red: 'fuse', mag0: '' };   // (each layer's oni go with the layer: 1 警備鬼, 2 瞬間移動, 3 影分身, 4 自爆, 5 黒い鬼; mag0: the earlier magenta and red)
-  const RK_NAME = { red: '赤', black: '黒', green: '緑', blue: '青', mag: '赤紫', mag0: '宇宙' };
+  const RK_NAME = { red: '地底', black: '黄昏', green: '緑', blue: '海底', mag: '転移', mag0: '宇宙' };
   const MODE_NAME = 'ランクレース', RK_LAYERS = RK_ORDER.length;
   // ランクレース's oni come as the rank race's did (3 a wave, 4 from 1:00, 5 from 2:00 …; Lv1 → 25 by 2:00). The first layer drops bombs and
   // launchers twice as often (stock up there), the rest as ever. No cap on the bombs or the barriers held
@@ -8453,9 +8453,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
           while (d < SEARCH_LEN && walk(Math.floor(ex + cx * d), Math.floor(ey + cy * d))) d += 0.08;
           pts.push(ex + cx * d, ey + cy * d); }
         const g = ctx.createRadialGradient(ex, ey, 0.05, ex, ey, SEARCH_LEN), k0 = al ? 0.42 + 0.12 * Math.sin(now * 16) : 0.3;
-        g.addColorStop(0, `rgba(255,40,30,${k0})`); g.addColorStop(0.7, `rgba(255,30,20,${k0 * 0.55})`); g.addColorStop(1, 'rgba(255,20,10,0)');
+        g.addColorStop(0, `rgba(235,255,250,${k0 * 1.6})`); g.addColorStop(0.35, `rgba(150,255,225,${k0 * 1.0})`); g.addColorStop(0.75, `rgba(60,215,200,${k0 * 0.45})`); g.addColorStop(1, 'rgba(30,180,180,0)');   // (海底's 警備鬼: a diver's lamp — white at the lens, sea-green-blue as it fades)
         ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let k = 2; k < pts.length; k += 2) ctx.lineTo(pts[k], pts[k + 1]); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = `rgba(255,70,50,${al ? 0.7 : 0.4})`; ctx.lineWidth = 0.03; ctx.stroke();
+        ctx.strokeStyle = `rgba(190,255,235,${al ? 0.8 : 0.5})`; ctx.lineWidth = 0.03; ctx.stroke();
       }
       if (e.blink && e.bkTo) { const u = 1 - Math.max(0, e.bkAt - t) / BLINK_WARN, q = e.bkTo, rr = 0.55 - 0.15 * u;
         ctx.strokeStyle = `rgba(255,106,213,${0.5 + 0.5 * Math.abs(Math.sin(now * 18))})`; ctx.lineWidth = 0.06; ctx.setLineDash([0.12, 0.1]);
@@ -12756,7 +12756,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { rk: true, say: '[!]を10回踏むごとに[バリア]が届く', info: true },
       { btn: 'item', say: '[ランチャー]はボタンに触れて、|撃ちたい方向へ[はじく]と撃てる。|撃ってみよう', set: () => { if (!bag.includes('launcher')) bag.push('launcher'); itemSel = 'launcher'; }, go: () => S3.items > 0 },
       { say: '[◀ ▶]で使うアイテムを切り替えられる', info: true },
-      { sl: true, say: '[警備鬼]は赤い光で|ゆっくり見回りしている', info: true, set: () => { enemies.length = 0; tut.oni = []; } },
+      { sl: true, say: '[警備鬼]は海中ライトのような光で|ゆっくり見回りしている', info: true, set: () => { enemies.length = 0; tut.oni = []; } },
       { sl: true, say: '光に入ると[10秒間ターゲット]され、|速く追いかけてくる。光に入ってみよう', set: () => { if (!tut.oni.some(e => !e.dead)) tutOni({ search: true, at: tutSpot(4, 7) }); }, go: () => tut.oni.some(e => e.alert > 0) },
       { sl: true, say: '[ターゲットマーク]が消えるまで逃げ切ると、|普通の鬼に戻る', info: true },
       { sl: true, btn: 'mine', say: '[爆弾]で倒してみよう', set: () => { tut.refill = true; }, go: tutDown },
@@ -12860,7 +12860,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // for kills, and the way on every 2 minutes
   // ランクレース's layers, each its own oni (from the list)
   const layerSteps = n => {
-    const body = x => !x.end && !x.tail, end = { say: `${['青', '赤紫', '黒', '赤', '宇宙'][n - 1]}の層の練習はおしまい`, end: true };   // (by colour: the order of the layers changes every run)
+    const body = x => !x.end && !x.tail, end = { say: `${['海底', '転移', '黄昏', '地底', '宇宙'][n - 1]}の層の練習はおしまい`, end: true };   // (by colour: the order of the layers changes every run)
     if (n === 1) return [...TUT[1].filter(x => x.sl), end];
     if (n === 2) return [...TUT.w.filter(x => body(x) && !x.warp), end];
     if (n === 3) return [{ say: '[影のアクセサリー]を付けた[黄色い鬼]は、近づくと[影の鬼]と分裂し、|先へ回り込んで[挟み撃ち]にしてくる', info: true },
@@ -14512,17 +14512,17 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function rankInfo() {
     const sk = weekSkin(), route = ROUTE[sk], li = a => '<ul>' + a.filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>';
     const waves = [['0:00', '3体'], ['1:00', '4体'], ['2:00の出口を通ったあと', '5体'], ['3:00', '6体'], ['4:00の出口を通ったあと', '7体'], ['8:00の出口を通ったあと', '8体(これ以上は増えない)']];
-    const own0 = { home: ['警備鬼が出る(鬼が出るたびに10%。一度に1体まで)。赤い光で見回りし、光に入ると見つかって10秒間ターゲットされ、ほかの鬼をすり抜けて黒い鬼と同じ速さで追ってくる。ターゲットマークが消えるまで逃げ切るとライトが消えて普通の鬼に戻る', '落とし穴が2か所。ふたに乗って離れると開き、通った鬼をまとめて落とす(自分が落ちても確保)。一度使うと40秒使えない'],
+    const own0 = { home: ['警備鬼が出る(鬼が出るたびに10%。一度に1体まで)。海中ライトのような青白い光で見回りし、光に入ると見つかって10秒間ターゲットされ、ほかの鬼をすり抜けて黒い鬼と同じ速さで追ってくる。ターゲットマークが消えるまで逃げ切るとライトが消えて普通の鬼に戻る', '落とし穴が2か所。ふたに乗って離れると開き、通った鬼をまとめて落とす(自分が落ちても確保)。一度使うと40秒使えない'],
       cyber: ['瞬間移動の鬼(ピンク)が出る(鬼が出るたびに10%。一度に1体まで)。少し離れると5秒に1回、逃走者の進む先を読んで、行く手へ瞬間移動して回り込んでくる。飛ぶ先は0.7秒前にピンクの円で予告される。速さは赤い鬼と同じ', '落とし穴が2か所(使うと40秒使えない)', 'ワープポイントが2つ。触れるともう一方へ飛ぶ。一度使うと1分30秒使えない'],
       shadow: ['影分身ダッシュが自動で使える。ダッシュした場所に影の分身が残り、近くの鬼が分身を追う', '落とし穴が2か所(使うと40秒使えない)', '先回りの鬼(黄色)は近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる。建物の影に入っても追ってくる'],
       fuse: ['落とし穴が2か所(使うと40秒使えない)', '自爆鬼(橙色)が出る。だんだん黒い鬼より速くなる。近づくと点滅して1秒後に爆発する(点滅中は逃走者の0.9倍の速さ)。爆発の範囲は爆弾の1.5倍', '自爆鬼の「!」は輪がオレンジ色で、逃走者からいちばん遠い場所に出る(「!」が出ている間に近づくと、近くで出てくる)', ...(weekStage() === 3 ? ['マップの上は川。橋は3本'] : weekStage() === 2 ? ['マップの真ん中にやぐら'] : [])] }, own = own0[route] || [];
     const one = sk === 'd2';   // (the one race on マップ2's colours)
     const pit = x => !/^落とし穴/.test(x) && !/^ワープポイント/.test(x) && !/^マップの/.test(x), ownOf = r => (own0[r] || []).filter(pit);
     const LAYER_TXT = { home: ownOf('home'), cyber: ownOf('cyber'), shacc: ['黄色い鬼の中に、影のアクセサリーを付けた鬼がまじる(鬼が出るたびに10%。一度に1体まで)。この鬼だけが、近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる。影分身ダッシュはない'], fuse: ownOf('fuse').filter(x => !/^落とし穴/.test(x)), '': ['黒い鬼(逃走者より速い)が、マップに必ず3体はいるように出てくる'] };
-    const cols = one ? ['層の色の順番は毎回ランダム。ただし宇宙は必ず第5層。第5層の次は第1層に戻り、同じ順番で回る', ...RK_ORDER.map(c => `<b>${RK_NAME[c]}</b>: ` + LAYER_TXT[RK_ROUTE[c]].join('。'))] : [];
+    const cols = one ? ['層の順番は毎回ランダム。ただし宇宙は必ず第5層。第5層の次は第1層に戻り、同じ順番で回る', ...RK_ORDER.map(c => `<b>${RK_NAME[c]}</b>: ` + LAYER_TXT[RK_ROUTE[c]].join('。'))] : [];
     $('rankInfoBody').innerHTML = `
       <section><h3>${one ? MODE_NAME : 'ランクレース'}</h3>${li([one ? `捕まるまでの逃走時間で競う(今週と歴代のランキング)。マップ2の${RK_LAYERS}つの層を順にめぐり、第${RK_LAYERS}層の次は第1層に戻る` : '捕まるまでの逃走時間で競う', one ? '2分ごとに右端に出口が30秒だけ開く(鍵はいらない)。30秒以内にくぐらないとそこで終わり。くぐると次の層へ。鬼は全部いなくなり、次の鬼は5秒後' : '2分ごとに右端に出口が30秒だけ開く(鍵はいらない)。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる'])}</section>
-      ${one ? `<section><h3>層ごとの色と出てくる鬼</h3>${li(cols)}</section>` : ''}
+      ${one ? `<section><h3>層ごとの名前と出てくる鬼</h3>${li(cols)}</section>` : ''}
       <section><h3>補給</h3>${li(['2分から毎分届く: 爆弾2個', `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
       <section><h3>拾えるもの</h3>${li([`爆弾の箱: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
       ${`<section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
@@ -14565,7 +14565,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (mapSkin === 'd4' && lms === 2) own.push('マップの真ん中にやぐらが建っている');
     if (mapSkin === 'd4' && lms === 3 || (lt && (lt.look === 'dusk' && !lt.dry || lt.river))) own.push('マップの上は川。向こう岸へは3本の橋で渡る');
     if (n <= 3 && route === 'shadow') own.push('先回りの鬼(黄色)は近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる。建物の影に入っても追ってくる', 'ダッシュが影分身ダッシュになる(その場に分身が残り、近くの鬼が分身を追う)');
-    if (n <= 3 && route === 'home') own.push('警備鬼が出る(鬼が出るたびに10%。一度に1体まで)。赤い光で見回りし、光に入ると見つかって10秒間ターゲットされ、ほかの鬼をすり抜けて黒い鬼と同じ速さで追ってくる。ターゲットマークが消えるまで逃げ切るとライトが消えて普通の鬼に戻る');
+    if (n <= 3 && route === 'home') own.push('警備鬼が出る(鬼が出るたびに10%。一度に1体まで)。海中ライトのような青白い光で見回りし、光に入ると見つかって10秒間ターゲットされ、ほかの鬼をすり抜けて黒い鬼と同じ速さで追ってくる。ターゲットマークが消えるまで逃げ切るとライトが消えて普通の鬼に戻る');
     if (n <= 3 && route === 'cyber') own.push('瞬間移動の鬼(ピンク)が出る(鬼が出るたびに10%。一度に1体まで)。少し離れると5秒に1回、逃走者の近く(道のりで2〜4マス)の、進む方向の先にある脇道へ瞬間移動して回り込んでくる。飛ぶ先は0.7秒前にピンクの円で予告される');
     if (n <= 3 && route === 'fuse') own.push(`自爆鬼(橙色)が出る(一度に${BOMBER_MAX[n - 1]}体まで)。近づくと点滅して${BOMBER_FUSE}秒後に爆発する(点滅中は逃走者の${BOMBER_LIT}倍の速さ)。範囲は爆弾の1.5倍`, '自爆鬼の「!」は輪がオレンジ色で、逃走者からいちばん遠い場所に出る(「!」が出ている間に近づくと、近くで出てくる)', '自爆鬼を爆弾で倒すと誘爆して、まわりの鬼も倒せる', '爆発は花火になる');
     $('rankInfoBody').innerHTML = `
@@ -14648,7 +14648,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ui.title.hidden = true; ui.over.hidden = true; ui.clear.hidden = true; ui.pause.hidden = true;
     $('spMis').hidden = true; $('spMaps').hidden = true;
     $('spKicker').textContent = MODE_NAME; bestLine('spBest', 3); rkStat(); $('spRankBtn').hidden = false; $('spTestBtn').hidden = $('spTest2Btn').hidden = $('spTest3Btn').hidden = $('spTest4Btn').hidden = !ART_ONLY; for (let k = 1; k <= 4; k++) $('spTry' + k).hidden = true; $('spMapSel').hidden = true; testSkin = null; testLate = 0;
-    $('spMsg').textContent = `${MODE_NAME}。マップ2の${RK_LAYERS}つの層をめぐる。\n・捕まるまでの逃走時間を世界と競う\n・2分ごとに右端に出口が開く。30秒以内にくぐらないとアウト\n・層の色で出てくる鬼が変わる。色の順番は毎回ランダム、宇宙は必ず第${RK_LAYERS}層\n・第${RK_LAYERS}層の次は第1層に戻る\n補給アイテムを1つ選ぶと始まる。`;
+    $('spMsg').textContent = `${MODE_NAME}。マップ2の${RK_LAYERS}つの層をめぐる。\n・捕まるまでの逃走時間を世界と競う\n・2分ごとに右端に出口が開く。30秒以内にくぐらないとアウト\n・層ごとに出てくる鬼が変わる。順番は毎回ランダム、宇宙は必ず第${RK_LAYERS}層\n・第${RK_LAYERS}層の次は第1層に戻る\n補給アイテムを1つ選ぶと始まる。`;
     $('startPickScreen').hidden = false;
     mono('spMono', 3, 'standby');
     fitStandby();
