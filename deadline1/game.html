@@ -154,10 +154,10 @@ button:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
 .goal { color: var(--ink); line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }  /* break only between words, never inside バリア */
 .goal.barrier { color: var(--runner); }
 .goal.exit { color: #5dff9e; }
-/* (the rank race and 練習場: the exit about to open, and open — bold, beating each second; its last 5 seconds in red) */
-.goal.exit.beat { font-weight: 800; animation: exitBeat 1s infinite; }
-.goal.exit.beat.last { color: #ff5a4a; }
-@keyframes exitBeat { 0% { filter: brightness(1.9); text-shadow: 0 0 8px currentColor; } 55%, 100% { filter: none; text-shadow: none; } }
+/* (the rank race and 練習場: from 5 s before the exit opens till it shuts, the time in red, popping each second — transform only, the layout kept) */
+#time.exitT { color: #ff4a3a; text-shadow: 0 0 8px rgba(255,60,40,.85), 0 0 18px rgba(255,40,20,.5); display: inline-block; }
+#time.exitT.pop { animation: exitPop .45s cubic-bezier(.2,1.6,.4,1); }
+@keyframes exitPop { 0% { transform: scale(1.25); } 100% { transform: scale(1); } }
 .goal.key { color: #ffd740; }
 .bestline b { font-family: var(--f-num); color: var(--lamp); font-variant-numeric: tabular-nums; }
 .stats { display: flex; gap: 6px; }
@@ -7406,20 +7406,17 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         ctx.strokeStyle = wt ? `rgba(185,0,0,${0.6 + a * 0.4})` : `rgba(255,140,130,${0.5 + a * 0.5})`; ctx.lineWidth = late ? 0.09 : 0.06; ctx.strokeRect(x + 0.08, y + 0.08, 0.84, 0.84); }
     }
   }
-  // the rank race and 練習場: the exit called over the map, 5 s before it opens and its last 5 s open, with a tick each second
+  // the rank race and 練習場: from 5 s before the exit opens till it shuts, the time in red, a pop and a tick each second
   let exitTick = -1;
   function drawExitCall(now) {
-    if (rp || !hopRun() || !P || state !== 'play' || tut) return;
-    let msg = null, red = false, n = 0;
-    if (exitOpen) { n = Math.ceil(hopAt + HOP_OPEN - t); if (n <= 5 && n > 0) { msg = `出口が閉まる！ ${n}`; red = true; } }
-    else if (!(prOn() && !prExit) && t >= HOP_EVERY - HOP_SOON) { const l = HOP_EVERY - (t % HOP_EVERY); if (l <= HOP_SOON) { n = Math.ceil(l); msg = `まもなく出口 ${n}`; } }
-    if (!msg) { exitTick = -1; return; }
-    if (n !== exitTick) { exitTick = n; tone(red ? 880 : 660, 0.07, 'square', 0.035); }
-    const fs = Math.min(1.4, COLS / 12), pop = 1 + 0.25 * Math.max(0, 1 - ((t % 1 + 1) % 1) * 4);
-    ctx.save(); ctx.translate(COLS / 2, fs * 1.1); ctx.scale(pop, pop);
-    ctx.font = `900 ${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-    ctx.lineWidth = fs * 0.22; ctx.strokeStyle = 'rgba(10,8,14,0.9)'; ctx.strokeText(msg, 0, 0);
-    ctx.fillStyle = red ? (Math.floor(now * 4) % 2 ? '#ff4a3a' : '#ffd23a') : '#5dff9e'; ctx.fillText(msg, 0, 0); ctx.restore();
+    let n = 0, red = false;
+    if (!rp && hopRun() && P && state === 'play' && !tut) {
+      if (exitOpen) { n = Math.ceil(hopAt + HOP_OPEN - t); red = true; }
+      else if (!(prOn() && !prExit) && t >= HOP_EVERY - HOP_SOON) { const l = HOP_EVERY - (t % HOP_EVERY); if (l <= HOP_SOON) n = Math.ceil(l); }
+    }
+    const el = ui.time; el.classList.toggle('exitT', n > 0);
+    if (n <= 0) { exitTick = -1; el.classList.remove('pop'); return; }
+    if (n !== exitTick) { exitTick = n; if (!red || n <= 5) tone(red ? 880 : 660, 0.07, 'square', 0.035); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
   }
   function drawShift(now) {
     if (!shift) return;
@@ -7463,6 +7460,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const input = { keys: new Set(), stick: null, hover: null };
 
   function newGame(n = 1, item) {
+    ui.time.classList.remove('exitT', 'pop');
     stageN = n; if (n !== 4) daily = null; total = 0; kills = 0; bag = item ? [item] : [];
     newStage(1);
   }
@@ -8332,6 +8330,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // 練習場: out through the exit at 2:00 — the layer cleared. Its first clear pays ★100 at once, and an ad once more as much
   let prAdOk = false;
   function prClear() {
+    ui.time.classList.remove('exitT', 'pop');
     bgmStop(); state = 'clear'; input.stick = null;
     const lk = rkLook() || prLk, first = !prCleared(lk);
     records.prClear = Object.assign(records.prClear || {}, { [lk]: 1 });
@@ -8692,6 +8691,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     setTimeout(() => { try { const q = R.requestReview(); if (q && q.catch) q.catch(() => {}); } catch (_) {} }, 1800);   // (once the result is up)
   }
   function caught(quiet) {
+    ui.time.classList.remove('exitT', 'pop');
     if (prWalk() && quiet !== 'esc') return;   // (練習場 散歩: nothing ends the walk but 停止)
     if (quiet !== 'esc' && state === 'play') reviewTick();
     if (testLate && !(practice && !quiet && contCan())) {
@@ -11524,8 +11524,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (playing && P) {
       const toB = BARRIER_AT - t, toE = exitAt() - t;
       const soon = hopRun() && !exitOpen && !(prOn() && !prExit) && t >= HOP_EVERY - HOP_SOON && HOP_EVERY - (t % HOP_EVERY) <= HOP_SOON ? Math.ceil(HOP_EVERY - (t % HOP_EVERY)) : 0;
-      if (hopRun() && exitOpen) { const n = Math.max(0, Math.ceil(hopAt + HOP_OPEN - t)); ui.goal.textContent = `${SN} ・ 出口へ → あと${n}秒`; ui.goal.className = 'label goal exit beat' + (n <= 5 ? ' last' : ''); }
-      else if (soon) { ui.goal.textContent = `${SN} ・ まもなく出口 ${soon}`; ui.goal.className = 'label goal exit beat'; }
+      if (hopRun() && exitOpen) { const n = Math.max(0, Math.ceil(hopAt + HOP_OPEN - t)); ui.goal.textContent = `${SN} ・ 出口へ → あと${n}秒`; ui.goal.className = 'label goal exit'; }
+      else if (soon) { ui.goal.textContent = `${SN} ・ まもなく出口 ${soon}`; ui.goal.className = 'label goal exit'; }
       else if (stageN >= 3 && !storyExit()) { ui.goal.textContent = `${SN} ・ 次の補給まで ${fmt(Math.max(0, (P.nextR ?? BARRIER_AT) - t)).slice(0, 5)}`; ui.goal.className = 'label goal'; }
       else if (exitOpen && !hasKey) { ui.goal.textContent = `${SN} ・ 鍵を拾え`; ui.goal.className = 'label goal key'; }
       else if (exitOpen) { ui.goal.textContent = `${SN} ・ 出口へ →`; ui.goal.className = 'label goal exit'; }
