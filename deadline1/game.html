@@ -7442,7 +7442,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     placeWho(); pickDims(); waveTally = {};
     { const lsk = stLite() && !tutReplay ? mapPick(stageN) : null; town = lsk ? liteTown(stageN, lsk) : null; townBase = town ? lsk : null; if (town) mapSkin = town.skin; }   // (a map's own tutorial from the list keeps its map)
     // a ranking run's map comes from a seed kept with it, so its replay can build the same streets
-    if (rankRun && stageN === 3 && !special && mapSkin === 'd2' && !tutReplay) { rkShuffle(); if (practice) { rkSeq = [prLk, ...RK_ORDER.filter(c => c !== prLk)]; prWaves = 0; } town = { skin: 'd2', n: 2, look: 'rk_' + rkSeq[0], from: 'd2' }; townBase = 'd2'; }   // (ランクレース: マップ2, its first layer)
+    if (rankRun && stageN === 3 && !special && mapSkin === 'd2' && !tutReplay) { rkShuffle(); if (practice) { rkSeq = [prLk, ...RK_ORDER.filter(c => c !== prLk)]; prWaves = 1; } town = { skin: 'd2', n: 2, look: 'rk_' + rkSeq[0], from: 'd2' }; townBase = 'd2'; }   // (ランクレース: マップ2, its first layer)
     if (stageN === 3 && typeof tutReplay === 'string' && /^rk_ly[1-5]$/.test(tutReplay)) { town = { skin: 'd2', n: 2, look: 'rk_' + RK_ORDER[+tutReplay[5] - 1], from: 'd2' }; townBase = 'd2'; }   // (a layer's tutorial: on that layer's own look)
     if (rankRun && stageN === 3) { repSeed = (Math.random() * 4294967296) >>> 0; seeded(repSeed, genMap); } else genMap();
     resize();
