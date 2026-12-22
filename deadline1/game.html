@@ -598,6 +598,14 @@ body.ontitle .padinfo, body.ontitle .padbase { display: none; }
 /* 鬼の速さ: small, beside 次の鬼's bar (Lv23/25), red as MAX once the oni are at their top speed */
 .pi .pilv { flex: none; font-family: var(--f-num); font-size: 10px; font-weight: 700; line-height: 1; letter-spacing: 0; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pi.max .pilv { color: #ff3b30 !important; }
+/* (a lap of the rank race done: the speed climbing to Lv30, the Lv drawn big and gold, each step popping) */
+.pi.climb .pilv { font-size: 19px; color: #ffd23a !important; text-shadow: 0 0 8px rgba(255,190,40,.85), 0 0 18px rgba(255,120,20,.55); transform-origin: right center; }
+.pi.climb .pilv.pop { animation: lvPop .45s cubic-bezier(.2,1.6,.4,1); }
+#lvStat.climb { border-color: rgba(255,200,50,.85); box-shadow: 0 0 14px rgba(255,170,30,.45), inset 0 0 10px rgba(255,170,30,.2); }
+#lvStat.climb b { color: #ffd23a; text-shadow: 0 0 8px rgba(255,190,40,.85), 0 0 18px rgba(255,120,20,.55); font-size: 1.3em; transform-origin: left center; display: inline-block; }
+#lvStat.climb b.pop { animation: lvPopB .45s cubic-bezier(.2,1.6,.4,1); }
+@keyframes lvPopB { 0% { transform: scale(1.5); color: #fff; } 100% { transform: scale(1); } }
+@keyframes lvPop { 0% { transform: scale(1.7); color: #fff; } 100% { transform: scale(1); } }
 /* the oni's level no longer shown anywhere (they start at the top; a faster oni shows for itself). The tick at 8:00 stays */
 @media (min-aspect-ratio: 5/4) and (pointer: coarse) {
   body {
@@ -5158,8 +5166,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (SP) {
       for (let n = 0; n < 9; n++) { const x = rnd() * COLS, y = rnd() * ROWS, rr = 3 + rnd() * 5, k = n % 3 ? [140, 40, 255] : [255, 43, 214], g = m.createRadialGradient(x, y, 0, x, y, rr);
         g.addColorStop(0, c(k, 0.14)); g.addColorStop(0.5, c(k, 0.05)); g.addColorStop(1, c(k, 0)); m.fillStyle = g; m.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
-      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { if (grid[idx(x, y)] === 1) continue;
-        for (let n = 0; n < 3; n++) { if (rnd() < 0.45) continue; const big = rnd() < 0.12, sz = big ? 0.05 : 0.025; m.fillStyle = rnd() < 0.7 ? `rgba(235,225,255,${big ? 0.9 : 0.35 + rnd() * 0.4})` : `rgba(255,140,235,${0.5 + rnd() * 0.4})`; m.fillRect(x + rnd(), y + rnd(), sz, sz); } }
+      // (the stars are drawn each frame, drifting: drawSpace)
     }
     const G = RK && RK.glow;   // (the black look: a warning's fluorescent red in its lines and light)
     m.strokeStyle = G ? c(G, 0.5) : c(B, 0.4); m.lineWidth = 0.04; m.setLineDash([0.3, 0.22]);
@@ -6052,6 +6059,25 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (Math.abs(want - shadeLen) < 1e-6) return;
     const nl = want > shadeLen ? Math.min(want, shadeLen + dt * 0.06) : want;
     if (want < shadeLen || Math.floor(nl / 0.02) !== Math.floor(shadeLen / 0.02) || nl === want) { shadeLen = nl; renderMapCache(); } else shadeLen = nl;
+  }
+  // 宇宙: the stars on the streets always drifting by, three depths at three speeds (the near ones bigger and faster),
+  // twinkling, as if the whole map were flying through space; only on the streets (the blocks clip them)
+  let spSrc = null;
+  function drawSpace(now) {
+    const key = hopN + ':' + COLS + 'x' + ROWS;
+    if (!spSrc || spSrc.grid !== grid || spSrc.key !== key) {
+      const path = new Path2D(); for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (grid[idx(x, y)] !== 1) path.rect(x, y, 1, 1);
+      const stars = []; for (let i = 0, n = Math.round(COLS * ROWS * 1.5); i < n; i++) { const l = i % 3, big = Math.random() < 0.1, pink = Math.random() < 0.3;
+        stars.push({ x: Math.random() * COLS, y: Math.random() * ROWS, l, sz: (big ? 0.05 : 0.025) * (0.8 + l * 0.25), a: big ? 0.9 : 0.35 + Math.random() * 0.45, f: 1.5 + Math.random() * 3, p: Math.random() * 6.28, c: pink ? '#ff8ceb' : '#ebe1ff' }); }
+      spSrc = { grid, key, path, stars };
+    }
+    ctx.save(); ctx.clip(spSrc.path);
+    for (const st of spSrc.stars) {
+      const v = [0.18, 0.4, 0.8][st.l], x = ((st.x - now * v) % COLS + COLS) % COLS, y = ((st.y + now * v * 0.35) % ROWS + ROWS) % ROWS;
+      ctx.globalAlpha = st.a * (0.65 + 0.35 * Math.sin(now * st.f + st.p)); ctx.fillStyle = st.c; ctx.fillRect(x, y, st.sz, st.sz);
+      if (st.l === 2 && st.sz > 0.05) { ctx.globalAlpha *= 0.35; ctx.fillRect(x + st.sz, y - st.sz * 0.12, st.sz * 2.5, st.sz * 0.6); }   // (the nearest bright ones streak a little)
+    }
+    ctx.restore();
   }
   let zapSrc = null, zapLast = 0, zapNext = 0;
   function drawZap(now) {
@@ -7339,6 +7365,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
   }
   // (on 2-3's white town by day: the warnings deeper, so they stand out on the pale ground)
+  // (a warning is over once its time has come; a replay also leaves out the ones of another town than the one on screen)
+  const sealGone = (q, T) => T >= q.at || (!!rp && (q.at < (rp.from || 0) || q.at >= (rp.to ?? 1e9)));
   const whiteTown = () => stageN === 3 && !!town && town.look === 'white' && !(special && special.look === 'black');
   function drawSeals(now) {
     if (PX.on() && !whiteTown() && !TILT.on) { pxSeals(now); return; }   // (leaning: on the 2D canvas, under the blocks in front)
@@ -7353,7 +7381,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         ctx.strokeStyle = `rgba(220,252,255,${0.4 + a * 0.6})`; ctx.lineWidth = 0.07; ctx.strokeRect(x + 0.06, y + 0.06, 0.88, 0.88); }
     }
     for (const q of seals) {
-      if (q.on || T < q.at - SEAL_WARN || !q.tiles.length) continue;
+      if (q.on || T < q.at - SEAL_WARN || !q.tiles.length || sealGone(q, T)) continue;
       const left = q.at - T, late = left <= SEAL_COUNT, a = late ? 0.2 + 0.8 * (Math.sin(now * 22) > 0 ? 1 : 0) : 0.12 + 0.3 * Math.max(0, Math.sin(now * 5));   // (the last 3 s: a quick on-off blink, no count)
       for (const i of q.tiles) { const x = i % COLS, y = Math.floor(i / COLS) - behindLift(i % COLS + 0.5, Math.floor(i / COLS) + 0.5, 1 / 6);   // (two thirds of it over the roof)
         ctx.fillStyle = wt ? `rgba(225,25,20,${a * 0.6})` : `rgba(255,59,48,${a * (late ? 0.6 : 0.45)})`; ctx.fillRect(x, y, 1, 1);
@@ -7593,7 +7621,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (black: 1 from 4:00, 2 from 6:00 on; the rank race: 1 from 2:00, 2 from 4:00)
     // (the rank race (ノーギミック too): 1 from 2:00, 2 from 4:00, 3 from 6:00; past a town swap one more for each
     // swap — 4 from 8:00, 5 from 14:00, 6 from 20:00 ...)
-    if (k === 'black' && rkLook()) return RK_ROUTE[rkLook()] === '' ? (t >= 120 ? 3 : 0) : t >= 240 ? 2 : t >= 120 ? 1 : 0;   // (as the rank race: 1 from 2:00, 2 from 4:00; the black oni's layer three)
+    if (k === 'black' && rkLook()) { const sp = RK_ROUTE[rkLook()] === '', lap = Math.floor(hopN / RK_LAYERS); return lap >= 2 ? (sp ? 5 : 4) : lap >= 1 ? (sp ? 4 : 3) : sp ? (t >= 120 ? 3 : 0) : t >= 240 ? 2 : t >= 120 ? 1 : 0; }   // (a lap done: 3 on every layer, 宇宙 4; two laps: 4, 宇宙 5)   // (as the rank race: 1 from 2:00, 2 from 4:00; the black oni's layer three)
     if (k === 'black') return rankLike() ? (overSwaps ? 3 + overSwaps : t >= 360 ? 3 : t >= 240 ? 2 : t >= 120 ? 1 : 0) : t >= 360 ? 2 : t >= 240 ? 1 : 0;
     return 0;   // (the yellow ones: by chance only, as there nearly always is one about anyway)
   }
@@ -7607,7 +7635,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   const exitAt = () => stageN === 3 ? STORY_EXIT : stageN === 2 ? EXIT_AT2 : EXIT_AT;
   // stage 3's waves by the clock (stage 2 goes by them too from 4:00: four at once, five at 5:00, ...)
-  const rankBatch = () => rkLook() ? (hopN >= 4 ? 8 : hopN >= 2 ? 7 : hopN >= 1 ? (t >= 180 ? 6 : 5) : t >= 60 ? 4 : 3)   // (ランクレース: 3, 4 at 1:00, 5 through the 2:00 exit, 6 at 3:00, 7 through the 4:00 exit, 8 (the most) through the 8:00 one)
+  const rankBatch = () => rkLook() ? (hopN >= 5 ? 10 : hopN >= 4 ? 9 : hopN >= 3 ? 8 : hopN >= 2 ? 7 : hopN >= 1 ? (t >= 180 ? 6 : 5) : t >= 60 ? 4 : 3)   // (ランクレース: 3, 4 at 1:00, 5 through the 2:00 exit, 6 at 3:00, 7 through the 4:00 exit, 8 the 6:00 one, 9 the 8:00 one, 10 (the most) the 10:00 one)
     : t < 60 ? 3 : t < 120 ? 4 : (lateWave() || Math.min(wave3(), ONI_WAVE_MAX)) + 2;   // (the rank race: 3 a wave, 4 from 1:00, 5 from 2:00, then two more than wave3)
   const wave3 = () => t >= 720 ? 10 : t >= 660 ? 9 : t >= 600 ? 8 : t >= 420 ? 7 : t >= 360 ? 6 : t >= 300 ? 5 : t >= 240 ? 4 : 3;
   const spawnBatch = () => stLite() ? (stageN === 1 ? (liteIntro() ? 1 : 2) : 3) : stageN === 3 && rankRun ?   // (ステージ1: 2 a wave; ステージ2: 3, and 4 from 2:00 (its exit opening, below))
@@ -7896,7 +7924,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (d.cool > 0) { d.cool -= dt; if (d.cool <= 0) { d.flash = PIT_FLASH; tone(1175, 0.1, 'triangle', 0.035); } }
       const near = Math.hypot(P.x - d.x, P.y - d.y) < BOOSTPAD_R + P.r - P.r * 2 / 3;
       if (near && !d.on && !(d.cool > 0) && !(P.jumpT > 0)) {
-        d.cool = PAD_COOL; P.dashT = DASH_TIME; P.dashStart = t; P.dashFrom = { x: P.x, y: P.y }; P.lucky = false; if (tut) tut.padUsed = true; if (S3) S3.pads++;
+        d.cool = PAD_COOL; P.dashT = DASH_TIME; P.dashStart = t; P.dashFrom = { x: P.x, y: P.y }; recEv(['d', P.x, P.y]); P.lucky = false; if (tut) tut.padUsed = true; if (S3) S3.pads++;
         flash = Math.max(flash, 0.12);
         for (let k = 0; k < 32; k++) { const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 5; sparks.push({ x: d.x, y: d.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1 + Math.random() * 0.4, c: k % 3 ? '#b6fdff' : '#ffffff' }); }
         tone(660, 0.08, 'square', 0.04, 1320); setTimeout(() => tone(1320, 0.14, 'triangle', 0.045, 2200), 50);
@@ -10494,7 +10522,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       }
     }
     for (const q of seals) {
-      if (q.on || T < q.at - SEAL_WARN || !q.tiles.length) continue;
+      if (q.on || T < q.at - SEAL_WARN || !q.tiles.length || sealGone(q, T)) continue;
       const late = q.at - T <= SEAL_COUNT, a = late ? (Math.sin(now * 22) > 0 ? 1 : 0.2) : 0.3 + 0.45 * Math.max(0, Math.sin(now * 5));
       for (const i of q.tiles) { const x = i % COLS, y = Math.floor(i / COLS);
         ga.rect(x, y, 1, 1).fill({ color: 0xff3b30, alpha: a * (late ? 0.45 : 0.3) });
@@ -10933,7 +10961,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     drawRuinFx(now);
     if (rkLook() === 'red') drawZap(now);
     if (rkLook() === 'black') shadeGrow(state === 'play' ? Math.max(0, Math.min(0.05, now - (shadeGrow.last || now))) : 0); shadeGrow.last = now;
-    if (rkLook() === 'blue') drawBubbles(now);   // (海底: bubbles out of the blocks now and then)
+    if (rkLook() === 'blue') drawBubbles(now);
+    if (rkLook() === 'mag0') drawSpace(now);   // (宇宙: the stars drifting by)   // (海底: bubbles out of the blocks now and then)
       // (第4層: little fire-coloured bursts off the blocks now and then)
     // 停電: the dark goes over the streets and the blocks only; everything drawn after it (the runner, every oni, every
     // device on the map, the items on the road and every effect of theirs) shows through it
@@ -11429,7 +11458,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ui.lv.textContent = `Lv${oniLvNow()}/${lvCap()}`;
     ui.kills.textContent = kills || 0;
     $('pKills').textContent = kills || 0; $('pCount').textContent = P && P.stompN || 0;
-    { const mx = oniMaxed(); $('pLv').textContent = `Lv${oniLvNow()}/${lvCap()}`; $('pSpd').classList.toggle('max', mx); }
+    { const mx = oniMaxed(), lv = oniLvNow(), el = $('pLv'), climb = !!rkLook() && !tut && hopN >= RK_LAYERS && !!P && lv < lvCap();
+      el.textContent = `Lv${lv}/${lvCap()}`; $('pSpd').classList.toggle('max', mx);
+      // (the climb to Lv30 after a lap: drawn big, each new level popping; it stays big a moment on reaching the top)
+      if (climb) hud.climbT = t; const big = climb || (hud.climbT != null && t - hud.climbT < 2.5 && hopN >= RK_LAYERS && !!rkLook());
+      $('pSpd').classList.toggle('climb', big); $('lvStat').classList.toggle('climb', big);
+      if (big && hud.lvWas != null && lv > hud.lvWas) for (const e2 of [el, ui.lv]) { e2.classList.remove('pop'); void e2.offsetWidth; e2.classList.add('pop'); }
+      hud.lvWas = lv; if (!P) hud.climbT = null; }
     { const b = stageBest(recKey(sN)); ui.best.textContent = b ? fmtTime(b.time) : '--'; }
     if (playing) {
       ui.nextLabel.textContent = `次の鬼(${warnLeft != null ? pending.length : spawnBatch()}体)まで ${left.toFixed(1)}秒`;
@@ -13401,7 +13436,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (P.dashT > 0) { P.dashQ = true; return; }
       P.dashN--; if (!(P.chargeT > 0)) P.chargeT = DASH_CD;
     } else if (P.cd > 0) return;
-    P.dashT = DASH_TIME; P.dashStart = t; P.dashFrom = { x: P.x, y: P.y }; P.cd = ida ? (P.dashN > 0 ? 0 : P.chargeT) : DASH_CD; if (S3) S3.dashes++;
+    P.dashT = DASH_TIME; P.dashStart = t; P.dashFrom = { x: P.x, y: P.y }; recEv(['d', P.x, P.y]); P.cd = ida ? (P.dashN > 0 ? 0 : P.chargeT) : DASH_CD; if (S3) S3.dashes++;
     // 九死に一生: one dash in ten (the tutorial's first one always) runs half as far again
     P.lucky = skillOn('skill_luck') && (Math.random() < LUCK_P || !!(tut && tut.luckNext));
     if (P.lucky) {
@@ -14256,7 +14291,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const g = [
       kills - stageKillStart,
       [q(P.x), q(P.y), Math.round(Math.atan2(P.fy || 0, P.fx || 0) * 10), pf, P.jumpT > 0 ? q(P.jumpT) : 0].join(','),
-      enemies.map(e => [id(e), q(e.x), q(e.y), (e.black ? 1 : 0) | (e.amb ? 2 : 0) | (e.tough ? 4 : 0) | (e.bomber ? 8 : 0) | (e.shade || e.shLook ? 16 : 0) | (e.stun > 0 ? 32 : 0) | (e.shoot ? 64 : 0) | (e.search ? 128 : 0) | (e.blink ? 256 : 0) | (e.lightOff ? 512 : 0) | (e.search && e.alert > 0 ? 1024 : 0), e.fuseT != null ? q(Math.max(0, e.fuseT)) : -1].join(',')).join('/'),
+      enemies.map(e => [id(e), q(e.x), q(e.y), (e.black ? 1 : 0) | (e.amb ? 2 : 0) | (e.tough ? 4 : 0) | (e.bomber ? 8 : 0) | (e.shade || e.shLook ? 16 : 0) | (e.stun > 0 ? 32 : 0) | (e.shoot ? 64 : 0) | (e.search ? 128 : 0) | (e.blink ? 256 : 0) | (e.lightOff ? 512 : 0) | (e.search && e.alert > 0 ? 1024 : 0), e.fuseT != null ? q(Math.max(0, e.fuseT)) : -1, e.chargeT != null ? q(Math.max(0, e.chargeT)) : -1, (Math.sign(e.aimX || 0) + 1) * 3 + Math.sign(e.aimY || 0) + 1].join(',')).join('/'),
       mines.filter(m => !m.gone).map(m => [q(m.x), q(m.y), q(Math.max(0, m.fuse || 0)), fxi(m.fx)].join(',')).join('/'),
       booms.map(b => [q(b.x), q(b.y), q(b.r || BLAST), q(b.t), fxi(b.fx), b.barrier ? 1 : 0, q(b.life || 0.6), b.fw ? 1 : 0, Math.round((b.seed || 0) * 100), b.cols ? Math.max(0, FW_COLS.indexOf(b.cols)) : 0].join(',')).join('/'),
       items.map(it => [q(it.x), q(it.y), it.rk ? 1 : 0, q(t - it.born)].join(',')).join('/'),
@@ -14269,6 +14304,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       pads.map(d => Math.ceil(Math.max(0, d.cool))).join(','),
       // the warp points: the seconds left of their wait (0 ready), so a replay shows them shut while they rest
       warps.map(w => Math.ceil(Math.max(0, w.cool || 0))).join(','),
+      // 大砲鬼's orbs in flight (each with its own number, so a replay moves the same one along)
+      orbs.filter(o => !o.gone).map(o => [id(o), q(o.x), q(o.y), Math.sign(o.dx || 0), Math.sign(o.dy || 0)].join(',')).join('/'),
     ];
     rec.fr.push(g.join('|')); rec.next += 1 / REC_HZ;
   }
@@ -14309,7 +14346,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const nl = raw.indexOf('\n'), head = JSON.parse(raw.slice(0, nl));
     const nums = s => s ? s.split(',').map(Number) : [];
     const list = s => s ? s.split('/').map(nums) : [];
-    const fr = raw.slice(nl + 1).split(';').map(f => { const g = f.split('|'); return { k: +g[0], p: nums(g[1]), e: list(g[2]), m: list(g[3]), b: list(g[4]), i: list(g[5]), w: list(g[6]), c: list(g[7]), h: g[8] ? g[8].split(',').map(Number) : null, f: list(g[9]), d: g[10] ? g[10].split(',').map(Number) : null, x: g[11] ? g[11].split(',').map(Number) : null }; });
+    const fr = raw.slice(nl + 1).split(';').map(f => { const g = f.split('|'); return { k: +g[0], p: nums(g[1]), e: list(g[2]), m: list(g[3]), b: list(g[4]), i: list(g[5]), w: list(g[6]), c: list(g[7]), h: g[8] ? g[8].split(',').map(Number) : null, f: list(g[9]), d: g[10] ? g[10].split(',').map(Number) : null, x: g[11] ? g[11].split(',').map(Number) : null, o: list(g[12]) }; });
     // when each oni first showed (it grows in over 0.3 s, as in the game)
     const seen = new Map(); fr.forEach((f, n) => { for (const e of f.e) if (!seen.has(e[0])) seen.set(e[0], n / head.hz); });
     const st = []; { let n = 0; for (let i = 0; i < fr.length; i++) { if (i + 1 < fr.length) { const nx = new Set(fr[i + 1].w.map(w => w[0] + ',' + w[1])); for (const w of fr[i].w) if (!nx.has(w[0] + ',' + w[1]) && w[2] / 20 > 1.5 / head.hz) n++; } st.push(n); } }
@@ -14324,7 +14361,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     repN = h.n || 3; mapGen = h.g || 1; repTutPit = !!h.tp; try { seeded(h.seed, genMap); } finally { repTutPit = null; mapGen = 2; } resize();
     repEq = h.eq || {}; repOutAt = h.oa || OUTAGE_AT; repOutEvery = h.oe || OUTAGE_EVERY; repRkSpeed = h.rs || null;
     P = { x: 0, y: 0, r: R_PLAYER, vx: 0, vy: 0, mx: 0, my: 0, dashT: 0, cd: 0, fx: 0, fy: 1, trail: [], stock: 0, barrier: false, inv: 0, boostT: 0, jumpT: 0, saveT: 0, flT: 0 };
-    enemies = []; pending = []; items = []; mines = []; booms = []; sparks = []; falls = []; fxp = []; rockets = []; beams = []; zaps = []; decoys = []; elems = [];
+    enemies = []; pending = []; items = []; mines = []; booms = []; sparks = []; falls = []; fxp = []; rockets = []; beams = []; zaps = []; decoys = []; elems = []; orbs = [];
     shake = 0; flash = 0; danger = 0; exitOpen = false; keyPos = null; stageKillStart = 0;
     seals = (h.ev || []).filter(e => e[1] === 's').map(e => ({ at: +e[2], tiles: String(e[3]).split(',').filter(v => v !== '').map(Number), on: false }));
     carves = (h.ev || []).filter(e => e[1] === 'c').map(e => ({ at: +e[2], tiles: String(e[3]).split(',').filter(v => v !== '').map(Number), on: false }));
@@ -14347,7 +14384,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (!rp) return;
     const board = rp.board; rp = null; repEq = null; repN = null; town = null; swaps = []; repTown = 0;
     $('repBar').hidden = true; $('repShow').hidden = true; $('countdown').hidden = true; document.body.classList.remove('replaying');
-    P = null; enemies = []; mines = []; booms = []; items = []; pending = []; rockets = []; sparks = []; fxp = [];
+    P = null; enemies = []; mines = []; booms = []; items = []; pending = []; rockets = []; sparks = []; fxp = []; orbs = [];
     toTitle();
     try { Rank.open(board); } catch (e) {}
   }
@@ -14362,11 +14399,21 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     enemies = A.e.map(e => {
       const b = nextE.get(e[0]) || e, x = z(L(e[1], b[1])), y = z(L(e[2], b[2])), fl = e[3];
       return { x, y, r: R_ENEMY, vx: b[1] - e[1] || 0.001, vy: b[2] - e[2], born: rp.seen.get(e[0]) || 0, bias: (e[0] * 0.618) % 1, var: 1, hp: 1,
-        black: !!(fl & 1), amb: !!(fl & 2), tough: !!(fl & 4), armored: !!(fl & 4), bomber: !!(fl & 8), shade: !!(fl & 16), stun: fl & 32 ? 1 : 0, shoot: !!(fl & 64), search: !!(fl & 128), blink: !!(fl & 256), lightOff: !!(fl & 512), alert: fl & 1024 ? 1 : 0, fuseT: e[4] >= 0 ? Math.max(0, z(e[4]) - u / h.hz) : null };
+        black: !!(fl & 1), amb: !!(fl & 2), tough: !!(fl & 4), armored: !!(fl & 4), bomber: !!(fl & 8), shade: !!(fl & 16), stun: fl & 32 ? 1 : 0, shoot: !!(fl & 64), search: !!(fl & 128), blink: !!(fl & 256), lightOff: !!(fl & 512), alert: fl & 1024 ? 1 : 0, fuseT: e[4] >= 0 ? Math.max(0, z(e[4]) - u / h.hz) : null,
+        chargeT: e[5] >= 0 ? Math.max(0.001, z(e[5]) - u / h.hz) : null, aimX: e[6] != null ? Math.floor(e[6] / 3) - 1 : 0, aimY: e[6] != null ? e[6] % 3 - 1 : 0 };
     });
     mines = A.m.map(m => ({ x: z(m[0]), y: z(m[1]), fuse: Math.max(0, z(m[2]) - u / h.hz), fx: h.fx[m[3]] || '' }));
     booms = A.b.map(b => ({ x: z(b[0]), y: z(b[1]), r: z(b[2]), t: z(b[3]) + u / h.hz, fx: h.fx[b[4]] || '', barrier: !!b[5], life: z(b[6]), fw: !!b[7], seed: (b[8] || 0) / 100, cols: FW_COLS[b[9] || 0] })).filter(b => b.t < b.life);
     items = A.i.map(it => ({ x: z(it[0]), y: z(it[1]), rk: !!it[2], born: time - z(it[3]) }));
+    // 大砲鬼's orbs: the same ones from look to look (their tails of light kept), a burst where one went out
+    { const nb = new Map((B.o || []).map(o => [o[0], o])), keep = rp.orbObj || new Map(), now2 = new Map(), back = time < (rp.orbAt ?? time) || time - (rp.orbAt ?? time) > 0.5;
+      orbs = (A.o || []).map(o => { const b = nb.get(o[0]), ob = keep.get(o[0]) || { t: 0 }; ob.x = z(b ? L(o[1], b[1]) : o[1]); ob.y = z(b ? L(o[2], b[2]) : o[2]); ob.dx = o[3]; ob.dy = o[4]; if (back) ob._tr = null; now2.set(o[0], ob); return ob; });
+      if (!back) for (const [k, ob] of keep) if (!now2.has(k)) for (let n = 0; n < 14; n++) { const a = Math.random() * Math.PI * 2, w = 1.5 + Math.random() * 3; sparks.push({ x: ob.x, y: ob.y, vx: Math.cos(a) * w, vy: Math.sin(a) * w, a: 1, c: n % 2 ? '#8fd0ff' : '#ffffff' }); }
+      rp.orbObj = now2; rp.orbAt = time; }
+    // the dash as it was pressed (kept with its time: too short for the 8-a-second notes to catch it whole)
+    { let d = null; for (const e of h.ev || []) if (e[1] === 'd' && e[0] / 100 <= time && time < e[0] / 100 + DASH_TIME) d = e;
+      if (d) { P.dashT = d[0] / 100 + DASH_TIME - time; if (P.dashStart !== d[0] / 100) { P.dashStart = d[0] / 100; P.dashFrom = { x: d[2], y: d[3] }; } }
+      else if ((h.ev || []).some(e => e[1] === 'd')) P.dashT = 0; }
     pending = A.w.map(p => ({ x: z(p[0]), y: z(p[1]), t: Math.max(0.01, z(p[2]) - u / h.hz) }));
     if (A.h) holes.forEach((o, k) => { o.open = A.h[k] === 1; o.cool = A.h[k] === 2 ? 1 : 0; o.flash = 0; });
     pads.forEach((o, k) => { o.cool = A.d ? A.d[k] || 0 : 0; o.flash = 0; });
@@ -14396,7 +14443,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     rp.evAt = time;
     if (shift) setShift(time >= shift.at);
     // (the town of the moment: built again from its seed when the time passes a 地形総入れ替え, either way)
-    const tn = swaps.filter(q => time >= q.at).length, from = tn ? swaps[tn - 1].at : 0;
+    const tn = swaps.filter(q => time >= q.at).length, from = tn ? swaps[tn - 1].at : 0; rp.from = from; rp.to = swaps[tn] ? swaps[tn].at : 1e9;
     if (tn !== repTown) {
       repTown = tn; const h = repHead, w = tn ? swaps[tn - 1] : null;
       // (the town it turned into, if this replay says; else the one it began in)
@@ -14419,6 +14466,17 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (rp.playing) { rp.time = Math.min(rp.len, rp.time + dt * rp.speed); if (rp.time >= rp.len) { rp.playing = false; } }
     { const sd = rp.playing ? dt * rp.speed : 0; for (const s of sparks) { s.x += s.vx * sd; s.y += s.vy * sd; s.vx *= Math.pow(0.9, sd * 60); s.vy *= Math.pow(0.9, sd * 60); s.a -= sd * (s.fd || 1.8); } fxpStep(sd); sparks = sparks.filter(s => s.a > 0); flash = Math.max(0, flash - dt * 2); }
     repApply(rp.time); repPaintBar();
+    // the runner's dash: its trail and its look's bits, as in the game
+    { const sd = rp.playing && !rp.drag ? dt * rp.speed : 0, air = P.jumpT > 0, lx = rp.px ?? P.x, ly = rp.py ?? P.y;
+      if (sd > 0 && Math.hypot(P.x - lx, P.y - ly) > 1.5) P.trail = [];
+      if (sd > 0) {
+        if (Math.hypot(P.x - lx, P.y - ly) / sd > 0.5) { P.mx = (P.x - lx) / sd; P.my = (P.y - ly) / sd; }
+        if (P.dashT > 0 && !air) fxDash(dashFx());
+        if (P.dashT > 0 || P.boostT > 0 || air) P.trail.push({ x: P.x, y: P.y, hx: P.mx || 0, hy: P.my || 0, a: 1, boost: (P.boostT > 0 || air) && P.dashT <= 0, bl: P.dashT > 0 && dashFx() === 'dash_blink' && blinkMark() });
+        for (const q of P.trail) q.a -= sd * (dashFx() === 'dash_dragon' ? 0.8 : 4);
+        P.trail = P.trail.filter(q => q.a > 0);
+      } else if (!rp.playing && rp.drag) P.trail = [];
+      rp.px = P.x; rp.py = P.y; }
   }
   function repPaintBar() {
     const mm = v => fmtTime(v).split('.')[0];
@@ -14588,7 +14646,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the weekly ranking's details: what comes when, from the game's own numbers
   function rankInfo() {
     const sk = weekSkin(), route = ROUTE[sk], li = a => '<ul>' + a.filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>';
-    const waves = [['0:00', '3体'], ['1:00', '4体'], ['2:00の出口を通ったあと', '5体'], ['3:00', '6体'], ['4:00の出口を通ったあと', '7体'], ['8:00の出口を通ったあと', '8体(これ以上は増えない)']];
+    const waves = [['0:00', '3体'], ['1:00', '4体'], ['2:00の出口を通ったあと', '5体'], ['3:00', '6体'], ['4:00の出口を通ったあと', '7体'], ['6:00の出口を通ったあと', '8体'], ['8:00の出口を通ったあと', '9体'], ['10:00の出口を通ったあと', '10体(これ以上は増えない)']];
     const own0 = { home: ['警備鬼が出る(鬼が出るたびに10%。一度に1体まで)。海中ライトのような青白い光で見回りし、光に入ると見つかって10秒間ターゲットされ、ほかの鬼をすり抜けて黒い鬼と同じ速さで追ってくる。ターゲットマークが消えるまで逃げ切るとライトが消えて普通の鬼に戻る', '落とし穴が2か所。ふたに乗って離れると開き、通った鬼をまとめて落とす(自分が落ちても確保)。一度使うと40秒使えない'],
       cyber: ['瞬間移動の鬼(ピンク)が出る(鬼が出るたびに10%。一度に1体まで)。少し離れると5秒に1回、逃走者の進む先を読んで、行く手へ瞬間移動して回り込んでくる。飛ぶ先は0.7秒前にピンクの円で予告される。速さは赤い鬼と同じ', '落とし穴が2か所(使うと40秒使えない)', 'ワープポイントが2つ。触れるともう一方へ飛ぶ。一度使うと1分30秒使えない'],
       shadow: ['影分身ダッシュが自動で使える。ダッシュした場所に影の分身が残り、近くの鬼が分身を追う', '落とし穴が2か所(使うと40秒使えない)', '先回りの鬼(黄色)は近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる。建物の影に入っても追ってくる'],
@@ -14604,7 +14662,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <section><h3>拾えるもの</h3>${li([`爆弾の箱: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
       ${`<section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
         ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, one || route === 'fuse'), one ? '鬼はLv1から始まり、1分でLv15、2分でLv25になる。第5層を抜けて1周すると、Lv30まで1秒に1つずつ上がる。逃走者も鬼に合わせて速くなる' : '鬼はLv1から始まり、1分でLv15、2分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>`}
-      <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', one ? '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる(第5層は3体)' : '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.1秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者の1.5倍の速さでまっすぐ飛び、交差点で逃走者が見えたらそちらへ曲がる(1回まで)。見えなければまっすぐ進み、壁に当たるか5秒で弾けて消える。当たると10秒間巨大化し、捕まる距離が1.8倍に(バリアは球では減らない。爆弾やランチャーで球を消せる)' + '。マップに1体はいるように出てくる', one ? '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる(第5層は3体。黒い鬼はこれより増えない)' : '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', one ? '' : '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
+      <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', one ? '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる(第5層は3体)。1周すると3体(宇宙は4体)、2周すると4体(宇宙は5体)' : '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', '最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.1秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者の1.5倍の速さでまっすぐ飛び、交差点で逃走者が見えたらそちらへ曲がる(1回まで)。見えなければまっすぐ進み、壁に当たるか5秒で弾けて消える。当たると10秒間巨大化し、捕まる距離が1.8倍に(バリアは球では減らない。爆弾やランチャーで球を消せる)' + '。マップに1体はいるように出てくる', one ? '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる(第5層は3体。黒い鬼はこれより増えない)' : '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', '4分から: バリア鬼(爆発に1回耐える)が、マップに必ず2体はいるように出てくる', one ? '' : '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
       <section><h3>時間で変わること</h3>${li(['50秒から毎分: 通路か広場が2か所ふさがり、建物が2か所削れて道になる(マップ4は1か所ずつ。赤と水色に光って予告)', 'ふさがる道は10秒前から赤く点滅(最後の3秒は速く点滅)。10秒の間に逃走者が通り抜けると、その場でふさがる。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前に道になり、10秒間は水色の加速レーン(逃走者だけ速くなる。最後の3秒は速く点滅)。通り抜けると水色は消え、ふつうの道になる', one ? '' : '1分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく。マップ1にいる間だけ', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
       <section><h3>${one ? 'マップ2(どの色でも)' : `今週のマップ(${weekMapName()})`}</h3>${li([...(one ? own0.cyber.filter(x => !/^瞬間移動/.test(x)) : own), '加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'])}</section>
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
