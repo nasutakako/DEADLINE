@@ -14683,7 +14683,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     misOpen = false; $('misPanel').hidden = true;
     if (step === 'item') { spSel(spItem); misList(); }
     $('spGoBtn').textContent = practice ? '難易度選択へ' : 'スタート'; if (practice) $('spBackBtn').textContent = 'マップ選択へ戻る';
-    $('spPrevBtn').style.display = practice ? 'none' : '';   // (練習場: the one way back, マップ選択へ戻る)
+    $('spPrevBtn').style.display = practice ? 'none' : '';
+    $('spBackBtn').classList.toggle('toright', !practice);   // (練習場: マップ選択へ戻る right beside 難易度選択へ)   // (練習場: the one way back, マップ選択へ戻る)
     sc.scrollTop = 0; const c = sc.querySelector('.card'); if (c) c.scrollTop = 0;
     if (step === 'map') fitStandby();
   }
