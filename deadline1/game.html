@@ -5180,7 +5180,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const RK = { rk_red: { A: [255, 70, 55], B: [195, 15, 60], g: '#0c0607', r: ['#1a0c0e', '#140a0b'], b: [22, 10, 12, 10, 6, 8] },   // (each look's second colour: its own mixed with red, as the blue's purple is — red with red: crimson)
       rk_green: { A: [40, 255, 150], B: [150, 110, 40], g: '#050c08', r: ['#0c1a12', '#09140e'], b: [10, 22, 15, 7, 11, 8] },   // (green with red: a dark ochre brown)
       rk_blue: { A: [0, 229, 255], B: [255, 43, 214], g: '#070a14', r: ['#0b1124', '#090e1c'], b: [12, 15, 32, 8, 8, 14] },   // (2-2's blue neon, as it was)
-      rk_mag: { A: [255, 43, 214], B: [255, 40, 110], g: '#0a0710', r: ['#170d1e', '#120a18'], b: [20, 12, 26, 9, 7, 11] },   // (magenta with red: rose)
+      rk_mag: { A: [255, 43, 214], B: [255, 110, 185], g: '#0a0710', r: ['#170d1e', '#120a18'], b: [20, 12, 26, 9, 7, 11] },   // (magenta with pink, apart from 宇宙's red)
       rk_mag0: { A: [255, 43, 214], B: [255, 70, 70], g: '#04020a', r: ['#090514', '#070410'], b: [8, 5, 18, 5, 3, 9], space: true },   // (the earlier magenta and red)
       rk_black: { A: [178, 180, 188], B: [120, 14, 26], glow: [255, 25, 45], g: '#1c1d20', r: ['#2a2b2f', '#232427'], b: [48, 49, 53, 14, 14, 15], shade: true } }[look] || null;   // (第3層: grey — grey streets, grey blocks edged in light grey or red-black, the red warning glow, and each block's shadow on the street)
     const A = RK ? RK.A : blk ? [200, 200, 200] : mapStage() >= 3 ? [255, 43, 214] : [0, 229, 255], B = RK ? RK.B : blk ? [110, 110, 110] : mapStage() >= 3 ? [255, 70, 70] : [255, 43, 214];
@@ -6162,7 +6162,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         ctx.restore();
       }
       const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * kx);
-      g.addColorStop(0, `rgba(255,43,214,${0.06 * fade * q.w})`); g.addColorStop(1, 'rgba(255,40,110,0)');
+      g.addColorStop(0, `rgba(255,43,214,${0.06 * fade * q.w})`); g.addColorStop(1, 'rgba(255,110,185,0)');
       ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(cx - R * kx, cy - R * kx, 2 * R * kx, 2 * R * kx); ctx.globalCompositeOperation = 'source-over';
     }
     ctx.restore();
