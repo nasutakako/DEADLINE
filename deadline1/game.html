@@ -7027,6 +7027,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the rank race: every 2 min an exit opens on the right edge for 30 s (no key). Through it, the next map of this week's
   // order, coming in at the left edge on the same street; every oni gone, the next "!" HOP_QUIET s on
   const HOP_EVERY = 120, HOP_OPEN = 15, HOP_SOON = 5, HOP_QUIET = 5, HOP_INV = 2, HOP_SHOW = 0.9;
+  // (the exit's way out of the map, and whether the runner is in it: past the middle of its edge tile, going out)
+  const exitDir = () => exitSide === 'r' ? [1, 0] : exitSide === 'l' ? [-1, 0] : exitSide === 't' ? [0, -1] : [0, 1];
+  const exitThrough = () => { const [dx, dy] = exitDir(), ox = P.x - (exitX + 0.5), oy = P.y - (exitY + 0.5);
+    return ox * dx + oy * dy > 0 && Math.abs(ox * dy - oy * dx) < 0.55 * reachK(); };
   let hopShow = null, hopWhite = 0;   // (through the exit: all still while the runner shrinks away in three blinking steps (HOP_SHOW s); then the old town bursts into the new)
   const hopScale = () => hopShow ? Math.max(0, 1 - (1 / 3) * (Math.floor(hopShow.k / 0.3) + Math.min(1, (hopShow.k % 0.3) / 0.12))) : 1;
   let hopN = 0, hopAt = -1, hopFx = null, hopT = -1;   // (hopT: when the runner last went through the exit)
@@ -7042,7 +7046,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const oniPal = e => e.shoot ? METAL.oni : e.shade || e.shLook ? METAL.shade : e.bomber ? METAL.bomber : e.blink ? METAL.blink : e.black ? METAL.black : e.amb ? METAL.amb : METAL.oni;
   function popAt(x, y, cols, n, v0, v1, fd = 0.9) { for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI * 2, v = v0 + Math.random() * (v1 - v0); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1.1 + Math.random() * 0.6, c: cols[k % cols.length], up: 1, fd }); } }
   function doHop() {
-    const y = exitY, next = townBase || mapSkin, seed = (Math.random() * 4294967296) >>> 0;   // (the same map: another of its looks, new streets)
+    const y = exitY, ex = exitX, es = exitSide, next = townBase || mapSkin, seed = (Math.random() * 4294967296) >>> 0;   // (the same map: another of its looks, new streets)
     hopN++; hopT = t; shadeLen = SHADE_SHORT; exitOpen = false; exitY = -1; keyPos = null;
     booms = []; mines = []; rockets = []; beams = []; zaps = []; fxp = []; sparks = []; items = []; decoys = []; orbs = []; P.trail = []; P.ddAt = null;
     for (const o of seals) if (o.on) o.tiles = [];
@@ -7066,8 +7070,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (const [x, yy, col] of olds) popAt(x, yy, [col, '#ffffff', col], 8, 2, 9, 0.55);
     for (const [x, yy, pal] of oldOni) popAt(x, yy, [pal[0], pal[1], pal[0]], 24, 1.5, 6.5);
     noise(0.5, 0.06); tone(70, 0.8, 'sawtooth', 0.08, 30); tone(140, 0.4, 'square', 0.04, 60);
-    // in at the left edge, on the same street (or the nearest open tile to it)
-    P.x = 0.5; P.y = y + 0.5; if (!walk(0, y)) { const n = nearOpen(0.5, y + 0.5); P.x = n.x; P.y = n.y; }
+    // in at the opposite edge, on the same street (or the nearest open tile to it)
+    { const ix = es === 'r' ? 0 : es === 'l' ? COLS - 1 : ex, iy = es === 't' ? ROWS - 1 : es === 'b' ? 0 : y;
+      P.x = ix + 0.5; P.y = iy + 0.5; if (!walk(ix, iy)) { const n = nearOpen(ix + 0.5, iy + 0.5); P.x = n.x; P.y = n.y; } }
     P.vx = P.vy = 0; P.inv = Math.max(P.inv, HOP_INV); P.ambT = null; P.warpAway = null; P.bigT = 0;
     flow(Math.floor(P.x), Math.floor(P.y));
     shake = reduceMotion ? 0 : Math.max(shake, 0.6);
@@ -7469,7 +7474,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let pads = [];
   const PAD_COOL = 25, BOOSTPAD_R = 0.42;
   const WARP_HOLD = 0.08, WARP_COOL = 90, WARP_R = 0.46;   // (touching it is enough now, a dash too; WARP_HOLD only draws the ring)
-  let stageN = 1, total = 0, exitY = -1, exitOpen = false, keyPos = null, hasKey = false, bag = [], beams = [];
+  let stageN = 1, total = 0, exitY = -1, exitX = 0, exitSide = 'r', exitOpen = false, keyPos = null, hasKey = false, bag = [], beams = [];
   const input = { keys: new Set(), stick: null, hover: null };
 
   function newGame(n = 1, item) {
@@ -7837,7 +7842,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (t >= exitAt() && !exitOpen && (stageN < 3 || storyExit()) && !tut) {  // the weekly ranking and the survival nights have no way out
       // the exit opens on the right edge, on one of the streets that reach it
       const rows = []; for (let y = riverOn ? 8 : 4; y < ROWS - 1; y += 4) rows.push(y);   // (4-3: not across the river)
-      exitY = rows[Math.floor(Math.random() * rows.length)];
+      exitY = rows[Math.floor(Math.random() * rows.length)]; exitX = COLS - 1; exitSide = 'r';
       exitOpen = true; alarmAt = t; P.exitWaves = 0; P.exitLv = oniLvNow(); klaxon(3, 0.03); shake = reduceMotion ? 0 : Math.max(shake, 0.2);
       const kp = randomRoad(8); keyPos = { x: kp.x, y: kp.y };
       tone(523, 0.1, 'square', 0.05); setTimeout(() => tone(659, 0.1, 'square', 0.05), 110); setTimeout(() => tone(784, 0.2, 'square', 0.05), 220);
@@ -7847,8 +7852,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (hopRun()) {
       const k = Math.floor(t / HOP_EVERY);
       if (!exitOpen && k >= 1 && t - k * HOP_EVERY < HOP_OPEN && hopAt !== k * HOP_EVERY && !(prOn() && !prExit)) {
-        const rows = []; for (let y = riverOn ? 8 : 4; y < ROWS - 1; y += 4) if (walk(COLS - 1, y)) rows.push(y);
-        if (rows.length) { exitY = rows[Math.floor(Math.random() * rows.length)]; exitOpen = true; hasKey = true; hopAt = k * HOP_EVERY;
+        // (ランクレース and 練習場: on any of the four edges where a street meets it, at random among those well away from the runner)
+        const cs = [], ok = (x, y) => walk(x, y) && !(riverOn && y >= 3 && y <= 6);
+        for (let y = 0; y < ROWS; y += 4) { if (ok(COLS - 1, y)) cs.push([COLS - 1, y, 'r']); if (ok(0, y)) cs.push([0, y, 'l']); }
+        for (let x = 0; x < COLS; x += 4) { if (ok(x, 0)) cs.push([x, 0, 't']); if (ok(x, ROWS - 1)) cs.push([x, ROWS - 1, 'b']); }
+        const dd = c => Math.hypot(c[0] + 0.5 - P.x, c[1] + 0.5 - P.y), far = Math.max(0, ...cs.map(dd)), rows = cs.filter(c => dd(c) >= far * 0.6);
+        if (rows.length) { const c = rows[Math.floor(Math.random() * rows.length)]; exitX = c[0]; exitY = c[1]; exitSide = c[2]; exitOpen = true; hasKey = true; hopAt = k * HOP_EVERY;
           tone(523, 0.1, 'square', 0.05); setTimeout(() => tone(784, 0.1, 'square', 0.05), 110); setTimeout(() => tone(1047, 0.2, 'square', 0.05), 220); }
       }
       if (exitOpen && t >= hopAt + HOP_OPEN) { exitOpen = false; exitY = -1; tone(300, 0.2, 'square', 0.04, 150);
@@ -8039,7 +8048,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       keyPos = null; hasKey = true; flash = Math.max(flash, 0.2);
       tone(1047, 0.08, 'square', 0.05); setTimeout(() => tone(1319, 0.08, 'square', 0.05), 80); setTimeout(() => tone(1568, 0.16, 'square', 0.05), 160);
     }
-    if (!air && exitOpen && hasKey && P.x > COLS - 0.5 && Math.abs(P.y - (exitY + 0.5)) < 0.55 * reachK()) { if (hopRun() && practice) { prClear(); return; } if (hopRun()) { hopShow = { k: 0, y: exitY }; flash = 0; P.vx = P.vy = 0; for (let k = 0; k < 3; k++) tn(880 * Math.pow(0.78, k), 0.09, 'square', 0.05, 700 * Math.pow(0.78, k), k * 0.3); return; } stageClear(); return; }
+    if (!air && exitOpen && hasKey && exitThrough()) { if (hopRun() && practice) { prClear(); return; } if (hopRun()) { hopShow = { k: 0, y: exitY }; flash = 0; P.vx = P.vy = 0; for (let k = 0; k < 3; k++) tn(880 * Math.pow(0.78, k), 0.09, 'square', 0.05, 700 * Math.pow(0.78, k), k * 0.3); return; } stageClear(); return; }
 
     for (const it of items) if (!air && Math.hypot(it.x - P.x, it.y - P.y) < ITEM_GRAB * reachK() && (it.rk || P.stock < mineMax())) {
       it.taken = true;
@@ -11216,16 +11225,19 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ctx.strokeStyle = '#ffd740'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(COLS - 0.5, ey - 0.08, 0.08, Math.PI, 0); ctx.stroke();
     }
     if (exitOpen && hasKey) {
-      const ey = exitY + 0.5, pulse = 0.5 + 0.5 * Math.sin(now * 6);
-      const eg2 = ctx.createRadialGradient(COLS - 0.2, ey, 0, COLS - 0.2, ey, 2.2);
+      // (drawn as on the right edge, turned to face out of whichever edge it is on)
+      const pulse = 0.5 + 0.5 * Math.sin(now * 6), [dx, dy] = exitDir();
+      ctx.save(); ctx.translate(exitX + 0.5, exitY + 0.5); ctx.rotate(Math.atan2(dy, dx));
+      const eg2 = ctx.createRadialGradient(0.3, 0, 0, 0.3, 0, 2.2);
       eg2.addColorStop(0, `rgba(93,255,158,${0.45 + 0.25 * pulse})`); eg2.addColorStop(1, 'rgba(93,255,158,0)');
-      ctx.fillStyle = eg2; ctx.fillRect(COLS - 2.4, ey - 2.2, 2.4, 4.4);
-      ctx.fillStyle = '#5dff9e'; ctx.fillRect(COLS - 0.16, ey - 0.5, 0.16, 1);
+      ctx.fillStyle = eg2; ctx.fillRect(-1.9, -2.2, 2.4, 4.4);
+      ctx.fillStyle = '#5dff9e'; ctx.fillRect(0.34, -0.5, 0.16, 1);
       ctx.strokeStyle = `rgba(93,255,158,${0.5 + 0.5 * pulse})`; ctx.lineWidth = 0.08;
       for (let k = 0; k < 3; k++) {
-        const ax = COLS - 1.6 + k * 0.4 + ((now * 1.2) % 0.4);
-        ctx.beginPath(); ctx.moveTo(ax, ey - 0.25); ctx.lineTo(ax + 0.22, ey); ctx.lineTo(ax, ey + 0.25); ctx.stroke();
+        const ax = -1.1 + k * 0.4 + ((now * 1.2) % 0.4);
+        ctx.beginPath(); ctx.moveTo(ax, -0.25); ctx.lineTo(ax + 0.22, 0); ctx.lineTo(ax, 0.25); ctx.stroke();
       }
+      ctx.restore();
     }
 
     // player
@@ -11548,7 +11560,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (playing && P) {
       const toB = BARRIER_AT - t, toE = exitAt() - t;
       const soon = hopRun() && !exitOpen && !(prOn() && !prExit) && t >= HOP_EVERY - HOP_SOON && HOP_EVERY - (t % HOP_EVERY) <= HOP_SOON ? Math.ceil(HOP_EVERY - (t % HOP_EVERY)) : 0;
-      if (hopRun() && exitOpen) { const n = Math.max(0, Math.ceil(hopAt + HOP_OPEN - t)); ui.goal.textContent = `${SN} ・ 出口へ → あと${n}秒`; ui.goal.className = 'label goal exit'; }
+      if (hopRun() && exitOpen) { const n = Math.max(0, Math.ceil(hopAt + HOP_OPEN - t)); ui.goal.textContent = `${SN} ・ 出口へ あと${n}秒`; ui.goal.className = 'label goal exit'; }
       else if (soon) { ui.goal.textContent = `${SN} ・ まもなく出口 ${soon}`; ui.goal.className = 'label goal exit'; }
       else if (stageN >= 3 && !storyExit()) { ui.goal.textContent = `${SN} ・ 次の補給まで ${fmt(Math.max(0, (P.nextR ?? BARRIER_AT) - t)).slice(0, 5)}`; ui.goal.className = 'label goal'; }
       else if (exitOpen && !hasKey) { ui.goal.textContent = `${SN} ・ 鍵を拾え`; ui.goal.className = 'label goal key'; }
