@@ -7709,6 +7709,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const PR_LATE = 90;   // (練習場 1:30: the top level, the second song, the layer's late look)
   const prCleared = lk => !!(records.prClear && records.prClear[lk]);
   const prHardDone = lk => !!(records.prHard && records.prHard[lk]);   // (難しい cleared on that map: its own ★100, once)
+  // 出口なし opens per difficulty: that map cleared through its exit on that difficulty (records.prDC, keys like blue2).
+  // (clears from before: 易しい and 普通 both counted for a map cleared at all, 難しい from its own record)
+  const prDC = () => { if (!records.prDC) { const o = {}; for (const lk in (records.prClear || {})) o[lk + '0'] = o[lk + '1'] = 1; for (const lk in (records.prHard || {})) o[lk + '2'] = 1; records.prDC = o; } return records.prDC; };
+  const prExitCan = (lk, d) => !!prDC()[lk + d];
   let prGain = 0, prAdGain = 0;   // (the ad doubles the first-clear ★100 only, never the 難しい one)
   const waveSpd = L => L <= WAVE_MAXLV ? Math.min(WAVE_TOP, 3.05 + (L - 1) * WAVE_STEP) : Math.min(OVER_TOP, WAVE_TOP + (L - WAVE_MAXLV) * OVER_STEP);
   let waveLvN = 0;   // (waves queued so far this run)
@@ -8333,6 +8337,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ui.time.classList.remove('exitT', 'pop');
     bgmStop(); state = 'clear'; input.stick = null;
     const lk = rkLook() || prLk, first = !prCleared(lk), hard = prDiff === 2 && !prHardDone(lk);
+    prDC()[lk + prDiff] = 1;
     records.prClear = Object.assign(records.prClear || {}, { [lk]: 1 });
     if (prDiff === 2) records.prHard = Object.assign(records.prHard || {}, { [lk]: 1 });
     prGain = (first ? PR_STAR : 0) + (hard ? PR_STAR : 0); prAdGain = first ? PR_STAR : 0;
@@ -14941,11 +14946,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (prStep === 'map') { const th = prMakeThumbs(); fill($('prTimes'), RK_ORDER.map(lk => [lk, RK_NAME[lk], prCleared(lk) && prHardDone(lk) ? 'クリア済み' : prCleared(lk) ? `難しいクリア ★${PR_STAR}` : `初回クリア ★${PR_STAR}\n難しいクリア ★${PR_STAR}`, th[lk]]), prLk, v => { prLk = v; }); }
     else {
       fill($('prDiffs'), PR_DIFF.map(([n, , d], i) => [i, n, d]), prDiff, v => { prDiff = v; });
-      const can = prCleared(prLk); if (!can) prExit = true;
+      const can = prExitCan(prLk, prDiff); if (!can) prExit = true;
       $('prExitLab').hidden = $('prExits').hidden = false;
       fill($('prExits'), [[true, '出口あり', '2分で開く出口を抜けるとクリア'], [false, '出口なし', '捕まるまで逃げ続ける']], prExit, v => { prExit = v; });
       if (!can) { const lb = $('prExits').children[1]; lb.classList.add('locked'); lb.querySelector('b').textContent = '🔒 出口なし'; lb.querySelector('small').remove();
-        const nt = document.createElement('small'); nt.className = 'prlock'; nt.textContent = '出口ありクリアで解放'; lb.append(nt);
+        const nt = document.createElement('small'); nt.className = 'prlock'; nt.textContent = `${PR_DIFF[prDiff][0]}の出口ありクリアで解放`; lb.append(nt);
         lb.replaceWith(lb.cloneNode(true)); $('prExits').children[1].addEventListener('click', () => { initAudio(); tone(196, 0.12, 'square', 0.04); }); }   // (locked: no pick, a low note)
     }
     $('prGoBtn').textContent = prStep === 'map' ? 'アイテム選択へ' : 'スタート';
