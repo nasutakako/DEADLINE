@@ -11602,7 +11602,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       else if (soon) { ui.goal.textContent = `${SN} ・ まもなく出口 ${soon}`; ui.goal.className = 'label goal exit'; }
       else if (stageN >= 3 && !storyExit()) { ui.goal.textContent = `${SN} ・ 次の補給まで ${fmt(Math.max(0, (P.nextR ?? BARRIER_AT) - t)).slice(0, 5)}`; ui.goal.className = 'label goal'; }
       else if (exitOpen && !hasKey) { ui.goal.textContent = `${SN} ・ 鍵を拾え`; ui.goal.className = 'label goal key'; }
-      else if (exitOpen) { ui.goal.textContent = `${SN} ・ 出口へ →`; ui.goal.className = 'label goal exit'; }
+      else if (exitOpen) { ui.goal.textContent = `${SN} ・ 出口へ`; ui.goal.className = 'label goal exit'; }
       else if (stageN === 3) { ui.goal.textContent = `${SN} ・ 出口まで ${fmt(toE).slice(0, 5)}`; ui.goal.className = 'label goal'; }
       else if (toB > 0) { ui.goal.textContent = `${SN} ・ 補給まで ${fmt(toB).slice(0, 5)}`; ui.goal.className = 'label goal'; }
       else { ui.goal.textContent = `${SN} ・ 出口まで ${fmt(toE).slice(0, 5)}`; ui.goal.className = 'label goal barrier'; }
@@ -13027,7 +13027,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { sl: true, say: '光に入ると[10秒間ターゲット]され、|速く追いかけてくる。光に入ってみよう', set: () => { if (!tut.oni.some(e => !e.dead)) tutOni({ search: true, at: tutSpot(4, 7) }); }, go: () => tut.oni.some(e => e.alert > 0) },
       { sl: true, say: '[ターゲットマーク]が消えるまで逃げ切ると、|普通の鬼に戻る', info: true },
       { sl: true, btn: 'mine', say: '[爆弾]で倒してみよう', set: () => { tut.refill = true; }, go: tutDown },
-      { say: '[1分]で右端に出口が開く。|[鍵]を拾って出口へ', end: true },
+      { say: '[1分]で出口が開く。|[鍵]を拾って出口へ', end: true },
     ],
     2: [
       { say: '[加速装置]を踏むと加速する。|踏んでみよう', set: tutPadPlace, go: () => tut.padUsed },
@@ -13057,18 +13057,18 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ],
     '3h': [
       { tail: true, say: '2分から毎分補給が届く', info: true },
-      { say: '[6分30秒]で右端に出口が開く。|[鍵]を拾って出口へ。初回クリアで★70', end: true },
+      { say: '[6分30秒]で出口が開く。|[鍵]を拾って出口へ。初回クリアで★70', end: true },
     ],
     '3b': [
       { tail: true, say: '2分から毎分補給が届く', info: true },
-      { say: '[6分30秒]で右端に出口が開く。|[鍵]を拾って出口へ。初回クリアで★70', end: true },
+      { say: '[6分30秒]で出口が開く。|[鍵]を拾って出口へ。初回クリアで★70', end: true },
     ],
     b1: [
       { say: '[自爆鬼](橙色)は近づくと[点滅]し、|1秒後に爆発する。巻き込まれると確保', info: true },
       { say: '点滅したら[まっすぐ円の外へ]逃げよう', info: true },
       { say: '爆弾で倒すと[誘爆]して、|まわりの鬼も吹き飛ぶ', info: true },
       { btn: 'mine', say: '点滅する前に、[爆弾]で倒してみよう', set: () => { tut.refill = true; tutOni({ bomber: true }); }, go: tutDown },
-      { say: '[1分]で右端に出口が開く。|[鍵]を拾って出口へ', end: true },
+      { say: '[1分]で出口が開く。|[鍵]を拾って出口へ', end: true },
     ],
     k1: [
       { say: '[黄色い鬼]が近づくと[影の鬼]と分裂し、|先へ回り込んで[挟み撃ち]にしてくる', info: true },
@@ -13076,11 +13076,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { btn: 'dash', say: '1-3からは[影分身ダッシュ]。|ダッシュすると[分身]が残り、鬼が釣られる', set: () => { tut.want = null; tut.hidT = null; enemies.length = 0; tut.oni = []; tut.d0 = S3.dashes; tutOni({}); }, go: () => S3.dashes > tut.d0 && tut.oni.some(e => e.decoy && !e.dead) },
       { btn: 'dash', say: '[影の鬼]が点線の道で回り込んでくる。|[光る角]で[ダッシュ]して分身を置こう', set: tutPincer, go: tutPincerGo },
       { say: '影の鬼が分身に釣られた', info: true, set: () => { P.inv = 1e9; } },
-      { say: '[1分]で右端に出口が開く。|[鍵]を拾って出口へ', end: true, set: () => { enemies.length = 0; tut.oni = []; } },
+      { say: '[1分]で出口が開く。|[鍵]を拾って出口へ', end: true, set: () => { enemies.length = 0; tut.oni = []; } },
     ],
     k3: [
       { tail: true, say: '2分から毎分補給が届く', info: true },
-      { say: '[6分30秒]で右端に出口が開く。|[鍵]を拾って出口へ', end: true },
+      { say: '[6分30秒]で出口が開く。|[鍵]を拾って出口へ', end: true },
     ],
     // 電脳都市 and 縁日通り: no new rule of their own, only the stage's times (and stage 2's lessons, the first time)
     c2: [
@@ -13098,7 +13098,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ],
     '3c': [
       { tail: true, say: '2分から毎分補給が届く', info: true },
-      { say: '[6分30秒]で右端に出口が開く。|[鍵]を拾って出口へ。初回クリアで★70', end: true },
+      { say: '[6分30秒]で出口が開く。|[鍵]を拾って出口へ。初回クリアで★70', end: true },
     ],
   };
   // the rank race's map gimmicks, taught the first time a map comes up: STAGE2's warp points; STAGE3's yellow oni
@@ -13148,7 +13148,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (!own0) own.length = 0;
     if (!own.length && !rk.length) return [];
     return [...rk, ...(own.length ? [{ say: `このマップ(${MAP_NAMES[sk][2]})の仕掛けを練習しよう`, info: true }, ...own] : []),
-      { say: sk === 'd2' || !sk ? '[2分ごと]に右端に出口が開く。[15秒以内]にくぐらないとアウト。|くぐると次のマップへ。[5マップ目]の次は1マップ目に戻る' : '[2分ごと]に右端に[鍵のいらない出口]が開く。|くぐると次のマップへ。前のマップの鬼は消える', end: true }];
+      { say: sk === 'd2' || !sk ? '[2分ごと]に出口が開く。[15秒以内]にくぐらないとアウト。|くぐると次のマップへ。[5マップ目]の次は1マップ目に戻る' : '[2分ごと]に[鍵のいらない出口]が開く。|くぐると次のマップへ。前のマップの鬼は消える', end: true }];
   }
   // after the opening: no practice straight away any more, the title with the way to the basics pointed at
   const FIRST_KEY = 'dl_first_v1';
@@ -13352,7 +13352,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ],
     1: [
       '2分経過で爆弾1個が支給される',
-      '1分で右端に出口が開く。鍵を拾ってから出口へ',
+      '1分で出口が開く。鍵を拾ってから出口へ',
       '出口が開くと鬼が一度に5体出て、30秒後からは6体',
     ],
     2: [
@@ -14817,7 +14817,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const LAYER_TXT = { home: ownOf('home'), cyber: ownOf('cyber'), shacc: ['黄色い鬼の中に、影のアクセサリーを付けた鬼がまじる(鬼が出るたびに10%。一度に1体まで)。この鬼だけが、近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる。影分身ダッシュはない'], fuse: ownOf('fuse').filter(x => !/^落とし穴/.test(x)), '': ['黒い鬼(逃走者より速い)が、マップに必ず3体はいるように出てくる'] };
     const cols = one ? ['マップの順番は毎回ランダム。ただし宇宙は必ず5マップ目。5マップ目の次は1マップ目に戻り、同じ順番で回る', ...RK_ORDER.map(c => `<b>${RK_NAME[c]}</b>: ` + LAYER_TXT[RK_ROUTE[c]].join('。'))] : [];
     $('rankInfoBody').innerHTML = `
-      <section><h3>${one ? MODE_NAME : 'ランクレース'}</h3>${li([one ? `捕まるまでの逃走時間で競う(今週と歴代のランキング)。${RK_LAYERS}つのマップを順にめぐり、${RK_LAYERS}マップ目の次は1マップ目に戻る` : '捕まるまでの逃走時間で競う', one ? '2分ごとに右端に出口が15秒だけ開く(鍵はいらない)。15秒以内にくぐらないとそこで終わり。くぐると次のマップへ。鬼は全部いなくなり、次の鬼は5秒後' : '2分ごとに右端に出口が15秒だけ開く(鍵はいらない)。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる'])}</section>
+      <section><h3>${one ? MODE_NAME : 'ランクレース'}</h3>${li([one ? `捕まるまでの逃走時間で競う(今週と歴代のランキング)。${RK_LAYERS}つのマップを順にめぐり、${RK_LAYERS}マップ目の次は1マップ目に戻る` : '捕まるまでの逃走時間で競う', one ? '2分ごとに出口が15秒だけ開く(鍵はいらない)。15秒以内にくぐらないとそこで終わり。くぐると次のマップへ。鬼は全部いなくなり、次の鬼は5秒後' : '2分ごとに出口が15秒だけ開く(鍵はいらない)。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる'])}</section>
       ${one ? `<section><h3>マップごとの名前と出てくる鬼</h3>${li(cols)}</section>` : ''}
       <section><h3>補給</h3>${li(['2分から毎分届く: 爆弾2個', `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
       <section><h3>拾えるもの</h3>${li([`爆弾の箱: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
@@ -14839,9 +14839,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const mmss = sec => `${Math.floor(sec / 60)}分${sec % 60 ? sec % 60 + '秒' : ''}`;
     const prize = STORY_PRIZE[route];
     const head = n === 4 ? `生存課題 ${daily ? daily.name : ''} ・ ${mapName(ms)}` : `ステージ${n} ${mapName(n)}`;
-    const goal = n === 1 ? [`${mmss(EXIT_AT)}で右端に出口が開く。マップに落ちる鍵を拾って出口から脱出`, 'クリアでステージ2が解放']
-      : n === 2 ? [`${mmss(EXIT_AT2)}で右端に出口が開く。鍵を拾って出口から脱出`, 'クリアでステージ3が解放']
-      : n === 3 ? [`${mmss(STORY_EXIT)}で右端に出口が開く。鍵を拾って出口から脱出`, MAP_CHOICE ? `初回クリアで★${FIRST_STARS[3]}` + (STORY_NOTE[route] ? '・' + STORY_NOTE[route].replace(/^クリアで/, '') : '') : '']
+    const goal = n === 1 ? [`${mmss(EXIT_AT)}で出口が開く。マップに落ちる鍵を拾って出口から脱出`, 'クリアでステージ2が解放']
+      : n === 2 ? [`${mmss(EXIT_AT2)}で出口が開く。鍵を拾って出口から脱出`, 'クリアでステージ3が解放']
+      : n === 3 ? [`${mmss(STORY_EXIT)}で出口が開く。鍵を拾って出口から脱出`, MAP_CHOICE ? `初回クリアで★${FIRST_STARS[3]}` + (STORY_NOTE[route] ? '・' + STORY_NOTE[route].replace(/^クリアで/, '') : '') : '']
       : ['出口は開かない。捕まるまで逃げ続ける', '疾風の夜・先回りの夜・鉄壁の夜の3種類が日替わりで登場', 'マップは解放済みのマップからランダムに選ばれる', '1日10個のミッションがあり、1つ達成ごとに★1'];
     const supply = n === 1 ? ['2分: 爆弾1個'] : n === 2 ? ['2分: 爆弾1個', '3分: 爆弾2個', '4分: 爆弾2個'] : ['2分から毎分届く: 爆弾2個'];
     const waves = n === 1 ? [['0:00', '2体']]
@@ -14944,7 +14944,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ui.title.hidden = true; ui.over.hidden = true; ui.clear.hidden = true; ui.pause.hidden = true;
     $('spMis').hidden = true; $('spMaps').hidden = true;
     $('spKicker').textContent = MODE_NAME; bestLine('spBest', 3); rkStat(); $('spRankBtn').hidden = false; $('spTestBtn').hidden = $('spTest2Btn').hidden = $('spTest3Btn').hidden = $('spTest4Btn').hidden = !ART_ONLY; for (let k = 1; k <= 4; k++) $('spTry' + k).hidden = true; $('spMapSel').hidden = true; testSkin = null; testLate = 0;
-    $('spMsg').textContent = `${MODE_NAME}。${RK_LAYERS}つのマップをめぐる。\n・捕まるまでの逃走時間を世界と競う\n・2分ごとに右端に出口が開く。15秒以内にくぐらないとアウト`;
+    $('spMsg').textContent = `${MODE_NAME}。${RK_LAYERS}つのマップをめぐる。\n・捕まるまでの逃走時間を世界と競う\n・2分ごとに出口が開く。15秒以内にくぐらないとアウト`;
     $('startPickScreen').hidden = false;
     mono('spMono', 3, 'standby');
     fitStandby();
