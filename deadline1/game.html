@@ -1503,6 +1503,13 @@ html body.arcadeui .controls, html body.arcadeui:not(.ontitle):not(.picking) .co
 html body.dragonui:not(.ontitle):not(.picking) .controls::before { content: none !important; }
 html body.arcadeui .controls .act { width: 34% !important; }
 html body.dragonui:not(.ontitle):not(.picking) .controls .act { width: 35% !important; }
+/* (the arcade and dragon panels alike: four buttons of one size, the top pair a little right of the bottom pair, a clear gap
+   between every ring at any width: centres 45% apart for a 33% button) */
+html body.arcadeui:not(.zz1):not(.zz2):not(.zz3) .controls .act { width: 33% !important; }
+html body.arcadeui:not(.zz1):not(.zz2):not(.zz3) .controls .dash { left: 23% !important; top: 74% !important; } html body.arcadeui:not(.zz1):not(.zz2):not(.zz3) .controls .mine { left: 68% !important; top: 74% !important; }
+html body.arcadeui:not(.zz1):not(.zz2):not(.zz3) .controls .rkb { left: 32% !important; top: 22% !important; } html body.arcadeui:not(.zz1):not(.zz2):not(.zz3) .controls .barb { left: 77% !important; top: 22% !important; }
+html body.arcadeui.swap:not(.zz1):not(.zz2):not(.zz3) .controls .dash { left: 77% !important; } html body.arcadeui.swap:not(.zz1):not(.zz2):not(.zz3) .controls .mine { left: 32% !important; }
+html body.arcadeui.swap:not(.zz1):not(.zz2):not(.zz3) .controls .rkb { left: 68% !important; } html body.arcadeui.swap:not(.zz1):not(.zz2):not(.zz3) .controls .barb { left: 23% !important; }
 /* (spread to fit them: the top pair to the right of the bottom pair as before, a clear gap between all four) */
 html body.arcadeui .controls .dash { left: 18.5% !important; top: 70% !important; } html body.arcadeui .controls .mine { left: 58.5% !important; top: 70% !important; }
 html body.arcadeui .controls .rkb { left: 41.5% !important; top: 19% !important; } html body.arcadeui .controls .barb { left: 81.5% !important; top: 19% !important; }
@@ -1843,7 +1850,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <p class="mono" id="rMono" hidden></p>
       <div class="score"><span class="label" id="rScoreLabel">逃走時間</span><b id="rScore">0:00.0</b><em id="rRank"></em></div>
       <div class="result">
-        <div><span class="label">到達</span><b id="rCount">1</b></div>
+        <div><span class="label" id="rCountLab">到達</span><b id="rCount">1</b></div>
         <div><span class="label">撃破</span><b id="rKills">0体</b></div>
         <div><span class="label">阻止</span><b id="rTime">0回</b></div>
         <div><span class="label">ベスト</span><b id="rBest">0.0秒</b></div>
@@ -8748,7 +8755,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('rRank').textContent = rankText(stageN, rank);
     $('rTime').textContent = (P && P.stompN || 0) + '回';   // (阻止: the ! stamped out this run; the old 合計時間 matched the score above)
     $('rKills').textContent = kills + '体';
-    $('rCount').textContent = stageN === 4 ? '生存課題' : stageN === 3 && special ? 'スペシャル' : 'ステージ' + stageN;
+    $('rCountLab').textContent = rkLook() ? 'マップ' : '到達';   // (ランクレース and 練習場: the map caught on, by name)
+    $('rCount').textContent = rkLook() ? RK_NAME[rkLook()] : stageN === 4 ? '生存課題' : stageN === 3 && special ? 'スペシャル' : 'ステージ' + stageN;
     // ベスト: this stage's (or this race's) own best, the one 自己ベスト更新 is judged against
     const top = stageBest(ownKey), isNew = rank === 1;
     bestCell($('rBest'), top);
