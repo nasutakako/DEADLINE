@@ -328,6 +328,7 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 #prScreen #prTimes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 #prScreen #prDiffs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #prScreen #prExits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#prScreen #prTimes .pick small { white-space: pre-line; line-height: 1.35; }
 #prScreen[data-step="map"] .prdiff, #prScreen[data-step="diff"] .prmap, #prScreen .prdiff[hidden] { display: none !important; }
 #prScreen #prTimes { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding-bottom: 4px; }
 #prScreen .card { max-width: min(900px, 100%); }   /* (練習場: the card as wide as the screen lets, more maps in view) */
@@ -3222,7 +3223,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const ONI_KAGE = { fx: 'toki', tk: ['185,150,255', '105,70,180', '40,20,80'], dk: true, wisp: true };
   // ★120 or ★250; the plain-colour runner skins free (everyone has them). Skins not listed: 500円 -> ★250
   const STAR_PRICE = {
-    pad_arcade: 1000, pad_hand_k: 1000, pad_cyber: 1000, pad_dragon: 1500,
+    pad_arcade: 1000, pad_hand_k: 1000, pad_cyber: 1000, pad_dragon: 1000,
     bomb_dragon_s: 700, rk_dragon_s: 700, dash_dragon_s: 700, br_dragon_s: 700, sk_gin: 500,
     bomb_fw: 250, bomb_comic: 250, bomb_energy: 500, bomb_energy_r: 500, bomb_energy_b: 500, bomb_dragon: 700, bomb_big: 250, bomb_emp: 250, bomb_ice: 250, bomb_grav: 120, bomb_hole: 250,
     rk_laser: 120, rk_ice: 250, rk_plasma: 250, rk_comic: 250, rk_energy: 500, rk_energy_r: 500, rk_energy_y: 500, rk_dragon: 700,
@@ -4061,7 +4062,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if ($('adClose').disabled || !adRun) return;
     if (adRun.n < adRun.of) return;
     if (adRun.cont) { adRun = null; $('adScreen').hidden = true; contRevive(); return; }
-    if (adRun.prx) { adRun = null; $('adScreen').hidden = true; if (!prAdOk) return; prAdOk = false; starW().e += PR_STAR; saveRecords(); $('prAdRow').hidden = true; $('cMsg').textContent = `広告ボーナス ★${PR_STAR}。合計 ★${PR_STAR * 2}を獲得した。所持 ★${starHave()}`; tone(1568, 0.07, 'triangle', 0.05); setTimeout(() => tone(2093, 0.14, 'triangle', 0.05), 90); return; }
+    if (adRun.prx) { adRun = null; $('adScreen').hidden = true; if (!prAdOk) return; prAdOk = false; starW().e += prAdGain; saveRecords(); $('prAdRow').hidden = true; $('cMsg').textContent = `広告ボーナス ★${prAdGain}。合計 ★${prGain + prAdGain}を獲得した。所持 ★${starHave()}`; tone(1568, 0.07, 'triangle', 0.05); setTimeout(() => tone(2093, 0.14, 'triangle', 0.05), 90); return; }
     const k = adRun.k; adRun = null;
     if (k === 3) lifeData.ad3Day = todayKey();
     $('adScreen').hidden = true; lifeGive(k); $('lifeMsg').textContent = `${k}回復した!`;
@@ -7707,6 +7708,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const prOn = () => practice && rankRun && stageN === 3 && !tut;
   const PR_LATE = 90;   // (練習場 1:30: the top level, the second song, the layer's late look)
   const prCleared = lk => !!(records.prClear && records.prClear[lk]);
+  const prHardDone = lk => !!(records.prHard && records.prHard[lk]);   // (難しい cleared on that map: its own ★100, once)
+  let prGain = 0, prAdGain = 0;   // (the ad doubles the first-clear ★100 only, never the 難しい one)
   const waveSpd = L => L <= WAVE_MAXLV ? Math.min(WAVE_TOP, 3.05 + (L - 1) * WAVE_STEP) : Math.min(OVER_TOP, WAVE_TOP + (L - WAVE_MAXLV) * OVER_STEP);
   let waveLvN = 0;   // (waves queued so far this run)
   const RANK_LV0 = 10;   // (ノーギミック: the oni start at Lv10, about the runner's own pace, not Lv1; the rank race at the top, Lv25)
@@ -8329,17 +8332,20 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function prClear() {
     ui.time.classList.remove('exitT', 'pop');
     bgmStop(); state = 'clear'; input.stick = null;
-    const lk = rkLook() || prLk, first = !prCleared(lk);
+    const lk = rkLook() || prLk, first = !prCleared(lk), hard = prDiff === 2 && !prHardDone(lk);
     records.prClear = Object.assign(records.prClear || {}, { [lk]: 1 });
-    if (first) starW().e += PR_STAR;
+    if (prDiff === 2) records.prHard = Object.assign(records.prHard || {}, { [lk]: 1 });
+    prGain = (first ? PR_STAR : 0) + (hard ? PR_STAR : 0); prAdGain = first ? PR_STAR : 0;
+    if (prGain) starW().e += prGain;
     saveRecords();
     $('cKicker').textContent = '練習場 CLEAR';
     $('cScoreLabel').textContent = `練習場 ${RK_NAME[lk]} 逃走時間`; $('cScore').textContent = fmtTime(t); $('cRank').textContent = '';
     $('cTime').textContent = RK_NAME[lk]; $('cNextLab').textContent = '難易度'; $('cKills').textContent = kills + '体'; $('cTotal').textContent = (P && P.stompN || 0) + '回'; $('cNext').textContent = PR_DIFF[prDiff][0]; $('cNext').className = '';
     $('cMono').hidden = true; $('cTitles').hidden = true; $('clearPicks').hidden = true; $('cShare').closest('.sharerow').hidden = true;
     $('cMsg').classList.add('story');
-    $('cMsg').textContent = first ? `初回クリア報酬 ★${PR_STAR}を獲得した。所持 ★${starHave()}` : 'このマップの初回クリア報酬は受け取り済み';
-    prAdOk = first; $('prAdRow').hidden = !first; $('prAdBtn').textContent = `広告を見て★2倍(+${PR_STAR})`;
+    const what = [first && '初回クリア', hard && '難しいクリア'].filter(Boolean).join('と');
+    $('cMsg').textContent = prGain ? `${what}の報酬 ★${prGain}を獲得した。所持 ★${starHave()}` : 'このマップの報酬は受け取り済み';
+    prAdOk = prAdGain > 0; $('prAdRow').hidden = !prAdOk; $('prAdBtn').textContent = hard ? `広告を見て初回クリア報酬★2倍(+${prAdGain})` : `広告を見て★2倍(+${prAdGain})`;
     $('againBtn').textContent = '練習場へ';
     tone(523, 0.1, 'square', 0.05); setTimeout(() => tone(659, 0.1, 'square', 0.05), 110); setTimeout(() => tone(1047, 0.3, 'square', 0.05), 220);
     ui.clear.hidden = false; celebrate('clear', false); fitResultSoon(ui.clear);
@@ -14932,7 +14938,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       b.addEventListener('click', () => { if (state !== 'prlist') return; tap(); pick(v); const sc = $('prTimes').scrollLeft; openPractice(); $('prTimes').scrollLeft = sc; }); box.append(b); } };
     $('prScreen').dataset.step = prStep;
     $('prTitle').textContent = prStep === 'map' ? '練習場' : `練習場 ${RK_NAME[prLk]}`;
-    if (prStep === 'map') { const th = prMakeThumbs(); fill($('prTimes'), RK_ORDER.map(lk => [lk, RK_NAME[lk], prCleared(lk) ? 'クリア済み' : `初回クリア ★${PR_STAR}`, th[lk]]), prLk, v => { prLk = v; }); }
+    if (prStep === 'map') { const th = prMakeThumbs(); fill($('prTimes'), RK_ORDER.map(lk => [lk, RK_NAME[lk], prCleared(lk) && prHardDone(lk) ? 'クリア済み' : prCleared(lk) ? `難しいクリア ★${PR_STAR}` : `初回クリア ★${PR_STAR}\n難しいクリア ★${PR_STAR}`, th[lk]]), prLk, v => { prLk = v; }); }
     else {
       fill($('prDiffs'), PR_DIFF.map(([n, , d], i) => [i, n, d]), prDiff, v => { prDiff = v; });
       const can = prCleared(prLk); if (!can) prExit = true;
