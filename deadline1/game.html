@@ -6133,7 +6133,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let bubSrc = null, bubLast = 0, bubNext = 0, bubs = [], bubPops = [];
   // 転移: rings of the space rippling, rising here and there over the map (more and bigger from the second lap, and in 練習場
   // from 1:30); and wherever a 瞬間移動の鬼 jumps, on any map, a ripple where it left and where it landed
-  let ripMap = null, rips = [], ripNext = 0, ripLast = 0, ripGrid = null, ripHop = -1;
+  let ripMap = null, ripAt = [0, 0], rips = [], ripNext = 0, ripLast = 0, ripGrid = null, ripHop = -1;
   const addRip = (x, y, R, life, w = 1) => rips.push({ x, y, R, life, w, age: 0 });
   function drawRipples(now) {
     if (ripGrid !== grid || ripHop !== hopN) { ripGrid = grid; ripHop = hopN; rips = rips.filter(q => q.oni && q.age < 0.05); ripNext = now + 0.4; }
@@ -6146,24 +6146,26 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         if (walk(x, y)) { addRip(x + 0.2 + Math.random() * 0.6, y + 0.2 + Math.random() * 0.6, (late ? 1.2 : 0.8) + Math.random() * (late ? 1.4 : 0.9), 1.4 + Math.random() * 0.8, late ? 1.2 : 0.85); break; } }
     }
     if (!rips.length || !ripMap) return;
-    // (not rings drawn on the map: the map itself bent, a wave running out through it — bands of the ground round the
-    // point each shown a little nearer or farther, so streets and walls in it bend and wobble, with only a faint tint)
-    const M = ripMap, kx = M.width / COLS, ky = M.height / ROWS, NB = 9;
+    // (not rings drawn on the map: the map itself bent like water under a ripple — thin rings of the ground round the
+    // point each shown a touch nearer or farther, a soft wave running out through them. Drawn pixel for pixel on the map
+    // as it lies on the screen, so away from the wave it stays as sharp as the map itself)
+    const M = ripMap, kx = M.width / COLS, ky = M.height / ROWS, NB = 24;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, ripAt[0], ripAt[1]); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     for (const q of rips) {
-      q.age += dt; const u = Math.min(1, q.age / q.life), fade = Math.sin(Math.PI * u), R = q.R * (0.55 + 0.45 * u);
-      const amp = 0.2 * fade * q.w;
+      q.age += dt; const u = Math.min(1, q.age / q.life), fade = Math.sin(Math.PI * u), R = q.R * (0.5 + 0.5 * u);
+      const cx = q.x * kx, cy = q.y * ky, amp = 0.045 * fade * q.w;
       for (let j = 0; j < NB; j++) {
-        const r = R * (1 - j / NB); if (r < 0.05) break;
-        const wv = Math.sin((j / NB) * Math.PI * 2.4 - u * Math.PI * 5), z = 1 + amp * wv, sr = r / z;
-        ctx.save(); ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, Math.PI * 2); ctx.clip();
-        ctx.translate(q.x, q.y); ctx.rotate(amp * 0.9 * Math.cos((j / NB) * Math.PI * 2 - u * Math.PI * 4)); ctx.translate(-q.x, -q.y);   // (and turned a little, band by band: a twist)
-        ctx.drawImage(M, (q.x - sr) * kx, (q.y - sr) * ky, 2 * sr * kx, 2 * sr * ky, q.x - r, q.y - r, 2 * r, 2 * r);
+        const f = 1 - j / NB, r = R * f * kx; if (r < 2) break;
+        const edge = Math.min(1, (1 - f) * 4), wv = Math.sin(f * Math.PI * 5 - u * Math.PI * 7), z = 1 + amp * wv * edge * (0.4 + 0.6 * f), sr = r / z;
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+        ctx.drawImage(M, cx - sr, cy - sr * ky / kx, 2 * sr, 2 * sr * ky / kx, cx - r, cy - r * ky / kx, 2 * r, 2 * r * ky / kx);
         ctx.restore();
       }
-      const g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, R);
-      g.addColorStop(0, `rgba(255,43,214,${0.10 * fade * q.w})`); g.addColorStop(0.7, `rgba(255,40,110,${0.05 * fade * q.w})`); g.addColorStop(1, 'rgba(255,40,110,0)');
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(q.x - R, q.y - R, 2 * R, 2 * R); ctx.restore();
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * kx);
+      g.addColorStop(0, `rgba(255,43,214,${0.06 * fade * q.w})`); g.addColorStop(1, 'rgba(255,40,110,0)');
+      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(cx - R * kx, cy - R * kx, 2 * R * kx, 2 * R * kx); ctx.globalCompositeOperation = 'source-over';
     }
+    ctx.restore();
     rips = rips.filter(q => q.age < q.life);
   }
   function drawBubbles(now) {
@@ -11081,7 +11083,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     else { ctx.fillStyle = '#0c0f16'; ctx.fillRect(0, 0, cv.width, cv.height); }
     let sx = 0, sy = 0;
     if (shake > 0 && settings.vibe) { sx = (Math.random() - 0.5) * 14 * shake; sy = (Math.random() - 0.5) * 14 * shake; }
-    { const mi = PXM.img(performance.now() / 1000) || mapView(); ripMap = mi; if (mi) ctx.drawImage(mi, Math.round((ox + sx) * dpr), Math.round((oy + sy) * dpr)); }
+    { const mi = PXM.img(performance.now() / 1000) || mapView(); ripMap = mi; ripAt = [Math.round((ox + sx) * dpr), Math.round((oy + sy) * dpr)]; if (mi) ctx.drawImage(mi, ripAt[0], ripAt[1]); }
     // the title and the stand-by screens: the attract mode instead of the last game's leftovers
     if (demoOn()) { ctx.setTransform(TX * dpr, 0, 0, TY * dpr, ox * dpr, oy * dpr); demoDraw(performance.now() / 1000); return; }
     if (!P) return;
