@@ -254,10 +254,10 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 /* the i: a short red stem and an oni for its dot, its top level with the capitals (DEADLiNE) */
 .introlog b.istem { position: relative; width: .34em; height: .75em; margin: 0 .05em; display: inline-flex; justify-content: center; }
 .ibar { position: absolute; bottom: 0; left: .06em; right: .06em; height: .4em; border-radius: .05em; background: var(--oni); box-shadow: 0 0 18px rgba(255,59,48,.6); }
-.idot { position: absolute; left: 50%; bottom: .47em; width: .28em; height: .28em; margin-left: -.14em; border-radius: 50%; background: var(--oni); box-shadow: 0 0 16px rgba(255,59,48,.8); overflow: hidden;
+.idot { position: absolute; left: 50%; bottom: .47em; width: .28em; height: .28em; margin-left: -.14em; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffc0b8, #d8251a 55%, #3a0402); box-shadow: 0 0 16px rgba(255,59,48,.8); overflow: hidden;
   opacity: 0; transform: translateY(-3em); animation: introDot .7s cubic-bezier(.3,1.5,.6,1) 2.6s forwards, introSquash .35s ease-out 3.25s; }
-/* (the dot plain red at first, no eye: the eye rolls into it as the dark closes in, see playIntro) */
-.ieye { position: absolute; top: 34%; left: 52%; width: 26%; height: 26%; border-radius: 50%; background: #0c0f16; opacity: 0; }
+/* (the dot the title's red ball, no eye at first: the eye rolls into it as the dark closes in, see playIntro) */
+.ieye { position: absolute; top: 34%; left: 50%; width: 26%; height: 26%; border-radius: 50%; background: #0c0f16; opacity: 0; }
 .introtap { font-family: var(--f-say); font-size: clamp(14px, 3.4vmin, 20px); font-weight: 700; letter-spacing: .3em; color: #fff; opacity: 0; animation: introFade .5s ease-out 3.6s forwards, introBlink 1.4s ease-in-out 4.1s infinite; }
 @keyframes introBlink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 .introsub { font-family: var(--f-say); font-size: clamp(13px, 3vmin, 18px); letter-spacing: .5em; color: var(--muted); opacity: 0; animation: introFade .5s ease-out 3.2s forwards; }
@@ -4156,19 +4156,18 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         const iris = document.createElement('div'); iris.className = 'introiris'; el.append(iris);
         const at = rr => ({ width: rr * 2 + 'px', height: rr * 2 + 'px', transform: `translate(${cx - rr}px, ${cy - rr}px)` });
         const a = iris.animate ? iris.animate([at(r0), at(r1)], { duration: 1100, easing: 'cubic-bezier(.55,0,.3,1)', fill: 'forwards' }) : null;
-        // ギョロッ: as the dark nears the dot, the eye rolls in from under its rim, round the ball, and settles where it looks
-        // from (a small overshoot), then on to the title
+        // ギョロッ: once the dark has closed in, a beat, then the eye rolls in slowly from under its rim, round the ball, and
+        // settles where the title's eye is (a small overshoot), then on to the title
         const eye = dot && dot.querySelector('.ieye');
         const roll = () => {
           if (run !== live || !eye) return;
           const P = (l, tp, o = 1) => ({ left: l + '%', top: tp + '%', opacity: o });
-          if (eye.animate) eye.animate([P(37, 110, 1), P(-5, 62), P(8, 8, 1), P(62, -4), P(80, 42), P(44, 40), P(55, 32), P(52, 34)],
-            { duration: 620, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
+          if (eye.animate) eye.animate([P(37, 110, 1), P(-5, 62), P(8, 8, 1), P(62, -4), P(80, 42), P(44, 40), P(53, 32), P(50, 34)],
+            { duration: 1150, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
           else Object.assign(eye.style, { opacity: 1 });
-          tone(520, 0.12, 'triangle', 0.03, 400); setTimeout(() => tone(180, 0.18, 'sawtooth', 0.04, -60), 560);
+          tone(520, 0.12, 'triangle', 0.03, 400); setTimeout(() => tone(180, 0.18, 'sawtooth', 0.04, -60), 1050);
         };
-        setTimeout(roll, 700);
-        const next = () => { if (run !== live) return; setTimeout(() => { if (run !== live) return; el.classList.add('out'); setTimeout(done, 380); }, 700); };
+        const next = () => { if (run !== live) return; setTimeout(roll, 650); setTimeout(() => { if (run !== live) return; el.classList.add('out'); setTimeout(done, 380); }, 650 + 1150 + 650); };
         if (a) a.onfinish = () => setTimeout(next, 150); else { Object.assign(iris.style, at(r1)); setTimeout(next, 150); }
       };
       el.addEventListener('pointerdown', e => { e.preventDefault(); if (closing) return; if (!atEnd) { el.classList.add('skip'); toEnd(); return; } try { initAudio(); } catch (_) {} close(); });
