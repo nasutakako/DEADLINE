@@ -7759,13 +7759,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (black: 1 from 4:00, 2 from 6:00 on; the rank race: 1 from 2:00, 2 from 4:00)
     // (the rank race (ノーギミック too): 1 from 2:00, 2 from 4:00, 3 from 6:00; past a town swap one more for each
     // swap — 4 from 8:00, 5 from 14:00, 6 from 20:00 ...)
-    if (k === 'black' && rkLook() && practice) return t >= 90 ? (RK_ROUTE[rkLook()] === '' ? 3 : 2) : t >= 60 ? 1 : 0;   // (脱出チャレンジ: 1 from 1:00, 2 from 1:30 (宇宙 3))
+    if (k === 'black' && rkLook() && practice) return t >= (prDiff === 2 ? 90 : 120) ? 1 : 0;   // (脱出チャレンジ: 易しい and 普通 1 from 2:00; 難しい 1 from 1:30)
     if (k === 'black' && rkLook()) { const sp = RK_ROUTE[rkLook()] === '', lap = Math.floor(hopN / RK_LAYERS); return lap >= 1 ? (sp ? 3 : 2) + lap : sp ? (t >= 120 ? 3 : 0) : t >= 240 ? 2 : t >= 120 ? 1 : 0; }   // (a lap done: 3 on every layer, 宇宙 4; then one more each lap, 宇宙 always one more)   // (as the rank race: 1 from 2:00, 2 from 4:00; the black oni's layer three)
     if (k === 'black') return rankLike() ? (overSwaps ? 3 + overSwaps : t >= 360 ? 3 : t >= 240 ? 2 : t >= 120 ? 1 : 0) : t >= 360 ? 2 : t >= 240 ? 1 : 0;
     return 0;   // (the yellow ones: by chance only, as there nearly always is one about anyway)
   }
   // how many of those are short (on the map and warned), for a wave that would otherwise not come
-  const kindFrom = () => prOn() ? 60 : rankLike() ? 120 : 240;   // (when the kinds that must be about start being made up; 脱出チャレンジ: its black oni from 1:00)
+  const kindFrom = () => prOn() ? 90 : rankLike() ? 120 : 240;   // (when the kinds that must be about start being made up; 脱出チャレンジ: from 1:30, its 難しい's black oni)
   function kindShort() {
     if (t < kindFrom()) return 0;
     let n = 0;
@@ -15165,12 +15165,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // 脱出チャレンジ's details (from its map page): only what it takes to play it, from the game's own numbers
   function prInfo() {
     const li = a => '<ul>' + a.filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>', mm = s => `${s / 60 | 0}分${s % 60 ? s % 60 + '秒' : ''}`;
-    const ONI = { home: '警備鬼', cyber: '瞬間移動鬼', shacc: '影分身鬼', fuse: '自爆鬼', '': '黒い鬼' };
+    const ONI = { home: '警備鬼', cyber: '瞬間移動鬼', shacc: '影分身鬼', fuse: '自爆鬼', '': 'なし' };
     $('rankInfoBody').innerHTML = `
       <section><h3>脱出チャレンジ</h3>${li(['ランクレースのマップを1つ選んで遊ぶ', '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', `出口あり: ${mm(HOP_EVERY)}で出口が${HOP_OPEN}秒だけ開く。くぐるとクリア。間に合わないとそこで終わり`, '出口なし: 捕まるまで逃げ続ける'])}</section>
       <section><h3>難易度</h3>${li([PR_DIFF.map(([n, v]) => `${n}: 鬼の速さLv${v}まで`).join(' / '), `鬼はLv1から始まり、${mm(PR_LATE)}で最高になる`, '難しいは、そのマップを易しいか普通でクリアすると解放', '出口なしは、その難易度で出口ありをクリアすると解放'])}</section>
       <section><h3>報酬</h3>${li([`初回の出口ありクリア: ★${PR_STAR}`, `難しいの出口ありクリア: ★${PR_STAR}`, '広告を見ると、クリア報酬が2倍'])}</section>
-      <section><h3>鬼</h3>${li(['マップごとの鬼: ' + RK_ORDER.map(c => `${RK_NAME[c]} ${ONI[RK_ROUTE[c]]}`).join(' / '), '鬼は10秒ごとにまとめて出て、出るたびに1体ずつ増える(10体まで)', '黒い鬼(逃走者より速い): 1分から1体、1分30秒から2体(宇宙は3体)はいるように出てくる'])}</section>`;
+      <section><h3>鬼</h3>${li(['マップごとの鬼: ' + RK_ORDER.map(c => `${RK_NAME[c]} ${ONI[RK_ROUTE[c]]}`).join(' / '), '鬼は10秒ごとにまとめて出て、出るたびに1体ずつ増える(10体まで)', '黒い鬼(逃走者より速い): 易しいと普通は2分から、難しいは1分30秒から1体はいるように出てくる'])}</section>`;
     $('rankInfoTitle').textContent = 'ステージ詳細'; $('rankInfoScreen').hidden = false;
   }
   $('prInfoBtn').addEventListener('click', () => { if (state !== 'prlist') return; tap(); prInfo(); });
