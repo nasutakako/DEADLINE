@@ -353,6 +353,10 @@ body.guiding #titleScreen button:not(.guide), body.guiding #who button:not(.guid
 #tutPicks .pick.locked b { color: var(--muted); }
 #tutPicks .pick .locknote { font-size: 11px; color: var(--muted); }
 #tutPicks .pick .locknote[hidden] { display: none; }
+/* (NEW: a practice not yet played, and the title's way to the list while there is one) */
+#tutPicks .pick, #tutListBtn { position: relative; }
+.tnew { position: absolute; top: -7px; right: -5px; padding: 1px 6px; border-radius: 8px; background: #ff3b30; color: #fff; font: 800 10px/1.3 var(--f-body); font-style: normal; letter-spacing: .04em; pointer-events: none; z-index: 2; }
+.tnew[hidden] { display: none; }
 /* (the welcome on the very first opening: over the whole screen, the title faint behind it) */
 #welcomeScreen { position: fixed !important; inset: 0 !important; z-index: 300 !important; background: rgba(5,6,10,.9) !important; display: flex !important; align-items: center; justify-content: center; }
 #welcomeScreen[hidden] { display: none !important; }
@@ -13226,7 +13230,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // (the basics done: back to the title pointed at, and there the dimming lifted)
   function guideShow() {
     const sn = tutSeen(), old = sn.first || sn[1] || sn.guided;
-    let next = old ? null : !basicsDone(1) ? 'first1' : !basicsDone(2) ? 'first2' : !basicsDone(3) ? 'first3' : !basicsDone(4) ? 'first4' : 'back';
+    // (the first time: 基本1 only, then the way back to the title and everything free; 基本2 to 4 and ランクレース are
+    // there in the list, marked NEW till played)
+    let next = old ? null : !basicsDone(1) ? 'first1' : 'back';
     // (checked a moment later: leaving a practice passes the title on its way back to the list)
     if (next === 'back' && state === 'title') setTimeout(() => {
       if (state !== 'title' || tutSeen().guided) return;
@@ -13237,6 +13243,15 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('tutListBtn').classList.toggle('guide', next === 'first1' || next === 'first2' || next === 'first3' || next === 'first4');
     $('tutBackBtn').classList.toggle('guide', next === 'back');
     for (const b of document.querySelectorAll('#tutPicks .pick')) b.classList.toggle('guide', b.dataset.tut === next);
+    tutNewPaint();
+  }
+  // NEW on each practice in the list not yet played (the basics and ランクレース), and on the title's way to the list while any is
+  function tutNewPaint() {
+    const sn = tutSeen(), done = { first1: () => basicsDone(1), first2: () => basicsDone(2), first3: () => basicsDone(3), first4: () => basicsDone(4), rk_all: () => !!(sn.rk_all || sn.rk) };
+    let any = false;
+    for (const b of document.querySelectorAll('#tutPicks .pick')) { const f = done[b.dataset.tut]; if (!f) continue;
+      const nw = !f(); any = any || nw; let i = b.querySelector('.tnew'); if (!i) { i = document.createElement('i'); i.className = 'tnew'; i.textContent = 'NEW'; b.append(i); } i.hidden = !nw; }
+    const lb = $('tutListBtn'); let i = lb.querySelector('.tnew'); if (!i) { i = document.createElement('i'); i.className = 'tnew'; i.textContent = 'NEW'; lb.append(i); } i.hidden = !any;
   }
   $('welGoBtn').addEventListener('click', () => { if (state !== 'welcome') return; tap(); $('welcomeScreen').hidden = true; state = 'title'; rankRun = false; special = null; tutReplay = 'first'; tutPart = 0; tutFromList = false; start(3, undefined, 'd1'); });
   $('welSkipBtn').addEventListener('click', () => { if (state !== 'welcome') return; tap(); $('welcomeScreen').hidden = true; tutMark(1); tutMark(2); tutMark(3); toTitle(); });
@@ -13989,7 +14004,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   pad.addEventListener('contextmenu', e => e.preventDefault());
 
-  const toTitle = () => { prBubPaint(); misEnd(); tutQuit(); tutFromList = false; $('spNextBtn').textContent = 'アイテム選択へ'; $('spListScreen').hidden = true; $('prScreen').hidden = true; practice = false; $('spBackBtn').textContent = 'タイトルへ'; rankRun = false; special = null; testLate = 0; testSkin = null; testN = null; swapFx = null; town = null; townBase = null; if (mapSkin !== 'd1') { mapSkin = 'd1'; if (grid) { genMap(); resize(); } } state = 'title'; ui.over.hidden = true; ui.clear.hidden = true; ui.pause.hidden = true; $('startPickScreen').hidden = true; $('briefScreen').hidden = true; ui.title.hidden = false; previewMap(2); renderRecords(); bgmStart(); guideShow(); };
+  const toTitle = () => { prBubPaint(); try { tutNewPaint(); } catch (_) {} misEnd(); tutQuit(); tutFromList = false; $('spNextBtn').textContent = 'アイテム選択へ'; $('spListScreen').hidden = true; $('prScreen').hidden = true; practice = false; $('spBackBtn').textContent = 'タイトルへ'; rankRun = false; special = null; testLate = 0; testSkin = null; testN = null; swapFx = null; town = null; townBase = null; if (mapSkin !== 'd1') { mapSkin = 'd1'; if (grid) { genMap(); resize(); } } state = 'title'; ui.over.hidden = true; ui.clear.hidden = true; ui.pause.hidden = true; $('startPickScreen').hidden = true; $('briefScreen').hidden = true; ui.title.hidden = false; previewMap(2); renderRecords(); bgmStart(); guideShow(); };
   // stage 2 and 3 start with an item pick, like arriving from the previous stage
   // stage 1 from the title: a short how-to first, then the start button
   // how-to rows: when only a few characters spill onto a row of their own, shrink that row's type a touch
