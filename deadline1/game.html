@@ -7765,7 +7765,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     return 0;   // (the yellow ones: by chance only, as there nearly always is one about anyway)
   }
   // how many of those are short (on the map and warned), for a wave that would otherwise not come
-  const kindFrom = () => rankLike() ? 120 : 240;   // (when the kinds that must be about start being made up)
+  const kindFrom = () => prOn() ? 60 : rankLike() ? 120 : 240;   // (when the kinds that must be about start being made up; 脱出チャレンジ: its black oni from 1:00)
   function kindShort() {
     if (t < kindFrom()) return 0;
     let n = 0;
@@ -13205,7 +13205,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (!own0) own.length = 0;
     if (!own.length && !rk.length) return [];
     return [...rk, ...(own.length ? [{ say: `このマップ(${MAP_NAMES[sk][2]})の仕掛けを練習しよう`, info: true }, ...own] : []),
-      { say: (sk === 'd2' || !sk) && basics ? '出口は[15秒以内]にくぐらないとアウト' : sk === 'd2' || !sk ? '[2分ごと]に出口が開く。[15秒以内]にくぐらないとアウト。|くぐると次のマップへ。[5マップ目]の次は1マップ目に戻る' : '[2分ごと]に[鍵のいらない出口]が開く。|くぐると次のマップへ。前のマップの鬼は消える', end: true }];
+      { say: (sk === 'd2' || !sk) && basics ? '出口は[15秒以内]にくぐらないとアウト' : sk === 'd2' || !sk ? '[2分ごと]に出口が開く。[15秒以内]にくぐらないとアウト。|くぐると次のマップへ。[5マップ目]の次は1マップ目に戻る' : '[2分ごと]に[出口]が開く。|くぐると次のマップへ。前のマップの鬼は消える', end: true }];
   }
   // after the opening: no practice straight away any more, the title with the way to the basics pointed at
   const FIRST_KEY = 'dl_first_v1';
@@ -14896,7 +14896,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const RK_ONI_TXT = { home: '警備鬼', cyber: '瞬間移動鬼', shacc: '影分身鬼', fuse: '自爆鬼', '': '黒い鬼(マップに必ず3体)' };   // (just the oni each map brings: their ways are taught in the tutorial)
     const cols = one ? ['マップの順番は毎回ランダム(宇宙は必ず5マップ目)。5マップ目の次は1マップ目に戻り、同じ順番で回る', ...RK_ORDER.map(c => `<b>${RK_NAME[c]}</b>: ` + RK_ONI_TXT[RK_ROUTE[c]])] : [];
     $('rankInfoBody').innerHTML = `
-      <section><h3>${one ? MODE_NAME : 'ランクレース'}</h3>${li([one ? `捕まるまでの逃走時間で競う。${RK_LAYERS}つのマップを順にめぐる` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '2分ごとに出口が15秒だけ開く(鍵はいらない)。15秒以内にくぐらないとそこで終わり。くぐると次のマップへ' : '2分ごとに出口が15秒だけ開く(鍵はいらない)。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
+      <section><h3>${one ? MODE_NAME : 'ランクレース'}</h3>${li([one ? `捕まるまでの逃走時間で競う。${RK_LAYERS}つのマップを順にめぐる` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '2分ごとに出口が15秒だけ開く。15秒以内にくぐらないとそこで終わり。くぐると次のマップへ' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
       ${one ? `<section><h3>マップごとの名前と出てくる鬼</h3>${li(cols)}</section>` : ''}
       <section><h3>補給</h3>${li(['2分から毎分届く: 爆弾2個', `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
       <section><h3>拾えるもの</h3>${li([`爆弾の箱: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
@@ -15167,7 +15167,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const li = a => '<ul>' + a.filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>', mm = s => `${s / 60 | 0}分${s % 60 ? s % 60 + '秒' : ''}`;
     const ONI = { home: '警備鬼', cyber: '瞬間移動鬼', shacc: '影分身鬼', fuse: '自爆鬼', '': '黒い鬼' };
     $('rankInfoBody').innerHTML = `
-      <section><h3>脱出チャレンジ</h3>${li(['ランクレースのマップを1つ選んで遊ぶ', '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', `出口あり: ${mm(HOP_EVERY)}で出口が${HOP_OPEN}秒だけ開く(鍵はいらない)。くぐるとクリア。間に合わないとそこで終わり`, '出口なし: 捕まるまで逃げ続ける'])}</section>
+      <section><h3>脱出チャレンジ</h3>${li(['ランクレースのマップを1つ選んで遊ぶ', '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', `出口あり: ${mm(HOP_EVERY)}で出口が${HOP_OPEN}秒だけ開く。くぐるとクリア。間に合わないとそこで終わり`, '出口なし: 捕まるまで逃げ続ける'])}</section>
       <section><h3>難易度</h3>${li([PR_DIFF.map(([n, v]) => `${n}: 鬼の速さLv${v}まで`).join(' / '), `鬼はLv1から始まり、${mm(PR_LATE)}で最高になる`, '難しいは、そのマップを易しいか普通でクリアすると解放', '出口なしは、その難易度で出口ありをクリアすると解放'])}</section>
       <section><h3>報酬</h3>${li([`初回の出口ありクリア: ★${PR_STAR}`, `難しいの出口ありクリア: ★${PR_STAR}`, '広告を見ると、クリア報酬が2倍'])}</section>
       <section><h3>鬼</h3>${li(['マップごとの鬼: ' + RK_ORDER.map(c => `${RK_NAME[c]} ${ONI[RK_ROUTE[c]]}`).join(' / '), '鬼は10秒ごとにまとめて出て、出るたびに1体ずつ増える(10体まで)', '黒い鬼(逃走者より速い): 1分から1体、1分30秒から2体(宇宙は3体)はいるように出てくる'])}</section>`;
