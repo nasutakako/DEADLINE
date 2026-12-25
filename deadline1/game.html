@@ -36,7 +36,7 @@ body #shopList::-webkit-scrollbar, body #equipList::-webkit-scrollbar { display:
 /* the play clip in the detail panel as wide as the panel (the set panel keeps its clip beside the list) */
 /* the clip (or picture) whole, uncropped: as wide as the panel unless that would push it under the buy bar, then as
    tall as fits there (and narrower, centred) */
-body .shopdetail > .clip { align-self: center; aspect-ratio: 1.6; width: 100%; height: auto; max-height: none; flex: none; }
+body .shopdetail > .clip { align-self: flex-start; aspect-ratio: 1.6; width: 46%; height: auto; max-height: none; flex: none; }   /* (as big as a set's clip beside its list) */
 body .shopdetail > .clip.pic { aspect-ratio: 2.164; }
 body .shopdetail > .clip video, body .shopdetail > .clip img { object-fit: contain; }
 body .shopdetail .big .sw { width: 44px; height: 44px; }   /* (a smaller swatch in the head, to leave the clip room) */
@@ -1280,7 +1280,7 @@ body .mapsel .mapcard small.prize { white-space: nowrap !important; letter-spaci
 #shopTabs button, #equipTabs button { text-align: center; padding-left: 4px !important; padding-right: 4px !important; white-space: nowrap; }
 @media (max-width: 760px) { #shopTabs button, #equipTabs button { letter-spacing: 0 !important; font-size: 12px !important; } }
 /* a control panel's picture shown whole: as wide as the panel allows at its own shape (never cut to fit a height) */
-.shopdetail .clip.pic { height: auto; width: 100%; max-height: none; } .shopdetail .clip.pic img { object-fit: contain; }
+.shopdetail .clip.pic { height: auto; width: 46%; max-height: none; } .shopdetail .clip.pic img { object-fit: contain; }
 /* the heading at its old size (as on the other cards), 閉じる beside it, and the slot tabs on a row of their own under it */
 #equipScreen .shophead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; }
 #equipScreen .shophead h2 { grid-column: 1; grid-row: 1; font-size: clamp(26px, 6vw, 38px); line-height: 1.1; }
