@@ -6109,57 +6109,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const nl = want > shadeLen ? Math.min(want, shadeLen + dt * 0.06) : want;
     if (want < shadeLen || Math.floor(nl / 0.02) !== Math.floor(shadeLen / 0.02) || nl === want) { shadeLen = nl; renderMapCache(); } else shadeLen = nl;
   }
-  // 宇宙: flying on through the galaxy, seen in the streets as through windows (the blocks clip it): the stars coming at
-  // us out of the depth (the specks on the streets as before, small and faint far off, bigger and brighter as they near and pass), the course winding and
-  // rolling a little so the depth's middle wanders, and now and then a galaxy or a nebula far ahead, growing as we near
-  // it and sliding past to one side. Only the look: nothing in the play changes
-  let spSrc = null, spGal = null, spGo = 0, spLast = null, spK = 1;
-  const SP_V = 0.32, SP_D = 4, SP_GD = 4, SP_GF = 4;   // (speed into the depth; how deep the stars reach; how far apart the planets, and how far off they show: no farther than the gap, so only one is in sight at a time, the next showing far off as the last goes by)
-  function spGalaxies() {   // (drawn once: the eight planets, each on its own small canvas)
-    const mk = (draw) => { const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 256; const g = cv2.getContext('2d'); g.translate(128, 128); draw(g); return cv2; };
-    // (the eight planets, 水金地火木土天海, only as an impression: no hard edge or drawn surface — a haze of soft blots in
-    // its colours, lit from the upper left and fading into its own glow, a dust of fine specks over it and round it, and
-    // Saturn's and Uranus's rings as a band of drifting dust)
-    const soft = (g, x, y, r, col, a, sx = 1) => { g.save(); g.translate(x, y); g.scale(sx, 1); const h = g.createRadialGradient(0, 0, 0, 0, 0, r);
-      h.addColorStop(0, `rgba(${col},${a})`); h.addColorStop(1, `rgba(${col},0)`); g.fillStyle = h; g.fillRect(-r, -r, r * 2, r * 2); g.restore(); };
-    const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
-    const planet = ({ cols, glow, band = 0, ring = null, R = 74 }) => mk(g => {
-      const dust = (back) => { if (!ring) return; const [rc, tilt, w] = ring;
-        for (let i = 0; i < 1600; i++) { const a = Math.random() * Math.PI * 2, rr = R * (1.55 + gauss() * w), x = Math.cos(a) * rr, y = Math.sin(a) * rr * 0.26;
-          if ((y < 0) !== back) continue; const X = x * Math.cos(tilt) - y * Math.sin(tilt), Y = x * Math.sin(tilt) + y * Math.cos(tilt);
-          g.globalAlpha = 0.15 + Math.random() * 0.5; g.fillStyle = `rgb(${rc})`; g.fillRect(X, Y, Math.random() < 0.1 ? 1.8 : 1, Math.random() < 0.1 ? 1.8 : 1); }
-        g.globalAlpha = 1; };
-      { const h = g.createRadialGradient(0, 0, R * 0.95, 0, 0, R * 1.3); h.addColorStop(0, `rgba(${glow},0.3)`); h.addColorStop(1, `rgba(${glow},0)`); g.fillStyle = h; g.fillRect(-R * 1.3, -R * 1.3, R * 2.6, R * 2.6); }   // (a thin glow of air hugging its edge)
-      dust(true);
-      // (the ball itself: one round shape with its edge — its colours painted inside it in soft blots, then lit as a
-      // sphere: bright towards the upper left, darkening all round to its rim and deepest at the lower right)
-      g.save(); g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.clip();
-      g.fillStyle = `rgb(${cols[0]})`; g.fillRect(-R, -R, R * 2, R * 2);
-      for (let i = 0; i < 70; i++) { const y = gauss() * R * 0.8, x = gauss() * R * 0.8;
-        const c = band ? cols[1 + Math.floor((y / R + 1) * band) % (cols.length - 1)] : cols[1 + i % (cols.length - 1)];
-        const r = R * (0.15 + Math.random() * 0.25); soft(g, x, y, r, c, 0.4, band ? 3 : 1); }
-      for (let i = 0; i < 260; i++) { const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * R, x = Math.cos(a) * rr, y = Math.sin(a) * rr;   // (a fine grain over it)
-        g.globalAlpha = 0.1 + Math.random() * 0.25; g.fillStyle = Math.random() < 0.5 ? '#ffffff' : `rgb(${cols[1 + i % (cols.length - 1)]})`; g.fillRect(x, y, 1.2, 1.2); }
-      g.globalAlpha = 1;
-      const lt = g.createRadialGradient(-R * 0.38, -R * 0.4, R * 0.05, -R * 0.15, -R * 0.15, R * 1.25);
-      lt.addColorStop(0, 'rgba(255,255,255,0.4)'); lt.addColorStop(0.3, 'rgba(255,255,255,0)'); lt.addColorStop(0.62, 'rgba(4,2,14,0.35)'); lt.addColorStop(0.88, 'rgba(4,2,14,0.8)'); lt.addColorStop(1, 'rgba(4,2,14,0.92)');
-      g.fillStyle = lt; g.fillRect(-R, -R, R * 2, R * 2);
-      g.restore();
-      for (let i = 0; i < 50; i++) { const a = Math.random() * Math.PI * 2, rr = R * (1.05 + Math.random() * 0.4); g.globalAlpha = 0.2 + Math.random() * 0.5; g.fillStyle = '#ffffff'; g.fillRect(Math.cos(a) * rr, Math.sin(a) * rr, 1.1, 1.1); }   // (a few specks of dust about it)
-      g.globalAlpha = 1;
-      dust(false);
-    });
-    const mercury = planet({ cols: ['150,140,135', '190,180,170', '100,92,90'], glow: '200,190,185', R: 64 });
-    const venus = planet({ cols: ['235,200,130', '255,230,170', '210,160,90'], glow: '255,210,140' });
-    const earth = planet({ cols: ['50,110,220', '70,170,110', '235,245,255', '40,80,190'], glow: '110,170,255' });
-    const mars = planet({ cols: ['200,85,45', '235,130,80', '140,50,30'], glow: '255,110,70', R: 66 });
-    const jupiter = planet({ cols: ['215,180,140', '240,220,190', '180,120,80', '225,160,110', '200,90,60'], glow: '255,200,150', band: 4 });
-    const saturn = planet({ cols: ['230,205,150', '245,230,185', '205,175,115'], glow: '255,225,160', band: 3, ring: ['235,215,170', -0.22, 0.3], R: 58 });
-    const uranus = planet({ cols: ['150,225,230', '200,245,245', '110,200,215'], glow: '150,240,255', ring: ['200,240,255', 0.12, 0.12], R: 64 });
-    const neptune = planet({ cols: ['45,85,215', '90,140,255', '25,50,150'], glow: '80,130,255' });
-    // (each with how big it is seen: Jupiter and Saturn the biggest, Mercury the smallest)
-    return [{ c: mercury, sz: 0.45 }, { c: venus, sz: 0.7 }, { c: earth, sz: 0.75 }, { c: mars, sz: 0.55 }, { c: jupiter, sz: 1.35 }, { c: saturn, sz: 1.9 }, { c: uranus, sz: 1.0 }, { c: neptune, sz: 0.95 }];
-  }
+  // 宇宙: flying on into the depth, seen in the streets as through windows (the blocks clip it): the specks on the streets
+  // coming at us out of the depth, small and faint far off, bigger and brighter as they near and pass; the course winding
+  // and rolling a little so the depth's middle wanders. From half the map's time it speeds up and the near specks draw out
+  // into short dashes. Only the look: nothing in the play changes
+  let spSrc = null, spGo = 0, spLast = null, spK = 1;
+  const SP_V = 0.32, SP_D = 4;   // (speed into the depth; how deep the stars reach)
   function drawSpace(now) {
     const key = hopN + ':' + COLS + 'x' + ROWS;
     if (!spSrc || spSrc.grid !== grid || spSrc.key !== key) {
@@ -6168,7 +6123,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         stars.push({ x: (Math.random() - 0.5) * 5, y: (Math.random() - 0.5) * 5, z: Math.random() * SP_D, f: 1.5 + Math.random() * 3, p: Math.random() * 6.28, big: Math.random() < 0.12, c: pink ? '#ff8ceb' : '#ebe1ff' }); }
       spSrc = { grid, key, path, stars };
     }
-    if (!spGal) spGal = spGalaxies();
     // (the course: the camera drifting side to side and up and down along a slow winding line, and rolling a touch with it)
     const cx = COLS / 2, cy = ROWS / 2, F = Math.max(COLS, ROWS) * 0.42;
     // (the way flown so far: from half the map's time on, 1.3 times as fast, picking up over about two seconds)
@@ -6182,27 +6136,17 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ctx.save(); ctx.clip(spSrc.path);
     { const R = Math.min(COLS, ROWS) * 0.45, g = ctx.createRadialGradient(vx, vy, 0, vx, vy, R);   // (the far light we fly towards)
       g.addColorStop(0, 'rgba(255,235,250,0.22)'); g.addColorStop(0.25, 'rgba(210,150,255,0.12)'); g.addColorStop(1, 'rgba(120,60,220,0)'); ctx.fillStyle = g; ctx.fillRect(vx - R, vy - R, R * 2, R * 2); }
-    // (the sights ahead: one of the eight planets every SP_GD of the way, in a shuffled order that shows each once a round;
-    // each off to one side so it slides past; one at a time)
-    { const n = spGal.length, k0 = Math.floor(go / SP_GD);
-      const pick = k => { const gr = Math.floor(k / n), ord = [...Array(n).keys()]; let h = (gr * 2654435761 + 12345) >>> 0;
-        for (let q = n - 1; q > 0; q--) { h = (h * 1103515245 + 12345) >>> 0; const r = h % (q + 1); [ord[q], ord[r]] = [ord[r], ord[q]]; } return ord[((k % n) + n) % n]; };
-      for (let k = k0 + Math.ceil(SP_GF / SP_GD); k > k0; k--) {   // (the farthest first, the nearest drawn over them)
-        const zr = k * SP_GD - go + 0.25; if (zr > SP_GF + 0.25 || zr < 0.25) continue;
-        const h = ((k * 2654435761) >>> 0) / 4294967296, o = spGal[pick(k)];
-        const gx = (h < 0.5 ? -1 : 1) * (0.8 + 0.9 * ((h * 7) % 1)), gy = (((h * 13) % 1) - 0.5) * 1.4;
-        const a = Math.min(1, (SP_GF + 0.25 - zr) / 2) * Math.min(1, zr / 0.9);
-        if (a <= 0.01) continue;
-        const [px, py] = proj(gx, gy, zr), sz = o.sz / zr * F;
-        ctx.save(); ctx.globalAlpha = a * 0.8;   // (a planet a touch see-through: behind the play, never louder than it)
-         ctx.translate(px, py); ctx.rotate(roll);
-        ctx.drawImage(o.c, -sz / 2, -sz / 2, sz, sz); ctx.restore(); } }
     // (the stars: each its own depth, coming on and wrapping round to the far end)
+    const kk = Math.max(0, Math.min(1, (spK - 1) / 0.3));
     for (const st of spSrc.stars) {
       const z = ((st.z - go) % SP_D + SP_D) % SP_D + 0.3, near = 1 - z / (SP_D + 0.3);
       const [x, y] = proj(st.x, st.y, z); if (x < -1 || y < -1 || x > COLS + 1 || y > ROWS + 1) continue;
       const tw = 0.7 + 0.3 * Math.sin(now * st.f + st.p), a = Math.min(1, 0.3 + near * 1.4) * tw * (st.big ? 1 : 0.8) * Math.min(1, (SP_D + 0.3 - z) * 2), sz = Math.max(st.big ? 0.045 : 0.03, Math.min(0.16, (st.big ? 0.07 : 0.045) / z));
       ctx.globalAlpha = a; ctx.fillStyle = st.c;
+      // (from half the map's time, as it speeds up: the near ones draw out into short dashes back along the way they came)
+      if (kk > 0 && z < 1.8) { let [x2, y2] = proj(st.x, st.y, z * 1.3); const L = Math.hypot(x - x2, y - y2), mx = 0.9 * kk * (1.8 - z);
+        if (L > mx) { x2 = x + (x2 - x) * mx / L; y2 = y + (y2 - y) * mx / L; }
+        ctx.strokeStyle = st.c; ctx.lineWidth = sz * 0.85; ctx.globalAlpha = a * 0.85; ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x, y); ctx.stroke(); ctx.globalAlpha = a; }
       ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
     }
     ctx.restore();
