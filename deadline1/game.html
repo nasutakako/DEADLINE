@@ -6146,24 +6146,29 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         if (walk(x, y)) { addRip(x + 0.2 + Math.random() * 0.6, y + 0.2 + Math.random() * 0.6, (late ? 1.2 : 0.8) + Math.random() * (late ? 1.4 : 0.9), 1.4 + Math.random() * 0.8, late ? 1.2 : 0.85); break; } }
     }
     if (!rips.length || !ripMap) return;
-    // (not rings drawn on the map: the map itself bent like water under a ripple — thin rings of the ground round the
-    // point each shown a touch nearer or farther, a soft wave running out through them. Drawn pixel for pixel on the map
-    // as it lies on the screen, so away from the wave it stays as sharp as the map itself)
-    const M = ripMap, kx = M.width / COLS, ky = M.height / ROWS, NB = 24;
+    // (like a drop falling on water: a small bright drop where it starts, then a ring of a wave running out from it — the
+    // ground bent only where the wave is passing (the map shown a touch nearer or farther there, calm inside and out), a
+    // soft light along its crest and a weaker one behind, so the wave itself is seen going out. Drawn pixel for pixel on
+    // the map as it lies on the screen, so away from the wave it stays as sharp as the map itself)
+    const M = ripMap, kx = M.width / COLS, ky = M.height / ROWS, NB = 12, sq = ky / kx;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, ripAt[0], ripAt[1]); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    const disk = (cx, cy, r, z) => { const sr = r / z; ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+      ctx.drawImage(M, cx - sr, cy - sr * sq, 2 * sr, 2 * sr * sq, cx - r, cy - r * sq, 2 * r, 2 * r * sq); ctx.restore(); };
     for (const q of rips) {
-      q.age += dt; const u = Math.min(1, q.age / q.life), fade = Math.sin(Math.PI * u), R = q.R * (0.5 + 0.5 * u);
-      const cx = q.x * kx, cy = q.y * ky, amp = 0.045 * fade * q.w;
-      for (let j = 0; j < NB; j++) {
-        const f = 1 - j / NB, r = R * f * kx; if (r < 2) break;
-        const edge = Math.min(1, (1 - f) * 4), wv = Math.sin(f * Math.PI * 5 - u * Math.PI * 7), z = 1 + amp * wv * edge * (0.4 + 0.6 * f), sr = r / z;
-        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
-        ctx.drawImage(M, cx - sr, cy - sr * ky / kx, 2 * sr, 2 * sr * ky / kx, cx - r, cy - r * ky / kx, 2 * r, 2 * r * ky / kx);
-        ctx.restore();
+      q.age += dt; const u = Math.min(1, q.age / q.life), cx = q.x * kx, cy = q.y * ky;
+      const rf = q.R * (1 - Math.pow(1 - u, 1.8)) * kx, W = Math.min(rf, 0.42 * kx), fade = Math.pow(1 - u, 1.3) * Math.min(1, u / 0.08), amp = 0.06 * fade * q.w;
+      if (W > 2) {   // (the wave: from its outer edge in, the bands each a little nearer or farther; then the inside as it is)
+        for (let j = 0; j < NB; j++) { const f = j / NB, r = rf + W - 2 * W * f; if (r < 1) break; disk(cx, cy, r, 1 + amp * Math.sin(f * Math.PI * 2) * Math.sin(f * Math.PI)); }
+        if (rf - W > 1) disk(cx, cy, rf - W, 1);
       }
-      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * kx);
-      g.addColorStop(0, `rgba(255,43,214,${0.06 * fade * q.w})`); g.addColorStop(1, 'rgba(255,110,185,0)');
-      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(cx - R * kx, cy - R * kx, 2 * R * kx, 2 * R * kx); ctx.globalCompositeOperation = 'source-over';
+      ctx.globalCompositeOperation = 'lighter';
+      if (u < 0.18) { const v = u / 0.18, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 0.32 * kx * (1 - 0.5 * v));   // (the drop)
+        g.addColorStop(0, `rgba(255,225,245,${0.85 * (1 - v) * q.w})`); g.addColorStop(0.4, `rgba(255,110,200,${0.45 * (1 - v) * q.w})`); g.addColorStop(1, 'rgba(255,110,200,0)');
+        ctx.fillStyle = g; ctx.fillRect(cx - 0.4 * kx, cy - 0.4 * kx, 0.8 * kx, 0.8 * kx); }
+      for (const [k, a, lw] of [[1, 0.34, 0.07], [0.62, 0.16, 0.05]]) { const r = rf * k; if (r < 2) continue;   // (the light on the crest, and on the one behind)
+        ctx.strokeStyle = `rgba(255,170,225,${a * fade * q.w})`; ctx.lineWidth = lw * kx; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,240,250,${a * 0.6 * fade * q.w})`; ctx.lineWidth = lw * 0.3 * kx; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.globalCompositeOperation = 'source-over';
     }
     ctx.restore();
     rips = rips.filter(q => q.age < q.life);
