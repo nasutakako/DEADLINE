@@ -1047,13 +1047,13 @@ body.ontitle .pad .who .records { flex: 1 1 auto; }
 #mailScreen .pradask[hidden] { display: none; }
 #mailScreen .pradask p { margin: 0; font-size: 14px; line-height: 1.6; max-width: 30em; }
 #mailScreen .pradask .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-#titleScreen .go.prac { background: #3b4458; position: relative; overflow: visible; }
+#titleScreen .go.prac { background: linear-gradient(135deg, #1d5fd0, #2a9ee6); position: relative; overflow: visible; }
 /* (脱出チャレンジ: what of its rewards is won, under its name as スペシャル has its line) */
 #titleScreen .go.prac { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
 #titleScreen .prbub { position: absolute; right: -4px; top: -8px; z-index: 2; padding: 1px 7px; border-radius: 9px; background: #ffd36a; color: #3a2600; font-family: var(--f-body); font-size: 10px; font-weight: 800; letter-spacing: 0; line-height: 1.35; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 6px rgba(0,0,0,.45); }
 #titleScreen .prbub::after { content: ''; position: absolute; left: 14px; bottom: -4px; border: 4px solid transparent; border-bottom: 0; border-top-color: #ffd36a; }
 #titleScreen .prbub[hidden] { display: none; }
-#titleScreen .prsub { font-family: var(--f-body); font-size: 11px; font-weight: 700; letter-spacing: .02em; line-height: 1.3; color: #b4bccd; }   /* (脱出チャレンジ: as スペシャル's line under it) */
+#titleScreen .prsub { font-family: var(--f-body); font-size: 11px; font-weight: 700; letter-spacing: .02em; line-height: 1.3; color: #cfe4ff; }   /* (脱出チャレンジ: as スペシャル's line under it) */
 @media (max-width: 520px) { #titleScreen .row #tutListBtn { font-size: 12.5px !important; letter-spacing: 0; white-space: nowrap !important; } }
 #titleScreen .lifepill { position: absolute; top: max(10px, var(--sa-top)); right: 60px; z-index: 3; height: 42px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px;
   border: 1px solid var(--line); border-radius: 21px; background: rgba(16, 19, 28, .78); color: var(--ink); cursor: pointer; font: inherit; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
@@ -1779,7 +1779,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <div class="records" id="records" role="button" tabindex="0" aria-label="各ステージの記録を見る"></div>
       <p class="rotate">横向きがおすすめ。スマホを横にすると画面いっぱいで遊べます。</p>
       <span class="label bgmhint" id="bgmHint">♪ 画面をタップするとBGMが流れます</span>
-      <div class="row"><button class="go" id="startBtn" type="button" hidden>ステージ1</button><button class="go alt" id="start2Btn" type="button" hidden>ステージ2</button><button class="go" id="rankPlayBtn" type="button">ランクレース</button><button class="go alt special" id="specialBtn" type="button">スペシャル</button><button class="go alt prac" id="practiceBtn" type="button">脱出チャレンジ<small class="prsub" id="prSub">広告視聴でクリア報酬(★)2倍</small><span class="prbub" id="prBub" hidden>最大★2000(広告込み)</span></button><button class="go alt tutl" id="tutListBtn" type="button">チュートリアル一覧</button><button class="go alt" id="start3Btn" type="button" hidden>ステージ3</button></div>
+      <div class="row"><button class="go" id="startBtn" type="button" hidden>ステージ1</button><button class="go alt" id="start2Btn" type="button" hidden>ステージ2</button><button class="go" id="rankPlayBtn" type="button">ランクレース</button><button class="go alt prac" id="practiceBtn" type="button">脱出チャレンジ<small class="prsub" id="prSub">広告視聴でクリア報酬(★)2倍</small><span class="prbub" id="prBub" hidden>最大★2000(広告込み)</span></button><button class="go alt special" id="specialBtn" type="button">スペシャル</button><button class="go alt tutl" id="tutListBtn" type="button">チュートリアル一覧</button><button class="go alt" id="start3Btn" type="button" hidden>ステージ3</button></div>
     </div>
   </div>
 
