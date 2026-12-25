@@ -6114,7 +6114,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // rolling a little so the depth's middle wanders, and now and then a galaxy or a nebula far ahead, growing as we near
   // it and sliding past to one side. Only the look: nothing in the play changes
   let spSrc = null, spGal = null, spGo = 0, spLast = null, spK = 1;
-  const SP_V = 0.32, SP_D = 4, SP_GD = 2.6, SP_GF = 8;   // (speed into the depth; how deep the stars reach; how far apart the sights ahead, and how far off they show)
+  const SP_V = 0.32, SP_D = 4, SP_GD = 4, SP_GF = 4;   // (speed into the depth; how deep the stars reach; how far apart the planets, and how far off they show: no farther than the gap, so only one is in sight at a time, the next showing far off as the last goes by)
   function spGalaxies() {   // (drawn once: the eight planets, each on its own small canvas)
     const mk = (draw) => { const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 256; const g = cv2.getContext('2d'); g.translate(128, 128); draw(g); return cv2; };
     // (the eight planets, 水金地火木土天海, only as an impression: no hard edge or drawn surface — a haze of soft blots in
@@ -6183,7 +6183,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     { const R = Math.min(COLS, ROWS) * 0.45, g = ctx.createRadialGradient(vx, vy, 0, vx, vy, R);   // (the far light we fly towards)
       g.addColorStop(0, 'rgba(255,235,250,0.22)'); g.addColorStop(0.25, 'rgba(210,150,255,0.12)'); g.addColorStop(1, 'rgba(120,60,220,0)'); ctx.fillStyle = g; ctx.fillRect(vx - R, vy - R, R * 2, R * 2); }
     // (the sights ahead: one of the eight planets every SP_GD of the way, in a shuffled order that shows each once a round;
-    // each off to one side so it slides past, a few on the way at once)
+    // each off to one side so it slides past; one at a time)
     { const n = spGal.length, k0 = Math.floor(go / SP_GD);
       const pick = k => { const gr = Math.floor(k / n), ord = [...Array(n).keys()]; let h = (gr * 2654435761 + 12345) >>> 0;
         for (let q = n - 1; q > 0; q--) { h = (h * 1103515245 + 12345) >>> 0; const r = h % (q + 1); [ord[q], ord[r]] = [ord[r], ord[q]]; } return ord[((k % n) + n) % n]; };
