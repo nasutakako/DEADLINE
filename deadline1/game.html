@@ -328,6 +328,9 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 #prScreen #prTimes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 #prScreen #prDiffs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #prScreen #prExits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#prScreen .prstars { display: flex; gap: 10px; justify-content: center; font-size: 11px; color: #6b7385; margin: 2px 0 1px; }
+#prScreen .prst i { font-style: normal; font-size: 15px; margin-right: 2px; vertical-align: -1px; }
+#prScreen .prst.on { color: #ffd36a; } #prScreen .prst.on i { text-shadow: 0 0 6px rgba(255,200,80,.6); }
 #prScreen #prTimes .pick small { white-space: pre-line; line-height: 1.35; }
 #prScreen[data-step="map"] .prdiff, #prScreen[data-step="diff"] .prmap, #prScreen .prdiff[hidden] { display: none !important; }
 #prScreen #prTimes { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding-bottom: 4px; }
@@ -2287,7 +2290,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   async function saveRecords() {
     try { localStorage.setItem(REC_KEY, JSON.stringify(records)); } catch (e) {}
-    if (recDoc) { try { await recDoc.set({ stages: records.stages, plays: records.plays, bestTime: records.bestTime, cleared: records.cleared || {}, titles: records.titles || [], title: records.title || '', s3: records.s3 || { plays: 0, time: 0, kills: 0 }, dstat: records.dstat || {}, shop: records.shop || {}, star: records.star || { e: 0, s: 0 }, mclear: records.mclear || {}, rkPaid: records.rkPaid || 0, mail: records.mail || [], shopReset: records.shopReset || 0 }); } catch (e) {} }
+    if (recDoc) { try { await recDoc.set({ stages: records.stages, plays: records.plays, bestTime: records.bestTime, cleared: records.cleared || {}, titles: records.titles || [], title: records.title || '', s3: records.s3 || { plays: 0, time: 0, kills: 0 }, dstat: records.dstat || {}, shop: records.shop || {}, star: records.star || { e: 0, s: 0 }, mclear: records.mclear || {}, rkPaid: records.rkPaid || 0, mail: records.mail || [], shopReset: records.shopReset || 0, prClear: records.prClear || {}, prHard: records.prHard || {}, prDC: records.prDC || null }); } catch (e) {} }
   }
   // records this stage's result; returns its rank (1-3) within that stage, or 0
   function addRecord(n, rec) {
@@ -2311,7 +2314,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         const d = snap.data() || {};
         records = { stages: mergeStages(records.stages, d.stages), plays: Math.max(records.plays, d.plays || 0), bestTime: Math.max(records.bestTime || 0, d.bestTime || 0), cleared: Object.assign({}, records.cleared, d.cleared),
           titles: [...new Set([...(records.titles || []), ...(d.titles || [])])], title: records.title != null ? records.title : d.title,
-          dstat: pickD(records.dstat, d.dstat), shop: mergeShop(records.shop, d.shop), star: mergeStar(records.star, d.star), mclear: Object.assign({}, d.mclear, records.mclear), rkPaid: Math.max(records.rkPaid || 0, d.rkPaid || 0) || records.rkPaid, mail: mergeMail(records.mail, d.mail), shareDay: [records.shareDay, d.shareDay].filter(Boolean).sort().pop() || '', s3: (x => { const o = {}; for (const k of new Set([...Object.keys(x.a), ...Object.keys(x.b), 'plays', 'time', 'kills'])) o[k] = Math.max(+x.a[k] || 0, +x.b[k] || 0); return o; })({ a: records.s3 || {}, b: d.s3 || {} }) };
+          dstat: pickD(records.dstat, d.dstat), shop: mergeShop(records.shop, d.shop), star: mergeStar(records.star, d.star), mclear: Object.assign({}, d.mclear, records.mclear), rkPaid: Math.max(records.rkPaid || 0, d.rkPaid || 0) || records.rkPaid, mail: mergeMail(records.mail, d.mail), prClear: Object.assign({}, d.prClear, records.prClear), prHard: Object.assign({}, d.prHard, records.prHard), prDC: (records.prDC || d.prDC) ? Object.assign({}, d.prDC, records.prDC) : undefined, shareDay: [records.shareDay, d.shareDay].filter(Boolean).sort().pop() || '', s3: (x => { const o = {}; for (const k of new Set([...Object.keys(x.a), ...Object.keys(x.b), 'plays', 'time', 'kills'])) o[k] = Math.max(+x.a[k] || 0, +x.b[k] || 0); return o; })({ a: records.s3 || {}, b: d.s3 || {} }) };
         // (a shop reset this copy has not had yet: the merged one is reset, so the old items and stars do not come back)
         records.shopReset = Math.max(records.shopReset || 0, d.shopReset || 0);
         if ((d.shopReset || 0) < SHOP_RESET_N) { shopResetApply(records); saveRecords(); }
@@ -4077,7 +4080,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if ($('adClose').disabled || !adRun) return;
     if (adRun.n < adRun.of) return;
     if (adRun.cont) { adRun = null; $('adScreen').hidden = true; contRevive(); return; }
-    if (adRun.prx) { adRun = null; $('adScreen').hidden = true; if (!prAdOk) return; prAdOk = false; starW().e += prAdGain; saveRecords(); $('prAdRow').hidden = true; $('cMsg').textContent = `広告ボーナス ★${prAdGain}。合計 ★${prGain + prAdGain}を獲得した。所持 ★${starHave()}`; tone(1568, 0.07, 'triangle', 0.05); setTimeout(() => tone(2093, 0.14, 'triangle', 0.05), 90); return; }
+    if (adRun.prx) { adRun = null; $('adScreen').hidden = true; if (!prAdOk) return; prAdOk = false; { const lk = rkLook() || prLk; mailSend({ id: 'pr-ad-' + lk, k: 'star', n: prAdGain, t: `練習場 ${RK_NAME[lk] || ''} 広告ボーナス`, b: '★' + prAdGain }, true); } saveRecords(); $('prAdRow').hidden = true; $('cMsg').textContent = `広告ボーナス ★${prAdGain}。合計 ★${prGain + prAdGain}(✉️メールで受け取れる)`; tone(1568, 0.07, 'triangle', 0.05); setTimeout(() => tone(2093, 0.14, 'triangle', 0.05), 90); return; }
     const k = adRun.k; adRun = null;
     if (k === 3) lifeData.ad3Day = todayKey();
     $('adScreen').hidden = true; lifeGive(k); $('lifeMsg').textContent = `${k}回復した!`;
@@ -8412,7 +8415,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     records.prClear = Object.assign(records.prClear || {}, { [lk]: 1 });
     if (prDiff === 2) records.prHard = Object.assign(records.prHard || {}, { [lk]: 1 });
     prGain = (first ? PR_STAR : 0) + (hard ? PR_STAR : 0); prAdGain = first ? PR_STAR : 0;
-    if (prGain) starW().e += prGain;
+    // (the rewards go to the mail, to be taken from the title's ✉️, as the other clear rewards do)
+    { const nm = RK_NAME[lk] || '';
+      if (first) mailSend({ id: 'pr-first-' + lk, k: 'star', n: PR_STAR, t: `練習場 ${nm} 初回クリア報酬`, b: '★' + PR_STAR }, true);
+      if (hard) mailSend({ id: 'pr-hard-' + lk, k: 'star', n: PR_STAR, t: `練習場 ${nm} 難しいクリア報酬`, b: '★' + PR_STAR }, true); }
     saveRecords();
     $('cKicker').textContent = '練習場 CLEAR';
     $('cScoreLabel').textContent = `練習場 ${RK_NAME[lk]} 逃走時間`; $('cScore').textContent = fmtTime(t); $('cRank').textContent = '';
@@ -8420,7 +8426,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('cMono').hidden = true; $('cTitles').hidden = true; $('clearPicks').hidden = true; $('cShare').closest('.sharerow').hidden = true;
     $('cMsg').classList.add('story');
     const what = [first && '初回クリア', hard && '難しいクリア'].filter(Boolean).join('と');
-    $('cMsg').textContent = prGain ? `${what}の報酬 ★${prGain}を獲得した。所持 ★${starHave()}` : 'このマップの報酬は受け取り済み';
+    $('cMsg').textContent = prGain ? `${what}の報酬 ★${prGain}(✉️メールで受け取れる)` : 'このマップの報酬は獲得済み';
     prAdOk = prAdGain > 0; $('prAdRow').hidden = !prAdOk; $('prAdBtn').textContent = hard ? `広告を見て初回クリア報酬★2倍(+${prAdGain})` : `広告を見て★2倍(+${prAdGain})`;
     $('againBtn').textContent = '練習場へ';
     tone(523, 0.1, 'square', 0.05); setTimeout(() => tone(659, 0.1, 'square', 0.05), 110); setTimeout(() => tone(1047, 0.3, 'square', 0.05), 220);
@@ -15015,13 +15021,22 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const fill = (box, items, on, pick) => { box.textContent = ''; for (const [v, txt, note, img] of items) { const b = document.createElement('button'); b.className = 'pick' + (v === on ? ' on' : ''); b.type = 'button';
       if (img) { const im = document.createElement('span'); im.className = 'prthumb'; im.style.backgroundImage = `url(${img})`; b.append(im); }
       const nm = document.createElement('b'); nm.textContent = txt; b.append(nm);
-      if (note) { const sm = document.createElement('small'); sm.className = 'prblack'; sm.textContent = note; b.append(sm); }
+      // (a map: its two rewards, a star each, gold once won; under them what each gives, or that it was won)
+      if (note && note[0] === '@') { const f = note[1] === '1', h = note[2] === '1', row = document.createElement('span'); row.className = 'prstars';
+        for (const [won, lb] of [[f, '初回'], [h, '難しい']]) { const c = document.createElement('span'); c.className = 'prst' + (won ? ' on' : ''); const i = document.createElement('i'); i.textContent = won ? '★' : '☆'; c.append(i, lb); row.append(c); }
+        const sm = document.createElement('small'); sm.className = 'prblack'; sm.textContent = (f ? '初回報酬受け取り済み' : `初回クリアで★${PR_STAR}`) + '\n' + (h ? '難しい報酬受け取り済み' : `難しいクリアで★${PR_STAR}`); b.append(row, sm); }
+      else if (note) { const sm = document.createElement('small'); sm.className = 'prblack'; sm.textContent = note; b.append(sm); }
       b.addEventListener('click', () => { if (state !== 'prlist') return; tap(); pick(v); const sc = $('prTimes').scrollLeft; openPractice(); $('prTimes').scrollLeft = sc; }); box.append(b); } };
     $('prScreen').dataset.step = prStep;
     $('prTitle').textContent = prStep === 'map' ? '練習場' : `練習場 ${RK_NAME[prLk]}`;
-    if (prStep === 'map') { const th = prMakeThumbs(); fill($('prTimes'), RK_ORDER.map(lk => [lk, RK_NAME[lk], prCleared(lk) && prHardDone(lk) ? 'クリア済み' : prCleared(lk) ? `難しいクリア ★${PR_STAR}` : `初回クリア ★${PR_STAR}\n難しいクリア ★${PR_STAR}`, th[lk]]), prLk, v => { prLk = v; }); }
+    if (prStep === 'map') { const th = prMakeThumbs(); fill($('prTimes'), RK_ORDER.map(lk => [lk, RK_NAME[lk], '@' + (prCleared(lk) ? 1 : 0) + (prHardDone(lk) ? 1 : 0), th[lk]]), prLk, v => { prLk = v; }); }
     else {
+      // (難しい: only once the map is cleared on 易しい or 普通)
+      const hardOk = prCleared(prLk); if (!hardOk && prDiff === 2) prDiff = 1;
       fill($('prDiffs'), PR_DIFF.map(([n, , d], i) => [i, n, d]), prDiff, v => { prDiff = v; });
+      if (!hardOk) { const lb = $('prDiffs').children[2]; lb.classList.add('locked'); lb.querySelector('b').textContent = '🔒 ' + PR_DIFF[2][0]; lb.querySelector('small').remove();
+        const nt = document.createElement('small'); nt.className = 'prlock'; nt.textContent = '易しいか普通のクリアで解放'; lb.append(nt);
+        lb.replaceWith(lb.cloneNode(true)); $('prDiffs').children[2].addEventListener('click', () => { initAudio(); tone(196, 0.12, 'square', 0.04); }); }
       const can = prExitCan(prLk, prDiff); if (!can) prExit = true;
       $('prExitLab').hidden = $('prExits').hidden = false;
       fill($('prExits'), [[true, '出口あり', '2分で開く出口を抜けるとクリア'], [false, '出口なし', '捕まるまで逃げ続ける']], prExit, v => { prExit = v; });
