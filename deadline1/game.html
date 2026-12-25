@@ -2180,7 +2180,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     { key: 'sp1', board: 'sp1', name: '黒鬼ラッシュ', tag: '黒い鬼だらけ。加速装置で駆け抜けろ', skin: 'd2', ns: [3], look: 'black', pads: 15, lane: 3, lvFrom: 27, ranked: false, toughAt: 240, toughRate: 0.05 },
     // plain: no gimmicks at all (no pits, pads or warp points; no streets shut or cut, no blackouts, no town swap): the
     // rank race's oni (from Lv10 up to Lv25, its kinds) and nothing else
-    { key: 'sp2', board: 'sp2', name: 'ノーギミック', tag: '仕掛けも街の変化もなし。逃げの腕だけで勝負', skin: 'd1', ns: [3], pads: 0, ranked: false, plain: true },
+    { key: 'sp2', board: 'sp2', name: 'ノーギミック', tag: '仕掛けも街の変化もなし。逃げの腕だけで勝負', skin: 'd1', ns: [3], pads: 0, ranked: false, plain: true, off: true },   // (off: kept out of the list for now)
   ];
   let special = null, specialN = 3;   // the special being played (stage 3), or null; and which of its series' maps
   const plainRun = () => stageN === 3 && !!special && !!special.plain;   // (ノーギミック)
@@ -7581,6 +7581,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // a ranking run's map comes from a seed kept with it, so its replay can build the same streets
     if (rankRun && stageN === 3 && !special && mapSkin === 'd2' && !tutReplay) { rkShuffle(); if (practice) { rkSeq = [prLk, ...RK_ORDER.filter(c => c !== prLk)]; prWaves = 1; } town = { skin: 'd2', n: 2, look: 'rk_' + rkSeq[0], from: 'd2' }; townBase = 'd2'; }   // (ランクレース: マップ2, its first layer)
     if (stageN === 3 && typeof tutReplay === 'string' && /^rk_ly[1-5]$/.test(tutReplay)) { town = { skin: 'd2', n: 2, look: 'rk_' + RK_ORDER[+tutReplay[5] - 1], from: 'd2' }; townBase = 'd2'; }   // (a layer's tutorial: on that layer's own look)
+    if (stageN === 3 && tutReplay === 'first') { town = { skin: 'd2', n: 2, look: 'rk_' + ['blue', 'blue', 'red', 'black'][tutPart || 0], from: 'd2' }; townBase = 'd2'; }   // (the basics on the race's maps: 基本1 海底, 基本2 地底, 基本3 黄昏)
     if (rankRun && stageN === 3) { repSeed = (Math.random() * 4294967296) >>> 0; seeded(repSeed, genMap); } else genMap();
     resize();
     flowKey = -1;
@@ -13249,7 +13250,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const nw = !f(); any = any || nw; let i = b.querySelector('.tnew'); if (!i) { i = document.createElement('i'); i.className = 'tnew'; i.textContent = 'NEW'; b.append(i); } i.hidden = !nw; }
     const lb = $('tutListBtn'); let i = lb.querySelector('.tnew'); if (!i) { i = document.createElement('i'); i.className = 'tnew'; i.textContent = 'NEW'; lb.append(i); } i.hidden = !any;
   }
-  $('welGoBtn').addEventListener('click', () => { if (state !== 'welcome') return; tap(); $('welcomeScreen').hidden = true; state = 'title'; rankRun = false; special = null; tutReplay = 'first'; tutPart = 0; tutFromList = false; start(3, undefined, 'd1'); });
+  $('welGoBtn').addEventListener('click', () => { if (state !== 'welcome') return; tap(); $('welcomeScreen').hidden = true; state = 'title'; rankRun = false; special = null; tutReplay = 'first'; tutPart = 0; tutFromList = false; start(3, undefined, 'd2'); });
   $('welSkipBtn').addEventListener('click', () => { if (state !== 'welcome') return; tap(); $('welcomeScreen').hidden = true; tutMark(1); tutMark(2); tutMark(3); toTitle(); });
   function tutBegin() {
     tutSave = { stock: P.stock, kills, total, bag: bag.slice(), rk: rocketKills };
@@ -13387,7 +13388,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (b.classList.contains('locked')) { initAudio(); tone(196, 0.12, 'square', 0.04); setTimeout(() => tone(147, 0.16, 'square', 0.04), 90); if (b.animate) b.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 260 }); return; }
     tap(); $('tutScreen').hidden = true; const k = b.dataset.tut; rankRun = false; special = null;
     if (k === 'first4') { tutReplay = 'rk_ly1'; tutChain = true; tutFromList = true; start(3, undefined, 'd2'); return; }
-    if (k.startsWith('first')) { tutReplay = 'first'; tutPart = +k.slice(5) || 0; tutFromList = true; start(3, undefined, tutPart === 3 ? 'd2' : 'd1'); return; }   // (基本3 on マップ2: its warp points)
+    if (k.startsWith('first')) { tutReplay = 'first'; tutPart = +k.slice(5) || 0; tutFromList = true; start(3, undefined, 'd2'); return; }   // (the basics on マップ2, in a layer's look)
     if (k.startsWith('rk_')) { tutReplay = k; start(3, undefined, k === 'rk_all' || k.startsWith('rk_ly') ? 'd2' : k.slice(3)); return; }
     if (k === '3h' || k === '3c' || k === '3b') { tutReplay = k; start(3, undefined, Object.keys(ROUTE).find(sk => ROUTE[sk] === ({ '3h': 'home', '3c': 'cyber', '3b': 'fuse' })[k])); return; }
     if (['k1', 'k2', 'k3', 'b1', 'b2', 'c2'].includes(k)) { tutReplay = k; start(+k[1], undefined, k[0] === 'b' ? 'd4' : k[0] === 'c' ? 'd2' : 'd3'); return; }
@@ -15066,7 +15067,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function openSpList() {
     state = 'splist'; ui.title.hidden = true;
     const box = $('spListPicks'); box.textContent = '';
-    for (const S of SPECIALS) {
+    for (const S of SPECIALS.filter(S => !S.off)) {
       const b = document.createElement('button'); b.className = 'pick'; b.type = 'button';
       const nm = document.createElement('b'); nm.textContent = S.name; b.append(nm);
       b.addEventListener('click', () => { if (state !== 'splist') return; $('spListScreen').hidden = true; beginSpecial(S); });
