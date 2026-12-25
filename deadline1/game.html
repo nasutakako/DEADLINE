@@ -6115,47 +6115,44 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // it and sliding past to one side. Only the look: nothing in the play changes
   let spSrc = null, spGal = null, spGo = 0, spLast = null, spK = 1;
   const SP_V = 0.32, SP_D = 4, SP_GD = 2.6, SP_GF = 8;   // (speed into the depth; how deep the stars reach; how far apart the sights ahead, and how far off they show)
-  function spGalaxies() {   // (drawn once: two spirals and a nebula, each on its own small canvas)
+  function spGalaxies() {   // (drawn once: the eight planets, each on its own small canvas)
     const mk = (draw) => { const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 256; const g = cv2.getContext('2d'); g.translate(128, 128); draw(g); return cv2; };
-    const spiral = (core, arm, arm2, twist) => mk(g => {
-      const h = g.createRadialGradient(0, 0, 0, 0, 0, 120); h.addColorStop(0, arm.replace('A', '0.35')); h.addColorStop(0.45, arm.replace('A', '0.1')); h.addColorStop(1, arm.replace('A', '0'));
-      g.fillStyle = h; g.fillRect(-128, -128, 256, 256);
-      for (let i = 0; i < 1400; i++) { const r = Math.pow(Math.random(), 0.8), a = (i % 2) * Math.PI + r * twist + (Math.random() - 0.5) * (0.5 + 0.4 * (1 - r)), rr = r * 118;
-        g.globalAlpha = 0.25 + 0.6 * Math.random() * (1 - r * 0.6); g.fillStyle = Math.random() < 0.3 ? arm2 : r < 0.25 ? core : arm.replace('A', '1');
-        const sz = Math.random() < 0.06 ? 2.6 : 1.3; g.fillRect(Math.cos(a) * rr, Math.sin(a) * rr, sz, sz); }
-      g.globalAlpha = 1; const c0 = g.createRadialGradient(0, 0, 0, 0, 0, 34); c0.addColorStop(0, '#fffaf0'); c0.addColorStop(0.3, core); c0.addColorStop(1, 'rgba(255,220,180,0)');
-      g.fillStyle = c0; g.beginPath(); g.arc(0, 0, 34, 0, Math.PI * 2); g.fill(); });
-    const nebula = mk(g => {
-      for (let i = 0; i < 14; i++) { const x = (Math.random() - 0.5) * 140, y = (Math.random() - 0.5) * 100, r = 30 + Math.random() * 60, k = ['255,70,200', '140,60,255', '80,140,255', '255,120,160'][i % 4];
-        const h = g.createRadialGradient(x, y, 0, x, y, r); h.addColorStop(0, `rgba(${k},0.22)`); h.addColorStop(1, `rgba(${k},0)`); g.fillStyle = h; g.fillRect(-128, -128, 256, 256); }
-      for (let i = 0; i < 160; i++) { const a = Math.random() * 6.28, r = Math.pow(Math.random(), 0.6) * 100; g.globalAlpha = 0.3 + Math.random() * 0.6; g.fillStyle = Math.random() < 0.3 ? '#ffc6f3' : '#ffffff'; g.fillRect(Math.cos(a) * r, Math.sin(a) * r * 0.75, 1.4, 1.4); }
-      g.globalAlpha = 1; });
-    // (the eight planets, 水金地火木土天海: a ball lit from the upper left, its own surface, and Saturn's and Uranus's rings)
-    const planet = (paint, ring) => mk(g => {
-      const R = ring ? 62 : 92;
-      if (ring) ring(g, R, true);   // (the ring's far half, behind the ball)
-      g.save(); g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.clip(); paint(g, R);
-      const sh = g.createRadialGradient(-R * 0.4, -R * 0.45, R * 0.1, -R * 0.1, -R * 0.1, R * 1.35); sh.addColorStop(0, 'rgba(255,255,255,0.22)'); sh.addColorStop(0.45, 'rgba(0,0,0,0)'); sh.addColorStop(0.8, 'rgba(0,0,10,0.55)'); sh.addColorStop(1, 'rgba(0,0,10,0.85)');
-      g.fillStyle = sh; g.fillRect(-R, -R, R * 2, R * 2); g.restore();
-      if (ring) ring(g, R, false);   // (and its near half, in front)
+    // (the eight planets, 水金地火木土天海, only as an impression: no hard edge or drawn surface — a haze of soft blots in
+    // its colours, lit from the upper left and fading into its own glow, a dust of fine specks over it and round it, and
+    // Saturn's and Uranus's rings as a band of drifting dust)
+    const soft = (g, x, y, r, col, a, sx = 1) => { g.save(); g.translate(x, y); g.scale(sx, 1); const h = g.createRadialGradient(0, 0, 0, 0, 0, r);
+      h.addColorStop(0, `rgba(${col},${a})`); h.addColorStop(1, `rgba(${col},0)`); g.fillStyle = h; g.fillRect(-r, -r, r * 2, r * 2); g.restore(); };
+    const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+    const planet = ({ cols, glow, band = 0, ring = null, R = 74 }) => mk(g => {
+      const dust = (back) => { if (!ring) return; const [rc, tilt, w] = ring;
+        for (let i = 0; i < 1600; i++) { const a = Math.random() * Math.PI * 2, rr = R * (1.55 + gauss() * w), x = Math.cos(a) * rr, y = Math.sin(a) * rr * 0.26;
+          if ((y < 0) !== back) continue; const X = x * Math.cos(tilt) - y * Math.sin(tilt), Y = x * Math.sin(tilt) + y * Math.cos(tilt);
+          g.globalAlpha = 0.15 + Math.random() * 0.5; g.fillStyle = `rgb(${rc})`; g.fillRect(X, Y, Math.random() < 0.1 ? 1.8 : 1, Math.random() < 0.1 ? 1.8 : 1); }
+        g.globalAlpha = 1; };
+      soft(g, 0, 0, R * 1.75, glow, 0.28);   // (its glow, wide and faint)
+      dust(true);
+      soft(g, 0, 0, R * 1.05, cols[0], 0.95);   // (the body: a soft ball, no edge)
+      for (let i = 0; i < 70; i++) { const y = gauss() * R * 0.75, x = gauss() * R * 0.75; if (Math.hypot(x, y) > R * 0.85) continue;
+        const c = band ? cols[1 + Math.floor((y / R + 1) * band) % (cols.length - 1)] : cols[1 + i % (cols.length - 1)];
+        const r = R * (0.15 + Math.random() * 0.25), sx = band ? Math.min(2.6, Math.max(1, (R * 0.95 - Math.abs(x)) / r)) : 1;   // (a band's blot stretched sideways, but kept within the ball)
+        soft(g, x, y, r, c, 0.35, sx); }
+      soft(g, R * 0.38, R * 0.38, R * 0.95, '4,2,12', 0.55); soft(g, -R * 0.35, -R * 0.38, R * 0.6, '255,255,255', 0.22);   // (light from the upper left, the far side sinking into the dark: soft, no edge)
+      for (let i = 0; i < 700; i++) { const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * R * (Math.random() < 0.15 ? 1.6 : 0.95), x = Math.cos(a) * rr, y = Math.sin(a) * rr;
+        const lit = 0.55 - (x + y) / (R * 3); g.globalAlpha = Math.max(0.05, Math.min(0.8, lit * Math.random() * 1.3)); g.fillStyle = Math.random() < 0.5 ? '#ffffff' : `rgb(${cols[1 + i % (cols.length - 1)]})`;
+        g.fillRect(x, y, 1.1, 1.1); }
+      g.globalAlpha = 1;
+      dust(false);
     });
-    const bands = (cols) => (g, R) => { cols.forEach((c, i) => { g.fillStyle = c; g.fillRect(-R, -R + i * 2 * R / cols.length, 2 * R, 2 * R / cols.length + 1); }); };
-    const blobs = (n, col, r0, r1, sq = 1) => g => { for (let i = 0; i < n; i++) { g.fillStyle = col; g.beginPath(); g.ellipse((Math.random() - 0.5) * 160, (Math.random() - 0.5) * 160, r0 + Math.random() * (r1 - r0), (r0 + Math.random() * (r1 - r0)) * sq, Math.random() * 3, 0, Math.PI * 2); g.fill(); } };
-    const ringOf = (col, w, tilt) => (g, R, back) => { g.save(); g.rotate(tilt); g.scale(1, 0.28); g.beginPath();
-      if (back) g.arc(0, 0, R * 1.85, Math.PI, Math.PI * 2); else g.arc(0, 0, R * 1.85, 0, Math.PI);
-      g.strokeStyle = col; g.lineWidth = R * w; g.stroke(); g.restore(); };
-    const mercury = planet((g, R) => { g.fillStyle = '#9a948e'; g.fillRect(-R, -R, 2 * R, 2 * R); blobs(26, 'rgba(60,55,52,0.35)', 4, 14)(g); blobs(14, 'rgba(210,205,200,0.25)', 2, 6)(g); });
-    const venus = planet((g, R) => { g.fillStyle = '#e9cf92'; g.fillRect(-R, -R, 2 * R, 2 * R); blobs(18, 'rgba(255,240,200,0.35)', 20, 50, 0.3)(g); blobs(10, 'rgba(190,140,70,0.25)', 15, 40, 0.3)(g); });
-    const earth = planet((g, R) => { g.fillStyle = '#2a6fd6'; g.fillRect(-R, -R, 2 * R, 2 * R); blobs(9, '#3e9a4a', 14, 34)(g); blobs(5, '#b49a5a', 8, 18)(g); blobs(14, 'rgba(255,255,255,0.7)', 6, 26, 0.35)(g); });
-    const mars = planet((g, R) => { g.fillStyle = '#c4532c'; g.fillRect(-R, -R, 2 * R, 2 * R); blobs(14, 'rgba(110,40,20,0.45)', 8, 26)(g); g.fillStyle = '#f4eee8'; g.beginPath(); g.ellipse(0, -R * 0.95, R * 0.45, R * 0.16, 0, 0, Math.PI * 2); g.fill(); });
-    const jupiter = planet((g, R) => { bands(['#d9c4a0', '#b8865a', '#e8dcc4', '#a46a42', '#e2d2b0', '#c8955f', '#efe4cc', '#b07a50', '#dcc8a4'])(g, R);
-      g.fillStyle = '#c0442a'; g.beginPath(); g.ellipse(R * 0.3, R * 0.28, R * 0.24, R * 0.13, 0, 0, Math.PI * 2); g.fill(); });
-    const saturn = planet(bands(['#e8d6a4', '#d6bd82', '#efe1b8', '#cdb078', '#e6d3a0', '#d9c38e']), ringOf('rgba(222,200,150,0.85)', 0.38, -0.25));
-    const uranus = planet((g, R) => { g.fillStyle = '#9fe3e6'; g.fillRect(-R, -R, 2 * R, 2 * R); bands(['rgba(255,255,255,0.12)', 'rgba(0,0,0,0)', 'rgba(255,255,255,0.08)', 'rgba(0,0,0,0)'])(g, R); }, ringOf('rgba(200,240,255,0.5)', 0.06, 1.35));
-    const neptune = planet((g, R) => { g.fillStyle = '#2f55d4'; g.fillRect(-R, -R, 2 * R, 2 * R); blobs(6, 'rgba(120,170,255,0.35)', 18, 46, 0.25)(g); g.fillStyle = 'rgba(15,25,90,0.8)'; g.beginPath(); g.ellipse(-R * 0.25, R * 0.15, R * 0.2, R * 0.1, 0, 0, Math.PI * 2); g.fill(); });
+    const mercury = planet({ cols: ['150,140,135', '190,180,170', '100,92,90'], glow: '200,190,185', R: 64 });
+    const venus = planet({ cols: ['235,200,130', '255,230,170', '210,160,90'], glow: '255,210,140' });
+    const earth = planet({ cols: ['50,110,220', '70,170,110', '235,245,255', '40,80,190'], glow: '110,170,255' });
+    const mars = planet({ cols: ['200,85,45', '235,130,80', '140,50,30'], glow: '255,110,70', R: 66 });
+    const jupiter = planet({ cols: ['215,180,140', '240,220,190', '180,120,80', '225,160,110', '200,90,60'], glow: '255,200,150', band: 4 });
+    const saturn = planet({ cols: ['230,205,150', '245,230,185', '205,175,115'], glow: '255,225,160', band: 3, ring: ['235,215,170', -0.22, 0.3], R: 58 });
+    const uranus = planet({ cols: ['150,225,230', '200,245,245', '110,200,215'], glow: '150,240,255', ring: ['200,240,255', 0.12, 0.12], R: 64 });
+    const neptune = planet({ cols: ['45,85,215', '90,140,255', '25,50,150'], glow: '80,130,255' });
     // (each with how big it is seen: Jupiter and Saturn the biggest, Mercury the smallest)
-    return [{ c: spiral('#ffe3b0', 'rgba(190,160,255,A)', '#ff9ee8', 7.5), sz: 2.6, flat: 0.42 }, { c: nebula, sz: 2.6, flat: 0.8 }, { c: spiral('#fff0d8', 'rgba(120,180,255,A)', '#e6f0ff', 9.5), sz: 2.6, flat: 0.42 },
-      { c: mercury, sz: 0.45 }, { c: venus, sz: 0.7 }, { c: earth, sz: 0.75 }, { c: mars, sz: 0.55 }, { c: jupiter, sz: 1.35 }, { c: saturn, sz: 1.9 }, { c: uranus, sz: 1.0 }, { c: neptune, sz: 0.95 }];
+    return [{ c: mercury, sz: 0.45 }, { c: venus, sz: 0.7 }, { c: earth, sz: 0.75 }, { c: mars, sz: 0.55 }, { c: jupiter, sz: 1.35 }, { c: saturn, sz: 1.9 }, { c: uranus, sz: 1.0 }, { c: neptune, sz: 0.95 }];
   }
   function drawSpace(now) {
     const key = hopN + ':' + COLS + 'x' + ROWS;
@@ -6179,9 +6176,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ctx.save(); ctx.clip(spSrc.path);
     { const R = Math.min(COLS, ROWS) * 0.45, g = ctx.createRadialGradient(vx, vy, 0, vx, vy, R);   // (the far light we fly towards)
       g.addColorStop(0, 'rgba(255,235,250,0.22)'); g.addColorStop(0.25, 'rgba(210,150,255,0.12)'); g.addColorStop(1, 'rgba(120,60,220,0)'); ctx.fillStyle = g; ctx.fillRect(vx - R, vy - R, R * 2, R * 2); }
-    // (the sights ahead: a galaxy, a nebula or one of the eight planets every SP_GD of the way, in a shuffled order that
-    // shows each of the eleven once a round; each off to one side so it slides past, a few on the way at once. A galaxy
-    // lies nearly level (a flattened disc, tipped no more than a little), turning slowly)
+    // (the sights ahead: one of the eight planets every SP_GD of the way, in a shuffled order that shows each once a round;
+    // each off to one side so it slides past, a few on the way at once)
     { const n = spGal.length, k0 = Math.floor(go / SP_GD);
       const pick = k => { const gr = Math.floor(k / n), ord = [...Array(n).keys()]; let h = (gr * 2654435761 + 12345) >>> 0;
         for (let q = n - 1; q > 0; q--) { h = (h * 1103515245 + 12345) >>> 0; const r = h % (q + 1); [ord[q], ord[r]] = [ord[r], ord[q]]; } return ord[((k % n) + n) % n]; };
@@ -6192,9 +6188,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         const a = Math.min(1, (SP_GF + 0.25 - zr) / 2) * Math.min(1, zr / 0.9);
         if (a <= 0.01) continue;
         const [px, py] = proj(gx, gy, zr), sz = o.sz / zr * F;
-        ctx.save(); ctx.globalAlpha = a * (o.flat ? 0.85 : 0.8);   // (a planet a touch see-through: behind the play, never louder than it)
+        ctx.save(); ctx.globalAlpha = a * 0.8;   // (a planet a touch see-through: behind the play, never louder than it)
          ctx.translate(px, py); ctx.rotate(roll);
-        if (o.flat) { ctx.rotate((h - 0.5) * 0.7); ctx.scale(1, o.flat); ctx.rotate(now * 0.02); }
         ctx.drawImage(o.c, -sz / 2, -sz / 2, sz, sz); ctx.restore(); } }
     // (the stars: each its own depth, coming on and wrapping round to the far end)
     for (const st of spSrc.stars) {
