@@ -4170,7 +4170,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         const next = () => { if (run !== live) return; setTimeout(roll, 650); setTimeout(() => { if (run !== live) return; el.classList.add('out'); setTimeout(done, 380); }, 650 + 1150 + 650); };
         if (a) a.onfinish = () => setTimeout(next, 150); else { Object.assign(iris.style, at(r1)); setTimeout(next, 150); }
       };
-      el.addEventListener('pointerdown', e => { e.preventDefault(); if (closing) return; if (!atEnd) { el.classList.add('skip'); toEnd(); return; } try { initAudio(); } catch (_) {} close(); });
+      el.addEventListener('pointerdown', e => { e.preventDefault(); if (closing) return; if (!atEnd) { el.classList.add('skip'); toEnd(); return; } try { initAudio(); tone(1320, 0.05, 'square', 0.045); setTimeout(() => tone(1980, 0.07, 'square', 0.035), 45); } catch (_) {} close(); });   // (タップしてスタート: a short two-note tap, ピコッ)
       let shown = !('IntersectionObserver' in window), ready = false, started = false;
       const go = () => {
         if (started || run !== live || !shown || !ready || document.visibilityState === 'hidden' || !innerWidth || !innerHeight) return;
