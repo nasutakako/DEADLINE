@@ -2735,15 +2735,33 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ['u16', '無傷の地上', 'バリアを1回も割られずにランクレースの5マップ目の出口を抜ける', r => r.clear && r.saves === 0],
     ['u17', '爆弾の倉庫番', `爆弾を上限の${MINE_MAX}個まで持つ`, r => r.bombHeld >= MINE_MAX],
     ['u18', 'バリア貯金', 'バリアを装着しながら、もう1個持つ', r => r.barHeld >= 2],
-    ['u19', '寄り道上手', '1マップ目で爆弾の箱を10個拾う', r => r.box1 >= 10],
+    ['u19', '寄り道上手', '1マップ目で爆弾の箱を4個拾う', r => r.box1 >= 4],
     ['u20', 'スペシャル入門', 'スペシャルを遊ぶ', r => !!r.sp],
     ['u21', '黒の中の一般人', '黒鬼ラッシュで3分逃げ切る', r => r.sp === 'sp1' && r.time >= 180],
     ['u22', '黒鬼ラッシュ常連', '黒鬼ラッシュで6分逃げ切る', r => r.sp === 'sp1' && r.time >= 360],
-    ['u23', '腕一本', 'ノーギミックで5分逃げ切る', r => r.sp === 'sp2' && r.time >= 300],
-    ['u24', '素の実力', 'ノーギミックで10分逃げ切る', r => r.sp === 'sp2' && r.time >= 600],
-    ['t50', '称号オタク', '称号を45個集める', (r, a, n) => n >= 45],
-    ['t100', '称号マスター', '称号を84個集める', (r, a, n) => n >= 84],
-  ];  // (the titles for playing 生存課題 can no longer be won: they are off the list; any already won stay won)
+    // (脱出チャレンジ: its clears, counted from what it has kept; and its run without an exit)
+    ['v01', '脱出チャレンジャー', '脱出チャレンジをクリアする', (r, a) => (a.prN || 0) >= 1],
+    ['v02', '難しいも余裕', '脱出チャレンジを難しいでクリアする', (r, a) => (a.prH || 0) >= 1],
+    ['v03', '全マップ脱出', '脱出チャレンジを5マップすべてクリアする', (r, a) => (a.prN || 0) >= 5],
+    ['v04', '脱出コンプリート', '脱出チャレンジを5マップすべて難しいでクリアする', (r, a) => (a.prH || 0) >= 5],
+    ['v05', '出口いらず', '脱出チャレンジの出口なしで3分逃げ切る', r => r.pr && !r.prExit && r.time >= 180],
+    // (the oni there was no title for, and more of each map's own in one run)
+    ['v06', '大砲つぶし', '大砲鬼を倒す', r => r.shoot >= 1],
+    ['v07', '砲台解体業者', '1回で大砲鬼を10体倒す', r => r.shoot >= 10],
+    ['v08', '見回り撃退', '1回で警備鬼を3体倒す', r => r.search >= 3],
+    ['v09', '瞬間移動の天敵', '1回で瞬間移動の鬼を3体倒す', r => r.blink >= 3],
+    ['v10', '影の狩人', '1回で影分身鬼を3体倒す', r => r.kage >= 3],
+    ['v11', '爆発物処理班', '1回で自爆鬼を3体倒す', r => r.bomber >= 3],
+    // (ランクレース past its first round of five maps)
+    ['v12', '2周目の最深部', 'ランクレースで2周目の5マップ目に着く', r => r.hops >= 9],
+    ['v13', '終わらない周回', 'ランクレースで3周目に入る', r => r.hops >= 10],
+    ['t50', '称号オタク', '', null],
+    ['t100', '称号マスター', '', null],
+  ];
+  // (the collectors: half of all the others, and every one of them, however many there are)
+  { const N = TITLES.length - 2, H = Math.round(N / 2);
+    TITLES[TITLES.length - 2].splice(2, 2, `称号を${H}個集める`, (r, a, n) => n >= H);
+    TITLES[TITLES.length - 1].splice(2, 2, `ほかの称号を全部(${N}個)集める`, (r, a, n) => n >= N); }  // (the titles for playing 生存課題 can no longer be won: they are off the list; any already won stay won)
   for (let i = TITLES.length - 1; i >= 0; i--) if (/生存課題/.test(TITLES[i][2])) TITLES.splice(i, 1);
 
   // the daily nights' tallies: days played, the current and longest run of days, and each night's plays, time, kills and best
@@ -2763,7 +2781,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const titleName = id => { const x = TITLES.find(t => t[0] === id); return x ? x[1] : ''; };
   // this stage's tallies (null outside a stage)
   let S3 = null;
-  const newRun = () => ({ pads: 0, warps: 0, bombs: 0, dashes: 0, items: 0, stomps: 0, pit: 0, black: 0, amb: 0, tough: 0, saves: 0, maxBlast: 0, maxRocket: 0, maxOni: 0, search: 0, blink: 0, bomber: 0, kage: 0, black5: 0, box1: 0, bombHeld: 0, barHeld: 0, layer: 0 });
+  const newRun = () => ({ pads: 0, warps: 0, bombs: 0, dashes: 0, items: 0, stomps: 0, pit: 0, black: 0, amb: 0, tough: 0, saves: 0, maxBlast: 0, maxRocket: 0, maxOni: 0, search: 0, blink: 0, bomber: 0, kage: 0, black5: 0, box1: 0, bombHeld: 0, barHeld: 0, layer: 0, shoot: 0 });
   // an oni went down: how (pit, …) and what kind it was
   function tally(e, how) {
     if (!S3) return;
@@ -2775,13 +2793,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (e.blink) S3.blink++;
     if (e.bomber) S3.bomber++;
     if (e.shAcc) S3.kage++;
+    if (e.shoot) S3.shoot++;
     if (e.black && rkLayer() === 4) S3.black5++;
   }
   // end of a stage (caught or escaped): count it into the totals and hand out every title it earns; returns the new ones
   function awardTitles(time, kills, fell, caught, clear) {
     if (!S3) return [];
-    const tw = stageN === 3 && rankRun && !special;
-    const r = Object.assign({}, S3, { time, kills, fell, caught, clear: tw && hopN >= RK_LAYERS, layer: tw ? Math.min(RK_LAYERS, hopN + 1) : 0, sp: stageN === 3 && special ? special.key : '', stage: stageN, daily: stageN === 4 && daily ? daily.key : '', esc: !caught, rk: !!rankRun, skin: townBase || mapSkin });
+    const tw = stageN === 3 && rankRun && !special && !practice, pr = prOn();   // (脱出チャレンジ is not a rank race: its own titles)
+    const r = Object.assign({}, S3, { time, kills, fell, caught, clear: tw && hopN >= RK_LAYERS, layer: tw ? Math.min(RK_LAYERS, hopN + 1) : 0, hops: tw ? hopN : 0, pr, prExit: pr && prExit, sp: stageN === 3 && special ? special.key : '', stage: stageN, daily: stageN === 4 && daily ? daily.key : '', esc: !caught, rk: !!rankRun, skin: townBase || mapSkin });
     S3 = null;
     const a = records.s3 = Object.assign({ plays: 0, time: 0, kills: 0 }, records.s3);
     a.plays++; a.time = +(a.time + time).toFixed(1); a.kills += kills;
@@ -2789,7 +2808,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const inc = (k, n = 1) => { a[k] = (a[k] || 0) + n; };
     if (r.esc) { inc('esc'); inc('e_' + r.skin); if (stageN === 3) inc('e3_' + r.skin); }
     if (r.rk) inc('rk'); if (tw) inc('tw'); if (r.clear) inc('clear'); inc('warps', r.warps); inc('pads', r.pads);
-    const A = Object.assign({}, a, { d: dailyStat(r) });
+    const A = Object.assign({}, a, { d: dailyStat(r), prN: Object.keys(records.prClear || {}).length, prH: Object.keys(records.prHard || {}).length });
     const owned = new Set(records.titles || []), got = [], COLLECT = ['t50', 't100'];
     for (const [id, , , ok] of TITLES) if (!owned.has(id) && !COLLECT.includes(id) && ok(r, A, 0)) { owned.add(id); got.push(id); }
     // the collector titles count everything else first
@@ -8466,7 +8485,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('cKicker').textContent = '脱出チャレンジ CLEAR';
     $('cScoreLabel').textContent = `脱出チャレンジ ${RK_NAME[lk]} 逃走時間`; $('cScore').textContent = fmtTime(t); $('cRank').textContent = '';
     $('cTime').textContent = RK_NAME[lk]; $('cNextLab').textContent = '難易度'; $('cKills').textContent = kills + '体'; $('cTotal').textContent = (P && P.stompN || 0) + '回'; $('cNext').textContent = PR_DIFF[prDiff][0]; $('cNext').className = '';
-    $('cMono').hidden = true; $('cTitles').hidden = true; $('clearPicks').hidden = true; $('cShare').closest('.sharerow').hidden = true;
+    $('cMono').hidden = true; showTitles('cTitles', awardTitles(+t.toFixed(1), kills - stageKillStart, false, false)); $('clearPicks').hidden = true; $('cShare').closest('.sharerow').hidden = true;
     $('cMsg').classList.add('story');
     const what = [first && '初回クリア', hard && '難しいクリア'].filter(Boolean).join('と');
     $('cMsg').textContent = prGain ? `${what}の報酬 ★${prGain}(✉️メールで受け取れる)` : 'このマップの報酬は獲得済み';
