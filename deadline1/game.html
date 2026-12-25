@@ -3044,7 +3044,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (const lk of L) { if (c[lk] && !a[lk] && !wait('pr-first-' + lk)) (records.prAd = records.prAd || {})[lk] = 1; if (h[lk] && !a[lk + 'H'] && !wait('pr-hard-' + lk)) (records.prAd = records.prAd || {})[lk + 'H'] = 1; }
     const A = records.prAd || {};
     let won = 0, all = 0; for (const lk of L) { all += (A[lk] === -1 ? 100 : 200) + (A[lk + 'H'] === -1 ? 100 : 200); won += (c[lk] ? 100 : 0) + (h[lk] ? 100 : 0) + (A[lk] === 1 ? 100 : 0) + (A[lk + 'H'] === 1 ? 100 : 0); }
-    el.textContent = L.every(lk => c[lk] && h[lk]) ? '報酬コンプリート' : `最大★${L.length * 400}もらえる`; }   // (no count of what is won or lost: the most there is, until every clear is made)
+    el.textContent = L.every(lk => c[lk] && h[lk]) ? '報酬コンプリート' : '広告視聴でクリア報酬(★)2倍'; }   // (until every clear is made: that an ad doubles what a clear gives)
   function paintTitle() {
     prBubPaint();   // (脱出チャレンジ: its rewards won, under its name)
     // titles owned but none ever chosen: wear the hardest one
