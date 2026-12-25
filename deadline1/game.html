@@ -13230,14 +13230,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // (the basics done: back to the title pointed at, and there the dimming lifted)
   function guideShow() {
     const sn = tutSeen(), old = sn.first || sn[1] || sn.guided;
-    // (the first time: 基本1 only, then the way back to the title and everything free; 基本2 to 4 and ランクレース are
-    // there in the list, marked NEW till played)
-    let next = old ? null : !basicsDone(1) ? 'first1' : 'back';
-    // (checked a moment later: leaving a practice passes the title on its way back to the list)
-    if (next === 'back' && state === 'title') setTimeout(() => {
-      if (state !== 'title' || tutSeen().guided) return;
-      tutMark('guided'); guideShow();   // (the dimming just lifts)
-    }, 0);
+    // (the first time: 基本1 only, and once it is done everything free at once, nothing more pointed at; 基本2 to 4 and
+    // ランクレース are there in the list, marked NEW till played)
+    if (!old && basicsDone(1)) tutMark('guided');
+    const next = old || basicsDone(1) ? null : 'first1';
     guideOn = next;
     document.body.classList.toggle('guiding', !!next);
     $('tutListBtn').classList.toggle('guide', next === 'first1' || next === 'first2' || next === 'first3' || next === 'first4');
