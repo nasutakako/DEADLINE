@@ -3059,8 +3059,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const done = L.every(lk => c[lk] && h[lk]); el.textContent = done ? '報酬コンプリート' : '広告視聴でクリア報酬(★)2倍';
     const bb = document.getElementById('prBub'); if (bb) bb.hidden = done; }   // (the bubble on its corner: the most there is, till all is won)   // (until every clear is made: that an ad doubles what a clear gives)
   // 脱出チャレンジ's bubble, while the title is up
-  // (every 3 s: the letters typed in one by one (0.08 s each), held, then two quick blinks before it starts over)
-  { const BUB_TXT = '最大★2000(広告込み)', BUB_CYC = 3000, BUB_STEP = 80; let t0 = performance.now(), chars = null;
+  // (every 3 s: the letters typed in one by one (0.14 s each), held, then two quick blinks before it starts over)
+  { const BUB_TXT = '最大★2000(広告込み)', BUB_CYC = 3000, BUB_STEP = 140; let t0 = performance.now(), chars = null;
     setInterval(() => { const bb = document.getElementById('prBub'); if (!bb || bb.hidden || ui.title.hidden) { t0 = performance.now(); return; }
       if (!chars) { bb.textContent = ''; chars = [...BUB_TXT].map(ch => { const i = document.createElement('i'); i.textContent = ch; bb.append(i); return i; }); }
       const u = (performance.now() - t0) % BUB_CYC, n = Math.min(chars.length, Math.floor(u / BUB_STEP) + 1), all = u >= chars.length * BUB_STEP;
