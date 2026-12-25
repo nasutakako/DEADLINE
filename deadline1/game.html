@@ -1050,7 +1050,7 @@ body.ontitle .pad .who .records { flex: 1 1 auto; }
 #titleScreen .go.prac { background: #3b4458; position: relative; overflow: visible; }
 /* (脱出チャレンジ: what of its rewards is won, under its name as スペシャル has its line) */
 #titleScreen .go.prac { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
-#titleScreen .prsub { font-size: 11px; font-weight: 700; letter-spacing: 0; opacity: .85; line-height: 1.2; }   /* (脱出チャレンジ: the same colour as チュートリアル一覧 beside it) */
+#titleScreen .prsub { font-family: var(--f-body); font-size: 11px; font-weight: 700; letter-spacing: .02em; line-height: 1.3; color: #b4bccd; }   /* (脱出チャレンジ: as スペシャル's line under it) */
 @media (max-width: 520px) { #titleScreen .row #tutListBtn { font-size: 12.5px !important; letter-spacing: 0; white-space: nowrap !important; } }
 #titleScreen .lifepill { position: absolute; top: max(10px, var(--sa-top)); right: 60px; z-index: 3; height: 42px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px;
   border: 1px solid var(--line); border-radius: 21px; background: rgba(16, 19, 28, .78); color: var(--ink); cursor: pointer; font: inherit; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
