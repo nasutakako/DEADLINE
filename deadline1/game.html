@@ -12515,7 +12515,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const songFor = n => { const sk = townBase || mapSkin; return (sk === 'd2' ? SONGS2 : sk === 'd3' ? SONGS3 : sk === 'd4' ? SONGS4 : SONGS)[Math.min(3, Math.max(1, n === 4 && daily && dailyLook ? dailyLook.n : n))]; };
   const titleSong = () => mapSkin === 'd2' ? SONGS2.title : SONGS.title;
   // after the first town swap (the rank race, the specials): the battle theme
-  const playSong = () => prOn() ? (t >= HOP_EVERY ? SONGS.title : songFor(t >= PR_LATE ? 2 : 1)) : stageN === 3 && ((rankRun && !special) ? P && P.clash : (rankRun || special) && swaps.some(q => q.on && q.seed)) && !tut ? SONG_CLASH : t >= (stageN >= 3 ? 360 : stageN === 2 ? 240 : 120) ? titleSong() : songFor(stageN === 3 ? 1 + Math.floor(t / 120) : stageN);
+  // (ランクレース: the music turns over as the runner goes through an exit, not by the clock: the three songs for the first
+  // three maps, the title song for the fourth, the 8:00 song from the fifth on to the end)
+  const playSong = () => prOn() ? (t >= HOP_EVERY ? SONGS.title : songFor(t >= PR_LATE ? 2 : 1)) : hopRun() ? (hopN >= 4 ? SONG_CLASH : hopN === 3 ? titleSong() : songFor(1 + hopN)) : stageN === 3 && ((rankRun && !special) ? P && P.clash : (rankRun || special) && swaps.some(q => q.on && q.seed)) && !tut ? SONG_CLASH : t >= (stageN >= 3 ? 360 : stageN === 2 ? 240 : 120) ? titleSong() : songFor(stageN === 3 ? 1 + Math.floor(t / 120) : stageN);
 
   // tutorial: "practice run" (112 BPM, D dorian). Bright but still electro: a tight kick on 1 and 3,
   // a rim on 2 and 4, a 16th shaker, a plucked bass and a bouncing arpeggio with a dotted echo;
