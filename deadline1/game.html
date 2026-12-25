@@ -3052,8 +3052,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     let won = 0, all = 0; for (const lk of L) { all += (A[lk] === -1 ? 100 : 200) + (A[lk + 'H'] === -1 ? 100 : 200); won += (c[lk] ? 100 : 0) + (h[lk] ? 100 : 0) + (A[lk] === 1 ? 100 : 0) + (A[lk + 'H'] === 1 ? 100 : 0); }
     const done = L.every(lk => c[lk] && h[lk]); el.textContent = done ? '報酬コンプリート' : '広告視聴でクリア報酬(★)2倍';
     const bb = document.getElementById('prBub'); if (bb) bb.hidden = done; }   // (the bubble on its corner: the most there is, till all is won)   // (until every clear is made: that an ad doubles what a clear gives)
-  // 脱出チャレンジ's bubble: dimmed for 0.3 s once a second, while the title is up
-  setInterval(() => { const bb = document.getElementById('prBub'); if (!bb || bb.hidden || ui.title.hidden) return; bb.classList.add('off'); setTimeout(() => bb.classList.remove('off'), 300); }, 1000);
+  // 脱出チャレンジ's bubble: dimmed for 0.3 s every 2 s, while the title is up
+  setInterval(() => { const bb = document.getElementById('prBub'); if (!bb || bb.hidden || ui.title.hidden) return; bb.classList.add('off'); setTimeout(() => bb.classList.remove('off'), 300); }, 2000);
   function paintTitle() {
     prBubPaint();   // (脱出チャレンジ: its rewards won, under its name)
     // titles owned but none ever chosen: wear the hardest one
