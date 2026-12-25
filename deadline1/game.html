@@ -1830,7 +1830,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     <div class="shopwrap">
       <div class="shophead">
         <h2>ショップ</h2>
-        <span class="shopstars" id="shopStars"></span><button class="starplus" id="shopStarPlus" type="button" aria-label="★を買う">＋</button><span class="shopnote">★はミッションやログインボーナスでも集まる</span>
+        <span class="shopstars" id="shopStars"></span><button class="starplus" id="shopStarPlus" type="button" aria-label="★を買う">＋</button><span class="shopnote">★はミッションや脱出チャレンジでも獲得できる</span>
         <button class="ghost shoprestore" id="shopRestore" type="button">購入を復元</button><button class="ghost shopclose" id="shopClose" type="button">閉じる</button>
         <span class="shopmsg" id="shopMsg" role="status" hidden></span>
       </div>
@@ -1938,7 +1938,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <div class="picks prpicks prdiff" id="prDiffs"></div>
       <span class="prlab prdiff" id="prExitLab">出口</span>
       <div class="picks prpicks prdiff" id="prExits"></div>
-      <div class="row"><button class="go" id="prGoBtn" type="button">アイテム選択へ</button><button class="ghost" id="prBackBtn" type="button">タイトルへ</button></div>
+      <div class="row"><button class="go" id="prGoBtn" type="button">アイテム選択へ</button><button class="ghost prmap" id="prInfoBtn" type="button">ステージ詳細</button><button class="ghost" id="prBackBtn" type="button">タイトルへ</button></div>
     </div>
   </div>
   <!-- スペシャル: a page of its stages, by name only; one picked goes on to its stand-by, then the item pick -->
@@ -13277,7 +13277,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('tutSkip').hidden = noSkip || !!st.end;
     $('tutNext').hidden = !st.info && !st.end && noSkip;
     $('tutNext').classList.toggle('blink', !!(st.info || st.end));   // (nothing to practise: 次へ flashes, so no one waits for a show)
-    $('tutNext').textContent = st.end ? (tutReplay === 'first' && !tutFromList ? 'タイトルへ' : tutChain && /^rk_ly[1-3]$/.test(tutReplay) ? '次へ' : tutReplay ? '一覧へ戻る' : '本番スタート') : '次へ';
+    $('tutNext').textContent = st.end ? (tutReplay === 'first' && !tutFromList ? 'タイトルへ' : tutChain && /^rk_ly[1-3]$/.test(tutReplay) ? '次へ' : tutReplay ? '戻る' : '本番スタート') : '次へ';
     tutGlow(st.btn);
     // the closing words (supplies, the exit): the practice's oni are done with, and so is any cover from being caught
     if (st.tail || st.end) { enemies.length = 0; tut.oni = []; tut.pinc = null; tut.feint = null; P.inv = 0; }
@@ -14834,7 +14834,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('spHead').textContent = step === 'item' ? 'アイテム選択' : special ? 'スペシャル' : practice ? '脱出チャレンジ' : rankRun ? MODE_NAME : daily ? '今日のマップ' : pendingStart <= 2 ? 'ステージ' + pendingStart : 'マップ選択';
     misOpen = false; $('misPanel').hidden = true;
     if (step === 'item') { spSel(spItem); misList(); }
-    $('spGoBtn').textContent = practice ? '難易度選択へ' : 'スタート'; if (practice) $('spBackBtn').textContent = 'マップ選択へ戻る';
+    $('spGoBtn').textContent = practice ? '難易度選択へ' : 'スタート'; if (practice) $('spBackBtn').textContent = '戻る';
     $('spPrevBtn').style.display = practice ? 'none' : '';
     $('spBackBtn').classList.toggle('toright', !practice);   // (脱出チャレンジ: マップ選択へ戻る right beside 難易度選択へ)   // (脱出チャレンジ: the one way back, マップ選択へ戻る)
     sc.scrollTop = 0; const c = sc.querySelector('.card'); if (c) c.scrollTop = 0;
@@ -15105,7 +15105,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         lb.replaceWith(lb.cloneNode(true)); $('prExits').children[1].addEventListener('click', () => { initAudio(); tone(196, 0.12, 'square', 0.04); }); }   // (locked: no pick, a low note)
     }
     $('prGoBtn').textContent = prStep === 'map' ? 'アイテム選択へ' : 'スタート';
-    $('prBackBtn').textContent = prStep === 'map' ? 'タイトルへ' : 'アイテム選択へ戻る';
+    $('prBackBtn').textContent = prStep === 'map' ? 'タイトルへ' : '戻る';
     $('prScreen').hidden = false;
   }
   // 脱出チャレンジ from the title (or again from its clear): the race's stand-by set up underneath, then the layer and difficulty
@@ -15158,6 +15158,18 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     testLate = 0.01; testRk = true; testSkin = 'd2'; testN = 2; mapSkin = 'd2';
     if (prStep === 'map') { prItems(); return; }
     $('prScreen').hidden = true; state = 'startpick'; spStart(); misLive = false; misRender(); });
+  // 脱出チャレンジ's details (from its map page): only what it takes to play it, from the game's own numbers
+  function prInfo() {
+    const li = a => '<ul>' + a.filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>', mm = s => `${s / 60 | 0}分${s % 60 ? s % 60 + '秒' : ''}`;
+    const ONI = { home: '警備鬼', cyber: '瞬間移動鬼', shacc: '影分身鬼', fuse: '自爆鬼', '': '黒い鬼' };
+    $('rankInfoBody').innerHTML = `
+      <section><h3>脱出チャレンジ</h3>${li(['ランクレースのマップを1つ選んで遊ぶ', '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', `出口あり: ${mm(HOP_EVERY)}で出口が${HOP_OPEN}秒だけ開く(鍵はいらない)。くぐるとクリア。間に合わないとそこで終わり`, '出口なし: 捕まるまで逃げ続ける'])}</section>
+      <section><h3>難易度</h3>${li([PR_DIFF.map(([n, v]) => `${n}: 鬼の速さLv${v}まで`).join(' / '), `鬼はLv1から始まり、${mm(PR_LATE)}で最高になる`, '難しいは、そのマップを易しいか普通でクリアすると解放', '出口なしは、その難易度で出口ありをクリアすると解放'])}</section>
+      <section><h3>報酬</h3>${li([`初回の出口ありクリア: ★${PR_STAR}`, `難しいの出口ありクリア: ★${PR_STAR}`, '広告を見ると、クリア報酬が2倍'])}</section>
+      <section><h3>鬼</h3>${li(['マップごとの鬼: ' + RK_ORDER.map(c => `${RK_NAME[c]} ${ONI[RK_ROUTE[c]]}`).join(' / '), '鬼は10秒ごとにまとめて出て、出るたびに1体ずつ増える(10体まで)', '黒い鬼(逃走者より速い): 1分から1体、1分30秒から2体(宇宙は3体)はいるように出てくる'])}</section>`;
+    $('rankInfoTitle').textContent = 'ステージ詳細'; $('rankInfoScreen').hidden = false;
+  }
+  $('prInfoBtn').addEventListener('click', () => { if (state !== 'prlist') return; tap(); prInfo(); });
   $('prBackBtn').addEventListener('click', () => { if (state !== 'prlist') return; tap(); if (prStep === 'map') toTitle(); else prItems(); });
   $('specialBtn').addEventListener('click', () => specialOpen() ? (tap(), openSpList()) : lockedTap('special'));
   $('spListBackBtn').addEventListener('click', () => { tap(); toTitle(); });
