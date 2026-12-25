@@ -4755,6 +4755,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function tiltFrom(x, y) { if (!TILT.on) return { x, y }; const u = x - TILT.Ox, v = y - TILT.top - TILT.Oy, c = Math.cos(TILT_TH), sn = Math.sin(TILT_TH), Y = v * TILT.P / (TILT.P * c + v * sn), f = TILT.P / (TILT.P - Y * sn); return { x: TILT.Ox + u / f, y: TILT.Oy + Y }; }
   const FULL_L = ['.padbase', '#padInfo', '#misBox'], FULL_R = ['.controls', 'nav.sys', 'header.hud .clock'];
   const FULL_OV = { '-1': -0.04, '1': -0.04 };   // (how much of the bottom panel on each side lies over the map: the stick, the dash)
+  // (the dragon panel's gold frame stands out round the map: that much more room kept between the map and the panels)
+  const mapFrame = () => document.body.classList.contains('dragonui') ? 12 : 0;
   const fullOver = () => { const p = $('pad'); return !!(p && p.offsetWidth && p.offsetLeft + p.offsetWidth > stage.offsetLeft + 2); };   // (the stage reaching under the side columns)
   // the start's show (a fresh run, the map leaning): the panels pop up from the bottom one after another, then the
   // flat map's blocks rise, and then the 3-2-1
@@ -4802,7 +4804,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const tl = tiltWant(); TILT.on = tl;
     T = Math.min(W / COLS, H / ROWS);
     if (tl) T = Math.min(W / COLS, (H - 8) / (ROWS * tiltFit()));   // (leaning away the map shows shorter: it is drawn taller to fill the same height)
-    if (tl && fullOver()) { const wd = q => { const e = document.querySelector(q); return e ? e.offsetWidth : 0; }, half = Math.max(...FULL_L.map(q => wd(q) * (1 - FULL_OV[-1])), ...FULL_R.map(q => wd(q) * (1 - FULL_OV[1])), 80) + 6; T = Math.min(T, (W - 2 * half) / COLS); }   // (the map under the whole screen: as wide as leaves the bottom ones room, the stick and the buttons just clear of it)
+    if (tl && fullOver()) { const wd = q => { const e = document.querySelector(q); return e ? e.offsetWidth : 0; }, half = Math.max(...FULL_L.map(q => wd(q) * (1 - FULL_OV[-1])), ...FULL_R.map(q => wd(q) * (1 - FULL_OV[1])), 80) + 6 + mapFrame(); T = Math.min(T, (W - 2 * half) / COLS); }   // (the map under the whole screen: as wide as leaves the bottom ones room, the stick and the buttons just clear of it)
     // the tiles stay square (buildings and players never look stretched): the map is as big as fits, centred; behind a
     // stand-by screen it is only a backdrop, so there it covers the whole screen instead (its edges cut off, no bands)
     TX = TY = document.body.classList.contains('picking') ? Math.max(W / COLS, H / ROWS) : T;
@@ -4861,9 +4863,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         for (const q of qs) { const e = document.querySelector(q); if (!e || !e.offsetWidth) continue; const r = e.getBoundingClientRect(), ex = edge(r.top + r.height / 2, sd);
           if (r.width < e.offsetWidth * 0.5) { leanKey = ''; continue; }   // (caught mid-pop at the start: measured again later)
           if (popping(e)) leanKey = '';   // (still settling from its pop: put now, measured once more when it has)
-          const v = sd > 0 ? ex - r.width * FULL_OV[1] - r.left : ex + r.width * FULL_OV[-1] - r.right;
+          const fr = mapFrame(), v = sd > 0 ? ex + fr - r.width * FULL_OV[1] - r.left : ex - fr + r.width * FULL_OV[-1] - r.right;
           need = need == null ? v : sd > 0 ? Math.max(need, v) : Math.min(need, v); }
-        if (need != null) d[sd] += need; }
+        if (need != null) d[sd] = sd > 0 ? Math.max(0, d[sd] + need) : Math.min(0, d[sd] + need); }   // (moved out of the map's way only, never in from where it is laid out: the room at the screen's edge used)
       put(d); }
     leanCards();
   }
@@ -8733,13 +8735,26 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (const e of enemies) { if (e.dead) continue;
       if (e.search && !e.lightOff) {
         const [fx, fy] = searchFace(e), a0 = Math.atan2(fy, fx), al = e.alert > 0, ex = e.x + fx * e.r * 0.4, ey = e.y + fy * e.r * 0.4, pts = [ex, ey], N = 16;   // (out of its eye)
-        for (let k = 0; k <= N; k++) { const a = a0 - SEARCH_HALF + 2 * SEARCH_HALF * k / N, cx = Math.cos(a), cy = Math.sin(a); let d = 0.15;
+        // (under the sea: the lamp's light wavers as if through water — its edge rippling, its far end breathing in and out,
+        // its strength swelling and fading a little, bright shafts swaying in it and specks drifting through it; only the look:
+        // what it sees is the same cone as ever)
+        const sl = e.slSeed ?? (e.slSeed = Math.random() * 6.28);
+        for (let k = 0; k <= N; k++) { const a = a0 - SEARCH_HALF + 2 * SEARCH_HALF * k / N + 0.025 * Math.sin(now * 2.2 + k * 0.35 + sl), cx = Math.cos(a), cy = Math.sin(a); let d = 0.15;
           while (d < SEARCH_LEN && walk(Math.floor(ex + cx * d), Math.floor(ey + cy * d))) d += 0.08;
+          if (d >= SEARCH_LEN) d = SEARCH_LEN * (0.94 + 0.06 * Math.sin(now * 2.9 + k * 0.45 + sl));
           pts.push(ex + cx * d, ey + cy * d); }
-        const g = ctx.createRadialGradient(ex, ey, 0.05, ex, ey, SEARCH_LEN), k0 = al ? 0.42 + 0.12 * Math.sin(now * 16) : 0.3;
+        const sw = 0.88 + 0.12 * Math.sin(now * 2.4 + sl) * Math.sin(now * 1.3 + sl * 2);
+        const g = ctx.createRadialGradient(ex, ey, 0.05, ex, ey, SEARCH_LEN), k0 = (al ? 0.42 + 0.12 * Math.sin(now * 16) : 0.3) * sw;
         g.addColorStop(0, `rgba(235,255,250,${k0 * 1.6})`); g.addColorStop(0.35, `rgba(150,255,225,${k0 * 1.0})`); g.addColorStop(0.75, `rgba(60,215,200,${k0 * 0.45})`); g.addColorStop(1, 'rgba(30,180,180,0)');   // (海底's 警備鬼: a diver's lamp — white at the lens, sea-green-blue as it fades)
         ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let k = 2; k < pts.length; k += 2) ctx.lineTo(pts[k], pts[k + 1]); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = `rgba(190,255,235,${al ? 0.8 : 0.5})`; ctx.lineWidth = 0.03; ctx.stroke();
+        ctx.strokeStyle = `rgba(190,255,235,${(al ? 0.8 : 0.5) * (0.75 + 0.25 * sw)})`; ctx.lineWidth = 0.03; ctx.stroke();
+        ctx.save(); ctx.clip();
+        for (let j = 0; j < 3; j++) { const a = a0 + SEARCH_HALF * 0.75 * Math.sin(now * (0.7 + j * 0.23) + sl + j * 2.1), L = SEARCH_LEN, w = 0.06 + 0.04 * Math.sin(now * 1.9 + j);
+          const sg = ctx.createLinearGradient(ex, ey, ex + Math.cos(a) * L, ey + Math.sin(a) * L); sg.addColorStop(0, `rgba(235,255,250,${0.22 * sw})`); sg.addColorStop(1, 'rgba(200,255,240,0)');
+          ctx.fillStyle = sg; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + Math.cos(a - w) * L, ey + Math.sin(a - w) * L); ctx.lineTo(ex + Math.cos(a + w) * L, ey + Math.sin(a + w) * L); ctx.closePath(); ctx.fill(); }
+        for (let j = 0; j < 7; j++) { const u = ((now * 0.12 + j * 0.143 + sl) % 1), a = a0 + SEARCH_HALF * 0.85 * Math.sin(j * 2.7 + sl + now * 0.4), d = 0.3 + u * (SEARCH_LEN - 0.4);
+          ctx.fillStyle = `rgba(230,255,250,${0.55 * Math.sin(u * Math.PI) * sw})`; ctx.beginPath(); ctx.arc(ex + Math.cos(a) * d, ey + Math.sin(a) * d + 0.06 * Math.sin(now * 2 + j), 0.025, 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
       }
       if (e.blink && e.bkTo) { const u = 1 - Math.max(0, e.bkAt - t) / BLINK_WARN, q = e.bkTo, rr = 0.55 - 0.15 * u;
         ctx.strokeStyle = `rgba(255,106,213,${0.5 + 0.5 * Math.abs(Math.sin(now * 18))})`; ctx.lineWidth = 0.06; ctx.setLineDash([0.12, 0.1]);
