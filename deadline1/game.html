@@ -1922,6 +1922,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         <button class="pick" data-tut="first2" type="button"><b>基本2 鬼の種類</b><span><i>バリア鬼・</i><i>先回りの鬼・</i><i>大砲鬼・</i><i>黒い鬼</i></span></button>
         <button class="pick" data-tut="first3" type="button"><b>基本3 マップの仕掛け</b><span><i>加速装置・</i><i>落とし穴・</i><i>ワープ・</i><i>封鎖と開通</i></span></button>
         <button class="pick" data-tut="first4" type="button"><b>基本4 マップ別の鬼</b><span><i>サーチライト鬼・</i><i>ワープ鬼・</i><i>影分身鬼・</i><i>自爆鬼</i></span></button>
+        <button class="pick" data-tut="rk_all" type="button"><b>ランクレース</b><span><i>逃走時間を競う・</i><i>出口と5マップ周回・</i><i>15秒以内</i></span></button>
       </div>
       <div class="row"><button class="ghost" id="tutBackBtn" type="button">チュートリアルを終わる</button></div>
     </div>
@@ -13073,8 +13074,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { say: '[黄色い箱]を拾うと爆弾が増える。|拾ってみよう', set: () => tutItem(tutSpot(3, 5)), go: () => P.stock > tut.s0 },
       { btn: 'mine', say: '[爆弾]は0.9秒後に爆発し、円の中の鬼を倒す。|鬼を引きつけて倒そう', set: () => { tut.refill = true; tutOni({}); }, go: tutDown },
       { say: '鬼は[!]から出てくる。|出る前に踏むと鬼は出ない。踏んでみよう', set: () => tutWarn(tutSpot(3, 5), { t: SPAWN_WARN * 0.45, hold: true }), go: () => S3.stomps > 0 },
-      { rk: true, say: '[!]を10回踏むごとに[バリア]が届く', info: true },
+      { say: '[!]を踏んで鬼を[10回阻止]するごとに、|[バリア]が1個届く', info: true },
       { btn: 'item', say: '[ランチャー]はボタンに触れて、|撃ちたい方向へ[はじく]と撃てる。|撃ってみよう', set: () => { if (!bag.includes('launcher')) bag.push('launcher'); itemSel = 'launcher'; }, go: () => S3.items > 0 },
+      { say: '鬼を[100体]撃破するごとに、|[ランチャー]が1個届く', info: true },
       { say: '[◀ ▶]で使うアイテムを切り替えられる', info: true },
       { sl: true, say: '[警備鬼]は海中ライトのような光で|ゆっくり見回りしている', info: true, set: () => { enemies.length = 0; tut.oni = []; } },
       { sl: true, say: '光に入ると[10秒間ターゲット]され、|速く追いかけてくる。光に入ってみよう', set: () => { if (!tut.oni.some(e => !e.dead)) tutOni({ search: true, at: tutSpot(4, 7) }); }, go: () => tut.oni.some(e => e.alert > 0) },
@@ -13094,9 +13096,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { say: '球に当たると[10秒間巨大化]して、|鬼に捕まりやすくなる', info: true, set: () => { P.small = false; enemies.length = 0; tut.oni = []; tut.want = null; orbs.length = 0; P.bigT = BIG_T; } },
       { say: '球は交差点で[1回だけ曲がって]追ってくる', info: true },
       { btn: 'mine', say: '[爆弾]で大砲鬼を倒そう。|爆発に触れた[球も消える]', set: () => { tut.refill = true; P.bigT = 0; if (!tut.oni.some(e => !e.dead)) tutShooter(); }, go: tutDown },
-      { rk: true, say: '鬼を[100体]倒すごとに[ランチャー]が届く', info: true, set: () => { orbs.length = 0; } },
       // the streets changing (from stage 2; own: on 1-2's practice only, not brought into 2-2's, 3-2's or 4-2's): a stretch near by warned in red and shut, a block warned in cyan and cut
-      { own: true, say: '[赤く光った]道は、[通り抜ける]か10秒でふさがる。|中の[鬼は潰れる](自分も捕まる)', set: tutSealDemo, go: tutSealGo },
+      { own: true, say: '[赤く光った]道は、[通り抜ける]か10秒でふさがる。|中の[鬼は潰れる](自分も捕まる)', set: () => { orbs.length = 0; tutSealDemo(); }, go: tutSealGo },
       { own: true, say: '建物が削れて[水色の道]になる。|通ると[加速]する', info: true },
       { tail: true, say: '2分から爆弾が支給される', info: true },
       { say: '[2分]で出口が開く。|[大砲鬼]は最初から、[黒い鬼]は2分から現れる', end: true },
@@ -13197,11 +13198,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (STAGE1: the blackout, shown once: 10 s of it, as in the race)
     if (sk === 'd1') own.push({ say: '[1分から]毎分、10秒の[停電]。|道と建物が見えなくなる', set: () => { enemies.length = 0; tut.oni = []; tut.outAt = t; }, go: () => tut.outAt != null && t >= tut.outAt + OUTAGE_LEN + 0.3 });
     if (sk === 'd1') own.push(...TUT[1].filter(x => x.sl));
-    const rk = basics ? [...TUT[1].filter(x => x.rk), ...TUT[2].filter(x => x.rk)] : [];
+    // (the first rank race, and its practice in the list: what it is about, the exits and the round of five maps, then the 15 s)
+    const rk = basics ? [{ say: 'ランクレースは、捕まるまでの[逃走時間]を競う', info: true }, { say: '[2分ごと]に出口が開く。くぐると次のマップへ。|[5つのマップ]を周回する', info: true }] : [];
     if (!own0) own.length = 0;
     if (!own.length && !rk.length) return [];
     return [...rk, ...(own.length ? [{ say: `このマップ(${MAP_NAMES[sk][2]})の仕掛けを練習しよう`, info: true }, ...own] : []),
-      { say: sk === 'd2' || !sk ? '[2分ごと]に出口が開く。[15秒以内]にくぐらないとアウト。|くぐると次のマップへ。[5マップ目]の次は1マップ目に戻る' : '[2分ごと]に[鍵のいらない出口]が開く。|くぐると次のマップへ。前のマップの鬼は消える', end: true }];
+      { say: (sk === 'd2' || !sk) && basics ? '出口は[15秒以内]にくぐらないとアウト' : sk === 'd2' || !sk ? '[2分ごと]に出口が開く。[15秒以内]にくぐらないとアウト。|くぐると次のマップへ。[5マップ目]の次は1マップ目に戻る' : '[2分ごと]に[鍵のいらない出口]が開く。|くぐると次のマップへ。前のマップの鬼は消える', end: true }];
   }
   // after the opening: no practice straight away any more, the title with the way to the basics pointed at
   const FIRST_KEY = 'dl_first_v1';
