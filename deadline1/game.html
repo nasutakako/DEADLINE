@@ -235,28 +235,10 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 /* a tap while it plays: straight to its last frame (the title and タップしてスタート) */
 .intro.skip *, .intro.skip::after { animation-delay: 0s !important; animation-duration: 0s !important; }
 .intro.skip .introtap { animation: introBlink 1.4s ease-in-out infinite !important; opacity: 1; }
-/* タップしてスタート: the dark closes in from the edges to a ring round the i's oni, which then turns black */
+/* タップしてスタート: the dark closes in from the edges to a ring round the i's dot, and its eye rolls into it */
 .introiris { position: absolute; left: 0; top: 0; border-radius: 50%; box-shadow: 0 0 0 300vmax #000; pointer-events: none; z-index: 5; }
-.intro .idot.black { background: radial-gradient(circle at 31% 29%, #878a91 2.5%, #222428 45%, #030304 100%); box-shadow: inset 0 0 0 .02em rgba(0,0,0,.55), 0 0 10px rgba(150,160,180,.25); overflow: hidden; }
-/* (the play's black oni: its polished steel look, a white glint up at its left and a band of light across its foot) */
-.intro .idot.black::before { content: ""; position: absolute; left: 21%; top: 23%; width: 22%; height: 12%; border-radius: 50%; background: rgba(255,255,255,.85); transform: rotate(-34deg); z-index: 1; }
-.intro .idot.black::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; bottom: 0; background: linear-gradient(15deg, rgba(255,255,255,0) 20%, rgba(255,255,255,.16) 50%, rgba(255,255,255,0) 80%); }
-.intro .idot.black .ieye { z-index: 2; }
 /* (closing in: the red letters' glow kept off the ring round the oni) */
 .intro.closing .introlog b.red { text-shadow: none; } .intro.closing .ibar { box-shadow: none; } .intro.closing .introline { display: none; }
-/* キラン: a band of light runs over the ball from its top left to its bottom right, and the ball turns black behind it */
-.intro .idot.turning { overflow: hidden; }
-.intro .idot.turning .ieye { z-index: 2; }
-.iwipe { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 31% 29%, #878a91 2.5%, #222428 45%, #030304 100%); z-index: 1; pointer-events: none; }
-.isheen { position: absolute; left: 50%; top: 50%; width: 300%; height: 30%; margin: -15% 0 0 -150%; background: linear-gradient(180deg, rgba(255,255,255,0), rgba(220,235,255,.35) 30%, #fff 47%, #fff 53%, rgba(220,235,255,.35) 70%, rgba(255,255,255,0)); z-index: 3; pointer-events: none; }
-/* and as the band leaves it, a small hard glint on the ball's shine (up at its left): キン */
-.iglint { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 6; }
-.iglint i { position: absolute; left: 0; top: 0; background: #fff; border-radius: 50%; box-shadow: 0 0 4px #fff, 0 0 9px rgba(210,230,255,.9); }
-.iglint i:nth-child(1) { width: 20px; height: 2px; margin: -1px 0 0 -10px; }
-.iglint i:nth-child(2) { width: 2px; height: 20px; margin: -10px 0 0 -1px; }
-.iglint i:nth-child(3) { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; }
-/* then the eye lights up red */
-.intro .ieye.red { background: #ff2a1a; box-shadow: 0 0 3px 1px rgba(255,60,40,.95), 0 0 10px 3px rgba(255,0,0,.7); transition: background .25s, box-shadow .25s; }
 .intro.out { transition: opacity .35s ease-in; opacity: 0; }
 .introline { position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px; background: var(--oni); box-shadow: 0 0 18px rgba(255,59,48,.9), 0 0 50px rgba(255,59,48,.5); transform-origin: left center; transform: scaleX(0); animation: introLine .55s cubic-bezier(.7,0,.3,1) .1s forwards, introLineGo .4s ease-in 2s forwards; }
 /* the chase: a runner and three oni along the line, left to right */
@@ -272,9 +254,10 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 /* the i: a short red stem and an oni for its dot, its top level with the capitals (DEADLiNE) */
 .introlog b.istem { position: relative; width: .34em; height: .75em; margin: 0 .05em; display: inline-flex; justify-content: center; }
 .ibar { position: absolute; bottom: 0; left: .06em; right: .06em; height: .4em; border-radius: .05em; background: var(--oni); box-shadow: 0 0 18px rgba(255,59,48,.6); }
-.idot { position: absolute; left: 50%; bottom: .47em; width: .28em; height: .28em; margin-left: -.14em; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffc0b8, #d8251a 55%, #3a0402); box-shadow: 0 0 16px rgba(255,59,48,.8);
+.idot { position: absolute; left: 50%; bottom: .47em; width: .28em; height: .28em; margin-left: -.14em; border-radius: 50%; background: var(--oni); box-shadow: 0 0 16px rgba(255,59,48,.8); overflow: hidden;
   opacity: 0; transform: translateY(-3em); animation: introDot .7s cubic-bezier(.3,1.5,.6,1) 2.6s forwards, introSquash .35s ease-out 3.25s; }
-.ieye { position: absolute; top: 34%; left: 52%; width: 26%; height: 26%; border-radius: 50%; background: #0c0f16; animation: introLook 1s steps(1) 3.4s forwards; }
+/* (the dot plain red at first, no eye: the eye rolls into it as the dark closes in, see playIntro) */
+.ieye { position: absolute; top: 34%; left: 52%; width: 26%; height: 26%; border-radius: 50%; background: #0c0f16; opacity: 0; }
 .introtap { font-family: var(--f-say); font-size: clamp(14px, 3.4vmin, 20px); font-weight: 700; letter-spacing: .3em; color: #fff; opacity: 0; animation: introFade .5s ease-out 3.6s forwards, introBlink 1.4s ease-in-out 4.1s infinite; }
 @keyframes introBlink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 .introsub { font-family: var(--f-say); font-size: clamp(13px, 3vmin, 18px); letter-spacing: .5em; color: var(--muted); opacity: 0; animation: introFade .5s ease-out 3.2s forwards; }
@@ -285,7 +268,6 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 @keyframes introDrop { to { opacity: 1; transform: none; } }
 @keyframes introDot { 0% { opacity: 1; transform: translateY(-3em); } 100% { opacity: 1; transform: none; } }
 @keyframes introSquash { 0% { transform: scale(1.25, .75); } 100% { transform: none; } }
-@keyframes introLook { 0% { left: 52%; } 25% { left: 22%; } 55% { left: 52%; } 80% { left: 36%; } 100% { left: 36%; } }
 @keyframes introFade { to { opacity: 1; } }
 @keyframes introSiren { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 @keyframes introOut { to { opacity: 0; visibility: hidden; } }
@@ -1053,7 +1035,7 @@ body.ontitle .pad .who .records { flex: 1 1 auto; }
 #titleScreen .prbub { position: absolute; right: -4px; top: -8px; z-index: 2; padding: 1px 7px; border-radius: 9px; background: #ffd36a; color: #3a2600; font-family: var(--f-body); font-size: 10px; font-weight: 800; letter-spacing: 0; line-height: 1.35; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 6px rgba(0,0,0,.45); }
 #titleScreen .prbub::after { content: ''; position: absolute; left: 14px; bottom: -4px; border: 4px solid transparent; border-bottom: 0; border-top-color: #ffd36a; }
 #titleScreen .prbub[hidden] { display: none; }
-/* (two quick blinks every 3 s, driven by a timer (not a CSS animation, so it runs on every browser)) */
+/* (two quick blinks every 5 s, driven by a timer (not a CSS animation, so it runs on every browser)) */
 #titleScreen .prbub { transition: opacity .1s linear; }
 #titleScreen .prbub.off { opacity: .12; }
 #titleScreen .prsub { font-family: var(--f-body); font-size: 11px; font-weight: 700; letter-spacing: .02em; line-height: 1.3; color: #cfe4ff; }   /* (脱出チャレンジ: as スペシャル's line under it) */
@@ -3053,10 +3035,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const done = L.every(lk => c[lk] && h[lk]); el.textContent = done ? '報酬コンプリート' : '広告視聴でクリア報酬(★)2倍';
     const bb = document.getElementById('prBub'); if (bb) bb.hidden = done; }   // (the bubble on its corner: the most there is, till all is won)   // (until every clear is made: that an ad doubles what a clear gives)
   // 脱出チャレンジ's bubble, while the title is up
-  // (every 3 s: two quick blinks)
+  // (every 5 s: two quick blinks)
   { let t0 = performance.now();
     setInterval(() => { const bb = document.getElementById('prBub'); if (!bb || bb.hidden || ui.title.hidden) { t0 = performance.now(); return; }
-      const u = (performance.now() - t0) % 3000; bb.classList.toggle('off', (u > 2300 && u < 2450) || (u > 2600 && u < 2750));
+      const u = (performance.now() - t0) % 5000; bb.classList.toggle('off', (u > 4300 && u < 4450) || (u > 4600 && u < 4750));
     }, 40); }
   function paintTitle() {
     prBubPaint();   // (脱出チャレンジ: its rewards won, under its name)
@@ -4174,31 +4156,19 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         const iris = document.createElement('div'); iris.className = 'introiris'; el.append(iris);
         const at = rr => ({ width: rr * 2 + 'px', height: rr * 2 + 'px', transform: `translate(${cx - rr}px, ${cy - rr}px)` });
         const a = iris.animate ? iris.animate([at(r0), at(r1)], { duration: 1100, easing: 'cubic-bezier(.55,0,.3,1)', fill: 'forwards' }) : null;
-        const next = () => {
-          if (run !== live) return;
-          // キラン: a band of light runs over the oni from its top left to its bottom right, and it turns black behind the band
-          if (dot) {
-            const w = dot.getBoundingClientRect().width || 20, D = 520, E = 'cubic-bezier(.45,0,.35,1)';
-            dot.classList.add('turning');
-            const wipe = document.createElement('i'), sheen = document.createElement('i'); wipe.className = 'iwipe'; sheen.className = 'isheen'; dot.append(wipe, sheen);
-            const fin = () => {
-              dot.classList.add('black'); dot.classList.remove('turning'); wipe.remove(); sheen.remove();
-              // キン: the glint on its shine, small and quick
-              const rr = dot.getBoundingClientRect(), g = document.createElement('div'); g.className = 'iglint'; g.innerHTML = '<i></i><i></i><i></i>';
-              g.style.left = (rr.left + rr.width * 0.32) + 'px'; g.style.top = (rr.top + rr.height * 0.29) + 'px'; el.append(g);
-              if (g.animate) g.animate([{ transform: 'scale(0) rotate(-20deg)', opacity: 1 }, { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: 0.3 }, { transform: 'scale(0.2) rotate(15deg)', opacity: 0 }], { duration: 380, easing: 'ease-out', fill: 'forwards' }).onfinish = () => g.remove(); else g.remove();
-              tone(3136, 0.07, 'triangle', 0.035); setTimeout(() => tone(4186, 0.12, 'sine', 0.025), 45);
-            };
-            if (wipe.animate) {
-              wipe.animate([{ clipPath: 'polygon(0% 0%, -20% 0%, 0% -20%)' }, { clipPath: 'polygon(0% 0%, 220% 0%, 0% 220%)' }], { duration: D, easing: E, fill: 'forwards' });
-              sheen.animate([{ transform: `translate(${-0.65 * w}px, ${-0.65 * w}px) rotate(-45deg)`, opacity: 0.2 }, { opacity: 1, offset: 0.3 }, { opacity: 1, offset: 0.7 }, { transform: `translate(${0.65 * w}px, ${0.65 * w}px) rotate(-45deg)`, opacity: 0 }], { duration: D, easing: E, fill: 'forwards' }).onfinish = fin;
-            } else fin();
-          }
-          tone(1760, 0.3, 'sine', 0.012, 900);   // (the sweep: a soft rising whisper)
-          // a beat later, once it reads as black: the eye lights red
-          setTimeout(() => { if (run !== live) return; const eye = dot && dot.querySelector('.ieye'); if (eye) eye.classList.add('red'); tone(110, 0.4, 'sawtooth', 0.05, -30); }, 750);
-          setTimeout(() => { if (run !== live) return; el.classList.add('out'); setTimeout(done, 380); }, 1900);
+        // ギョロッ: as the dark nears the dot, the eye rolls in from under its rim, round the ball, and settles where it looks
+        // from (a small overshoot), then on to the title
+        const eye = dot && dot.querySelector('.ieye');
+        const roll = () => {
+          if (run !== live || !eye) return;
+          const P = (l, tp, o = 1) => ({ left: l + '%', top: tp + '%', opacity: o });
+          if (eye.animate) eye.animate([P(37, 110, 1), P(-5, 62), P(8, 8, 1), P(62, -4), P(80, 42), P(44, 40), P(55, 32), P(52, 34)],
+            { duration: 620, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
+          else Object.assign(eye.style, { opacity: 1 });
+          tone(520, 0.12, 'triangle', 0.03, 400); setTimeout(() => tone(180, 0.18, 'sawtooth', 0.04, -60), 560);
         };
+        setTimeout(roll, 700);
+        const next = () => { if (run !== live) return; setTimeout(() => { if (run !== live) return; el.classList.add('out'); setTimeout(done, 380); }, 700); };
         if (a) a.onfinish = () => setTimeout(next, 150); else { Object.assign(iris.style, at(r1)); setTimeout(next, 150); }
       };
       el.addEventListener('pointerdown', e => { e.preventDefault(); if (closing) return; if (!atEnd) { el.classList.add('skip'); toEnd(); return; } try { initAudio(); } catch (_) {} close(); });
