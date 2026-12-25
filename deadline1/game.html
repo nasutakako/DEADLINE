@@ -329,6 +329,7 @@ body.handui:not(.cyberui) .countdown { font: 900 clamp(84px, 25vmin, 176px)/1 va
 #prScreen #prDiffs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #prScreen #prExits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #prScreen .prnext { min-height: 1.35em; }
+#prScreen #prTimes .pick small.prnext.done { color: #ffd36a; font-weight: 800; letter-spacing: .08em; }
 #prScreen .prstars { display: flex; gap: 10px; justify-content: center; font-size: 12px; color: #8b93a7; margin: 3px 0 1px; }
 #prScreen .prst i { font-style: normal; font-size: 16px; margin-right: 2px; vertical-align: -1px; }
 #prScreen .prst.on { color: #ffd36a; } #prScreen .prst.on i { text-shadow: 0 0 6px rgba(255,200,80,.6); }
@@ -15066,7 +15067,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // (a map: its two rewards as a star each, gold once won; under them the next to win)
       if (note && note[0] === '@') { const f = note[1] === '1', h = note[2] === '1', row = document.createElement('span'); row.className = 'prstars';
         for (const [won, lb] of [[f, '初回'], [h, '難しい']]) { const c = document.createElement('span'); c.className = 'prst' + (won ? ' on' : ''); const i = document.createElement('i'); i.textContent = won ? '★' : '☆'; c.append(i, lb); row.append(c); }
-        const nx = document.createElement('small'); nx.className = 'prblack prnext'; nx.textContent = !f ? `初回出口ありクリア★${PR_STAR}` : !h ? `難しい出口ありクリア★${PR_STAR}` : '';
+        const nx = document.createElement('small'); nx.className = 'prblack prnext'; nx.textContent = !f ? `初回出口ありクリア★${PR_STAR}` : !h ? `難しい出口ありクリア★${PR_STAR}` : 'COMPLETE'; if (f && h) nx.classList.add('done');
         b.append(row, nx); }
       else if (note) { const sm = document.createElement('small'); sm.className = 'prblack'; sm.textContent = note; b.append(sm); }
       b.addEventListener('click', () => { if (state !== 'prlist') return; tap(); pick(v); const sc = $('prTimes').scrollLeft; openPractice(); $('prTimes').scrollLeft = sc; }); box.append(b); } };
