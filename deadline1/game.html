@@ -7592,7 +7592,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the first time ever an oni of a kind or a gimmick is seen in a run: its name over it for a moment (the game not
   // stopped; never again after; not in the tutorials, which tell them, nor in a replay)
   let nameTags = [];
-  const NAME_T = 2.4;
+  const NAME_T = 2.4, NAME_OFF = 0.18, NAME_NEAR = 3;   // (shown 2.4 s, one blink off, 2.4 s more; a gimmick only once the runner comes within 3 tiles)
+  const NAME_ALL = NAME_T * 2 + NAME_OFF;
   const oniName = e => e.black ? '黒い鬼' : e.shoot ? '大砲鬼' : e.search ? '警備鬼' : e.blink ? '瞬間移動鬼' : e.bomber ? '自爆鬼' : e.shAcc ? '影分身鬼' : e.tough ? 'バリア鬼' : e.amb && !e.shade ? '先回りの鬼' : '';
   const tilesAt = q => { const n = q.tiles.length; return { x: q.tiles.reduce((m, i) => m + i % COLS, 0) / n + 0.5, y: q.tiles.reduce((m, i) => m + Math.floor(i / COLS), 0) / n + 0.5 }; };
   function nameScan() {
@@ -7601,20 +7602,23 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     let got = false;
     const tag = (key, name, pos) => { if (seen[key] || nameTags.some(g => g.key === key)) return; seen[key] = 1; got = true; nameTags.push({ key, name, pos, at: t }); };
     for (const e of enemies) { if (e.dead) continue; const nm = oniName(e); if (nm) tag('o:' + nm, nm, () => e); }
-    const near = list => list.reduce((b, q) => !b || Math.hypot(q.x - P.x, q.y - P.y) < Math.hypot(b.x - P.x, b.y - P.y) ? q : b, null);
-    if (pads.length) { const d = near(pads); tag('g:pad', '加速装置', () => d); }
-    { const hs = holes.filter(h => !h.open); if (hs.length) { const h = near(hs); tag('g:pit', '落とし穴', () => h); } }
-    if (warps.length === 2) { const w = near(warps); tag('g:warp', 'ワープ', () => w); }
-    for (const q of seals) if (!q.on && q.tiles.length && t < q.at) { const c = tilesAt(q); tag('g:seal', '封鎖', () => c); }
-    for (const q of carves) if (q.tiles.length && t < q.at) { const c = tilesAt(q); tag('g:carve', '開通', () => c); }
+    // (a gimmick: the one the runner has come near; a street to shut or a block to cut, its nearest tile, while it is warned)
+    const near = list => list.find(q => Math.hypot(q.x - P.x, q.y - P.y) <= NAME_NEAR);
+    const nearT = q => q.tiles.some(i => Math.hypot(i % COLS + 0.5 - P.x, Math.floor(i / COLS) + 0.5 - P.y) <= NAME_NEAR);
+    { const d = near(pads); if (d) tag('g:pad', '加速装置', () => d); }
+    { const h = near(holes.filter(h => !h.open)); if (h) tag('g:pit', '落とし穴', () => h); }
+    if (warps.length === 2) { const w = near(warps); if (w) tag('g:warp', 'ワープ', () => w); }
+    for (const q of seals) if (!q.on && q.tiles.length && t < q.at && nearT(q)) { const c = tilesAt(q); tag('g:seal', '封鎖', () => c); }
+    for (const q of carves) if (q.tiles.length && t < q.at && nearT(q)) { const c = tilesAt(q); tag('g:carve', '開通', () => c); }
     if (got) saveRecords();
   }
   function drawNameTags(now) {
     if (!nameTags.length) return;
-    nameTags = nameTags.filter(g => t - g.at < NAME_T && t >= g.at);
+    nameTags = nameTags.filter(g => t - g.at < NAME_ALL && t >= g.at);
     for (const g of nameTags) {
       const u = t - g.at, p = g.pos(); if (!p) continue;
-      const a = Math.min(1, u * 6, (NAME_T - u) * 3), pop = u < 0.15 ? 0.7 + 2 * u : 1, y = p.y - 0.85 - Math.min(0.15, u * 0.6);
+      if (u >= NAME_T && u < NAME_T + NAME_OFF) continue;   // (the one blink)
+      const a = Math.min(1, u * 6, (NAME_ALL - u) * 6), pop = u < 0.15 ? 0.7 + 2 * u : 1, y = p.y - 0.85 - Math.min(0.15, u * 0.6);
       ctx.save(); ctx.globalAlpha = a; ctx.translate(p.x, y); ctx.scale(pop / 40, pop / 40);
       ctx.font = '900 17px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const w = ctx.measureText(g.name).width + 18;
