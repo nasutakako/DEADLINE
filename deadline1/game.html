@@ -12903,7 +12903,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // looser, so some corner is always found)
     let best = null;
     for (let pass = 0; pass < 4 && !best; pass++) {
-    $('tutBar').classList.toggle('low', pass === 1);
+    $('tutBar').classList.toggle('low', false);   // (the banner always up top: the scene found below it)
     for (let q = pass < 2 ? 0 : pass - 1, done = false; !done; done = true)
     for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const sgn of [1, -1]) {
       const vx = -uy * sgn, vy = ux * sgn;
@@ -12950,7 +12950,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // oni's street 4 in. If the block there has no way through, one is opened for the practice (a gap in the building)
     const out = (x, y) => x < 0 || y < 0 || x >= COLS || y >= ROWS, G = (x, y) => out(x, y) ? 1 : grid[idx(Math.floor(x), Math.floor(y))];
     for (let q = 0; q < 2 && !best; q++) {
-      $('tutBar').classList.toggle('low', q === 1);
+      $('tutBar').classList.toggle('low', false);
       for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const sgn of [1, -1]) {
         const vx = -uy * sgn, vy = ux * sgn;
         for (let jy = 0; jy < ROWS; jy++) for (let jx = 0; jx < COLS; jx++) {
@@ -12976,7 +12976,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (otherwise, passes: the corner scene with the banner up top, then down below; then any edge street; then anywhere)
     for (let pass = 0, q = 0; q < 6 && !best; q++) {
       pass = q < 2 ? 0 : q < 4 ? 1 : 2;
-      $('tutBar').classList.toggle('low', q % 2 === 1);
+      $('tutBar').classList.toggle('low', false);
       for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const sgn of [1, -1]) {
         const vx = -uy * sgn, vy = ux * sgn;
         for (let jy = 0; jy < ROWS; jy++) for (let jx = 0; jx < COLS; jx++) {
@@ -13557,11 +13557,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const dropWarn = s => {};
   // the runner starts a couple of tiles from the pit (on the street round its plaza, below it if it can) and walks onto the lid
   function tutHolePlace(h) {
-    let at = { x: h.x, y: h.y };
+    // (the banner always up top: a pit below it, if the map has one, and the runner's start below it too)
+    if (!tutClear(h.x, h.y)) { const o = holes.find(q => tutClear(q.x, q.y)); if (o) { h = o; tut.hole = o; } }
+    let at = null, first = null;
     for (const [dx, dy] of [[0, 2], [2, 0], [-2, 0], [0, -2], [0, 1], [1, 0], [-1, 0], [0, -1]]) {
       const x = Math.floor(h.x) + dx, y = Math.floor(h.y) + dy, i = idx(x, y);
-      if (x >= 0 && y >= 0 && x < COLS && y < ROWS && grid[i] !== 1 && !holes.some(q => q.i === i)) { at = { x: x + 0.5, y: y + 0.5 }; break; }
+      if (x >= 0 && y >= 0 && x < COLS && y < ROWS && grid[i] !== 1 && !holes.some(q => q.i === i)) { const q = { x: x + 0.5, y: y + 0.5 }; first = first || q; if (tutClear(q.x, q.y)) { at = q; break; } }
     }
+    at = at || first || { x: h.x, y: h.y };
     P.x = at.x; P.y = at.y; P.vx = P.vy = 0; P.hist = []; h.open = false; h.armed = false; h.cool = 0; tut.lx = P.x; tut.ly = P.y; }
   // the 加速装置 practice: one plate set two or three tiles off the runner on a straight street it can see, ready
   // the practice of the streets changing: the nearest stretch that may shut and the nearest block that may be cut (a
@@ -13607,12 +13610,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function tutWarpBar() {
     const bar = $('tutBar'), seen = () => warps.filter(q => tutClear(q.x, q.y)).length;
     let best = null;
-    for (const tight of [false, true]) for (const at of ['', 'low', 'mid']) {
-      bar.classList.toggle('tight', tight); bar.classList.toggle('low', at === 'low'); bar.classList.toggle('mid', at === 'mid');
-      const n = seen(); if (!best || n > best.n) best = { n, tight, at };
-      if (n === 2) return;
-    }
-    bar.classList.toggle('tight', best.tight); bar.classList.toggle('low', best.at === 'low'); bar.classList.toggle('mid', best.at === 'mid');
+    // (the banner always up top: if a warp point lies under it, the pair laid again, both below it and well apart)
+    bar.classList.remove('low', 'mid');
+    for (const tight of [false, true]) { bar.classList.toggle('tight', tight); if (seen() === 2) return; }
+    let keep = warps, kn = seen();
+    for (let k = 0; k < 80; k++) { const w = makeWarps(); if (w.length !== 2 || Math.hypot(w[0].x - w[1].x, w[0].y - w[1].y) < 8) continue; warps = w; const n = seen(); if (n === 2) { renderMapCache(); return; } if (n > kn) { keep = w; kn = n; } }
+    warps = keep; renderMapCache();
   }
   function tutWarpPlace() {
     tutWarpBar();
