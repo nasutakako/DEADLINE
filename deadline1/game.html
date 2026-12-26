@@ -3442,7 +3442,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the 5th layer's exit, cleared. Green: the 警備鬼. Red-purple: the 瞬間移動の鬼. Blue: now and then a yellow oni wearing
   // the 影 accessory, the one that splits off a shadow oni (no shadow dash). Red: the bomber. Black: the black oni, three
   const RK_ORDER = ['blue', 'mag', 'black', 'red', 'mag0'], RK_ROUTE = { blue: 'home', mag: 'cyber', black: 'shacc', red: 'fuse', mag0: '' };   // (each layer's oni go with the layer: 1 警備鬼, 2 瞬間移動, 3 影分身, 4 自爆, 5 黒い鬼; mag0: the earlier magenta and red)
-  const RK_NAME = { red: '地底', black: '黄昏', green: '緑', blue: '海底', mag: '転移', mag0: '宇宙' };
+  const RK_NAME = { red: '地底', black: '廃都', green: '緑', blue: '海底', mag: '電脳', mag0: '宇宙' };
   const MODE_NAME = 'ランクレース', RK_LAYERS = RK_ORDER.length;
   // ランクレース's oni come as the rank race's did (3 a wave, 4 from 1:00, 5 from 2:00 …; Lv1 → 25 by 2:00). The first layer drops bombs and
   // launchers twice as often (stock up there), the rest as ever. No cap on the bombs or the barriers held
@@ -7649,7 +7649,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // a ranking run's map comes from a seed kept with it, so its replay can build the same streets
     if (rankRun && stageN === 3 && !special && mapSkin === 'd2' && !tutReplay) { rkShuffle(); if (practice) { rkSeq = [prLk, ...RK_ORDER.filter(c => c !== prLk)]; prWaves = 1; } town = { skin: 'd2', n: 2, look: 'rk_' + rkSeq[0], from: 'd2' }; townBase = 'd2'; }   // (ランクレース: マップ2, its first layer)
     if (stageN === 3 && typeof tutReplay === 'string' && /^rk_ly[1-5]$/.test(tutReplay)) { town = { skin: 'd2', n: 2, look: 'rk_' + RK_ORDER[+tutReplay[5] - 1], from: 'd2' }; townBase = 'd2'; }   // (a layer's tutorial: on that layer's own look)
-    if (stageN === 3 && tutReplay === 'first') { town = { skin: 'd2', n: 2, look: 'rk_' + ['blue', 'blue', 'red', 'black'][tutPart || 0], from: 'd2' }; townBase = 'd2'; }   // (the basics on the race's maps: 基本1 海底, 基本2 地底, 基本3 黄昏)
+    if (stageN === 3 && tutReplay === 'first') { town = { skin: 'd2', n: 2, look: 'rk_' + ['blue', 'blue', 'red', 'black'][tutPart || 0], from: 'd2' }; townBase = 'd2'; }   // (the basics on the race's maps: 基本1 海底, 基本2 地底, 基本3 廃都)
     if (rankRun && stageN === 3) { repSeed = (Math.random() * 4294967296) >>> 0; seeded(repSeed, genMap); } else genMap();
     resize();
     flowKey = -1;
@@ -13258,7 +13258,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // for kills, and the way on every 2 minutes
   // ランクレース's layers, each its own oni (from the list)
   const layerSteps = n => {
-    const LN = ['海底', '転移', '黄昏', '地底', '宇宙'], body = x => !x.end && !x.tail, end = { say: tutChain ? (n < 4 ? `次は${LN[n]}の鬼` : '基本4はおしまい') : `${LN[n - 1]}のマップの練習はおしまい`, end: true };   // (by colour: the order of the layers changes every run)
+    const LN = ['海底', '電脳', '廃都', '地底', '宇宙'], body = x => !x.end && !x.tail, end = { say: tutChain ? (n < 4 ? `次は${LN[n]}の鬼` : '基本4はおしまい') : `${LN[n - 1]}のマップの練習はおしまい`, end: true };   // (by colour: the order of the layers changes every run)
     if (n === 1) return [...TUT[1].filter(x => x.sl), end];
     if (n === 2) return [...TUT.w.filter(x => body(x) && !x.warp), end];
     if (n === 3) return [{ say: '[影のアクセサリー]を付けた[黄色い鬼]は、近づくと[影の鬼]と分裂し、|先へ回り込んで[挟み撃ち]にしてくる', info: true },
