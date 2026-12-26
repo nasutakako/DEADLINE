@@ -2294,7 +2294,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   async function saveRecords() {
     try { localStorage.setItem(REC_KEY, JSON.stringify(records)); } catch (e) {}
-    if (recDoc) { try { await recDoc.set({ stages: records.stages, plays: records.plays, bestTime: records.bestTime, cleared: records.cleared || {}, titles: records.titles || [], title: records.title || '', s3: records.s3 || { plays: 0, time: 0, kills: 0 }, dstat: records.dstat || {}, shop: records.shop || {}, star: records.star || { e: 0, s: 0 }, mclear: records.mclear || {}, rkPaid: records.rkPaid || 0, mail: records.mail || [], shopReset: records.shopReset || 0, prClear: records.prClear || {}, prHard: records.prHard || {}, prAd: records.prAd || {}, prDC: records.prDC || null }); } catch (e) {} }
+    if (recDoc) { try { await recDoc.set({ nameSeen: records.nameSeen || {}, stages: records.stages, plays: records.plays, bestTime: records.bestTime, cleared: records.cleared || {}, titles: records.titles || [], title: records.title || '', s3: records.s3 || { plays: 0, time: 0, kills: 0 }, dstat: records.dstat || {}, shop: records.shop || {}, star: records.star || { e: 0, s: 0 }, mclear: records.mclear || {}, rkPaid: records.rkPaid || 0, mail: records.mail || [], shopReset: records.shopReset || 0, prClear: records.prClear || {}, prHard: records.prHard || {}, prAd: records.prAd || {}, prDC: records.prDC || null }); } catch (e) {} }
   }
   // records this stage's result; returns its rank (1-3) within that stage, or 0
   function addRecord(n, rec) {
@@ -2318,7 +2318,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         const d = snap.data() || {};
         records = { stages: mergeStages(records.stages, d.stages), plays: Math.max(records.plays, d.plays || 0), bestTime: Math.max(records.bestTime || 0, d.bestTime || 0), cleared: Object.assign({}, records.cleared, d.cleared),
           titles: [...new Set([...(records.titles || []), ...(d.titles || [])])], title: records.title != null ? records.title : d.title,
-          dstat: pickD(records.dstat, d.dstat), shop: mergeShop(records.shop, d.shop), star: mergeStar(records.star, d.star), mclear: Object.assign({}, d.mclear, records.mclear), rkPaid: Math.max(records.rkPaid || 0, d.rkPaid || 0) || records.rkPaid, mail: mergeMail(records.mail, d.mail), prClear: Object.assign({}, d.prClear, records.prClear), prHard: Object.assign({}, d.prHard, records.prHard), prAd: Object.assign({}, d.prAd, records.prAd), prDC: (records.prDC || d.prDC) ? Object.assign({}, d.prDC, records.prDC) : undefined, shareDay: [records.shareDay, d.shareDay].filter(Boolean).sort().pop() || '', s3: (x => { const o = {}; for (const k of new Set([...Object.keys(x.a), ...Object.keys(x.b), 'plays', 'time', 'kills'])) o[k] = Math.max(+x.a[k] || 0, +x.b[k] || 0); return o; })({ a: records.s3 || {}, b: d.s3 || {} }) };
+          dstat: pickD(records.dstat, d.dstat), shop: mergeShop(records.shop, d.shop), star: mergeStar(records.star, d.star), mclear: Object.assign({}, d.mclear, records.mclear), rkPaid: Math.max(records.rkPaid || 0, d.rkPaid || 0) || records.rkPaid, mail: mergeMail(records.mail, d.mail), prClear: Object.assign({}, d.prClear, records.prClear), prHard: Object.assign({}, d.prHard, records.prHard), prAd: Object.assign({}, d.prAd, records.prAd), prDC: (records.prDC || d.prDC) ? Object.assign({}, d.prDC, records.prDC) : undefined, shareDay: [records.shareDay, d.shareDay].filter(Boolean).sort().pop() || '', nameSeen: Object.assign({}, d.nameSeen, records.nameSeen), s3: (x => { const o = {}; for (const k of new Set([...Object.keys(x.a), ...Object.keys(x.b), 'plays', 'time', 'kills'])) o[k] = Math.max(+x.a[k] || 0, +x.b[k] || 0); return o; })({ a: records.s3 || {}, b: d.s3 || {} }) };
         // (a shop reset this copy has not had yet: the merged one is reset, so the old items and stars do not come back)
         records.shopReset = Math.max(records.shopReset || 0, d.shopReset || 0);
         if ((d.shopReset || 0) < SHOP_RESET_N) { shopResetApply(records); saveRecords(); }
@@ -7596,9 +7596,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const NAME_ALL = NAME_T * 2 + NAME_OFF * 3;   // (two blinks: off, on, off, each NAME_OFF)
   const oniName = e => e.black ? '黒い鬼' : e.shoot ? '大砲鬼' : e.search ? '警備鬼' : e.blink ? '瞬間移動鬼' : e.bomber ? '自爆鬼' : e.shAcc ? '影分身鬼' : e.tough ? 'バリア鬼' : e.amb && !e.shade ? '先回りの鬼' : '';
   const tilesAt = q => { const n = q.tiles.length; return { x: q.tiles.reduce((m, i) => m + i % COLS, 0) / n + 0.5, y: q.tiles.reduce((m, i) => m + Math.floor(i / COLS), 0) / n + 0.5 }; };
+  // (the names seen: in the records and in a key of their own, so a records copy rebuilt without them never brings the names back)
+  const nameSeenLS = () => { try { return JSON.parse(localStorage.getItem(REC_KEY + '-names')) || {}; } catch (_) { return {}; } };
   function nameScan() {
     if (state !== 'play' || tut || rp || !P) return;
-    const seen = records.nameSeen = records.nameSeen || {};
+    const seen = records.nameSeen = Object.assign(nameSeenLS(), records.nameSeen || {});
     let got = false;
     const tag = (key, name, pos) => { if (seen[key] || nameTags.some(g => g.key === key)) return; seen[key] = 1; got = true; nameTags.push({ key, name, pos, at: t }); };
     for (const e of enemies) { if (e.dead) continue; const nm = oniName(e); if (nm) tag('o:' + nm, nm, () => e); }
@@ -7610,7 +7612,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (warps.length === 2) { const w = near(warps); if (w) tag('g:warp', 'ワープ', () => w); }
     for (const q of seals) if (!q.on && q.tiles.length && t < q.at && nearT(q)) { const c = tilesAt(q); tag('g:seal', '封鎖', () => c); }
     for (const q of carves) if (q.tiles.length && t < q.at && nearT(q)) { const c = tilesAt(q); tag('g:carve', '開通', () => c); }
-    if (got) saveRecords();
+    if (got) { saveRecords(); try { localStorage.setItem(REC_KEY + '-names', JSON.stringify(seen)); } catch (_) {} }
   }
   function drawNameTags(now) {
     if (!nameTags.length) return;
@@ -8777,7 +8779,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (e.bkTo) {
       if (t < e.bkAt) return;
       const q = e.bkTo, dq = dist[at(q)]; e.bkTo = null;
-      if (!(dq >= 1) || Math.hypot(P.x - q.x, P.y - q.y) < 0.9 || !(dist[at(e)] - dq >= 2)) { e.bk = t + 1; return; }   // (the runner came to it meanwhile, or it is nearly there anyway: not now)
+      if (!walk(Math.floor(q.x), Math.floor(q.y)) || Math.hypot(P.x - q.x, P.y - q.y) < 0.9) { e.bk = t + 1; return; }   // (warned, it always comes: only the runner standing on the spot (or the spot shut) stops it)
       popAt(e.x, e.y, ['#ff6ad5', '#ffffff', '#ff6ad5'], 14, 1.5, 4.5); addRip(e.x, e.y, 1.5, 0.9, 1.5); addRip(q.x, q.y, 1.8, 1.1, 1.6); rips[rips.length - 1].oni = rips[rips.length - 2].oni = 1;
       e.x = q.x; e.y = q.y; e.vx = e.vy = 0; e.fd = null; e.stun = Math.max(e.stun, 0.25); e.blinked = true;
       popAt(e.x, e.y, ['#ff6ad5', '#ffffff', '#ff6ad5'], 14, 1.5, 4.5);
@@ -8817,7 +8819,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (e.blink && e.bkTo) { const u = 1 - Math.max(0, e.bkAt - t) / BLINK_WARN, q = e.bkTo, rr = 0.55 - 0.15 * u;
         ctx.strokeStyle = `rgba(255,106,213,${0.5 + 0.5 * Math.abs(Math.sin(now * 18))})`; ctx.lineWidth = 0.06; ctx.setLineDash([0.12, 0.1]);
         ctx.beginPath(); ctx.arc(q.x, q.y, rr, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-        ctx.fillStyle = `rgba(255,106,213,${0.12 + 0.2 * u})`; ctx.beginPath(); ctx.arc(q.x, q.y, rr, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = `rgba(255,106,213,${0.12 + 0.2 * u})`; ctx.beginPath(); ctx.arc(q.x, q.y, rr, 0, Math.PI * 2); ctx.fill();
+        // (round the outside: a ring filling as the jump comes, as the pit's lid shows its time)
+        ctx.strokeStyle = 'rgba(255,106,213,0.25)'; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.arc(q.x, q.y, 0.62, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,190,240,0.95)'; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.arc(q.x, q.y, 0.62, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, u)); ctx.stroke(); }
     }
   }
   // a bomber taken down by a barrier or a launcher: it goes up as a firework too (a show only: no blast, no harm)
@@ -13143,7 +13148,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     w: [
       { warp: true, say: '[ワープポイント]を踏むと|もう1つへ飛ぶ。乗ってみよう', set: () => tutWarpPlace(), go: () => tut.warped },
       { warp: true, say: '一度使うと[1分30秒]使えない。|使えると光る。少し待ってみよう', set: tutWarpBar, go: () => tut.wcool && !(warps[0].cool > 0) && !(warps[0].flash > 0.6) },
-      { say: '[瞬間移動の鬼](ピンク)は近くへ飛んでくる。|飛ぶ先は[ピンクの円]で予告される', set: () => { enemies.length = 0; tut.oni = []; tutOni({ blink: true, at: tutSpot(11, 16) }); }, go: () => tut.oni.some(e => e.blinked) },
+      { say: '[瞬間移動の鬼](ピンク)は[ピンクの円]へ飛んでくる。|[外の輪が一周]すると飛ぶ。先に[円を踏む]と止められる', set: () => { enemies.length = 0; tut.oni = []; tutOni({ blink: true, at: tutSpot(11, 16) }); }, go: () => tut.oni.some(e => e.blinked) },
       { btn: 'mine', say: '[爆弾]で倒してみよう', set: () => { tut.refill = true; }, go: tutDown },
       { say: '[1分]で出口が開く。|ワープで振り切って[鍵]を拾おう', end: true },
     ],
@@ -14974,7 +14979,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const sk = weekSkin(), route = ROUTE[sk], li = a => '<ul>' + a.filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>';
     const waves = [['0:00', '3体'], ['1:00', '4体'], ['2:00', '5体'], ['3:00', '6体'], ['4:00', '7体'], ['5:00', '8体'], ['6:00', '9体'], ['7:00', '10体(これ以上は増えない)']];
     const own0 = { home: ['警備鬼が出る(鬼が出るたびに10%。一度に1体まで)。海中ライトのような青白い光で見回りし、光に入ると見つかって10秒間ターゲットされ、ほかの鬼をすり抜けて黒い鬼と同じ速さで追ってくる。ターゲットマークが消えるまで逃げ切るとライトが消えて普通の鬼に戻る', '落とし穴が2か所。ふたに乗って離れると開き、通った鬼をまとめて落とす(自分が落ちても確保)。一度使うと40秒使えない'],
-      cyber: ['瞬間移動の鬼(ピンク)が出る(鬼が出るたびに10%。一度に1体まで)。少し離れると5秒に1回、逃走者の進む先を読んで、行く手へ瞬間移動して回り込んでくる。飛ぶ先は0.7秒前にピンクの円で予告される。速さは赤い鬼と同じ', '落とし穴が2か所(使うと40秒使えない)', 'ワープポイントが2つ。触れるともう一方へ飛ぶ。一度使うと1分30秒使えない'],
+      cyber: ['瞬間移動の鬼(ピンク)が出る(鬼が出るたびに10%。一度に1体まで)。少し離れると5秒に1回、逃走者の進む先を読んで、行く手へ瞬間移動して回り込んでくる。飛ぶ先は0.7秒前にピンクの円で予告され、円のまわりの輪が一周すると必ず飛んでくる(先に円を踏めば飛んでこない)。速さは赤い鬼と同じ', '落とし穴が2か所(使うと40秒使えない)', 'ワープポイントが2つ。触れるともう一方へ飛ぶ。一度使うと1分30秒使えない'],
       shadow: ['影分身ダッシュが自動で使える。ダッシュした場所に影の分身が残り、近くの鬼が分身を追う', '落とし穴が2か所(使うと40秒使えない)', '先回りの鬼(黄色)は近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる。建物の影に入っても追ってくる'],
       fuse: ['落とし穴が2か所(使うと40秒使えない)', '自爆鬼(橙色)が出る。だんだん黒い鬼より速くなる。近づくと点滅して1秒後に爆発する(点滅中は逃走者の0.9倍の速さ)。爆発の範囲は爆弾の1.5倍', '自爆鬼の「!」は輪がオレンジ色で、逃走者からいちばん遠い場所に出る(「!」が出ている間に近づくと、近くで出てくる)', ...(weekStage() === 3 ? ['マップの上は川。橋は3本'] : weekStage() === 2 ? ['マップの真ん中にやぐら'] : [])] }, own = own0[route] || [];
     const one = sk === 'd2';   // (the one race on マップ2's colours)
@@ -15028,7 +15033,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (mapSkin === 'd4' && lms === 3 || (lt && (lt.look === 'dusk' && !lt.dry || lt.river))) own.push('マップの上は川。向こう岸へは3本の橋で渡る');
     if (n <= 3 && route === 'shadow') own.push('先回りの鬼(黄色)は近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる。建物の影に入っても追ってくる', 'ダッシュが影分身ダッシュになる(その場に分身が残り、近くの鬼が分身を追う)');
     if (n <= 3 && route === 'home') own.push('警備鬼が出る(鬼が出るたびに10%。一度に1体まで)。海中ライトのような青白い光で見回りし、光に入ると見つかって10秒間ターゲットされ、ほかの鬼をすり抜けて黒い鬼と同じ速さで追ってくる。ターゲットマークが消えるまで逃げ切るとライトが消えて普通の鬼に戻る');
-    if (n <= 3 && route === 'cyber') own.push('瞬間移動の鬼(ピンク)が出る(鬼が出るたびに10%。一度に1体まで)。少し離れると5秒に1回、逃走者の近く(道のりで2〜4マス)の、進む方向の先にある脇道へ瞬間移動して回り込んでくる。飛ぶ先は0.7秒前にピンクの円で予告される');
+    if (n <= 3 && route === 'cyber') own.push('瞬間移動の鬼(ピンク)が出る(鬼が出るたびに10%。一度に1体まで)。少し離れると5秒に1回、逃走者の近く(道のりで2〜4マス)の、進む方向の先にある脇道へ瞬間移動して回り込んでくる。飛ぶ先は0.7秒前にピンクの円で予告され、円のまわりの輪が一周すると必ず飛んでくる(先に円を踏めば飛んでこない)');
     if (n <= 3 && route === 'fuse') own.push(`自爆鬼(橙色)が出る(一度に${BOMBER_MAX[n - 1]}体まで)。近づくと点滅して${BOMBER_FUSE}秒後に爆発する(点滅中は逃走者の${BOMBER_LIT}倍の速さ)。範囲は爆弾の1.5倍`, '自爆鬼の「!」は輪がオレンジ色で、逃走者からいちばん遠い場所に出る(「!」が出ている間に近づくと、近くで出てくる)', '自爆鬼を爆弾で倒すと誘爆して、まわりの鬼も倒せる', '爆発は花火になる');
     $('rankInfoBody').innerHTML = `
       ${sec(head, goal)}
