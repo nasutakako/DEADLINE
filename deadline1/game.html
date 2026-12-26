@@ -6151,8 +6151,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const path = new Path2D(); for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (grid[idx(x, y)] !== 1) path.rect(x, y, 1, 1);
       const stars = []; for (let i = 0, n = Math.round(COLS * ROWS * 1.1); i < n; i++) { const pink = Math.random() < 0.25;   // (the deeper half of them dense enough to read as a field)
         stars.push({ x: (Math.random() - 0.5) * 5, y: (Math.random() - 0.5) * 5, z: Math.random() * SP_D, f: 1.5 + Math.random() * 3, p: Math.random() * 6.28, big: Math.random() < 0.12, c: pink ? '#ff8ceb' : '#ebe1ff' }); }
-      spSrc = { grid, key, path, stars };
+      spSrc = { grid, key, path, stars, n: mapDrawN };
     }
+    // (a street shut or a block cut open changes the grid in place: the streets' outline drawn again, the stars kept;
+    // else the stars went on showing through a shut street, its block lighter there than the rest)
+    if (spSrc.n !== mapDrawN) { const path = new Path2D(); for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (grid[idx(x, y)] !== 1) path.rect(x, y, 1, 1); spSrc.path = path; spSrc.n = mapDrawN; }
     // (the course: the camera drifting side to side and up and down along a slow winding line, and rolling a touch with it)
     const cx = COLS / 2, cy = ROWS / 2, F = Math.max(COLS, ROWS) * 0.42;
     // (the way flown so far: from half the map's time on, 1.3 times as fast, picking up over about two seconds)
@@ -6184,11 +6187,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let zapSrc = null, zapLast = 0, zapNext = 0;
   function drawZap(now) {
     const key = hopN + ':' + COLS + 'x' + ROWS;
-    if (!zapSrc || zapSrc.grid !== grid || zapSrc.key !== key) {
+    if (!zapSrc || zapSrc.grid !== grid || zapSrc.key !== key || zapSrc.n !== mapDrawN) {   // (mapDrawN: a street shut or a block cut, the edges counted again)
       const all = [];
       for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { if (grid[idx(x, y)] !== 1) continue;
         for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (walk(x + dx, y + dy)) all.push({ x, y, dx, dy }); }
-      zapSrc = { grid, key, list: all }; zapNext = now + 0.5; zapLast = now;
+      zapSrc = { grid, key, list: all, n: mapDrawN }; zapNext = now + 0.5; zapLast = now;
     }
     const run = state === 'play'; if (!run) zapNext += Math.max(0, Math.min(0.1, now - zapLast)); zapLast = now; zapNext = Math.min(zapNext, now + 1.5);
     if (!run || now < zapNext || !zapSrc.list.length) return;
@@ -6250,11 +6253,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   function drawBubbles(now) {
     const key = hopN + ':' + COLS + 'x' + ROWS;
-    if (!bubSrc || bubSrc.grid !== grid || bubSrc.key !== key) {
+    if (!bubSrc || bubSrc.grid !== grid || bubSrc.key !== key || bubSrc.n !== mapDrawN) {
       const all = [];
       for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { if (grid[idx(x, y)] !== 1) continue;
         for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (walk(x + dx, y + dy)) all.push({ x, y, dx, dy }); }
-      bubSrc = { grid, key, list: all }; bubNext = now + 0.5; bubLast = now; bubs = []; bubPops = [];
+      const keepB = bubSrc && bubSrc.key === key && bubSrc.grid === grid; bubSrc = { grid, key, list: all, n: mapDrawN }; if (!keepB) { bubNext = now + 0.5; bubLast = now; bubs = []; bubPops = []; }   // (the same map: its bubbles kept)
     }
     const run = state === 'play', dt = run ? Math.max(0, Math.min(0.05, now - bubLast)) : 0;
     if (!run) bubNext += Math.max(0, Math.min(0.1, now - bubLast)); bubLast = now; bubNext = Math.min(bubNext, now + 1.5);
