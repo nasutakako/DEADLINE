@@ -6989,8 +6989,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // as it is warned, a speed lane (the runner only) till its time or till the runner has run through it, plain street after)
   const SEAL_EVERY_FROM = 180, SEAL_WARN = 10, SEAL_COUNT = 3, CARVE_EARLY = 3;
   // 大砲鬼 (blue): very slow; seeing the runner straight down a street, it charges 0.3 s and shoots an orb (4 s between);
-  // an orb on the runner makes it giant for 5 s (the catch 1.8 times as far); a barrier takes one
-  const SHOOT_MULT = 0.5, SHOOT_CHARGE = 0.1, LANE_KEEP = 1.0, SHOOT_COOL = 4, SHOOT_RANGE = 12, ORB_MULT = 1.5, ORB_LIFE = 5, ORB_R = 0.16, BIG_T = 10, BIG_K = 1.8, SMALL_K = 0.6, ORB_TURNS = 1, SHOOT_GAP = 15;
+  // an orb on the runner makes it giant for 5 s (the catch 1.6 times as far: the ball just fitting a street); a barrier takes one
+  const SHOOT_MULT = 0.5, SHOOT_CHARGE = 0.1, LANE_KEEP = 1.0, SHOOT_COOL = 4, SHOOT_RANGE = 12, ORB_MULT = 1.5, ORB_LIFE = 5, ORB_R = 0.16, BIG_T = 10, BIG_K = 1.6, SMALL_K = 0.6, ORB_TURNS = 1, SHOOT_GAP = 15;
   let orbs = [];
   const shooterFrom = () => (stageN === 3 && rankRun && !special) || stLite() ? (liteIntro() ? 1e9 : 0) : 1e9;   // (大砲鬼 from the start; on 1-1 once its opening line-up is out)
   // growing as a certain plumber does: three flickers between sizes, each a little bigger, then giant; shrinking the same way back
@@ -15053,7 +15053,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       : n === 1 ? ['ふつうの鬼(赤)がほとんど', '先回りの鬼(黄色): まれにまざる(約6%)。逃走者の行く先に回り込む']
       : n === 2 ? ['先回りの鬼(黄色): ときどきまざる(約13%)', 'バリア鬼: 爆発に1回耐える。マップにいないとき、ときどきまざる']
       : ['先回りの鬼(黄色)とバリア鬼がよくまざる', '2分〜4分: 1分ごとに黒い鬼(逃走者より速い)が1体まざる', '4分から: 黒い鬼が、マップに必ず1体はいるように出てくる', '4分から: バリア鬼が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず2体はいるように出てくる'];
-    if (n <= 2) kinds.push(...(n === 2 ? ['2分から: 逃走者より速い黒い鬼が、マップに必ず1体はいるように出てくる(「!」を踏んで消すと、その回は出てこない)'] : []), ...(n <= 2 ? ['最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.1秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者の1.5倍の速さでまっすぐ飛び、交差点で逃走者が見えたらそちらへ曲がる(1回まで)。見えなければまっすぐ進み、壁に当たるか5秒で弾けて消える。当たると10秒間巨大化し、捕まる距離が1.8倍に(バリアは球では減らない。爆弾やランチャーで球を消せる)' + '。マップに1体はいるように出てくる'] : []), (n === 1 ? '鬼はLv1から始まり、1分で最高速のLv10になる' : '鬼はLv5から始まり、2分で最高速のLv20になる'), );
+    if (n <= 2) kinds.push(...(n === 2 ? ['2分から: 逃走者より速い黒い鬼が、マップに必ず1体はいるように出てくる(「!」を踏んで消すと、その回は出てこない)'] : []), ...(n <= 2 ? ['最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.1秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者の1.5倍の速さでまっすぐ飛び、交差点で逃走者が見えたらそちらへ曲がる(1回まで)。見えなければまっすぐ進み、壁に当たるか5秒で弾けて消える。当たると10秒間巨大化し、捕まる距離が1.6倍に(バリアは球では減らない。爆弾やランチャーで球を消せる)' + '。マップに1体はいるように出てくる'] : []), (n === 1 ? '鬼はLv1から始まり、1分で最高速のLv10になる' : '鬼はLv5から始まり、2分で最高速のLv20になる'), );
     const own = [];
     if (n === 4 && daily && daily.key === 'd1') own.push('加速装置が10か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'); else if (ms >= 2) own.push('加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない');
     // (the survival nights always have their two pits, on whichever map they are played)
