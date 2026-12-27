@@ -357,6 +357,7 @@ body.guiding #titleScreen button:not(.guide), body.guiding #who button:not(.guid
 #tutPicks .pick, #tutListBtn { position: relative; }
 .tnew { position: absolute; top: -7px; right: -5px; padding: 1px 6px; border-radius: 8px; background: #ff3b30; color: #fff; font: 800 10px/1.3 var(--f-body); font-style: normal; letter-spacing: .04em; pointer-events: none; z-index: 2; }
 .tnew[hidden] { display: none; }
+.tnew.off { opacity: .12; }
 /* (the welcome on the very first opening: over the whole screen, the title faint behind it) */
 #welcomeScreen { position: fixed !important; inset: 0 !important; z-index: 300 !important; background: rgba(5,6,10,.9) !important; display: flex !important; align-items: center; justify-content: center; }
 #welcomeScreen[hidden] { display: none !important; }
@@ -3064,6 +3065,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     setInterval(() => { const bb = document.getElementById('prBub'); if (!bb || bb.hidden || ui.title.hidden) { t0 = performance.now(); return; }
       const u = (performance.now() - t0) % 5000; bb.classList.toggle('off', (u > 4300 && u < 4450) || (u > 4600 && u < 4750));
     }, 40); }
+  // the NEW badges (the tutorial list and the title's way to it): the same two quick blinks every 5 s
+  setInterval(() => { const u = performance.now() % 5000, off = (u > 4300 && u < 4450) || (u > 4600 && u < 4750);
+    for (const i of document.querySelectorAll('.tnew')) i.classList.toggle('off', off); }, 40);
   function paintTitle() {
     prBubPaint();   // (脱出チャレンジ: its rewards won, under its name)
     // titles owned but none ever chosen: wear the hardest one
