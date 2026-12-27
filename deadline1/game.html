@@ -8771,6 +8771,24 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     turn(e.vx, e.vy, 4);
     return true;
   }
+  // (it jumps in only where the runner keeps two ways out: the next crossing on their way (straight on as they run; for
+  // one standing still, the crossing they are at or next to) must be open all four ways — one towards the oni, one back
+  // the way they came, two left to get away by — and the spot beyond it. On the map's edge the outer side is a wall:
+  // only 3 ways go from there, so it never jumps in. A street shut, or warned and about to shut, is no way out; a block
+  // cut open is)
+  function blinkCross() {
+    const shutSoon = new Set(); for (const s of seals) if (!s.on && s.tiles.length && t >= s.at - SEAL_WARN) for (const i of s.tiles) shutSoon.add(i);
+    const open = (x, y) => walk(x, y) && !shutSoon.has(idx(x, y));
+    const four = (x, y) => open(x, y) && open(x + 1, y) && open(x - 1, y) && open(x, y + 1) && open(x, y - 1);
+    const px = Math.floor(P.x), py = Math.floor(P.y), hv = Math.hypot(P.vx, P.vy);
+    if (hv < 0.5) { for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (four(px + dx, py + dy)) return idx(px + dx, py + dy); return -1; }
+    const ax = Math.abs(P.vx) >= Math.abs(P.vy), sx = ax ? Math.sign(P.vx) : 0, sy = ax ? 0 : Math.sign(P.vy);
+    for (let k = 0; k <= 6; k++) {
+      const x = px + sx * k, y = py + sy * k; if (!open(x, y)) return -1;
+      if (open(x - sy, y + sx) || open(x + sy, y - sx)) return four(x, y) ? idx(x, y) : -1;   // (the first place a way turns off: a crossing open all four ways, or no jump)
+    }
+    return -1;
+  }
   // 瞬間移動の鬼: far off, now and then a jump in closer, where it will land lit BLINK_WARN s first
   function blinkStep(e) {
     if (e.bk == null) e.bk = t + (e.tut ? 1.2 : BLINK_FIRST - BLINK_WARN);   // (the first jump BLINK_FIRST s after it steps out; in practice sooner)
@@ -8795,6 +8813,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const de = dist[at(e)];
     if (!(de > BLINK_FAR)) { e.bk = t + 0.8; return; }   // (near enough: it just chases)
     const hv = Math.hypot(P.vx, P.vy), hx = hv > 0.5 ? P.vx / hv : 0, hy = hv > 0.5 ? P.vy / hv : 0;
+    const cross = e.tut ? -2 : blinkCross(); if (cross === -1) { e.bk = t + 0.5; return; }   // (no crossing with two ways out ahead: not now; in practice it jumps anyway, to be seen)
     const ex = e.x - P.x, ey = e.y - P.y, el = Math.hypot(ex, ey) || 1, cand = [];
     // (reading the runner ahead: where they will be when it lands, on as they are going; it lands a step or two past that)
     const lead = Math.min(hv, 8) * (BLINK_WARN + 0.25), px = P.x + hx * lead, py = P.y + hy * lead;
@@ -8803,6 +8822,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const q = { x: i % COLS + 0.5, y: ((i / COLS) | 0) + 0.5 }, qx = q.x - P.x, qy = q.y - P.y, ql = Math.hypot(qx, qy) || 1;
       const ah = (qx * hx + qy * hy) / ql; if (hv > 0.5 && ah < 0.3) continue;   // (on ahead of the runner, never behind)
       if (warps.some(w => Math.hypot(w.x - q.x, w.y - q.y) < 1.2) || enemies.some(o => o !== e && !o.dead && Math.hypot(o.x - q.x, o.y - q.y) < 1.2)) continue;
+      if (cross >= 0 && !(di > dist[cross])) continue;   // (beyond the crossing where the runner can still turn off either way)
       cand.push([hv > 0.5 ? -Math.abs(Math.hypot(q.x - px, q.y - py) - 1.5) : (qx * ex + qy * ey) / (ql * el), q]);   // (about 1.5 past where they will be; a runner standing still: its own side)
     }
     if (!cand.length) { e.bk = t + 1; return; }
