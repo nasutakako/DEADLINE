@@ -7886,7 +7886,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // (脱出チャレンジ's difficulty: ゆっくり the oni to Lv15, Lv20 past the swap; 普通 Lv20, then Lv25; 本番 as the race)
   // 脱出チャレンジ: one layer (prLk) for 2 minutes; through the exit at 2:00 is a clear. Its difficulty: the top level, Lv20, 25 or 30,
   // reached at 1:30 from Lv1. The oni: 3 a wave, one more every wave, 10 at most; black ones 1 from 1:00, 2 from 1:30 (宇宙 3)
-  const PR_DIFF = [['易しい', 20, '鬼の速さはLv20まで'], ['普通', 25, '鬼の速さはLv25まで'], ['難しい', 30, '鬼の速さはLv30まで']];   // (Lv1 at the start, the top at 1:30)
+  const PR_DIFF = [['易しい', 15, '鬼の速さはLv15まで'], ['普通', 20, '鬼の速さはLv20まで'], ['難しい', 30, '鬼の速さはLv30まで']];   // (Lv1 at the start, the top at 1:30)
   let prDiff = 1, prLk = 'blue', prWaves = 0;
   const PR_STAR = 100;   // (each layer's first clear: ★100, twice that with an ad)
   const prWalk = () => false;
@@ -7908,10 +7908,19 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const RAMP_TO = 120, RAMP_FROM = 1;
   // ステージ1: Lv1 up to Lv10 over 1:00; ステージ2: Lv5 up to Lv20 over 2:00 (the rank race: Lv1 to Lv25 over 2:00)
   const rampFrom = () => stLite() ? (stageN === 1 ? 1 : 5) : RAMP_FROM, rampTo = () => stLite() ? (stageN === 1 ? 60 : 120) : RAMP_TO, rampTop = () => prOn() ? PR_DIFF[prDiff][1] : stLite() ? (stageN === 1 ? 10 : 20) : WAVE_MAXLV;
+  // (the rank race: Lv1 to Lv15 over the first minute, on to Lv20 at 2:00, and there till through the exit that opens at
+  // 6:00 (the third); past it, a level more with every wave of oni, up to Lv25)
+  const RK_MID = 20, RK_LATE_HOP = 3;
+  const rkRampLv = tt => {
+    const lv = tt < 60 ? 1 + Math.floor(tt * 14 / 60) : Math.min(RK_MID, 15 + Math.floor((tt - 60) * (RK_MID - 15) / 60));
+    if (hopN < RK_LATE_HOP) { if (P) P.lateW0 = null; return lv; }
+    if (P && P.lateW0 == null) P.lateW0 = waveLvN;
+    return Math.min(WAVE_MAXLV, RK_MID + (waveLvN - (P ? P.lateW0 : waveLvN)) + 1);
+  };
   const rankRamp = () => ((stageN === 3 && rankRun && !special) || stLite()) && !tut;
   const rampLv = tt => { tt = Math.max(0, tt);
     // (the rank race in two legs: Lv1 to Lv15 over the first minute, then on to Lv25 at 2:00)
-    const lv = prOn() ? 1 + Math.floor(tt * (PR_DIFF[prDiff][1] - 1) / PR_LATE) : stLite() ? rampFrom() + Math.floor(tt * (rampTop() - rampFrom()) / rampTo()) : tt < 60 ? 1 + Math.floor(tt * 14 / 60) : 15 + Math.floor((tt - 60) * 10 / 60);
+    const lv = prOn() ? 1 + Math.floor(tt * (PR_DIFF[prDiff][1] - 1) / PR_LATE) : stLite() ? rampFrom() + Math.floor(tt * (rampTop() - rampFrom()) / rampTo()) : rkRampLv(tt);
     return Math.min(lvCap(), rampTop(), lv); };
   const nextWaveLv = () => overOn() ? lvCap() : rankRamp() ? rampLv(t + SPAWN_WARN) : (special && !special.plain) || rankRun ? Math.min(WAVE_MAXLV, lvCap()) : Math.min(WAVE_MAXLV, (rankLike() ? RANK_LV0 : 1) + WAVE_LV * waveLvN);
   const rankPace = () => (stageN === 3 && (rankRun || !!special)) || stLite();   // (a special runs at the rank race's pace)
@@ -15024,7 +15033,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <section><h3>補給</h3>${li(['2分から毎分届く: 爆弾2個', `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
       <section><h3>拾えるもの</h3>${li([`爆弾の箱: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
       ${`<section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
-        ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, one || route === 'fuse'), one ? '鬼はLv1から始まり、1分でLv15、2分でLv25になる。5マップ目を抜けて1周するとLv30になる' : '鬼はLv1から始まり、1分でLv15、2分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>`}
+        ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, one || route === 'fuse'), one ? '鬼はLv1から始まり、1分でLv15、2分でLv20になる。6分に開く出口を抜けると、鬼が出るたびに1ずつ上がってLv25まで。5マップ目を抜けて1周するとLv30になる' : '鬼はLv1から始まり、1分でLv15、2分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>`}
       <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', one ? '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる(5マップ目は3体)。1周すると3体(宇宙は4体)、そのあと1周ごとに1体ずつ増える(宇宙はいつも1体多い)' : '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', one ? '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる' : '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', one ? '' : '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
       <section><h3>時間で変わること</h3>${li(['50秒から毎分: 道が2か所ふさがり、建物が2か所削れて道になる(10秒前から予告)', 'ふさがる道: 赤く点滅。ふさがる時に中にいると潰される(鬼も自分も)', '削れる建物: 水色の加速レーンになる(逃走者だけ速くなる)', one ? '' : '1分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく。マップ1にいる間だけ', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
       <section><h3>${one ? 'どのマップにもある仕掛け' : `今週のマップ(${weekMapName()})`}</h3>${li([...(one ? ['落とし穴が2か所(使うと40秒使えない)', 'ワープポイントが2つ。触れるともう一方へ飛ぶ(使うと1分30秒使えない)'] : own), '加速装置が3か所。踏むと加速する(使うと25秒使えない)'])}</section>
