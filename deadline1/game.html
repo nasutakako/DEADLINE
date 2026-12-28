@@ -13238,7 +13238,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     1: [
       { btn: 'pad', say: '[スティック]を動かして走ってみよう', go: () => tut.run - tut.b.run > 6 * TUT_U },
       { btn: 'dash', say: '[ダッシュ]を押すと、一瞬だけ速く走れる', go: () => S3.dashes > tut.b.d },
-      { say: '[黄色い箱]を拾うと爆弾が増える。|拾ってみよう', set: () => tutItem(tutSpot(3, 5)), go: () => P.stock > tut.s0 },
+      { say: '[黄色い箱]を拾うと爆弾、[ランチャー]を拾うと|ランチャーが増える。両方拾ってみよう', set: () => { const a = tutSpot(3, 5); tutItem(a); let b = null; for (let k = 0; k < 12 && (!b || Math.hypot(b.x - a.x, b.y - a.y) < 2.5); k++) b = tutSpot(3, 6); items.push({ x: b.x, y: b.y, born: 1e9, rk: true }); tut.l0 = bag.filter(x => x === 'launcher').length; },
+        go: () => P.stock > tut.s0 && bag.filter(x => x === 'launcher').length > tut.l0 },
       { btn: 'mine', easy: true, say: '[爆弾]は0.9秒後に爆発し、円の中の鬼を倒す。|鬼を引きつけて倒そう', set: () => { tut.refill = true; tutOni({}); }, go: tutDown },
       { say: '鬼は[!]から出てくる。|出る前に踏むと鬼は出ない。踏んでみよう', set: () => tutWarn(tutSpot(3, 5), { t: SPAWN_WARN * 0.45, hold: true }), go: () => S3.stomps > tut.b.s },
       { say: '[!]を踏んで鬼を[10回阻止]するごとに、|[バリア]が1個届く', info: true },
