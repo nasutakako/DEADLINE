@@ -12964,8 +12964,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function tutMark(n) { const s = tutSeen(); s[n] = true; try { localStorage.setItem(TUT_KEY, JSON.stringify(s)); } catch (_) {} }
   // a practice oni comes out of a short ! warning a few streets away
   // (to run from: the ! the full time, from small, a little further off; the 5 s counted from when it is out)
-  const tutRunOni = o => (pending = pending.filter(q => !q.tut), tutOni(Object.assign({ t: SPAWN_WARN, at: tutSpot(6, 9) }, o)));
-  const tutOni = o => { tut.want = Object.assign({}, o); tut.oni = []; tutWarn(o.at || tutSpot(5, 8), Object.assign({ t: 0.8, tut: true }, o)); };
+  const tutRunOni = o => tutOni(o);
+  // (every practice oni comes slowly: the ! its full time, from small, so the words can be read first; a ! left from the step before put away)
+  const tutOni = o => { tut.want = Object.assign({}, o); tut.oni = []; pending = pending.filter(q => !q.tut); tutWarn(o.at || tutSpot(6, 9), Object.assign({ t: SPAWN_WARN, tut: true }, o)); };
   const tutDown = () => tut.oni.length > 0 && tut.oni.every(e => e.dead);
   function tutClear(x, y) {
     const p = tutScreenAt(x, y), c = tutFrame(), b = $('tutBar').getBoundingClientRect(), m = 24;
@@ -13353,7 +13354,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (n === 3) return [{ say: '[影のアクセサリー]を付けた[黄色い鬼]は、近づくと[影の鬼]と分裂し、|先へ回り込んで[挟み撃ち]にしてくる', info: true },
       { say: '[本体]を爆弾で倒すと影の鬼も消える。|挟まれないように[5秒逃げ切ろう]', set: () => { tutRunOni({ amb: true, shAcc: true }); }, go: () => tut.wait > TUT_RUN + SPAWN_WARN }, end];
     if (n === 4) return [...TUT.b1.filter(body), Object.assign({}, end, { say: '爆弾で倒すと[誘爆]して、まわりの鬼も巻き込める。|' + end.say })];
-    return [{ btn: 'mine', say: '[黒い鬼]が[3体]出てくる。|[爆弾]を先に置いて待ち伏せしよう', set: () => { tut.refill = true; tut.want = null; tut.oni = []; for (const [a, b] of [[4, 6], [6, 8], [8, 10]]) tutWarn(tutSpot(a, b), { t: 0.8, tut: true, black: true }); }, go: () => tut.oni.length >= 3 && tut.oni.every(e => e.dead) }, end];
+    return [{ btn: 'mine', say: '[黒い鬼]が[3体]出てくる。|[爆弾]を先に置いて待ち伏せしよう', set: () => { tut.refill = true; tut.want = null; tut.oni = []; for (const [a, b] of [[4, 6], [6, 8], [8, 10]]) tutWarn(tutSpot(a, b), { t: SPAWN_WARN, tut: true, black: true }); }, go: () => tut.oni.length >= 3 && tut.oni.every(e => e.dead) }, end];
   };
   function rankTutSteps(sk, basics = false, own0 = true) {
     if (/^ly\d$/.test(sk)) return layerSteps(+sk[2]);
