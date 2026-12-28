@@ -7914,18 +7914,18 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // (the rank race: Lv1 to Lv15 over the first minute, on to Lv20 at 2:00, and there till through the exit that opens at
   // 6:00 (the third); past it, a level more with every wave of oni, up to Lv25)
   const RK_MID = 20, RK_LATE_HOP = 3;
-  const rkRampLv = tt => {
+  const rkRampLv = (tt, ahead) => {
     const lv = tt < 60 ? 1 + Math.floor(tt * 14 / 60) : Math.min(RK_MID, 15 + Math.floor((tt - 60) * (RK_MID - 15) / 60));
     if (hopN < RK_LATE_HOP) { if (P) P.lateW0 = null; return lv; }
     if (P && P.lateW0 == null) P.lateW0 = waveLvN;
-    return Math.min(WAVE_MAXLV, RK_MID + (waveLvN - (P ? P.lateW0 : waveLvN)) + 1);
+    return ahead ? Math.min(WAVE_MAXLV, RK_MID + (waveLvN - (P ? P.lateW0 : waveLvN)) + 1) : RK_MID;   // (the board's level goes up as those oni come out)
   };
   const rankRamp = () => ((stageN === 3 && rankRun && !special) || stLite()) && !tut;
-  const rampLv = tt => { tt = Math.max(0, tt);
+  const rampLv = (tt, ahead) => { tt = Math.max(0, tt);
     // (the rank race in two legs: Lv1 to Lv15 over the first minute, then on to Lv25 at 2:00)
-    const lv = prOn() ? 1 + Math.floor(tt * (PR_DIFF[prDiff][1] - 1) / PR_LATE) : stLite() ? rampFrom() + Math.floor(tt * (rampTop() - rampFrom()) / rampTo()) : rkRampLv(tt);
+    const lv = prOn() ? 1 + Math.floor(tt * (PR_DIFF[prDiff][1] - 1) / PR_LATE) : stLite() ? rampFrom() + Math.floor(tt * (rampTop() - rampFrom()) / rampTo()) : rkRampLv(tt, ahead);
     return Math.min(lvCap(), rampTop(), lv); };
-  const nextWaveLv = () => overOn() ? lvCap() : rankRamp() ? rampLv(t + SPAWN_WARN) : (special && !special.plain) || rankRun ? Math.min(WAVE_MAXLV, lvCap()) : Math.min(WAVE_MAXLV, (rankLike() ? RANK_LV0 : 1) + WAVE_LV * waveLvN);
+  const nextWaveLv = () => overOn() ? lvCap() : rankRamp() ? rampLv(t + SPAWN_WARN, true) : (special && !special.plain) || rankRun ? Math.min(WAVE_MAXLV, lvCap()) : Math.min(WAVE_MAXLV, (rankLike() ? RANK_LV0 : 1) + WAVE_LV * waveLvN);
   const rankPace = () => (stageN === 3 && (rankRun || !!special)) || stLite();   // (a special runs at the rank race's pace)
   const enemyStep = () => rankPace() ? RANK_STEP : storyPace() ? storyStep() : ENEMY_STEP_LONG;
   const enemyTop = () => rankPace() ? WAVE_TOP : storyPace() ? 3.05 + 24 * storyStep() : ENEMY_MAX;
@@ -11691,7 +11691,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     drawNameTags(now);
     // through a rank race exit: the new map's name across the middle for a moment
     // the oni level's banner (the cap raised: 上限解放; the top reached: MAX), once the map's name is gone
-    if (lvFx.length && !hopFx) { const f = lvFx[0]; if (f.at == null) f.at = now; const u = now - f.at;
+    if (lvFx.length && !hopFx) { const f = lvFx[0]; if (f.at == null) { f.at = now;
+      if (f.snd === 'up') { tone(392, 0.12, 'square', 0.05); setTimeout(() => tone(523, 0.12, 'square', 0.05), 110); setTimeout(() => tone(784, 0.25, 'square', 0.05), 220); }
+      else { tone(880, 0.1, 'sawtooth', 0.04); setTimeout(() => tone(880, 0.18, 'sawtooth', 0.04), 140); } }
+      const u = now - f.at;
       if (u > 2.4) lvFx.shift(); else {
         const a = Math.min(1, u * 5, (2.4 - u) * 3), sc = 1 + 0.35 * Math.max(0, 1 - u * 4), blink = u < 0.9 && Math.floor(u * 8) % 2 === 1;
         ctx.save(); ctx.globalAlpha = a; ctx.translate(COLS / 2, ROWS * 0.34); ctx.scale(sc / 40, sc / 40);
@@ -11820,13 +11823,16 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const big = state === 'play' && (climb || (hud.climbT != null && t - hud.climbT >= 0 && t - hud.climbT < 2.5 && !!rkLook()));   // (not on the result)
       $('pSpd').classList.toggle('climb', big); $('lvStat').classList.toggle('climb', big);
       if (big && hud.lvWas != null && lv > hud.lvWas) for (const e2 of [el, ui.lv]) { e2.classList.remove('pop'); void e2.offsetWidth; e2.classList.add('pop'); }
-      // (the rank race: the cap raised (上限解放) and the top reached (MAX): a banner across the map, a chime, the level big)
-      if (!!rkLook() && !prOn() && !tut && !!P && state === 'play') {
-        const cap = lvCap();
-        if (hud.capWas != null && cap > hud.capWas) { lvFx.push({ top: '鬼の速さ 上限解放', big: `Lv${cap}まで上がる`, col: '#ff9a2e' }); hud.climbT = t; tone(392, 0.12, 'square', 0.05); setTimeout(() => tone(523, 0.12, 'square', 0.05), 110); setTimeout(() => tone(784, 0.25, 'square', 0.05), 220); }
-        if (hud.lvWas != null && hud.lvWas < lv && lv >= cap) { lvFx.push({ top: '鬼の速さ', big: `MAX Lv${lv}/${cap}`, col: '#ff3b30' }); tone(880, 0.1, 'sawtooth', 0.04); setTimeout(() => tone(880, 0.18, 'sawtooth', 0.04), 140); }
-        hud.capWas = cap;
-      } else if (!P) hud.capWas = null;
+      // (the rank race: the oni level shown across the map only on going through an exit, the new map still empty of oni:
+      // the first exit (2:00) Lv20/20 MAX; the third (6:00) 上限解放 Lv20/25; once round all five 上限解放 Lv25/30)
+      if (!!rkLook() && rankRun && !special && !prOn() && !tut && !!P && state === 'play') {
+        if (hud.hopWas != null && hopN > hud.hopWas) {
+          const cap = lvCap(), up = hopN === RK_LATE_HOP || hopN === RK_LAYERS;
+          if (up) { lvFx.push({ top: '鬼の速さ 上限解放', big: `Lv${lv}/${cap}`, col: '#ff9a2e', snd: 'up' }); hud.climbT = t; }
+          else if (hopN === 1) lvFx.push({ top: '鬼の速さ', big: `MAX Lv${lv}/${cap}`, col: '#ff3b30', snd: 'max' });
+        }
+        hud.hopWas = hopN;
+      } else if (!P) hud.hopWas = null;
       hud.lvWas = lv; if (!P) hud.climbT = null; }
     { const b = stageBest(recKey(sN)); ui.best.textContent = b ? fmtTime(b.time) : '--'; }
     if (playing) {
