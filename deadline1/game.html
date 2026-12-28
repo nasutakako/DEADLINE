@@ -8893,6 +8893,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function bomberBlow(e, self) {
     if (e.blown) return;
     e.blown = true; e.dead = true; e.fuseT = null;
+    if (tut && e.tut) tut.blew = t;   // (practice: its blast got away from, the step done)
     // a bomber goes up in the 大爆発 look, 1.5 times a bomb's size (bomberR), on every stage
     bomberBig(e.x, e.y);
     shake = reduceMotion ? 0 : Math.max(shake, 0.5); flash = Math.max(flash, 0.6);
@@ -13282,7 +13283,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { say: '[6分30秒]で出口が開く。|[鍵]を拾って出口へ。初回クリアで★70', end: true },
     ],
     b1: [
-      { say: '[自爆鬼](橙色)は近づくと[点滅]し、1秒後に爆発する。|点滅したら[円の外へ]。[5秒逃げ切ろう]', set: () => { tutOni({ bomber: true }); }, go: () => tut.wait > TUT_RUN },
+      { say: '[自爆鬼](橙色)は近づくと[点滅]し、1秒後に爆発する。|点滅したら[円の外へ]。[爆発をよけよう]', set: () => { tut.blew = null; tutOni({ bomber: true }); }, go: () => tut.wait > TUT_RUN || (tut.blew != null && t - tut.blew > 0.3) },
       { say: '爆弾で倒すと[誘爆]して、まわりの鬼も巻き込める。|[1分]で出口が開く。[鍵]を拾って出口へ', end: true },
     ],
     k1: [
