@@ -1295,6 +1295,7 @@ body #equipList .shoptile.on .pr::before { content: '✓ '; }
 @keyframes tutblink-m { 0% { box-shadow: 0 0 0 4px rgba(255,207,90,.7), 0 0 26px 8px rgba(255,207,90,.75); background-color: rgba(255,207,90,.3); border-color: #ffcf5a; } 50% { box-shadow: none; } }
 /* the control stick's ring, blinking like the buttons when a practice step is about it */
 .padbase.tutglow { animation: tutblink-d .8s step-end infinite; }
+.itemarr.tutglow { animation: tutblink-i .8s step-end infinite; opacity: 1; position: relative; z-index: 1; }   /* (◀ ▶, lit even with one kind in the bag) */
 @keyframes tutblink-i { 0% { box-shadow: 0 0 0 4px rgba(199,146,255,.7), 0 0 26px 8px rgba(199,146,255,.75); background-color: rgba(199,146,255,.3); border-color: #c792ff; } 50% { box-shadow: none; } }
 .stargain { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .stargain[hidden] { display: none; }
@@ -13240,8 +13241,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { say: '鬼は[!]から出てくる。|出る前に踏むと鬼は出ない。踏んでみよう', set: () => tutWarn(tutSpot(3, 5), { t: SPAWN_WARN * 0.45, hold: true }), go: () => S3.stomps > 0 },
       { say: '[!]を踏んで鬼を[10回阻止]するごとに、|[バリア]が1個届く', info: true },
       { btn: 'item', say: '[ランチャー]はボタンに触れて、|撃ちたい方向へ[はじく]と撃てる。|撃ってみよう', set: () => { if (!bag.includes('launcher')) bag.push('launcher'); itemSel = 'launcher'; }, go: () => S3.items > 0 },
-      { say: '鬼を[100体]撃破するごとに、|[ランチャー]が1個届く', info: true },
-      { say: '[◀ ▶]で使うアイテムを切り替えられる', info: true },
+      { btn: 'item', say: '鬼を[100体]撃破するごとに、|[ランチャー]が1個届く', info: true },
+      { btn: 'arr', say: '[◀ ▶]で使うアイテムを切り替えられる', info: true },
       { sl: true, say: '[警備鬼]は海中ライトのような光で|ゆっくり見回りしている', info: true, set: () => { enemies.length = 0; tut.oni = []; } },
       { sl: true, say: '光に入ると[10秒間ターゲット]され、|速く追いかけてくる。光に入ってみよう', set: () => { if (!tut.oni.some(e => !e.dead)) tutOni({ search: true, at: tutSpot(4, 7) }); }, go: () => tut.oni.some(e => e.alert > 0) },
       { sl: true, say: '[ターゲットマーク]が消えるまで逃げ切ると、|普通の鬼に戻る', info: true },
@@ -13517,7 +13518,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the buttons a step teaches ('dash', 'mine', 'item', space-separated) glow until it is done
   function tutGlow(which) {
     const on = String(which || '').split(' ');
-    for (const [k, b] of [['dash', ui.dash], ['mine', ui.mine], ['item', ui.item], ['item', $('rkBtn')], ['item', $('barBtn')], ['pad', document.querySelector('#pad .padbase')]]) if (b) b.classList.toggle('tutglow', on.includes(k));
+    for (const [k, b] of [['dash', ui.dash], ['mine', ui.mine], ['item', ui.item], ['item', $('rkBtn')], ['item', $('barBtn')], ['pad', document.querySelector('#pad .padbase')], ['arr', $('itemPrev')], ['arr', $('itemNext')]]) if (b) b.classList.toggle('tutglow', on.includes(k));
   }
   const tutQuit = () => { tutGlow(''); tut = null; tutReplay = 0; tutChain = false; $('tutBar').hidden = true; $('tutScreen').hidden = true; };
   // each practice and the stage it belongs to
