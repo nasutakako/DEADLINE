@@ -13283,7 +13283,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { say: '[6分30秒]で出口が開く。|[鍵]を拾って出口へ。初回クリアで★70', end: true },
     ],
     b1: [
-      { say: '[自爆鬼](橙色)は近づくと[点滅]し、1秒後に爆発する。|点滅したら[円の外へ]。[爆発をよけよう]', set: () => { tut.blew = null; tutOni({ bomber: true }); }, go: () => tut.wait > TUT_RUN || (tut.blew != null && t - tut.blew > 0.3) },
+      { say: '[自爆鬼](橙色)は近づくと[点滅]し、1秒後に爆発する。|[爆発をよけよう]', set: () => { tut.blew = null; tutOni({ bomber: true }); }, go: () => tut.wait > TUT_RUN || (tut.blew != null && t - tut.blew > 0.3) },
       { say: '爆弾で倒すと[誘爆]して、まわりの鬼も巻き込める。|[1分]で出口が開く。[鍵]を拾って出口へ', end: true },
     ],
     k1: [
