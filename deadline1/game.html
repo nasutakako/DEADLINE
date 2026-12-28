@@ -1291,13 +1291,13 @@ body #equipList .shoptile.on .pr::before { content: '✓ '; }
 /* the tutorial points at the button it is teaching: it blinks in the button's own colour */
 .act.tutglow { animation: tutblink-w .8s step-end infinite; z-index: 1; }
 .act.dash.tutglow { animation-name: tutblink-d; } .act.mine.tutglow { animation-name: tutblink-m; } .act.itemb.tutglow { animation-name: tutblink-i; }
-@keyframes tutblink-w { 0% { box-shadow: 0 0 0 4px rgba(232,235,242,.7), 0 0 26px 8px rgba(232,235,242,.75); background-color: rgba(232,235,242,.3); border-color: #e8ebf2; } 50% { box-shadow: none; } }
-@keyframes tutblink-d { 0% { box-shadow: 0 0 0 4px rgba(143,233,255,.7), 0 0 26px 8px rgba(143,233,255,.75); background-color: rgba(143,233,255,.3); border-color: #8fe9ff; } 50% { box-shadow: none; } }
-@keyframes tutblink-m { 0% { box-shadow: 0 0 0 4px rgba(255,207,90,.7), 0 0 26px 8px rgba(255,207,90,.75); background-color: rgba(255,207,90,.3); border-color: #ffcf5a; } 50% { box-shadow: none; } }
+@keyframes tutblink-w { 0% { box-shadow: 0 0 0 4px rgba(232,235,242,.7), 0 0 26px 8px rgba(232,235,242,.75); background-color: rgba(232,235,242,.3); border-color: #e8ebf2; outline: 3px solid #e8ebf2; outline-offset: 2px; filter: brightness(1.7) drop-shadow(0 0 10px #e8ebf2); } 50% { box-shadow: none; outline: 3px solid transparent; filter: brightness(1); } }
+@keyframes tutblink-d { 0% { box-shadow: 0 0 0 4px rgba(143,233,255,.7), 0 0 26px 8px rgba(143,233,255,.75); background-color: rgba(143,233,255,.3); border-color: #8fe9ff; outline: 3px solid #8fe9ff; outline-offset: 2px; filter: brightness(1.7) drop-shadow(0 0 10px #8fe9ff); } 50% { box-shadow: none; outline: 3px solid transparent; filter: brightness(1); } }
+@keyframes tutblink-m { 0% { box-shadow: 0 0 0 4px rgba(255,207,90,.7), 0 0 26px 8px rgba(255,207,90,.75); background-color: rgba(255,207,90,.3); border-color: #ffcf5a; outline: 3px solid #ffcf5a; outline-offset: 2px; filter: brightness(1.7) drop-shadow(0 0 10px #ffcf5a); } 50% { box-shadow: none; outline: 3px solid transparent; filter: brightness(1); } }
 /* the control stick's ring, blinking like the buttons when a practice step is about it */
 .padbase.tutglow { animation: tutblink-d .8s step-end infinite; }
 .itemarr.tutglow { animation: tutblink-i .8s step-end infinite; opacity: 1; position: relative; z-index: 1; }   /* (◀ ▶, lit even with one kind in the bag) */
-@keyframes tutblink-i { 0% { box-shadow: 0 0 0 4px rgba(199,146,255,.7), 0 0 26px 8px rgba(199,146,255,.75); background-color: rgba(199,146,255,.3); border-color: #c792ff; } 50% { box-shadow: none; } }
+@keyframes tutblink-i { 0% { box-shadow: 0 0 0 4px rgba(199,146,255,.7), 0 0 26px 8px rgba(199,146,255,.75); background-color: rgba(199,146,255,.3); border-color: #c792ff; outline: 3px solid #c792ff; outline-offset: 2px; filter: brightness(1.7) drop-shadow(0 0 10px #c792ff); } 50% { box-shadow: none; outline: 3px solid transparent; filter: brightness(1); } }
 .stargain { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .stargain[hidden] { display: none; }
 .sgrow { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
@@ -2738,7 +2738,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ['u16', '無傷の地上', 'バリアを1回も割られずにランクレースの5マップ目の出口を抜ける', r => r.clear && r.saves === 0],
     ['u17', '爆弾の倉庫番', `爆弾を上限の${MINE_MAX}個まで持つ`, r => r.bombHeld >= MINE_MAX],
     ['u18', 'バリア貯金', 'バリアを装着しながら、もう1個持つ', r => r.barHeld >= 2],
-    ['u19', '寄り道上手', '1マップ目で爆弾の箱を4個拾う', r => r.box1 >= 4],
+    ['u19', '寄り道上手', '1マップ目で爆弾を4個拾う', r => r.box1 >= 4],
     ['u20', 'スペシャル入門', 'スペシャルを遊ぶ', r => !!r.sp],
     ['u21', '黒の中の一般人', '黒鬼ラッシュで3分逃げ切る', r => r.sp === 'sp1' && r.time >= 180],
     ['u22', '黒鬼ラッシュ常連', '黒鬼ラッシュで6分逃げ切る', r => r.sp === 'sp1' && r.time >= 360],
@@ -7493,7 +7493,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (const it of items) {
       // blink during the last 3 seconds before it disappears
       if ((it.rk ? RK_LIFE : ITEM_LIFE) - (t - it.born) < 3 && Math.sin(now * 18) < 0) continue;
-      const lf = behindLift(it.x, it.y, it.rk ? 0 : 0.16);
+      const lf = behindLift(it.x, it.y, 0);
       upr(it.x, it.y - lf, () => drawPickup(it, now, lf));
     }
   }
@@ -7517,18 +7517,18 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         ctx.restore();
         return;
       }
-      const g = ctx.createRadialGradient(it.x, it.y, 0, it.x, it.y, 0.8);
-      g.addColorStop(0, 'rgba(255,207,90,0.35)'); g.addColorStop(1, 'rgba(255,207,90,0)');
-      ctx.fillStyle = g; ctx.fillRect(it.x - 0.8, it.y - 0.8, 1.6, 1.6);
-      // (in the leaning town a box standing up: its front under its top, floating over its shadow)
-      const bh = D3 ? 0.16 : 0, by = it.y - bh - 0.06 * (bh > 0) + bob - lf;
-      if (bh) { groundShadow(it.x, it.y + 0.16 - lf, 0.3, 0.3); ctx.fillStyle = '#b07a1c'; ctx.fillRect(it.x - 0.24, by + 0.2, 0.48, bh); ctx.fillStyle = '#1a1406'; ctx.fillRect(it.x - 0.03, by + 0.2, 0.06, bh); }
-      ctx.fillStyle = '#ffcf5a';
-      ctx.fillRect(it.x - 0.24, by - 0.2, 0.48, 0.4);
-      ctx.fillStyle = '#1a1406';
-      ctx.fillRect(it.x - 0.24, by - 0.03, 0.48, 0.06);
-      ctx.fillStyle = '#ff3b30';
-      ctx.beginPath(); ctx.arc(it.x, by - 0.2, 0.06, 0, Math.PI * 2); ctx.fill();
+      // a bomb in a yellow ring, the launcher's size and look (in the leaning town: floating up over its shadow)
+      if (D3) groundShadow(it.x, it.y + 0.12 - lf, 0.26, 0.38 - 0.1 * bob / 0.05);
+      const y = it.y + bob - (D3 ? 0.3 + lf : 0), g = ctx.createRadialGradient(it.x, y, 0, it.x, y, 0.8);
+      g.addColorStop(0, 'rgba(255,207,90,0.5)'); g.addColorStop(1, 'rgba(255,207,90,0)');
+      ctx.fillStyle = g; ctx.fillRect(it.x - 0.8, y - 0.8, 1.6, 1.6);
+      ctx.fillStyle = '#2a2008'; ctx.beginPath(); ctx.arc(it.x, y, 0.27, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffcf5a'; ctx.lineWidth = 0.05; ctx.stroke();
+      ctx.fillStyle = '#5b6272'; ctx.beginPath(); ctx.arc(it.x - 0.02, y + 0.03, 0.12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(it.x - 0.06, y - 0.01, 0.035, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#7a808c'; ctx.fillRect(it.x + 0.04, y - 0.12, 0.06, 0.05);
+      ctx.strokeStyle = '#d9b46a'; ctx.lineWidth = 0.025; ctx.beginPath(); ctx.moveTo(it.x + 0.07, y - 0.12); ctx.quadraticCurveTo(it.x + 0.1, y - 0.2, it.x + 0.15, y - 0.18); ctx.stroke();
+      ctx.fillStyle = '#ff3b30'; ctx.beginPath(); ctx.arc(it.x + 0.16, y - 0.18, 0.035, 0, Math.PI * 2); ctx.fill();
     }
   }
   // (on 2-3's white town by day: the warnings deeper, so they stand out on the pale ground)
@@ -13238,7 +13238,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     1: [
       { btn: 'pad', say: '[スティック]を動かして走ってみよう', go: () => tut.run - tut.b.run > 6 * TUT_U },
       { btn: 'dash', say: '[ダッシュ]を押すと、一瞬だけ速く走れる', go: () => S3.dashes > tut.b.d },
-      { say: '[黄色い箱]を拾うと爆弾、[ランチャー]を拾うと|ランチャーが増える。両方拾ってみよう', set: () => { const a = tutSpot(3, 5); tutItem(a); let b = null; for (let k = 0; k < 12 && (!b || Math.hypot(b.x - a.x, b.y - a.y) < 2.5); k++) b = tutSpot(3, 6); items.push({ x: b.x, y: b.y, born: 1e9, rk: true }); tut.l0 = bag.filter(x => x === 'launcher').length; },
+      { say: '[爆弾]と[ランチャー]は道に落ちていて、|拾うと増える。両方拾ってみよう', set: () => { const a = tutSpot(3, 5); tutItem(a); let b = null; for (let k = 0; k < 12 && (!b || Math.hypot(b.x - a.x, b.y - a.y) < 2.5); k++) b = tutSpot(3, 6); items.push({ x: b.x, y: b.y, born: 1e9, rk: true }); tut.l0 = bag.filter(x => x === 'launcher').length; },
         go: () => P.stock > tut.s0 && bag.filter(x => x === 'launcher').length > tut.l0 },
       { btn: 'mine', easy: true, say: '[爆弾]は0.9秒後に爆発し、円の中の鬼を倒す。|鬼を引きつけて倒そう', set: () => { tut.refill = true; tutOni({}); }, go: tutDown },
       { say: '鬼は[!]から出てくる。|出る前に踏むと鬼は出ない。踏んでみよう', set: () => tutWarn(tutSpot(3, 5), { t: SPAWN_WARN * 0.45, hold: true }), go: () => S3.stomps > tut.b.s },
@@ -13578,7 +13578,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       '黄色い鬼は先回りしてくる。急に向きを変えるとだませる',
       '黄色い鬼は、脇道に一瞬入ってすぐ戻ると、脇道の向こうへ回り込む',
       '黄色い鬼の前で立ち止まると、まっすぐ向かってくる。爆弾を置いて待とう',
-      '黄色い箱を拾うと爆弾が増える。持てるのは3個まで',
+      '道に落ちている爆弾を拾うと増える。持てるのは3個まで',
       '[◀ ▶]で使うアイテムを切り替えられる。|道に落ちるランチャーは10秒で消える',
     ],
     1: [
@@ -15101,7 +15101,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <section><h3>${one ? MODE_NAME : 'ランクレース'}</h3>${li([one ? `捕まるまでの逃走時間で競う。${RK_LAYERS}つのマップを順にめぐる` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '2分ごとに出口が15秒だけ開く。15秒以内にくぐらないとそこで終わり。くぐると次のマップへ' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
       ${one ? `<section><h3>マップごとの名前と出てくる鬼</h3>${li(cols)}</section>` : ''}
       <section><h3>補給</h3>${li(['2分から毎分届く: 爆弾2個', `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
-      <section><h3>拾えるもの</h3>${li([`爆弾の箱: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
+      <section><h3>拾えるもの</h3>${li([`爆弾: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
       ${`<section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
         ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, one || route === 'fuse'), one ? '鬼はLv1から始まり、1分でLv15、2分でLv19になり、2分に開く出口を抜けると上限のLv20になる。6分に開く出口を抜けると上限がLv25に上がり、次の鬼が出る前に1秒ごとに上がってLv25になる。5マップ目を抜けて1周すると上限がLv30になる' : '鬼はLv1から始まり、1分でLv15、2分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>`}
       <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', one ? '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる(5マップ目は3体)。1周すると3体(宇宙は4体)、そのあと1周ごとに1体ずつ増える(宇宙はいつも1体多い)' : '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', one ? '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる' : '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', one ? '' : '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
@@ -15148,7 +15148,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('rankInfoBody').innerHTML = `
       ${sec(head, goal)}
       ${sec('補給', [...supply, `爆弾は${MINE_MAX}個まで持てる`, n >= 3 ? '鬼を[100体]倒すごとに[ランチャー]が届く' : '', n >= 3 ? '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)' : '', n >= 2 ? 'ステージが始まるときに、補給アイテムを1つ選べる' : ''])}
-      ${sec('拾えるもの', [`爆弾の箱: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}
+      ${sec('拾えるもの', [`爆弾: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}
       <section><h3>鬼の出方</h3>${tbl(waves)}${li([n === 4 ? `一度に出る鬼は${ONI_WAVE_MAX}体まで。マップにいる鬼は最大${ONI_MAP_MAX}体` : `一度に出る鬼は${ONI_WAVE_MAX}体まで`, n <= 3 ? ('出口が開いたあとは、鬼が出るたびに1体ずつ増えて1レベルずつ速くなる(Lv25まで)。早めに脱出しよう') : '', '鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(n === 4 ? !!(daily && daily.key === 'd1') : n >= 2, n <= 3 && route === 'fuse'), '鬼は20秒ごとに速くなる。逃走者も鬼に合わせて速くなる'])}</section>
       ${sec('鬼の種類', kinds)}
       ${n <= 2 ? sec('時間で変わること', [...([`50秒から毎分: 通路か広場が${n === 2 && route !== 'fuse' ? 2 : 1}か所ふさがり、建物が${n === 2 && route !== 'fuse' ? 2 : 1}か所削れて道になる`, 'ふさがる道は10秒前から赤く点滅(最後の3秒は速く点滅)。10秒の間に逃走者が通り抜けると、その場でふさがる。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前に道になり、10秒間は水色の加速レーン(逃走者だけ速くなる。最後の3秒は速く点滅)。通り抜けると水色は消え、ふつうの道になる']), ...(route === 'home' ? ['1分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく'] : [])]) : ''}${n === 3 ? sec('時間で変わること', [`3分から毎分: 通路か広場が${n === 3 ? 2 : 1}か所ふさがる(赤く光って予告。出口の近くはふさがらない)`, `3分から毎分: 建物が${n === 3 ? 2 : 1}か所削れて道になる(水色に光って予告。出口の近くは削れない)`, 'ふさがる道は10秒前から赤く点滅(最後の3秒は速く点滅)。10秒の間に逃走者が通り抜けると、その場でふさがる。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前に道になり、10秒間は水色の加速レーン(逃走者だけ速くなる。最後の3秒は速く点滅)。通り抜けると水色は消え、ふつうの道になる']) : ''}
