@@ -8313,7 +8313,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (e.shoot && e.chargeT != null) { e.vx *= 0.8; e.vy *= 0.8; continue; }   // (大砲鬼: stands still while it charges)
       if (e.kbT > 0) { const u = Math.min(1, e.kbT / (e.kbT0 || KB_T)); e.vx = e.kbx * u; e.vy = e.kby * u; move(e, e.vx, e.vy, dt); e.kbT -= dt; continue; }
       if (e.search && searchStep(e, dt, es)) continue;
-      if (e.blink) blinkStep(e);
+      if (e.blink && blinkStep(e)) continue;   // (true: put out on its warning, gone)
       const tx = Math.floor(e.x), ty = Math.floor(e.y);
       // the yellow oni cuts ahead while it is still some way off; up close it chases like the rest
       let amb = ambT && e.amb && (walk(tx, ty) ? dist[idx(tx, ty)] : 0) > 3;
@@ -8784,39 +8784,47 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     turn(e.vx, e.vy, 4);
     return true;
   }
-  // (it jumps in only where the runner keeps two ways out: the next crossing on their way (straight on as they run; for
-  // one standing still, the crossing they are at or next to) must be open all four ways — one towards the oni, one back
-  // the way they came, two left to get away by — and the spot beyond it. On the map's edge the outer side is a wall:
-  // only 3 ways go from there, so it never jumps in. A street shut, or warned and about to shut, is no way out; a block
-  // cut open is)
-  function blinkCross() {
+  // (where it jumps: the next crossing on the runner's way, open all four ways — back (where the oni chasing them are)
+  // and three ways on. It lands just past the crossing on one of those three, shutting it, a second before the runner
+  // gets there: they choose another way, or run onto the warning to put it out. A crossing they would reach before it
+  // lands is passed over; the first one after that must be open four ways, else no jump (on the map's edge the outer
+  // side is a wall: never a jump there). A street shut, or warned and about to shut, is no way; a block cut open is)
+  function blinkSpots(e) {
     const shutSoon = new Set(); for (const s of seals) if (!s.on && s.tiles.length && t >= s.at - SEAL_WARN) for (const i of s.tiles) shutSoon.add(i);
     const open = (x, y) => walk(x, y) && !shutSoon.has(idx(x, y));
-    const four = (x, y) => open(x, y) && open(x + 1, y) && open(x - 1, y) && open(x, y + 1) && open(x, y - 1);
-    const px = Math.floor(P.x), py = Math.floor(P.y), hv = Math.hypot(P.vx, P.vy);
-    if (hv < 0.5) { for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (four(px + dx, py + dy)) return idx(px + dx, py + dy); return -1; }
-    const ax = Math.abs(P.vx) >= Math.abs(P.vy), sx = ax ? Math.sign(P.vx) : 0, sy = ax ? 0 : Math.sign(P.vy);
-    for (let k = 0; k <= 6; k++) {
-      const x = px + sx * k, y = py + sy * k; if (!open(x, y)) return -1;
-      if (open(x - sy, y + sx) || open(x + sy, y - sx)) return four(x, y) ? idx(x, y) : -1;   // (the first place a way turns off: a crossing open all four ways, or no jump)
+    const free = (x, y) => { const i = idx(x, y); return open(x, y) && !goalT[i] && !holes.some(h => h.i === i) && !warps.some(w => Math.hypot(w.x - x - 0.5, w.y - y - 0.5) < 1.2) && !enemies.some(o => o !== e && !o.dead && Math.hypot(o.x - x - 0.5, o.y - y - 0.5) < 1.2); };
+    const hv = Math.hypot(P.vx, P.vy); if (hv < 0.5) return [];
+    const px = Math.floor(P.x), py = Math.floor(P.y), ax = Math.abs(P.vx) >= Math.abs(P.vy), sx = ax ? Math.sign(P.vx) : 0, sy = ax ? 0 : Math.sign(P.vy);
+    for (let k = 1; k <= 8; k++) {
+      const x = px + sx * k, y = py + sy * k; if (!open(x, y)) return [];
+      if (!(open(x - sy, y + sx) || open(x + sy, y - sx))) continue;   // (no way off here: on along the street)
+      if (k / hv < BLINK_WARN * 0.9) continue;   // (they would be there before it lands: the next one)
+      if (!(open(x + sx, y + sy) && open(x - sy, y + sx) && open(x + sy, y - sx))) return [];   // (three ways on, or none)
+      const out = [];
+      for (const [dx, dy] of [[sx, sy], [-sy, sx], [sy, -sx]]) { const q = [[x + dx * 2, y + dy * 2], [x + dx, y + dy]].find(([a, b]) => open(x + dx, y + dy) && free(a, b)); if (q) out.push({ x: q[0] + 0.5, y: q[1] + 0.5 }); }
+      return out;
     }
-    return -1;
+    return [];
   }
   // 瞬間移動の鬼: far off, now and then a jump in closer, where it will land lit BLINK_WARN s first
   function blinkStep(e) {
     if (e.bk == null) e.bk = t + (e.tut ? 1.2 : BLINK_FIRST - BLINK_WARN);   // (the first jump BLINK_FIRST s after it steps out; in practice sooner)
     const at = q => idx(Math.floor(q.x), Math.floor(q.y));
     if (e.tut && !e.blinked) { e.slowT = 0.2; e.slowK = 0.15; }   // (in practice: slow until its first jump, so the jump is seen)
+    if (e.bkTo && !(P.jumpT > 0) && Math.hypot(P.x - e.bkTo.x, P.y - e.bkTo.y) < STOMP_R * reachK()) {
+      // (the runner on its warning, any time before it lands: a 阻止, as stepping on a !, and the oni done for (a kill too))
+      const q = e.bkTo; e.bkTo = null;
+      for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 3; sparks.push({ x: q.x, y: q.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 0.9, c: Math.random() < 0.5 ? '#ffffff' : '#ff6ad5' }); }
+      flash = Math.max(flash, 0.12); tone(1568, 0.09, 'triangle', 0.05, 784);
+      if (S3) S3.stomps++;
+      if (!tut && !e.tut) { P.stompN = (P.stompN || 0) + 1; if (P.stompN % STOMP_PRIZE === 0 && !stLite()) stompPrize(); }
+      popAt(e.x, e.y, ['#ff6ad5', '#ffffff', '#ff6ad5'], 18, 1.5, 4.5); e.dead = true; kills++; tally(e); enemies = enemies.filter(o => !o.dead);
+      return true;
+    }
     if (e.bkTo) {
       if (t < e.bkAt) return;
       const q = e.bkTo, dq = dist[at(q)]; e.bkTo = null;
       if (!walk(Math.floor(q.x), Math.floor(q.y))) { e.bk = t + 1; return; }
-      if (Math.hypot(P.x - q.x, P.y - q.y) < 0.9) {   // (the runner on the spot: stopped, and counted as a 阻止, as stepping on a ! is)
-        for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 3; sparks.push({ x: q.x, y: q.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 0.9, c: Math.random() < 0.5 ? '#ffffff' : '#ff6ad5' }); }
-        flash = Math.max(flash, 0.12); tone(1568, 0.09, 'triangle', 0.05, 784);
-        if (S3) S3.stomps++;
-        if (!tut && !e.tut) { P.stompN = (P.stompN || 0) + 1; if (P.stompN % STOMP_PRIZE === 0 && !stLite()) stompPrize(); }
-        e.bk = t + 1; return; }   // (warned, it always comes: only the runner standing on the spot (or the spot shut) stops it)
       popAt(e.x, e.y, ['#ff6ad5', '#ffffff', '#ff6ad5'], 14, 1.5, 4.5); addRip(e.x, e.y, 1.5, 0.9, 1.5); addRip(q.x, q.y, 1.8, 1.1, 1.6); rips[rips.length - 1].oni = rips[rips.length - 2].oni = 1;
       e.x = q.x; e.y = q.y; e.vx = e.vy = 0; e.fd = null; e.stun = Math.max(e.stun, 0.25); e.blinked = true;
       popAt(e.x, e.y, ['#ff6ad5', '#ffffff', '#ff6ad5'], 14, 1.5, 4.5);
@@ -8826,7 +8834,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const de = dist[at(e)];
     if (!(de > BLINK_FAR)) { e.bk = t + 0.8; return; }   // (near enough: it just chases)
     const hv = Math.hypot(P.vx, P.vy), hx = hv > 0.5 ? P.vx / hv : 0, hy = hv > 0.5 ? P.vy / hv : 0;
-    const cross = e.tut ? -2 : blinkCross(); if (cross === -1) { e.bk = t + 0.5; return; }   // (no crossing with two ways out ahead: not now; in practice it jumps anyway, to be seen)
+    if (!e.tut) { const sp = blinkSpots(e); if (!sp.length) { e.bk = t + 0.3; return; }   // (no crossing with three ways on ahead: not now)
+      e.bkTo = sp[Math.floor(Math.random() * sp.length)]; e.bkAt = t + BLINK_WARN; tone(500, BLINK_WARN, 'sine', 0.03, 1400); return; }
+    const cross = -2;   // (practice: anywhere near, to be seen)
     const ex = e.x - P.x, ey = e.y - P.y, el = Math.hypot(ex, ey) || 1, cand = [];
     // (reading the runner ahead: where they will be when it lands, on as they are going; it lands a step or two past that)
     const lead = Math.min(hv, 8) * (BLINK_WARN + 0.25), px = P.x + hx * lead, py = P.y + hy * lead;
@@ -13190,7 +13200,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     w: [
       { warp: true, say: '[ワープポイント]を踏むと|もう1つへ飛ぶ。乗ってみよう', set: () => tutWarpPlace(), go: () => tut.warped },
       { warp: true, say: '一度使うと[1分30秒]使えない。|使えると光る。少し待ってみよう', set: tutWarpBar, go: () => tut.wcool && !(warps[0].cool > 0) && !(warps[0].flash > 0.6) },
-      { say: '[瞬間移動の鬼](ピンク)は[ピンクの円]へ飛んでくる。|[外の輪が一周]すると飛ぶ。先に[円を踏む]と止められる', set: () => { enemies.length = 0; tut.oni = []; tutOni({ blink: true, at: tutSpot(11, 16) }); }, go: () => tut.oni.some(e => e.blinked) },
+      { say: '[瞬間移動の鬼](ピンク)は[ピンクの円]へ飛んでくる。|[外の輪が一周]すると飛ぶ。先に[円を踏む]と倒せる', set: () => { enemies.length = 0; tut.oni = []; tutOni({ blink: true, at: tutSpot(11, 16) }); }, go: () => tut.oni.some(e => e.blinked) },
       { btn: 'mine', say: '[爆弾]で倒してみよう', set: () => { tut.refill = true; }, go: tutDown },
       { say: '[1分]で出口が開く。|ワープで振り切って[鍵]を拾おう', end: true },
     ],
@@ -15021,7 +15031,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const sk = weekSkin(), route = ROUTE[sk], li = a => '<ul>' + a.filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>';
     const waves = [['0:00', '3体'], ['1:00', '4体'], ['2:00', '5体'], ['3:00', '6体'], ['4:00', '7体'], ['5:00', '8体'], ['6:00', '9体'], ['7:00', '10体(これ以上は増えない)']];
     const own0 = { home: ['警備鬼が出る(鬼が出るたびに10%。一度に1体まで)。海中ライトのような青白い光で見回りし、光に入ると見つかって10秒間ターゲットされ、ほかの鬼をすり抜けて黒い鬼と同じ速さで追ってくる。ターゲットマークが消えるまで逃げ切るとライトが消えて普通の鬼に戻る', '落とし穴が2か所。ふたに乗って離れると開き、通った鬼をまとめて落とす(自分が落ちても確保)。一度使うと40秒使えない'],
-      cyber: ['瞬間移動の鬼(ピンク)が出る(鬼が出るたびに10%。一度に1体まで)。少し離れると5秒に1回、逃走者の進む先を読んで、行く手へ瞬間移動して回り込んでくる。飛ぶ先は1秒前にピンクの円で予告され、円のまわりの輪が一周すると必ず飛んでくる(先に円を踏めば飛んでこない)。速さは赤い鬼と同じ', '落とし穴が2か所(使うと40秒使えない)', 'ワープポイントが2つ。触れるともう一方へ飛ぶ。一度使うと1分30秒使えない'],
+      cyber: ['瞬間移動の鬼(ピンク)が出る(鬼が出るたびに10%。一度に1体まで)。少し離れると5秒に1回、逃走者の進む先の、4方向に分かれる交差点の先(3つの道のどれか)へ瞬間移動して道をふさぐ。飛ぶ先は1秒前にピンクの円で予告され、円のまわりの輪が一周すると必ず飛んでくる(先に円を踏むと阻止になり、瞬間移動の鬼は倒れる)。速さは赤い鬼と同じ', '落とし穴が2か所(使うと40秒使えない)', 'ワープポイントが2つ。触れるともう一方へ飛ぶ。一度使うと1分30秒使えない'],
       shadow: ['影分身ダッシュが自動で使える。ダッシュした場所に影の分身が残り、近くの鬼が分身を追う', '落とし穴が2か所(使うと40秒使えない)', '先回りの鬼(黄色)は近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる。建物の影に入っても追ってくる'],
       fuse: ['落とし穴が2か所(使うと40秒使えない)', '自爆鬼(橙色)が出る。だんだん黒い鬼より速くなる。近づくと点滅して1秒後に爆発する(点滅中は逃走者の0.9倍の速さ)。爆発の範囲は爆弾の1.5倍', '自爆鬼の「!」は輪がオレンジ色で、逃走者からいちばん遠い場所に出る(「!」が出ている間に近づくと、近くで出てくる)', ...(weekStage() === 3 ? ['マップの上は川。橋は3本'] : weekStage() === 2 ? ['マップの真ん中にやぐら'] : [])] }, own = own0[route] || [];
     const one = sk === 'd2';   // (the one race on マップ2's colours)
@@ -15075,7 +15085,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (mapSkin === 'd4' && lms === 3 || (lt && (lt.look === 'dusk' && !lt.dry || lt.river))) own.push('マップの上は川。向こう岸へは3本の橋で渡る');
     if (n <= 3 && route === 'shadow') own.push('先回りの鬼(黄色)は近づくと影の鬼と分裂する。影の鬼は先回りして挟み撃ちにくる。建物の影に入っても追ってくる', 'ダッシュが影分身ダッシュになる(その場に分身が残り、近くの鬼が分身を追う)');
     if (n <= 3 && route === 'home') own.push('警備鬼が出る(鬼が出るたびに10%。一度に1体まで)。海中ライトのような青白い光で見回りし、光に入ると見つかって10秒間ターゲットされ、ほかの鬼をすり抜けて黒い鬼と同じ速さで追ってくる。ターゲットマークが消えるまで逃げ切るとライトが消えて普通の鬼に戻る');
-    if (n <= 3 && route === 'cyber') own.push('瞬間移動の鬼(ピンク)が出る(鬼が出るたびに10%。一度に1体まで)。少し離れると5秒に1回、逃走者の近く(道のりで2〜4マス)の、進む方向の先にある脇道へ瞬間移動して回り込んでくる。飛ぶ先は1秒前にピンクの円で予告され、円のまわりの輪が一周すると必ず飛んでくる(先に円を踏めば飛んでこない)');
+    if (n <= 3 && route === 'cyber') own.push('瞬間移動の鬼(ピンク)が出る(鬼が出るたびに10%。一度に1体まで)。少し離れると5秒に1回、逃走者の進む先の、4方向に分かれる交差点の先(3つの道のどれか)へ瞬間移動して道をふさぐ。飛ぶ先は1秒前にピンクの円で予告され、円のまわりの輪が一周すると必ず飛んでくる(先に円を踏むと阻止になり、瞬間移動の鬼は倒れる)');
     if (n <= 3 && route === 'fuse') own.push(`自爆鬼(橙色)が出る(一度に${BOMBER_MAX[n - 1]}体まで)。近づくと点滅して${BOMBER_FUSE}秒後に爆発する(点滅中は逃走者の${BOMBER_LIT}倍の速さ)。範囲は爆弾の1.5倍`, '自爆鬼の「!」は輪がオレンジ色で、逃走者からいちばん遠い場所に出る(「!」が出ている間に近づくと、近くで出てくる)', '自爆鬼を爆弾で倒すと誘爆して、まわりの鬼も倒せる', '爆発は花火になる');
     $('rankInfoBody').innerHTML = `
       ${sec(head, goal)}
