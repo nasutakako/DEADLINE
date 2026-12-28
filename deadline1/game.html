@@ -13252,11 +13252,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ],
     2: [
       { must: true, say: '[加速装置]を踏むと加速する。|[踏んでみよう]', set: tutPadPlace, go: () => tut.padUsed },
-      // (基本2 only shows the oni: the one bomb kill is 基本1's)
-      { say: '[バリア鬼]は爆発に1回耐える。|割れた鬼はしばらく怯み、触れても平気', info: true, set: () => { enemies.length = 0; tut.oni = []; tutOni({ tough: true }); } },
+      // (the barrier oni tried with bombs: two blasts, the first breaks its barrier; the black one run from for 5 s)
+      { btn: 'mine', easy: true, say: '[バリア鬼]は爆発に1回耐える。割れた鬼はしばらく怯む。|[爆弾2回]で倒そう', set: () => { tut.refill = true; enemies.length = 0; tut.oni = []; tutOni({ tough: true }); }, go: tutDown },
       { say: '[黄色い鬼]は行く手に回り込んでくる。|[光る脇道]に入って止まろう', set: tutFeint, go: tutFeintGo },
       { say: '黄色い鬼が脇道に釣られた', info: true, set: () => { P.inv = 0; enemies.length = 0; tut.oni = []; tut.feint = null; } },
-      { say: '[黒い鬼]は自分より速い。|[爆弾]を先に置いて待ち伏せしよう', info: true, set: () => { enemies.length = 0; tut.oni = []; tutOni({ black: true }); } },
+      { say: '[黒い鬼]は自分より速い。|ダッシュや爆弾を使って[5秒逃げ切ろう]', set: () => { tut.refill = true; enemies.length = 0; tut.oni = []; tutOni({ black: true }); }, go: () => tut.wait > TUT_RUN },
       { say: '[大砲鬼]は一直線に見えると|[球を1発]撃ってくる', set: tutShooter, go: () => { if (orbs.length) tut.orbOut = true; return !!tut.orbOut && !orbs.length; } },
       { say: '球に当たると[10秒間巨大化]して、|鬼に捕まりやすくなる', info: true, set: () => { P.small = false; enemies.length = 0; tut.oni = []; tut.want = null; orbs.length = 0; P.bigT = BIG_T; } },
       { say: '球は交差点で[1回だけ曲がって]追ってくる。|爆発に触れた[球も消える]', info: true },
