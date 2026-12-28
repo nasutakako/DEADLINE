@@ -7171,6 +7171,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const isSwapAt = m => m >= SWAP_FIRST && (m - SWAP_FIRST) % SWAP_EVERY === 0;
   const swapTimes = () => { const a = []; for (let m = SWAP_FIRST; m <= t + SWAP_WARN; m += SWAP_EVERY) a.push(m); return a; };
   const oniPal = e => e.shoot ? METAL.oni : e.shade || e.shLook ? METAL.shade : e.bomber ? METAL.bomber : e.blink ? METAL.blink : e.black ? METAL.black : e.amb ? METAL.amb : METAL.oni;
+  // a bomb's or a rocket's kill: the oni bursts in its own colour, a small quick burst (the fire around it the main thing)
+  const killPop = e => { const pal = oniPal(e); popAt(e.x, e.y, [pal[0], pal[1], '#ffffff'], 26, 3, 8.5, 0.7); };   // (more, and thrown past the fire's edge so they read)
   function popAt(x, y, cols, n, v0, v1, fd = 0.9) { for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI * 2, v = v0 + Math.random() * (v1 - v0); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1.1 + Math.random() * 0.6, c: cols[k % cols.length], up: 1, fd }); } }
   function doHop() {
     const y = exitY, ex = exitX, es = exitSide, next = townBase || mapSkin, seed = (Math.random() * 4294967296) >>> 0;   // (the same map: another of its looks, new streets)
@@ -8695,7 +8697,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const dx = e.x - m.x, dy = e.y - m.y, d = Math.hypot(dx, dy);
       if (d >= blastR(m.fx) + e.r * 0.5) continue;
       e.hp--;
-      if (e.hp <= 0) { e.dead = true; kills++; tally(e); blast++; if (e.bomber) chain.push(e); continue; }
+      if (e.hp <= 0) { e.dead = true; kills++; tally(e); blast++; killPop(e); if (e.bomber) chain.push(e); continue; }
       // a tough oni survives: loses its armour, gets blown back and dazed
       e.tough = false; e.stun = 0.9;
       const nx = d > 0.01 ? dx / d : 1, ny = d > 0.01 ? dy / d : 0;
@@ -8903,7 +8905,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (o.dead || Math.hypot(o.x - e.x, o.y - e.y) >= bomberR() + o.r * 0.5) continue;
       if (o.bomber) { kills++; tally(o); bomberBlow(o, false); continue; }
       o.hp--;
-      if (o.hp <= 0) { o.dead = true; kills++; tally(o); } else { o.tough = false; o.stun = 0.9; }
+      if (o.hp <= 0) { o.dead = true; kills++; tally(o); killPop(o); } else { o.tough = false; o.stun = 0.9; }
     }
     for (const m of mines) if (!m.gone && Math.hypot(m.x - e.x, m.y - e.y) < bomberR()) explode(m);
     if (self && Math.hypot(P.x - e.x, P.y - e.y) < bomberR()) P.blast = true;
@@ -12927,14 +12929,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // (a cannon oni's orb in its way goes too, as in a bomb's blast: checked along the whole step, so a fast one never slips past)
       if (orbs.length) orbs = orbs.filter(o => { const u = Math.max(0, Math.min(step, (o.x - r0x) * r.dx + (o.y - r0y) * r.dy)); return Math.hypot(o.x - r0x - r.dx * u, o.y - r0y - r.dy * u) >= 0.62; });
       // everything it passes through goes, armoured or not
-      for (const e of enemies) if (!e.dead && Math.hypot(e.x - r.x, e.y - r.y) < 0.62) { if (r.el && r.el !== 'ice') { elemRocketHit(r, e); continue; } bomberPop(e); e.dead = true; kills++; rocketKills++; tally(e); r.k = (r.k || 0) + 1; if (S3) S3.maxRocket = Math.max(S3.maxRocket, r.k); }
+      for (const e of enemies) if (!e.dead && Math.hypot(e.x - r.x, e.y - r.y) < 0.62) { if (r.el && r.el !== 'ice') { elemRocketHit(r, e); continue; } bomberPop(e); e.dead = true; kills++; rocketKills++; tally(e); killPop(e); r.k = (r.k || 0) + 1; if (S3) S3.maxRocket = Math.max(S3.maxRocket, r.k); }
       if (r.fx) fxTrail(r);
       if (!EN_RK[r.fx] && Math.random() < 0.7) sparks.push({ x: r.x - r.dx * 0.3, y: r.y - r.dy * 0.3, vx: (Math.random() - 0.5) * 1.5, vy: (Math.random() - 0.5) * 1.5, a: 0.6, c: r.el ? EL_COL[r.el][Math.random() < 0.5 ? 0 : 1] : Math.random() < 0.5 ? '#8a8f99' : '#ff9a3c' });
       if (r.left <= 1e-4 && r.el && r.el !== 'ice') { r.done = true; buzz('rocket'); elemRocketLand(r); tone(r.el === 'water' ? 300 : 160, 0.35, 'triangle', 0.07, 60); noise(0.2, 0.06); continue; }
       if (r.left <= 1e-4) {
         r.done = true; buzz('rocket');
         orbs = orbs.filter(o => Math.hypot(o.x - r.x, o.y - r.y) >= 1.0);
-        for (const e of enemies) if (!e.dead && Math.hypot(e.x - r.x, e.y - r.y) < 1.0) { bomberPop(e); e.dead = true; kills++; rocketKills++; tally(e); r.k = (r.k || 0) + 1; if (S3) S3.maxRocket = Math.max(S3.maxRocket, r.k); }
+        for (const e of enemies) if (!e.dead && Math.hypot(e.x - r.x, e.y - r.y) < 1.0) { bomberPop(e); e.dead = true; kills++; rocketKills++; tally(e); killPop(e); r.k = (r.k || 0) + 1; if (S3) S3.maxRocket = Math.max(S3.maxRocket, r.k); }
         booms.push({ x: r.x, y: r.y, t: 0, fx: r.fx, life: r.fx === 'rk_comic' ? 0.75 : fxBase(r.fx) === 'rk_dragon' ? 1.1 : EN_RK[r.fx] ? 0.8 : undefined, seed: Math.random() * 6.28 });
         if (r.fx) fxBurst(r.fx, r.x, r.y);
         if (r.fx === 'rk_plasma') startPerim(r.x, r.y);
