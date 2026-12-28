@@ -13261,8 +13261,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { say: '球は交差点で[1回だけ曲がって]追ってくる', info: true },
       { btn: 'mine', say: '[爆弾]で大砲鬼を倒そう。|爆発に触れた[球も消える]', set: () => { tut.refill = true; P.bigT = 0; if (!tut.oni.some(e => !e.dead)) tutShooter(); }, go: tutDown },
       // the streets changing (from stage 2; own: on 1-2's practice only, not brought into 2-2's, 3-2's or 4-2's): a stretch near by warned in red and shut, a block warned in cyan and cut
-      { own: true, say: '[赤く光った]道は、[通り抜ける]か10秒でふさがる。|中の[鬼は潰れる](自分も捕まる)', set: () => { orbs.length = 0; tutSealDemo(); }, go: tutSealGo },
-      { own: true, say: '建物が削れて[水色の道]になる。|通ると[加速]する', info: true },
+      { own: true, say: '[赤く光った]道は、[通り抜ける]か10秒でふさがる。|中の[鬼は潰れる](自分も捕まる)。[通り抜けてみよう]', set: () => { orbs.length = 0; tutSealDemo(); }, go: tutSealGo },
+      { own: true, say: '建物が削れて[水色の道]になる。|通ると[加速]する。[通ってみよう]', set: tutCarveDemo, go: tutCarveGo },
       { tail: true, say: '2分から爆弾が支給される', info: true },
       { say: '[2分]で出口が開く。|[大砲鬼]は最初から、[黒い鬼]は2分から現れる', end: true },
     ],
@@ -13559,7 +13559,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     tut.outAt = null; enemies.length = 0; tut.oni = []; pending.length = 0; orbs.length = 0;
     for (let k = items.length - 1; k >= 0; k--) if (items[k].born === 1e9) items.splice(k, 1);
     tut.feint = null; tut.pinc = null; tut.want = null; P.bigT = 0; elems = elems.filter(o => o.k !== 'mark');
-    if (tut.seal) { if (t < tut.seal.at) { seals = seals.filter(q => q !== tut.seal.sq); carves = carves.filter(q => q !== tut.seal.cq); } tut.seal = null; }
+    if (tut.seal) { if (tut.seal.done == null) seals = seals.filter(q => q !== tut.seal.sq); tut.seal = null; }
+    if (tut.carve) { tut.carve.cq.at = Math.min(tut.carve.cq.at, t); tut.carve = null; }
   }
   tutBtn($('tutNext'), () => { if (!tut || state !== 'play' || tut.ok > 0) return; tap(); const st = tut.steps[tut.i]; if (st.end) { tutFinish(); return; } if (!st.info) tutClean(); tutNext(); });
   tutBtn($('tutSkip'), () => { if (!tut || state !== 'play' || (tutReplay === 'first' && !tutFromList)) return; tap(); tutFinish(); });
@@ -13656,21 +13657,38 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the 加速装置 practice: one plate set two or three tiles off the runner on a straight street it can see, ready
   // the practice of the streets changing: the nearest stretch that may shut and the nearest block that may be cut (a
   // few tiles off, in sight), warned now and changed SEAL_WARN s on; the step done a moment after
+  // 封鎖 and 開通 in practice: each run through once. The street warned to shut waits (no 10 s) till the runner has
+  // gone through it, then shuts behind them; the cut way stays till they have run through it
+  const tutNearQ = q => { if (!q || !q.tiles.length) return 1e9; flow(Math.floor(P.x), Math.floor(P.y)); return Math.min(...q.tiles.map(i => dist[i] ?? 1e9)); };
   function tutSealDemo() {
     enemies.length = 0; tut.oni = [];
-    const at = t + 4, d = q => { if (!q.tiles.length) return 1e9; const x = q.tiles.reduce((a, i) => a + i % COLS, 0) / q.tiles.length + 0.5, y = q.tiles.reduce((a, i) => a + Math.floor(i / COLS), 0) / q.tiles.length + 0.5, v = Math.hypot(x - P.x, y - P.y); return v < 2.5 ? 50 + v : v; };
-    let sq = null, cq = null;
-    for (let k = 0; k < 40; k++) { const q = planSeal(at); if (!sq || d(q) < d(sq)) sq = q; }
-    seals.push(sq);
-    for (let k = 0; k < 40; k++) { const q = planCarve(at); if (!cq || d(q) < d(cq)) cq = q; }
-    carves.push(cq); fireCarve(cq); cq.at = t + SEAL_WARN;   // (cut through at once: a speed lane for the warning's time)
-    tut.seal = { at, sq, cq };
+    let sq = null;
+    for (let k = 0; k < 40; k++) { const q = planSeal(t + SEAL_WARN); if (!q.tiles.length) continue; const sc = Math.abs(tutNearQ(q) - 4) + (q.tiles.every(i => tutClear(i % COLS + 0.5, Math.floor(i / COLS) + 0.5)) ? 0 : 20); if (!sq || sc < sq.sc) { sq = q; sq.sc = sc; } }
+    if (!sq) { tut.seal = null; return; }
+    seals.push(sq); tut.seal = { sq, inn: false, done: null };
     tone(988, 0.08, 'square', 0.04); setTimeout(() => tone(988, 0.08, 'square', 0.04), 160);
   }
   function tutSealGo() {
     const q = tut.seal; if (!q) return true;
-    if (t >= q.at) { fireSeal(q.sq); fireCarve(q.cq); }
-    return t >= q.at + 1.2;
+    const inn = q.sq.tiles.includes(idx(Math.floor(P.x), Math.floor(P.y)));
+    if (q.done == null) {
+      q.sq.at = Math.max(q.sq.at, t + 1);   // (held warned till run through)
+      if (inn) q.inn = true; else if (q.inn) { q.sq.at = t; fireSeal(q.sq); q.done = t; }
+      return false;
+    }
+    return t >= q.done + 0.6;
+  }
+  function tutCarveDemo() {
+    let cq = null;
+    for (let k = 0; k < 40; k++) { const q = planCarve(t); if (!q.tiles.length) continue; const sc = Math.abs(tutNearQ(q) - 3) + (q.tiles.every(i => tutClear(i % COLS + 0.5, Math.floor(i / COLS) + 0.5)) ? 0 : 20); if (!cq || sc < cq.sc) { cq = q; cq.sc = sc; } }
+    if (!cq) { tut.carve = null; return; }
+    carves.push(cq); fireCarve(cq); cq.at = 1e9; tut.carve = { cq, inn: false, done: null };
+  }
+  function tutCarveGo() {
+    const q = tut.carve; if (!q) return true;
+    const inn = q.cq.tiles.includes(idx(Math.floor(P.x), Math.floor(P.y)));
+    if (q.done == null) { if (inn) q.inn = true; else if (q.inn) { q.cq.at = t; q.done = t; } return false; }
+    return t >= q.done + 0.4;
   }
   function tutPadPlace() {
     const d = pads[0]; if (!d) { tut.padUsed = true; return; }
