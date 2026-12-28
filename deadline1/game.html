@@ -7172,7 +7172,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const swapTimes = () => { const a = []; for (let m = SWAP_FIRST; m <= t + SWAP_WARN; m += SWAP_EVERY) a.push(m); return a; };
   const oniPal = e => e.shoot ? METAL.oni : e.shade || e.shLook ? METAL.shade : e.bomber ? METAL.bomber : e.blink ? METAL.blink : e.black ? METAL.black : e.amb ? METAL.amb : METAL.oni;
   // a bomb's or a rocket's kill: the oni bursts in its own colour, a small quick burst (the fire around it the main thing)
-  const killPop = e => { const pal = oniPal(e); const n0 = sparks.length; popAt(e.x, e.y, [pal[0], pal[1], '#ffffff'], 12, 1.5, 5, 0.5); for (let i = n0; i < sparks.length; i++) sparks[i].sz = 0.03; };   // (smaller bits than the other bursts: 0.06 a side, not 0.1)
+  const killPop = e => { const pal = oniPal(e); const n0 = sparks.length; popAt(e.x, e.y, [pal[0], pal[1], '#ffffff'], 12, 1.5, 5, 0.5); for (let i = n0; i < sparks.length; i++) { sparks[i].sz = 0.03; sparks[i].up = 0; } };   // (smaller bits than the other bursts: 0.06 a side, not 0.1; thrown out flat, no float upward)
   function popAt(x, y, cols, n, v0, v1, fd = 0.9) { for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI * 2, v = v0 + Math.random() * (v1 - v0); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1.1 + Math.random() * 0.6, c: cols[k % cols.length], up: 1, fd }); } }
   function doHop() {
     const y = exitY, ex = exitX, es = exitSide, next = townBase || mapSkin, seed = (Math.random() * 4294967296) >>> 0;   // (the same map: another of its looks, new streets)
