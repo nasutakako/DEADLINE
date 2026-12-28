@@ -8831,13 +8831,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const q = e.bkTo, dq = dist[at(q)]; e.bkTo = null;
       if (!walk(Math.floor(q.x), Math.floor(q.y))) { e.bk = t + 1; return; }
       popAt(e.x, e.y, ['#ff6ad5', '#ffffff', '#ff6ad5'], 14, 1.5, 4.5); addRip(e.x, e.y, 1.5, 0.9, 1.5); addRip(q.x, q.y, 1.8, 1.1, 1.6); rips[rips.length - 1].oni = rips[rips.length - 2].oni = 1;
-      e.x = q.x; e.y = q.y; e.vx = e.vy = 0; e.fd = null; e.stun = Math.max(e.stun, 0.25); e.blinked = true;
+      e.x = q.x; e.y = q.y; e.vx = e.vy = 0; e.fd = null; e.stun = Math.max(e.stun, 0.25); e.blinked = true; e.jumps = (e.jumps || 0) + 1;
       popAt(e.x, e.y, ['#ff6ad5', '#ffffff', '#ff6ad5'], 14, 1.5, 4.5);
       tone(1200, 0.12, 'sine', 0.05, 300); e.bk = t + BLINK_EVERY - BLINK_WARN; return;   // (jump to jump BLINK_EVERY s, its warning included)
     }
     if (t < e.bk || state !== 'play') return;
     const de = dist[at(e)];
-    if (!(de > BLINK_FAR)) { e.bk = t + 0.8; return; }   // (near enough: it just chases)
+    if (!(de > (e.tut ? 2 : BLINK_FAR))) { e.bk = t + 0.8; return; }   // (in practice: it jumps from nearer too, so a jump is seen)   // (near enough: it just chases)
     const hv = Math.hypot(P.vx, P.vy), hx = hv > 0.5 ? P.vx / hv : 0, hy = hv > 0.5 ? P.vy / hv : 0;
     if (!e.tut) { const sp = blinkSpots(e); if (!sp.length) { e.bk = t + 0.3; return; }   // (no crossing with three ways on ahead: not now)
       e.bkTo = sp[Math.floor(Math.random() * sp.length)]; e.bkAt = t + BLINK_WARN; tone(500, BLINK_WARN, 'sine', 0.03, 1400); return; }
@@ -11404,7 +11404,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const drawWarn = () => {
     const wk = rkLook();
     for (const p of pending) upr(p.x, p.y, () => {
-      const k = 1 - p.t / SPAWN_WARN, pulse = 0.4 + 0.5 * Math.abs(Math.sin(now * 10)), rr = 0.9 - k * 0.5;
+      const k = 1 - p.t / Math.max(SPAWN_WARN, p.t0 || 0), pulse = 0.4 + 0.5 * Math.abs(Math.sin(now * 10)), rr = 0.9 - k * 0.5;
       const kind = daily ? (daily.key === 'd1' ? 'black' : '') : p.black ? 'black' : p.bomber ? 'bomber' : '';   // (大砲鬼's ! the plain red: it is a red oni)
       if (kind === 'shoot') {
         ctx.strokeStyle = `rgba(80,170,255,${0.5 + 0.5 * pulse})`; ctx.lineWidth = 0.11; ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, Math.PI * 2); ctx.stroke();
@@ -13236,7 +13236,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { warp: true, say: '[ワープポイント]を踏むと|もう1つへ飛ぶ。乗ってみよう', set: () => tutWarpPlace(), go: () => tut.warped },
       { warp: true, say: '一度使うと[1分30秒]使えない。|使えると光る。少し待ってみよう', set: tutWarpBar, go: () => tut.wcool && !(warps[0].cool > 0) && !(warps[0].flash > 0.6) },
       { say: '[瞬間移動の鬼](ピンク)は[ピンクの円]へ飛んでくる。|[外の輪が一周]すると飛ぶ。先に[円を踏む]と倒せる', set: () => { enemies.length = 0; tut.oni = []; tutOni({ blink: true, at: tutSpot(11, 16) }); }, go: () => tut.oni.some(e => e.blinked) },
-      { say: 'ピンクの円をよけて[5秒逃げ切ろう]', go: () => tut.wait > TUT_RUN },
+      { say: 'ピンクの円をよけて[5秒逃げ切ろう]', set: () => { for (const e of tut.oni) if (!e.dead) { e.bk = Math.min(e.bk ?? 1e9, t + 1.2); e.bkTo = null; } tut.j0 = tut.oni.reduce((a, e) => a + (e.jumps || 0), 0); },
+        go: () => tut.wait > TUT_RUN && tut.oni.reduce((a, e) => a + (e.jumps || 0), 0) > tut.j0 },   // (one jump at least in the 5 s)
       { say: '[1分]で出口が開く。|ワープで振り切って[鍵]を拾おう', end: true },
     ],
     1: [
@@ -13288,7 +13289,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { say: '[6分30秒]で出口が開く。|[鍵]を拾って出口へ。初回クリアで★70', end: true },
     ],
     b1: [
-      { say: '[自爆鬼](橙色)は近づくと[点滅]し、1秒後に爆発する。|[爆発をよけよう]', set: () => { tut.blew = null; tutRunOni({ bomber: true }); }, go: () => tut.wait > TUT_RUN + SPAWN_WARN || (tut.blew != null && t - tut.blew > 0.3) },
+      { say: '[自爆鬼](橙色)は近づくと[点滅]し、1秒後に爆発する。|[爆発をよけよう]', set: () => { tut.blew = null; tutRunOni({ bomber: true, t: TUT_BOMB_WARN }); }, go: () => tut.wait > TUT_RUN + TUT_BOMB_WARN || (tut.blew != null && t - tut.blew > 0.3) },
       { say: '爆弾で倒すと[誘爆]して、まわりの鬼も巻き込める。|[1分]で出口が開く。[鍵]を拾って出口へ', end: true },
     ],
     k1: [
@@ -13627,7 +13628,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
 
   // tutorial helpers (2D); TUT_U: one tile here, in the tutorial's distances
-  const TUT_U = 1, TUT_RUN = 5;   // (the map oni's practice: 5 s run from, not a bomb kill; caught, the step again)
+  const TUT_U = 1, TUT_RUN = 5, TUT_BOMB_WARN = 4.5;   // (TUT_BOMB_WARN: the 自爆鬼's ! longer still, its words the longest to read)
   const tutFrame = () => stage.getBoundingClientRect();
   // where a map point shows on screen (stage pixels)
   const tutScreenAt = (x, y) => tiltTo(ox + x * TX, oy + y * TY);
@@ -13649,7 +13650,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     tutOni({ shoot: true, at: best ? { x: px + best[0] * best[2] + 0.5, y: py + best[1] * best[2] + 0.5 } : tutSpot(5, 8) });
   }
   const tutItem = p => items.push({ x: p.x, y: p.y, born: 1e9 });
-  const tutWarn = (p, o) => pending.push(Object.assign({ x: p.x, y: p.y, t: SPAWN_WARN }, o));
+  const tutWarn = (p, o) => { const w = Object.assign({ x: p.x, y: p.y, t: SPAWN_WARN }, o); w.t0 = w.t; pending.push(w); };   // (t0: a longer ! still grows from small)
   const dropWarn = s => {};
   // the runner starts a couple of tiles from the pit (on the street round its plaza, below it if it can) and walks onto the lid
   function tutHolePlace(h) {
