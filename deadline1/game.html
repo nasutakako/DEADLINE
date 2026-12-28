@@ -13236,7 +13236,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { btn: 'pad', say: '[スティック]を動かして走ってみよう', go: () => tut.run > 6 * TUT_U },
       { btn: 'dash', say: '[ダッシュ]を押すと、一瞬だけ速く走れる', go: () => S3.dashes > 0 },
       { say: '[黄色い箱]を拾うと爆弾が増える。|拾ってみよう', set: () => tutItem(tutSpot(3, 5)), go: () => P.stock > tut.s0 },
-      { btn: 'mine', say: '[爆弾]は0.9秒後に爆発し、円の中の鬼を倒す。|鬼を引きつけて倒そう', set: () => { tut.refill = true; tutOni({}); }, go: tutDown },
+      { btn: 'mine', easy: true, say: '[爆弾]は0.9秒後に爆発し、円の中の鬼を倒す。|鬼を引きつけて倒そう', set: () => { tut.refill = true; tutOni({}); }, go: tutDown },
       { say: '鬼は[!]から出てくる。|出る前に踏むと鬼は出ない。踏んでみよう', set: () => tutWarn(tutSpot(3, 5), { t: SPAWN_WARN * 0.45, hold: true }), go: () => S3.stomps > 0 },
       { say: '[!]を踏んで鬼を[10回阻止]するごとに、|[バリア]が1個届く', info: true },
       { btn: 'item', say: '[ランチャー]はボタンに触れて、|撃ちたい方向へ[はじく]と撃てる。|撃ってみよう', set: () => { if (!bag.includes('launcher')) bag.push('launcher'); itemSel = 'launcher'; }, go: () => S3.items > 0 },
@@ -13250,16 +13250,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ],
     2: [
       { must: true, say: '[加速装置]を踏むと加速する。|[踏んでみよう]', set: tutPadPlace, go: () => tut.padUsed },
-      { btn: 'mine', say: '[バリア鬼]は爆発に1回耐える。|爆弾でバリアを割ろう', set: () => { tut.refill = true; tutOni({ tough: true }); }, go: () => tut.oni.some(e => !e.tough || e.dead) },
-      // the barrier just broke: hold the daze long enough to read about it
-      { btn: 'mine', say: '割れた鬼はしばらく怯み、触れても平気。|[もう一度爆弾]で倒そう', set: () => { tut.refill = true; for (const e of tut.oni) if (!e.dead) e.stun = 1e9; }, go: tutDown },
+      // (基本2 only shows the oni: the one bomb kill is 基本1's)
+      { say: '[バリア鬼]は爆発に1回耐える。|割れた鬼はしばらく怯み、触れても平気', info: true, set: () => { enemies.length = 0; tut.oni = []; tutOni({ tough: true }); } },
       { say: '[黄色い鬼]は行く手に回り込んでくる。|[光る脇道]に入って止まろう', set: tutFeint, go: tutFeintGo },
       { say: '黄色い鬼が脇道に釣られた', info: true, set: () => { P.inv = 0; enemies.length = 0; tut.oni = []; tut.feint = null; } },
-      { btn: 'mine', say: '[黒い鬼]は自分より速い。|[爆弾]を先に置いて待ち伏せしよう', set: () => { tut.refill = true; tutOni({ black: true }); }, go: tutDown },
+      { say: '[黒い鬼]は自分より速い。|[爆弾]を先に置いて待ち伏せしよう', info: true, set: () => { enemies.length = 0; tut.oni = []; tutOni({ black: true }); } },
       { say: '[大砲鬼]は一直線に見えると|[球を1発]撃ってくる', set: tutShooter, go: () => { if (orbs.length) tut.orbOut = true; return !!tut.orbOut && !orbs.length; } },
       { say: '球に当たると[10秒間巨大化]して、|鬼に捕まりやすくなる', info: true, set: () => { P.small = false; enemies.length = 0; tut.oni = []; tut.want = null; orbs.length = 0; P.bigT = BIG_T; } },
-      { say: '球は交差点で[1回だけ曲がって]追ってくる', info: true },
-      { btn: 'mine', say: '[爆弾]で大砲鬼を倒そう。|爆発に触れた[球も消える]', set: () => { tut.refill = true; P.bigT = 0; if (!tut.oni.some(e => !e.dead)) tutShooter(); }, go: tutDown },
+      { say: '球は交差点で[1回だけ曲がって]追ってくる。|爆発に触れた[球も消える]', info: true },
       // the streets changing (from stage 2; own: on 1-2's practice only, not brought into 2-2's, 3-2's or 4-2's): a stretch near by warned in red and shut, a block warned in cyan and cut
       { own: true, must: true, say: '[赤く光った]道は、[通り抜ける]か10秒でふさがる。|中の[鬼は潰れる](自分も捕まる)。[通り抜けてみよう]', set: () => { orbs.length = 0; tutSealDemo(); }, go: tutSealGo },
       { own: true, must: true, say: '建物が削れて[水色の道]になる。|通ると[加速]する。[通ってみよう]', set: tutCarveDemo, go: tutCarveGo },
@@ -13489,6 +13487,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // …and draws in a practice oni that comes near it
     if (tut.hole && tut.hole.open && !tut.hole.ate) for (const e of tut.oni) if (!e.dead && Math.hypot(e.x - tut.hole.x, e.y - tut.hole.y) < 2.2 * Math.sqrt(TUT_U)) { e.lureT = 0.2; e.lureX = tut.hole.x; e.lureY = tut.hole.y; }
     // a practice oni stamped out before it came: send another
+    if (st.easy) for (const e of tut.oni) if (!e.dead) { e.slowT = 0.2; e.slowK = 0.6; }   // (基本1's bomb: the oni slower, easy to catch)
     if (tut.want && !tut.oni.length && !pending.some(s => s.tut)) tutOni(Object.assign({}, tut.want, { at: null }));
     if (tut.ok > 0) { tut.ok -= dt; if (tut.ok <= 0) tutNext(); return; }
     // while the player reads (a step that only explains, waiting on 次へ) or stands held for the next move (the feint
