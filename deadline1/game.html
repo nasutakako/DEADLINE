@@ -13243,7 +13243,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { say: '[!]を踏んで鬼を[10回阻止]するごとに、|[バリア]が1個届く', info: true },
       { btn: 'item', say: '[ランチャー]はボタンに触れて、|撃ちたい方向へ[はじく]と撃てる。|撃ってみよう', set: () => { if (!bag.includes('launcher')) bag.push('launcher'); itemSel = 'launcher'; }, go: () => S3.items > tut.b.it },
       { btn: 'item', say: '鬼を[100体]撃破するごとに、|[ランチャー]が1個届く', info: true },
-      { btn: 'arr', say: '[◀ ▶]で使うアイテムを切り替えられる', info: true },
+      { btn: 'arr', say: '[◀ ▶]で使うアイテムを切り替えられる。|押してみよう', set: () => { for (const k of ['launcher', 'barrier']) if (!bag.includes(k)) bag.push(k); itemSel = 'launcher'; tut.sel0 = itemSel; }, go: () => itemSel !== tut.sel0 },
       { sl: true, say: '[警備鬼]は海中ライトのような光で|ゆっくり見回りしている', info: true, set: () => { enemies.length = 0; tut.oni = []; } },
       { sl: true, say: '光に入ると[10秒間ターゲット]され、|速く追いかけてくる。光に入ってみよう', set: () => { if (!tut.oni.some(e => !e.dead)) tutOni({ search: true, at: tutSpot(4, 7) }); }, go: () => tut.oni.some(e => e.alert > 0) },
       { sl: true, say: '[ターゲットマーク]が消えるまで逃げ切ると、|普通の鬼に戻る', info: true },
@@ -14183,6 +14183,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     el.addEventListener('pointercancel', padEnd);
   }
   pad.addEventListener('contextmenu', e => e.preventDefault());
+  // (the stick never left held: its finger let go anywhere (on the tutorial's bar, a button, off the screen), its capture
+  // lost, every finger up, or the page hidden: let go of it)
+  const stickFree = () => { if (input.stick) { input.stick = null; padReset(); } };
+  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (input.stick && e.pointerId === input.stick.id) { if (input.stick.pad) padEnd(e); else input.stick = null; } }, true);
+  for (const el of [pad, cv]) el.addEventListener('lostpointercapture', e => { if (input.stick && e.pointerId === input.stick.id) stickFree(); });
+  addEventListener('touchend', e => { if (!e.touches || e.touches.length === 0) stickFree(); }, true);
+  addEventListener('touchcancel', e => { if (!e.touches || e.touches.length === 0) stickFree(); }, true);
+  addEventListener('blur', stickFree); document.addEventListener('visibilitychange', () => { if (document.hidden) stickFree(); });
 
   const toTitle = () => { prBubPaint(); try { tutNewPaint(); } catch (_) {} misEnd(); tutQuit(); tutFromList = false; $('spNextBtn').textContent = 'アイテム選択へ'; $('spListScreen').hidden = true; $('prScreen').hidden = true; practice = false; $('spBackBtn').textContent = 'タイトルへ'; rankRun = false; special = null; testLate = 0; testSkin = null; testN = null; swapFx = null; town = null; townBase = null; if (mapSkin !== 'd1') { mapSkin = 'd1'; if (grid) { genMap(); resize(); } } state = 'title'; ui.over.hidden = true; ui.clear.hidden = true; ui.pause.hidden = true; $('startPickScreen').hidden = true; $('briefScreen').hidden = true; ui.title.hidden = false; previewMap(2); renderRecords(); bgmStart(); guideShow(); };
   // stage 2 and 3 start with an item pick, like arriving from the previous stage
