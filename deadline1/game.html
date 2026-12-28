@@ -13282,11 +13282,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { say: '[6分30秒]で出口が開く。|[鍵]を拾って出口へ。初回クリアで★70', end: true },
     ],
     b1: [
-      { say: '[自爆鬼](橙色)は近づくと[点滅]し、|1秒後に爆発する。巻き込まれると確保', info: true },
-      { say: '点滅したら[まっすぐ円の外へ]逃げよう', info: true },
-      { say: '爆弾で倒すと[誘爆]して、まわりの鬼も吹き飛ぶ。|巻き込んだ鬼も[撃破]に数えられる', info: true },
-      { say: '点滅したら円の外へ。|自爆鬼から[5秒逃げ切ろう]', set: () => { tutOni({ bomber: true }); }, go: () => tut.wait > TUT_RUN },
-      { say: '[1分]で出口が開く。|[鍵]を拾って出口へ', end: true },
+      { say: '[自爆鬼](橙色)は近づくと[点滅]し、1秒後に爆発する。|点滅したら[円の外へ]。[5秒逃げ切ろう]', set: () => { tutOni({ bomber: true }); }, go: () => tut.wait > TUT_RUN },
+      { say: '爆弾で倒すと[誘爆]して、まわりの鬼も巻き込める。|[1分]で出口が開く。[鍵]を拾って出口へ', end: true },
     ],
     k1: [
       { say: '[黄色い鬼]が近づくと[影の鬼]と分裂し、|先へ回り込んで[挟み撃ち]にしてくる', info: true },
@@ -13350,7 +13347,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (n === 2) return [...TUT.w.filter(x => body(x) && !x.warp), end];
     if (n === 3) return [{ say: '[影のアクセサリー]を付けた[黄色い鬼]は、近づくと[影の鬼]と分裂し、|先へ回り込んで[挟み撃ち]にしてくる', info: true },
       { say: '[本体]を爆弾で倒すと影の鬼も消える。|挟まれないように[5秒逃げ切ろう]', set: () => { tutOni({ amb: true, shAcc: true }); }, go: () => tut.wait > TUT_RUN }, end];
-    if (n === 4) return [...TUT.b1.filter(body), end];
+    if (n === 4) return [...TUT.b1.filter(body), Object.assign({}, end, { say: '爆弾で倒すと[誘爆]して、まわりの鬼も巻き込める。|' + end.say })];
     return [{ btn: 'mine', say: '[黒い鬼]が[3体]出てくる。|[爆弾]を先に置いて待ち伏せしよう', set: () => { tut.refill = true; tut.want = null; tut.oni = []; for (const [a, b] of [[4, 6], [6, 8], [8, 10]]) tutWarn(tutSpot(a, b), { t: 0.8, tut: true, black: true }); }, go: () => tut.oni.length >= 3 && tut.oni.every(e => e.dead) }, end];
   };
   function rankTutSteps(sk, basics = false, own0 = true) {
