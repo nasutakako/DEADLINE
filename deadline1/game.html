@@ -13249,7 +13249,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { say: '[1分]で出口が開く。|[鍵]を拾って出口へ', end: true },
     ],
     2: [
-      { say: '[加速装置]を踏むと加速する。|踏んでみよう', set: tutPadPlace, go: () => tut.padUsed },
+      { must: true, say: '[加速装置]を踏むと加速する。|[踏んでみよう]', set: tutPadPlace, go: () => tut.padUsed },
       { btn: 'mine', say: '[バリア鬼]は爆発に1回耐える。|爆弾でバリアを割ろう', set: () => { tut.refill = true; tutOni({ tough: true }); }, go: () => tut.oni.some(e => !e.tough || e.dead) },
       // the barrier just broke: hold the daze long enough to read about it
       { btn: 'mine', say: '割れた鬼はしばらく怯み、触れても平気。|[もう一度爆弾]で倒そう', set: () => { tut.refill = true; for (const e of tut.oni) if (!e.dead) e.stun = 1e9; }, go: tutDown },
@@ -13261,8 +13261,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { say: '球は交差点で[1回だけ曲がって]追ってくる', info: true },
       { btn: 'mine', say: '[爆弾]で大砲鬼を倒そう。|爆発に触れた[球も消える]', set: () => { tut.refill = true; P.bigT = 0; if (!tut.oni.some(e => !e.dead)) tutShooter(); }, go: tutDown },
       // the streets changing (from stage 2; own: on 1-2's practice only, not brought into 2-2's, 3-2's or 4-2's): a stretch near by warned in red and shut, a block warned in cyan and cut
-      { own: true, say: '[赤く光った]道は、[通り抜ける]か10秒でふさがる。|中の[鬼は潰れる](自分も捕まる)。[通り抜けてみよう]', set: () => { orbs.length = 0; tutSealDemo(); }, go: tutSealGo },
-      { own: true, say: '建物が削れて[水色の道]になる。|通ると[加速]する。[通ってみよう]', set: tutCarveDemo, go: tutCarveGo },
+      { own: true, must: true, say: '[赤く光った]道は、[通り抜ける]か10秒でふさがる。|中の[鬼は潰れる](自分も捕まる)。[通り抜けてみよう]', set: () => { orbs.length = 0; tutSealDemo(); }, go: tutSealGo },
+      { own: true, must: true, say: '建物が削れて[水色の道]になる。|通ると[加速]する。[通ってみよう]', set: tutCarveDemo, go: tutCarveGo },
       { tail: true, say: '2分から爆弾が支給される', info: true },
       { say: '[2分]で出口が開く。|[大砲鬼]は最初から、[黒い鬼]は2分から現れる', end: true },
     ],
@@ -13448,7 +13448,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (where スキップ is offered, 次へ always beside it: one step on, not the whole practice; the last step: its one button only)
     const noSkip = tutReplay === 'first' && (!tutFromList || !!guideOn);   // (基本1-3 the first time, pointed at: not skipped)
     $('tutSkip').hidden = noSkip || !!st.end;
-    $('tutNext').hidden = !st.info && !st.end && noSkip;
+    $('tutNext').hidden = !st.info && !st.end && (noSkip || !!st.must);   // (must: done once, 次へ only if it is not happening)
     $('tutNext').classList.toggle('blink', !!(st.info || st.end));   // (nothing to practise: 次へ flashes, so no one waits for a show)
     $('tutNext').textContent = st.end ? (tutReplay === 'first' && !tutFromList ? 'タイトルへ' : tutChain && /^rk_ly[1-3]$/.test(tutReplay) ? '次へ' : tutReplay ? '戻る' : '本番スタート') : '次へ';
     tutGlow(st.btn);
