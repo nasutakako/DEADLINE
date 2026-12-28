@@ -1759,7 +1759,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     <div class="rpinfo" id="repInfo"></div>
     <div class="rprow"><button id="repPlay" type="button" aria-label="一時停止">❚❚</button><input type="range" id="repSeek" min="0" max="1000" value="0" aria-label="再生位置"><span class="rptime" id="repTime">0:00</span><button id="repSpeed" type="button">1x</button></div>
   </div>
-  <div class="tutbar" id="tutBar" hidden><span class="tstep" id="tutStep"></span><p id="tutSay"></p><div class="trow"><button type="button" id="tutNext" class="go" hidden>次へ</button><button type="button" id="tutSkip">スキップ</button></div></div>
+  <div class="tutbar" id="tutBar" hidden><span class="tstep" id="tutStep"></span><p id="tutSay"></p><div class="trow"><button type="button" id="tutNext" class="go" hidden>次へ</button><button type="button" id="tutSkip">退室</button></div></div>
 
   <div class="overlay" id="titleScreen">
     <button class="lifepill" id="lifeBtn" type="button" aria-label="遊べる回数"><span class="hearts" id="lifeHearts"></span><small id="lifeNext"></small><b>＋</b></button>
@@ -13496,10 +13496,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // while the player reads (a step that only explains, waiting on 次へ) or stands held for the next move (the feint
     // practice's stop in the side street), the oni stand still too
     if ((st.info && !st.end) || tut.done || (tut.feint && tut.feint.lock) || (tut.pinc && tut.pinc.lock)) for (const e of enemies) { e.hold = Math.max(e.hold || 0, 0.05); e.vx = e.vy = 0; }
-    if (tut.done) { P.inv = Math.max(P.inv || 0, 0.3); return; }   // (done: waiting on 次へ, nothing to be caught by)
+    if (tut.done) return;   // (done: waiting on 次へ; the oni held, and a catch now does not count (tutCaught))
     if (st.go && st.go()) {
       tut.done = true; tut.want = null; for (const e of enemies) { e.hold = Math.max(e.hold || 0, 0.05); e.vx = e.vy = 0; }
-      $('tutBar').classList.add('ok'); $('tutNext').hidden = false; $('tutNext').classList.remove('wait'); $('tutNext').classList.add('blink'); tutGlow('');
+      $('tutNext').hidden = false; $('tutNext').classList.remove('wait'); $('tutNext').classList.add('blink'); tutGlow('');
       tone(880, 0.08, 'triangle', 0.05); setTimeout(() => tone(1320, 0.14, 'triangle', 0.05), 80);
     } else if (st.go && tut.wait > 15) $('tutNext').classList.remove('wait');  // a way on if it is not happening
   }
