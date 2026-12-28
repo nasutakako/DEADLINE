@@ -11427,6 +11427,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     });
     };
     drawOwnOni(now);
+    drawTutMark(now);
     if (!PXM.blds()) drawWarn();   // (with the blocks up, the ! go on after them instead: over the blocks, never hidden behind one)
 
     // the key
@@ -13693,6 +13694,17 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const inn = q.cq.tiles.includes(idx(Math.floor(P.x), Math.floor(P.y)));
     if (q.done == null) { if (inn) q.inn = true; else if (q.inn) { q.cq.at = t; q.done = t; } return false; }
     return t >= q.done + 0.4;
+  }
+  // the practice's thing it is about, blinking on the map like the buttons: the 加速装置, the pit, the two warp points
+  function drawTutMark(now) {
+    if (!tut || state !== 'play' || tut.done) return;
+    const st = tut.steps[tut.i]; if (!st) return;
+    const at = st.set === tutPadPlace ? (pads[0] ? [pads[0]] : []) : st.pit ? (tut.hole ? [tut.hole] : []) : st.warp ? warps : [];
+    if (!at.length || Math.floor(now / 0.4) % 2) return;   // (0.8 s a blink, on half of it)
+    const c = st.warp ? '#8fe9ff' : st.pit ? '#ff9a2e' : '#8fe9ff';
+    ctx.save(); ctx.strokeStyle = c; ctx.shadowColor = c; ctx.shadowBlur = 0.4; ctx.lineWidth = 0.09;
+    for (const q of at) { ctx.beginPath(); ctx.arc(q.x, q.y, 0.72, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 0.18; ctx.fillStyle = c; ctx.fill(); ctx.globalAlpha = 1; }
+    ctx.restore();
   }
   function tutPadPlace() {
     const d = pads[0]; if (!d) { tut.padUsed = true; return; }
