@@ -11830,12 +11830,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       $('pSpd').classList.toggle('climb', big); $('lvStat').classList.toggle('climb', big);
       if (big && hud.lvWas != null && lv > hud.lvWas) for (const e2 of [el, ui.lv]) { e2.classList.remove('pop'); void e2.offsetWidth; e2.classList.add('pop'); }
       // (the rank race: the oni level shown across the map only on going through an exit, the new map still empty of oni:
-      // the first exit (2:00) Lv20/20 MAX; the third (6:00) 上限解放 Lv20/25; once round all five 上限解放 Lv25/30)
+      // the first exit (2:00) Lv20/20 only up top, made big; the third (6:00) 上限解放 Lv20/25; once round all five 上限解放 Lv25/30)
       if (!!rkLook() && rankRun && !special && !prOn() && !tut && !!P && state === 'play') {
         if (hud.hopWas != null && hopN > hud.hopWas) {
           const cap = lvCap(), up = hopN === RK_LATE_HOP || hopN === RK_LAYERS;
           if (up) { lvFx.push({ top: '鬼の速さ 上限解放', big: `Lv${lv}/${cap}`, col: '#ff9a2e', snd: 'up' }); hud.climbT = t; }
-          else if (hopN === 1) lvFx.push({ top: '鬼の速さ', big: `MAX Lv${cap}/${cap}`, col: '#ff3b30', snd: 'max' });
+          else if (hopN === 1) { hud.climbT = t; tone(880, 0.1, 'sawtooth', 0.04); setTimeout(() => tone(880, 0.18, 'sawtooth', 0.04), 140); }   // (Lv20/20: no banner on the map, only the level up top drawn big a moment)
         }
         hud.hopWas = hopN;
       } else if (!P) hud.hopWas = null;
@@ -12968,7 +12968,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // (to run from: the ! the full time, from small, a little further off; the 5 s counted from when it is out)
   const tutRunOni = o => tutOni(o);
   // (every practice oni comes slowly: the ! its full time, from small, so the words can be read first; a ! left from the step before put away)
-  const tutOni = o => { tut.want = Object.assign({}, o); tut.oni = []; pending = pending.filter(q => !q.tut); tutWarn(o.at || tutSpot(6, 9), Object.assign({ t: SPAWN_WARN, tut: true }, o)); };
+  const tutOni = o => { tut.want = Object.assign({}, o); tut.oni = []; pending = pending.filter(q => !q.tut); const w = Object.assign({ t: tutReadT(), tut: true }, o); tut.warnT = w.t; tutWarn(o.at || tutSpot(6, 9), w); };
+  // (the practice oni's !: time to read the step's words (8 letters a second) and TUT_READY s more to get set, never less than the game's own)
+  const tutReadT = () => { const st = tut && tut.steps[tut.i]; const n = st ? st.say.replace(/[\[\]|()（）\s]/g, '').length : 0; return Math.max(SPAWN_WARN, n / 8 + TUT_READY); };
   const tutDown = () => tut.oni.length > 0 && tut.oni.every(e => e.dead);
   function tutClear(x, y) {
     const p = tutScreenAt(x, y), c = tutFrame(), b = $('tutBar').getBoundingClientRect(), m = 24;
@@ -13256,7 +13258,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { sl: true, say: '[警備鬼]は海中ライトのような光で|ゆっくり見回りしている', info: true, set: () => { enemies.length = 0; tut.oni = []; } },
       { sl: true, say: '光に入ると[10秒間ターゲット]され、|速く追いかけてくる。光に入ってみよう', set: () => { if (!tut.oni.some(e => !e.dead)) tutOni({ search: true, at: tutSpot(4, 7) }); }, go: () => tut.oni.some(e => e.alert > 0) },
       { sl: true, say: '[ターゲットマーク]が消えるまで逃げ切ると、|普通の鬼に戻る', info: true },
-      { sl: true, say: '追いかけてくる警備鬼から[5秒逃げ切ろう]', set: () => { if (!tut.oni.some(e => !e.dead)) tutRunOni({ search: true }); }, go: () => tut.wait > TUT_RUN + (tut.oni.some(e => !e.dead) && !pending.some(q => q.tut) ? 0 : SPAWN_WARN) },
+      { sl: true, say: '追いかけてくる警備鬼から[5秒逃げ切ろう]', set: () => { if (!tut.oni.some(e => !e.dead)) tutRunOni({ search: true }); }, go: () => tut.wait > TUT_RUN + (tut.oni.some(e => !e.dead) && !pending.some(q => q.tut) ? 0 : (tut.warnT || 0)) },
       { say: '[1分]で出口が開く。|[鍵]を拾って出口へ', end: true },
     ],
     2: [
@@ -13265,7 +13267,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { btn: 'mine', easy: true, say: '[バリア鬼]は爆発に1回耐える。割れた鬼はしばらく怯む。|[爆弾2回]で倒そう', set: () => { tut.refill = true; enemies.length = 0; tut.oni = []; tutOni({ tough: true }); }, go: tutDown },
       { say: '[黄色い鬼]は行く手に回り込んでくる。|[光る脇道]に入って止まろう', set: tutFeint, go: tutFeintGo },
       { say: '黄色い鬼が脇道に釣られた', info: true, set: () => { P.inv = 0; enemies.length = 0; tut.oni = []; tut.feint = null; } },
-      { say: '[黒い鬼]は自分より速い。|ダッシュや爆弾を使って[5秒逃げ切ろう]', set: () => { tut.refill = true; enemies.length = 0; tut.oni = []; tutRunOni({ black: true }); }, go: () => tut.wait > TUT_RUN + SPAWN_WARN },
+      { say: '[黒い鬼]は自分より速い。|ダッシュや爆弾を使って[5秒逃げ切ろう]', set: () => { tut.refill = true; enemies.length = 0; tut.oni = []; tutRunOni({ black: true }); }, go: () => tut.wait > TUT_RUN + (tut.warnT || 0) },
       { say: '[大砲鬼]は一直線に見えると|[球を1発]撃ってくる', set: tutShooter, go: () => { if (orbs.length) tut.orbOut = true; return !!tut.orbOut && !orbs.length; } },
       { say: '球に当たると[10秒間巨大化]して、|鬼に捕まりやすくなる', info: true, set: () => { P.small = false; enemies.length = 0; tut.oni = []; tut.want = null; orbs.length = 0; P.bigT = BIG_T; } },
       { say: '球は交差点で[1回だけ曲がって]追ってくる。|爆発に触れた[球も消える]', info: true },
@@ -13291,12 +13293,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { say: '[6分30秒]で出口が開く。|[鍵]を拾って出口へ。初回クリアで★70', end: true },
     ],
     b1: [
-      { say: '[自爆鬼](橙色)は近づくと[点滅]し、1秒後に爆発する。|[爆発をよけよう]', set: () => { tut.blew = null; tutRunOni({ bomber: true, t: TUT_BOMB_WARN }); }, go: () => tut.wait > TUT_RUN + TUT_BOMB_WARN || (tut.blew != null && t - tut.blew > 0.3) },
+      { say: '[自爆鬼](橙色)は近づくと[点滅]し、1秒後に爆発する。|[爆発をよけよう]', set: () => { tut.blew = null; tutRunOni({ bomber: true, t: tutReadT() + TUT_BOMB_MORE }); }, go: () => tut.wait > TUT_RUN + (tut.warnT || 0) || (tut.blew != null && t - tut.blew > 0.3) },
       { say: '爆弾で倒すと[誘爆]して、まわりの鬼も巻き込める。|[1分]で出口が開く。[鍵]を拾って出口へ', end: true },
     ],
     k1: [
       { say: '[黄色い鬼]が近づくと[影の鬼]と分裂し、|先へ回り込んで[挟み撃ち]にしてくる', info: true },
-      { say: '[本体]を爆弾で倒すと影の鬼も消える。|挟まれないように[5秒逃げ切ろう]', set: () => { tutRunOni({ amb: true }); }, go: () => tut.wait > TUT_RUN + SPAWN_WARN },
+      { say: '[本体]を爆弾で倒すと影の鬼も消える。|挟まれないように[5秒逃げ切ろう]', set: () => { tutRunOni({ amb: true }); }, go: () => tut.wait > TUT_RUN + (tut.warnT || 0) },
       { btn: 'dash', say: '1-3からは[影分身ダッシュ]。|ダッシュすると[分身]が残り、鬼が釣られる', set: () => { tut.want = null; tut.hidT = null; enemies.length = 0; tut.oni = []; tut.d0 = S3.dashes; tutOni({}); }, go: () => S3.dashes > tut.d0 && tut.oni.some(e => e.decoy && !e.dead) },
       { btn: 'dash', say: '[影の鬼]が点線の道で回り込んでくる。|[光る角]で[ダッシュ]して分身を置こう', set: tutPincer, go: tutPincerGo },
       { say: '影の鬼が分身に釣られた', info: true, set: () => { P.inv = 1e9; } },
@@ -13355,9 +13357,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (n === 1) return [...TUT[1].filter(x => x.sl), end];
     if (n === 2) return [...TUT.w.filter(x => body(x) && !x.warp), end];
     if (n === 3) return [{ say: '[影のアクセサリー]を付けた[黄色い鬼]は、近づくと[影の鬼]と分裂し、|先へ回り込んで[挟み撃ち]にしてくる', info: true },
-      { say: '[本体]を爆弾で倒すと影の鬼も消える。|挟まれないように[5秒逃げ切ろう]', set: () => { tutRunOni({ amb: true, shAcc: true }); }, go: () => tut.wait > TUT_RUN + SPAWN_WARN }, end];
+      { say: '[本体]を爆弾で倒すと影の鬼も消える。|挟まれないように[5秒逃げ切ろう]', set: () => { tutRunOni({ amb: true, shAcc: true }); }, go: () => tut.wait > TUT_RUN + (tut.warnT || 0) }, end];
     if (n === 4) return [...TUT.b1.filter(body), Object.assign({}, end, { say: '爆弾で倒すと[誘爆]して、まわりの鬼も巻き込める。|' + end.say })];
-    return [{ btn: 'mine', say: '[黒い鬼]が[3体]出てくる。|[爆弾]を先に置いて待ち伏せしよう', set: () => { tut.refill = true; tut.want = null; tut.oni = []; for (const [a, b] of [[4, 6], [6, 8], [8, 10]]) tutWarn(tutSpot(a, b), { t: SPAWN_WARN, tut: true, black: true }); }, go: () => tut.oni.length >= 3 && tut.oni.every(e => e.dead) }, end];
+    return [{ btn: 'mine', say: '[黒い鬼]が[3体]出てくる。|[爆弾]を先に置いて待ち伏せしよう', set: () => { tut.refill = true; tut.want = null; tut.oni = []; for (const [a, b] of [[4, 6], [6, 8], [8, 10]]) tutWarn(tutSpot(a, b), { t: tutReadT(), tut: true, black: true }); }, go: () => tut.oni.length >= 3 && tut.oni.every(e => e.dead) }, end];
   };
   function rankTutSteps(sk, basics = false, own0 = true) {
     if (/^ly\d$/.test(sk)) return layerSteps(+sk[2]);
@@ -13445,7 +13447,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function tutNext() {
     tut.i++;
     const st = tut.steps[tut.i];
-    tut.wait = 0; tut.ok = 0; tut.done = false; tut.refill = false; tut.s0 = P.stock;
+    tut.wait = 0; tut.warnT = 0; tut.ok = 0; tut.done = false; tut.refill = false; tut.s0 = P.stock;
     tut.b = { run: tut.run, d: S3.dashes, it: S3.items, s: S3.stomps, pit: S3.pit };   // (counted from this step on: a dash in the stick's step is not this one's)
     $('tutBar').classList.remove('ok', 'low', 'mid', 'tight');
     $('tutStep').textContent = `練習 ${tut.i + 1}/${tut.steps.length}`;
@@ -13630,7 +13632,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
 
   // tutorial helpers (2D); TUT_U: one tile here, in the tutorial's distances
-  const TUT_U = 1, TUT_RUN = 5, TUT_BOMB_WARN = 4.5;   // (TUT_BOMB_WARN: the 自爆鬼's ! longer still, its words the longest to read)
+  const TUT_U = 1, TUT_RUN = 5, TUT_READY = 2, TUT_BOMB_MORE = 1.5;   // (TUT_READY: s to get set once the words are read; TUT_BOMB_MORE: the 自爆鬼's ! longer still)
   const tutFrame = () => stage.getBoundingClientRect();
   // where a map point shows on screen (stage pixels)
   const tutScreenAt = (x, y) => tiltTo(ox + x * TX, oy + y * TY);
