@@ -7491,12 +7491,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   // the warning: a red glow and outline on each tile of the stretch that is about to shut, pulsing (the carve's, in red)
   // the boxes and launchers lying on the road (drawn again over a blackout's dark, so they can be seen in it)
+  const PICK_K = 1.15;   // (the bomb and the launcher on the street: a little bigger than first drawn, to be seen)
   function drawPickups(now) {
     for (const it of items) {
       // blink during the last 3 seconds before it disappears
       if ((it.rk ? RK_LIFE : ITEM_LIFE) - (t - it.born) < 3 && Math.sin(now * 18) < 0) continue;
       const lf = behindLift(it.x, it.y, 0);
-      upr(it.x, it.y - lf, () => drawPickup(it, now, lf));
+      upr(it.x, it.y - lf, () => { ctx.save(); ctx.translate(it.x, it.y - lf); ctx.scale(PICK_K, PICK_K); ctx.translate(-it.x, -(it.y - lf)); drawPickup(it, now, lf); ctx.restore(); });   // (drawn PICK_K the size, about its own spot)
     }
   }
   function drawPickup(it, now, lf) {
@@ -7526,11 +7527,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ctx.fillStyle = g; ctx.fillRect(it.x - 0.8, y - 0.8, 1.6, 1.6);
       ctx.fillStyle = '#2a2008'; ctx.beginPath(); ctx.arc(it.x, y, 0.27, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#ffcf5a'; ctx.lineWidth = 0.05; ctx.stroke();
-      ctx.fillStyle = '#5b6272'; ctx.beginPath(); ctx.arc(it.x - 0.02, y + 0.03, 0.12, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(it.x - 0.06, y - 0.01, 0.035, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#7a808c'; ctx.fillRect(it.x + 0.04, y - 0.12, 0.06, 0.05);
-      ctx.strokeStyle = '#d9b46a'; ctx.lineWidth = 0.025; ctx.beginPath(); ctx.moveTo(it.x + 0.07, y - 0.12); ctx.quadraticCurveTo(it.x + 0.1, y - 0.2, it.x + 0.15, y - 0.18); ctx.stroke();
-      ctx.fillStyle = '#ff3b30'; ctx.beginPath(); ctx.arc(it.x + 0.16, y - 0.18, 0.035, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#9aa2b1'; ctx.beginPath(); ctx.arc(it.x - 0.02, y + 0.03, 0.12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.arc(it.x - 0.06, y - 0.01, 0.035, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#c3c8d2'; ctx.fillRect(it.x + 0.04, y - 0.12, 0.06, 0.05);
+      ctx.strokeStyle = '#e8c47a'; ctx.lineWidth = 0.045; ctx.beginPath(); ctx.moveTo(it.x + 0.07, y - 0.12); ctx.quadraticCurveTo(it.x + 0.1, y - 0.2, it.x + 0.15, y - 0.18); ctx.stroke();
+      ctx.fillStyle = '#ff3b30'; ctx.beginPath(); ctx.arc(it.x + 0.16, y - 0.18, 0.045, 0, Math.PI * 2); ctx.fill();
     }
   }
   // (on 2-3's white town by day: the warnings deeper, so they stand out on the pale ground)
