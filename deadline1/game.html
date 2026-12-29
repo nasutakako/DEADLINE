@@ -13726,7 +13726,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const h = road(x - 1, y) && road(x + 1, y), v = road(x, y - 1) && road(x, y + 1);
       if (!(h !== v)) continue;
       if (pads.some(q => q !== d && q.i === i) || holes.some(q => q.i === i)) continue;
-      const sc = (tutClear(x + 0.5, y + 0.5) ? 0 : 10) + Math.abs(dist[i] - 3);
+      const sc = (tutClear(x + 0.5, y + 0.5) ? 0 : 10) + (h ? 0 : 20) + Math.abs(dist[i] - 3);   // (a street running across first: the pad laid sideways)
       if (!best || sc < best.sc) best = { x, y, h, sc };
     }
     if (!best) { tut.padUsed = true; return; }
