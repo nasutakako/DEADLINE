@@ -6134,7 +6134,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // growing over a few seconds (the map redrawn a step at a time)
   // (the rank race: past half the time on this map; 脱出チャレンジ: from 1:30)
   const layerMid = () => { const from = hopT >= 0 ? hopT : 0; return prOn() ? PR_LATE : (from + (Math.floor(from / HOP_EVERY) + 1) * HOP_EVERY) / 2; };
-  // 海底's bubbles and 地底's sparks out of four places at once: from half the map's time on (the second lap: all the time)
+  // (宇宙's flight speeding up: from half the map's time on, the second lap all the time)
   const fxMany = () => hopN >= RK_LAYERS || (prOn() ? t >= PR_LATE : !!rkLook() && t >= layerMid());
   const SHADE_SHORT = 0.32, SHADE_LONG = 0.9;
   let shadeLen = SHADE_SHORT;
@@ -6199,10 +6199,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (walk(x + dx, y + dy)) all.push({ x, y, dx, dy }); }
       zapSrc = { grid, key, list: all, n: mapDrawN }; zapNext = now + 0.5; zapLast = now;
     }
-    const run = state === 'play'; if (!run) zapNext += Math.max(0, Math.min(0.1, now - zapLast)); zapLast = now; zapNext = Math.min(zapNext, now + 1.5);
+    const run = state === 'play' || state === 'count'; if (!run) zapNext += Math.max(0, Math.min(0.1, now - zapLast)); zapLast = now; zapNext = Math.min(zapNext, now + 1.5);
     if (!run || now < zapNext || !zapSrc.list.length) return;
     zapNext = now + 0.35 + Math.random() * 0.9;
-    for (let n = 0, N = fxMany() ? 4 : 1; n < N; n++) {   // (from half the map's time: bursts off four places at once)
+    for (let n = 0, N = 1; n < N; n++) {   // (one place at a time all through: the four at once from half time made the map hard to read)
     const q = zapSrc.list[Math.floor(Math.random() * zapSrc.list.length)], al = 0.2 + Math.random() * 0.6;
     const x = q.dx ? q.x + (q.dx > 0 ? 1 : 0) : q.x + al, y = q.dy ? q.y + (q.dy > 0 ? 1 : 0) : q.y + al, cols = ['#ff4a1a', '#ffb02e', '#fff0c0'];
     for (let k = 0; k < 16; k++) { const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 4.5; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 0.8 + Math.random() * 0.5, c: cols[k % 3], up: 1, fd: 0.9 }); } }
@@ -6265,11 +6265,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (walk(x + dx, y + dy)) all.push({ x, y, dx, dy }); }
       const keepB = bubSrc && bubSrc.key === key && bubSrc.grid === grid; bubSrc = { grid, key, list: all, n: mapDrawN }; if (!keepB) { bubNext = now + 0.5; bubLast = now; bubs = []; bubPops = []; }   // (the same map: its bubbles kept)
     }
-    const run = state === 'play', dt = run ? Math.max(0, Math.min(0.05, now - bubLast)) : 0;
+    const run = state === 'play' || state === 'count', dt = run ? Math.max(0, Math.min(0.05, now - bubLast)) : 0;   // (on in the 3-2-1 too)
     if (!run) bubNext += Math.max(0, Math.min(0.1, now - bubLast)); bubLast = now; bubNext = Math.min(bubNext, now + 1.5);
     if (run && now >= bubNext && bubSrc.list.length) {
       bubNext = now + 0.35 + Math.random() * 0.9;
-      for (let nn = 0, NN = fxMany() ? 4 : 1; nn < NN; nn++) {   // (from half the map's time: out of four places at once)
+      for (let nn = 0, NN = 1; nn < NN; nn++) {   // (one place at a time all through)
       const q = bubSrc.list[Math.floor(Math.random() * bubSrc.list.length)], al = 0.2 + Math.random() * 0.6;
       const x = q.dx ? q.x + (q.dx > 0 ? 1 : 0) : q.x + al, y = q.dy ? q.y + (q.dy > 0 ? 1 : 0) : q.y + al, n = 3 + Math.floor(Math.random() * 4);
       for (let k = 0; k < n; k++) bubs.push({ x: x + (Math.random() - 0.5) * 0.2, y: y + (Math.random() - 0.5) * 0.2, vx: q.dx * (0.25 + Math.random() * 0.3) + (Math.random() - 0.5) * 0.2, vy: q.dy * (0.25 + Math.random() * 0.3) - 0.2,
@@ -14079,7 +14079,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     alarmFx(now / 1000);
     if (pad.classList.contains('on') && !(input.stick && input.stick.pad)) padReset();
     if (introT >= 0 && state !== 'count') introEnd();   // (the count cut short: the show done at once)
-    if (state === 'count') tickCount(dt); else if (!(rp && rp.intro > 0) && !$('countdown').hidden) $('countdown').hidden = true;
+    if (state === 'count') { tickCount(dt);   // (the 3-2-1: 地底's sparks fly on as in play, the map not still behind the count)
+      for (const s of sparks) { if (s.up) { s.t = (s.t || 0) + dt; s.vy += (s.t < 0.45 ? 0.15 : -0.28) * dt * 60; } s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.9; s.vy *= 0.9; s.a -= dt * (s.fd || 1.8); }
+      sparks = sparks.filter(s => s.a > 0); } else if (!(rp && rp.intro > 0) && !$('countdown').hidden) $('countdown').hidden = true;
     if (demoOn()) demoTick(dt);
     if (state === 'play') {
       // fixed small steps keep movement and collisions smooth at any frame rate
