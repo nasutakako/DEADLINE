@@ -12331,12 +12331,17 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function stepNeonTitle(s, at) {
     const st = s % 16, bar = Math.floor(s / 16), ph = bar % 8, BAR = 60 / 118 * 4;
     const root = [42, 38, 45, 40][bar % 4], ch = [[0, 3, 7], [0, 4, 7], [0, 4, 7], [0, 4, 7]][bar % 4];
+    // (an intro, as 曲2's: bars 1-2 the kick, the bass and the pad; bars 3-4 the snare and the hats come in, a riser;
+    // the arp and the rest from bar 5 on a crash)
+    const in1 = bar < 2, in2 = bar < 4;
+    if (bar === 3 && st === 0) hiss({ at, dec: BAR, v: 0.08, type: 'bandpass', f: 400, f2: 8000, q: 2 });
+    if (bar === 4 && st === 0) hiss({ at, dec: 1.2, v: 0.1, type: 'highpass', f: 3000, to: bgm.verb });
     if (st % 4 === 0) voice({ f: 110, f2: 40, at, dec: 0.3, v: 0.8, att: 0.002 });
-    if (st === 4 || st === 12) { hiss({ at, dec: 0.2, v: 0.2, type: 'bandpass', f: 1800, q: 0.8 }); hiss({ at, dec: 0.5, v: 0.12, type: 'bandpass', f: 2200, to: bgm.verb }); voice({ type: 'triangle', f: 200, f2: 140, at, dec: 0.1, v: 0.14 }); }
-    hiss({ at, dec: st % 2 ? 0.025 : 0.05, v: st % 4 === 2 ? 0.06 : 0.025, f: 9000 });
-    if (st % 2 === 0) voice({ type: 'sawtooth', f: midi(root - 12 + (st % 4 === 2 ? 12 : 0)), at, dec: 0.16, v: st % 4 ? 0.18 : 0.1, cut: 900, q: 3 });
+    if (!in1 && (st === 4 || st === 12)) { hiss({ at, dec: 0.2, v: 0.2, type: 'bandpass', f: 1800, q: 0.8 }); hiss({ at, dec: 0.5, v: 0.12, type: 'bandpass', f: 2200, to: bgm.verb }); voice({ type: 'triangle', f: 200, f2: 140, at, dec: 0.1, v: 0.14 }); }
+    if (!in1) hiss({ at, dec: st % 2 ? 0.025 : 0.05, v: st % 4 === 2 ? 0.06 : 0.025, f: 9000 });
+    if (st % 2 === 0) voice({ type: 'sawtooth', f: midi(root - 12 + (st % 4 === 2 ? 12 : 0)), at, dec: 0.16, v: st % 4 ? 0.18 : 0.1, cut: in2 ? 400 + 250 * (s / 64) : 900, q: 3 });
     const ar = [0, 1, 2, 3, 2, 1][s % 6];
-    voice({ type: 'square', f: midi(root + 24 + [...ch, 12][ar]), at, dec: 0.12, v: 0.025, cut: 2400, to: bgm.echo });
+    if (!in2) voice({ type: 'square', f: midi(root + 24 + [...ch, 12][ar]), at, dec: 0.12, v: 0.025, cut: 2400, to: bgm.echo });
     if (st === 0) for (const c of ch) for (const d of [-10, 10]) voice({ type: 'sawtooth', f: midi(root + 12 + c), at, dec: BAR, v: 0.012, att: 0.5, cut: 1600, det: d, to: bgm.verb });
     if (ph >= 4) {
       const n = [{ 0: 73, 6: 76, 8: 78, 12: 76, 14: 73 }, { 0: 74, 6: 73, 8: 69, 12: 71 }, { 0: 76, 4: 73, 8: 69, 12: 73, 14: 76 }, { 0: 80, 6: 78, 8: 76, 12: 71 }][bar % 4][st];
@@ -12344,23 +12349,30 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
   }
 
-  // stage 1, data vault: downtempo glitch (96 BPM, A minor pentatonic). Broken kicks, a rim
+  // (the rank race's maps' songs sped up to the game's pace, as they were but faster: 曲1 and 曲3 from 96 and 84, CLASH from 124)
+  const V_BPM = 128, C_BPM = 128, CL_BPM = 138;
+  // stage 1, data vault: glitch (once 96 BPM, A minor pentatonic). Broken kicks, a rim
   // tick, a stream of sine bleeps that reshuffles every two bars, an FM drone and bit stutters.
   function stepVault(s, at) {
-    const st = s % 16, bar = Math.floor(s / 16), BAR = 60 / 96 * 4, root = [45, 45, 43, 41][Math.floor(bar / 2) % 4];
+    const st = s % 16, bar = Math.floor(s / 16), BAR = 60 / V_BPM * 4, root = [45, 45, 43, 41][Math.floor(bar / 2) % 4];
+    // (an intro, as 曲2's: bars 1-2 the kick, the drone and the sub; bars 3-4 the rim, the clap and the hats, a riser;
+    // the bleeps and the stutters from bar 5 on a crash)
+    const in1 = bar < 2, in2 = bar < 4;
+    if (bar === 3 && st === 0) hiss({ at, dec: BAR, v: 0.08, type: 'bandpass', f: 400, f2: 8000, q: 2 });
+    if (bar === 4 && st === 0) hiss({ at, dec: 1.2, v: 0.1, type: 'highpass', f: 3000, to: bgm.verb });
     if ([0, 7, 10].includes(st) || (bar % 4 === 3 && st === 14)) voice({ f: 75, f2: 38, at, dec: 0.45, v: 0.85, att: 0.002 });
-    if (st === 4 || st === 12) voice({ type: 'square', f: 1600, at, dec: 0.02, v: 0.05, cut: 6000, att: 0.001 });
-    if (st === 12) hiss({ at, dec: 0.18, v: 0.16, type: 'bandpass', f: 3000, q: 1.5, to: bgm.verb });
-    if (st % 2 === 1) hiss({ at, dec: 0.02, v: 0.03, f: 10000 });
+    if (!in1 && (st === 4 || st === 12)) voice({ type: 'square', f: 1600, at, dec: 0.02, v: 0.05, cut: 6000, att: 0.001 });
+    if (!in1 && st === 12) hiss({ at, dec: 0.18, v: 0.16, type: 'bandpass', f: 3000, q: 1.5, to: bgm.verb });
+    if (!in1 && st % 2 === 1) hiss({ at, dec: 0.02, v: 0.03, f: 10000 });
     const sb = Math.floor(bar / 2), r = hsh(sb * 31 + st);
-    if (r < 0.55) {
+    if (!in2 && r < 0.55) {
       const n = [0, 3, 5, 7, 10, 12, 15, 17][Math.floor(hsh(sb * 17 + st * 3) * 8)];
       voice({ f: midi(root + 36 + n), at, dec: 0.08, v: 0.05, att: 0.001 });
       if (r < 0.2) voice({ f: midi(root + 36 + n), at, dec: 0.08, v: 0.03, att: 0.001, to: bgm.echo });
     }
     if (st === 0 && bar % 2 === 0) fmv(midi(root - 12), at, BAR * 2, 0.14, 2, 80, bgm.out, 0.05);
     if (st === 0) voice({ f: midi(root - 24), at, dec: BAR * 0.9, v: 0.25, att: 0.02 });
-    if (bar % 4 === 3 && st >= 12) voice({ type: 'square', f: midi(root + 24) * (1 + (st - 12) * 0.5), at, dec: 0.04, v: 0.03, cut: 4000 });
+    if (!in2 && bar % 4 === 3 && st >= 12) voice({ type: 'square', f: midi(root + 24) * (1 + (st - 12) * 0.5), at, dec: 0.04, v: 0.03, cut: 4000 });
   }
 
   // stage 2, neon city: a darksynth drive (132 BPM, C minor). Four-on-the-floor, a rolling
@@ -12384,7 +12396,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // stage 3, endless hell: slow industrial (84 BPM, D with a grinding Eb). A distorted bass
   // growl, metal clanks, machine ticks, a dark pad and an inharmonic FM bell tolling.
   function setupCore(b) {
-    cyberFx(b, 60 / 84 * 0.75, 0.4, 4.5);
+    cyberFx(b, 60 / C_BPM * 0.75, 0.4, 4.5);
     const sh = ac.createWaveShaper(), k = new Float32Array(1024);
     for (let i = 0; i < 1024; i++) k[i] = Math.tanh((i / 512 - 1) * 6);
     sh.curve = k;
@@ -12392,12 +12404,17 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     sh.connect(lp).connect(g).connect(b.out); b.dist = sh;
   }
   function stepCore(s, at) {
-    const st = s % 16, bar = Math.floor(s / 16), ph = bar % 8, BAR = 60 / 84 * 4;
+    const st = s % 16, bar = Math.floor(s / 16), ph = bar % 8, BAR = 60 / C_BPM * 4;
     const root = [38, 39, 38, 36][bar % 4];
+    // (an intro, as 曲2's: bars 1-2 the kick, the pad and the bell; bars 3-4 the clanks and the ticks, a riser;
+    // the growling bass and the rest from bar 5 on a crash)
+    const in1 = bar < 2, in2 = bar < 4;
+    if (bar === 3 && st === 0) hiss({ at, dec: BAR, v: 0.08, type: 'bandpass', f: 300, f2: 6000, q: 2 });
+    if (bar === 4 && st === 0) hiss({ at, dec: 1.4, v: 0.1, type: 'highpass', f: 2500, to: bgm.verb });
     if (st === 0 || st === 8 || (st === 11 && bar % 2)) { voice({ f: 90, f2: 35, at, dec: 0.6, v: 0.9, att: 0.002 }); voice({ f: 90, f2: 35, at, dec: 0.3, v: 0.3, to: bgm.dist }); }
-    if (st === 4 || st === 12) { hiss({ at, dec: 0.25, v: 0.2, type: 'bandpass', f: 3400, q: 9 }); voice({ type: 'square', f: 233, at, dec: 0.15, v: 0.035, cut: 4000 }); voice({ type: 'square', f: 311, at, dec: 0.15, v: 0.03, cut: 4000, to: bgm.verb }); }
-    if ([0, 3, 6, 8, 14].includes(st)) voice({ type: 'sawtooth', f: midi(root - 12), at, dec: 0.22, v: 0.22, to: bgm.dist });
-    if (st % 2 === 0) voice({ type: 'square', f: st % 4 ? 4200 : 5200, at, dec: 0.01, v: 0.01, att: 0.001 });
+    if (!in1 && (st === 4 || st === 12)) { hiss({ at, dec: 0.25, v: 0.2, type: 'bandpass', f: 3400, q: 9 }); voice({ type: 'square', f: 233, at, dec: 0.15, v: 0.035, cut: 4000 }); voice({ type: 'square', f: 311, at, dec: 0.15, v: 0.03, cut: 4000, to: bgm.verb }); }
+    if (!in2 && [0, 3, 6, 8, 14].includes(st)) voice({ type: 'sawtooth', f: midi(root - 12), at, dec: 0.22, v: 0.22, to: bgm.dist });
+    if (!in1 && st % 2 === 0) voice({ type: 'square', f: st % 4 ? 4200 : 5200, at, dec: 0.01, v: 0.01, att: 0.001 });
     if (st === 0) for (const c of [0, 3, 7]) for (const d of [-12, 12]) voice({ type: 'sawtooth', f: midi(root + 12 + c), at, dec: BAR * 1.05, v: 0.011, att: 0.8, cut: 900, q: 4, det: d, to: bgm.verb });
     if (bar % 2 === 0 && st === 0) fmv(midi(root + 24), at, 3.5, 0.06, 1.41, midi(root + 24) * 2, bgm.verb, 0.002);
     if (ph >= 4 && bar % 2 === 0) {
@@ -12409,9 +12426,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
 
   const SONGS2 = {
     title: { bpm: 118, vol: 0.68, step: stepNeonTitle, setup: b => cyberFx(b, 60 / 118 * 0.75, 0.35, 2.5) },
-    1: { bpm: 96, vol: 0.65, step: stepVault, setup: b => cyberFx(b, 60 / 96 * 0.5, 0.4, 2) },
+    1: { bpm: V_BPM, vol: 0.65, step: stepVault, setup: b => cyberFx(b, 60 / V_BPM * 0.5, 0.4, 2) },
     2: { bpm: 132, vol: 0.6, step: stepDrive, setup: b => cyberFx(b, 60 / 132 * 0.75, 0.3, 1.8) },
-    3: { bpm: 84, vol: 0.5, step: stepCore, setup: setupCore },
+    3: { bpm: C_BPM, vol: 0.5, step: stepCore, setup: setupCore },
   };
   // </d2songs>
   // ---------- 影踏み soundtrack ----------
@@ -12648,7 +12665,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   ];
   function stepClash(s, at) {
     // (the big half first, then the quieter half: bars 8-15 of the piece, then 0-7)
-    const st = s % 16, bar = (Math.floor(s / 16) + 8) % 16, BEAT = 60 / 124, SPS = BEAT / 4, big = bar >= 8;
+    const st = s % 16, bar = (Math.floor(s / 16) + 8) % 16, BEAT = 60 / CL_BPM, SPS = BEAT / 4, big = bar >= 8;
     const [root, q] = CLASH_CH[bar % 8], tri = q === 'm' ? [0, 3, 7] : [0, 4, 7];
     // kit
     if ([0, 6, 8, 10].includes(st) && !(st === 6 && !big)) voice({ f: 95, f2: 42, at, dec: 0.32, v: 0.6, att: 0.002 });
@@ -12672,7 +12689,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (big) voice({ type: 'sawtooth', f: midi(n), at, dec: d, v: 0.018, att: 0.04, cut: 2600, det: 8, to: bgm.verb });
     }
   }
-  const SONG_CLASH = { bpm: 124, vol: 0.62, step: stepClash, setup: b => distSetup(b, 60 / 124 * 0.75, 0.22, 2.6) };
+  const SONG_CLASH = { bpm: CL_BPM, vol: 0.62, step: stepClash, setup: b => distSetup(b, 60 / CL_BPM * 0.75, 0.22, 2.6) };
   const SONGS4 = {
     1: { bpm: 128, vol: 0.75, step: stepFair, setup: b => cyberFx(b, 60 / 128 * 0.75, 0.3, 1.8) },
     2: { bpm: 112, vol: 0.55, step: stepCrowd, setup: b => cyberFx(b, 60 / 112 * 0.75, 0.32, 2.4) },
@@ -12680,13 +12697,15 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   };
   // (生存課題 plays the music of the map it drew)
   const songFor = n => { const sk = townBase || mapSkin; return (sk === 'd2' ? SONGS2 : sk === 'd3' ? SONGS3 : sk === 'd4' ? SONGS4 : SONGS)[Math.min(3, Math.max(1, n === 4 && daily && dailyLook ? dailyLook.n : n))]; };
+  // (the rank race: each map its own song, whatever the order: 海底 曲3, 地底 曲2, 廃都 曲1, 電脳 the neon title, 宇宙 CLASH)
+  const rkMapSong = () => ({ blue: SONGS2[3], red: SONGS2[2], black: SONGS2[1], mag: SONGS2.title, mag0: SONG_CLASH })[rkLook()] || null;
   const titleSong = () => mapSkin === 'd2' ? SONGS2.title : SONGS.title;
   // after the first town swap (the rank race, the specials): the battle theme
   // (ランクレース: the music turns over as the runner goes through an exit, not by the clock: the three songs for the first
   // three maps, the title song for the fourth, the 8:00 song from the fifth on to the end)
   // (the rank race: the song changes as each exit opens, every 2:00 by the clock, not as the runner goes through)
   const rkSongN = () => Math.floor(Math.max(0, t) / HOP_EVERY);
-  const playSong = () => prOn() ? (t >= HOP_EVERY ? SONGS.title : songFor(t >= PR_LATE ? 2 : 1)) : hopRun() ? (rkSongN() >= 4 ? SONG_CLASH : rkSongN() === 3 ? titleSong() : songFor(1 + rkSongN())) : stageN === 3 && ((rankRun && !special) ? P && P.clash : (rankRun || special) && swaps.some(q => q.on && q.seed)) && !tut ? SONG_CLASH : t >= (stageN >= 3 ? 360 : stageN === 2 ? 240 : 120) ? titleSong() : songFor(stageN === 3 ? 1 + Math.floor(t / 120) : stageN);
+  const playSong = () => prOn() ? (t >= HOP_EVERY ? SONGS.title : songFor(t >= PR_LATE ? 2 : 1)) : hopRun() ? (rkMapSong() || (rkSongN() >= 4 ? SONG_CLASH : rkSongN() === 3 ? titleSong() : songFor(1 + rkSongN()))) : stageN === 3 && ((rankRun && !special) ? P && P.clash : (rankRun || special) && swaps.some(q => q.on && q.seed)) && !tut ? SONG_CLASH : t >= (stageN >= 3 ? 360 : stageN === 2 ? 240 : 120) ? titleSong() : songFor(stageN === 3 ? 1 + Math.floor(t / 120) : stageN);
 
   // tutorial: "practice run" (112 BPM, D dorian). Bright but still electro: a tight kick on 1 and 3,
   // a rim on 2 and 4, a 16th shaker, a plucked bass and a bouncing arpeggio with a dotted echo;
