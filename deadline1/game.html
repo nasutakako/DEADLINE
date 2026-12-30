@@ -6136,13 +6136,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const layerMid = () => { const from = hopT >= 0 ? hopT : 0; return prOn() ? PR_LATE : (from + (Math.floor(from / HOP_EVERY) + 1) * HOP_EVERY) / 2; };
   // (宇宙's flight speeding up: from half the map's time on, the second lap all the time)
   const fxMany = () => hopN >= RK_LAYERS || (prOn() ? t >= PR_LATE : !!rkLook() && t >= layerMid());
-  const SHADE_SHORT = 0.32, SHADE_LONG = 0.9;
+  const SHADE_SHORT = 0.32, SHADE_LONG = 0.9, SHADE_GROW_T = 15;   // (SHADE_GROW_T: s for the shadows to stretch and the light to redden)
   let shadeLen = SHADE_SHORT;
   function shadeGrow(dt) {
     const from = hopT >= 0 ? hopT : 0, mid = prOn() ? PR_LATE : (from + (Math.floor(from / HOP_EVERY) + 1) * HOP_EVERY) / 2;   // (脱出チャレンジ: at 1:30)
     const want = t >= mid ? SHADE_LONG : SHADE_SHORT;
     if (Math.abs(want - shadeLen) < 1e-6) return;
-    const nl = want > shadeLen ? Math.min(want, shadeLen + dt * 0.06) : want;
+    const nl = want > shadeLen ? Math.min(want, shadeLen + dt * (SHADE_LONG - SHADE_SHORT) / SHADE_GROW_T) : want;
     if (want < shadeLen || Math.floor(nl / 0.02) !== Math.floor(shadeLen / 0.02) || nl === want) { shadeLen = nl; renderMapCache(); } else shadeLen = nl;
   }
   // 宇宙: flying on into the depth, seen in the streets as through windows (the blocks clip it): the specks on the streets
@@ -11287,8 +11287,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (rkLook() === 'black') shadeGrow(state === 'play' ? Math.max(0, Math.min(0.05, now - (shadeGrow.last || now))) : 0); shadeGrow.last = now;
     if (rkLook() === 'black' && shadeLen > SHADE_SHORT) {   // (黄昏: the evening light warming the whole map as the shadows stretch)
       const k = Math.min(1, (shadeLen - SHADE_SHORT) / (SHADE_LONG - SHADE_SHORT));
-      ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(255,150,50,${0.28 * k})`; ctx.fillRect(0, 0, COLS, ROWS);
-      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(255,140,60,${0.035 * k})`; ctx.fillRect(0, 0, COLS, ROWS); ctx.restore();
+      ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(255,95,40,${0.42 * k})`; ctx.fillRect(0, 0, COLS, ROWS);   // (redder than it was: a deep evening red)
+      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(255,70,40,${0.075 * k})`; ctx.fillRect(0, 0, COLS, ROWS); ctx.restore();
     }
     if (rkLook() === 'blue') drawBubbles(now);
     if (rkLook() === 'mag0') drawSpace(now);   // (宇宙: the stars drifting by)   // (海底: bubbles out of the blocks now and then)
