@@ -7257,7 +7257,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   function doSwap(q) {
     q.on = true;
-    overSwaps++; overBase = waveLvN; swapClimb = { next: t + 1 };   // (the top: Lv30 from 8:00 on)
+    overSwaps++; overBase = waveLvN; swapClimb = climbFrom();   // (the top: Lv30 from 8:00 on)
     // the bombs, launchers and dashes held still in the glass go with it (they are in the shards now): the explosions, the
     // bombs lying ticking, the launchers in flight and their beams, the dash's trail and every particle; a barrier stays on
     booms = []; mines = []; rockets = []; beams = []; zaps = []; fxp = []; sparks = []; P.trail = []; P.ddAt = null;
@@ -7933,6 +7933,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the town swaps (the rank race, the specials) lift the top, 0.2 faster a level: Lv30 7.4 from 8:00 on (no higher: a black oni there is caught with a
   // boost pad and a dash only just, if at all — the run meant to end at about 10:00); after each, the oni climb to it a level a wave, from the top they were at
   const OVER_MAXLV = 30, OVER_STEP = 0.2, OVER_TOP = WAVE_TOP + (OVER_MAXLV - WAVE_MAXLV) * OVER_STEP;
+  // (a raised top climbed to over CLIMB_T s, a level at a time, evenly: Lv20 to 25 a level every 6 s; the oni out meanwhile at the level reached)
+  const CLIMB_T = 30, climbFrom = () => { const n = Math.max(1, lvCap() - (level || 1)), step = CLIMB_T / n; return { next: t + step, step }; };
   let overBase = null, overSwaps = 0, swapClimb = null;   // (swapClimb: after a swap the board's level counts up to the new top, a level a second, before the next oni)
     // (waves queued at the last town swap; town swaps so far)
   const overOn = () => rankPace() && overSwaps > 0;
@@ -7978,7 +7980,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (the rank race in two legs: Lv1 to Lv15 over the first minute, then on to Lv25 at 2:00)
     const lv = prOn() ? 1 + Math.floor(tt * (PR_DIFF[prDiff][1] - 1) / PR_LATE) : stLite() ? rampFrom() + Math.floor(tt * (rampTop() - rampFrom()) / rampTo()) : rkRampLv(tt, ahead);
     return Math.min(lvCap(), rampTop(), lv); };
-  const nextWaveLv = () => overOn() ? lvCap() : rankRamp() ? rampLv(t + SPAWN_WARN, true) : (special && !special.plain) || rankRun ? Math.min(WAVE_MAXLV, lvCap()) : Math.min(WAVE_MAXLV, (rankLike() ? RANK_LV0 : 1) + WAVE_LV * waveLvN);
+  const nextWaveLv = () => swapClimb ? (level || 1) : overOn() ? lvCap() : rankRamp() ? rampLv(t + SPAWN_WARN, true) : (special && !special.plain) || rankRun ? Math.min(WAVE_MAXLV, lvCap()) : Math.min(WAVE_MAXLV, (rankLike() ? RANK_LV0 : 1) + WAVE_LV * waveLvN);
   const rankPace = () => (stageN === 3 && (rankRun || !!special)) || stLite();   // (a special runs at the rank race's pace)
   const enemyStep = () => rankPace() ? RANK_STEP : storyPace() ? storyStep() : ENEMY_STEP_LONG;
   const enemyTop = () => rankPace() ? WAVE_TOP : storyPace() ? 3.05 + 24 * storyStep() : ENEMY_MAX;
@@ -8029,7 +8031,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     t += dt; total += dt;
     if (prWalk()) { enemies.length = 0; pending.length = 0; }   // (脱出チャレンジ 散歩: no oni ever on the map)
     // past a town swap: the level climbs to the new top a step a second (25 -> 30), done before the first oni of the new town
-    if (swapClimb && t >= swapClimb.next) { if (level < lvCap()) { level++; swapClimb.next += 1; tone(660 + (level - 25) * 90, 0.07, 'square', 0.035); } else swapClimb = null; }
+    if (swapClimb && t >= swapClimb.next) { if (level < lvCap()) { level++; swapClimb.next += swapClimb.step; tone(660 + (level - 25) * 90, 0.07, 'square', 0.035); } else swapClimb = null; }
     // the burnt town crackling: a quiet パチッ (a cluster of tiny clicks) at no set beat
     if (BURN_ON && stageN === 3 && town && !tut) { crackT -= dt; if (crackT <= 0) { crackT = 0.9 + Math.random() * 2.2; crackle(); } }
     if (rec && t >= rec.next) recFrame();
@@ -8079,9 +8081,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const kp = randomRoad(8); keyPos = { x: kp.x, y: kp.y };
       tone(523, 0.1, 'square', 0.05); setTimeout(() => tone(659, 0.1, 'square', 0.05), 110); setTimeout(() => tone(784, 0.2, 'square', 0.05), 220);
     }
-    if (hopRun() && rkLook() && rankRun && !special && !prOn() && hopN >= RK_LATE_HOP && !overSwaps && P && !P.late25) { P.late25 = true; swapClimb = { next: t + 1.5 }; }   // (through the 6:00 exit: Lv20 up to Lv25)
+    if (hopRun() && rkLook() && rankRun && !special && !prOn() && hopN >= RK_LATE_HOP && !overSwaps && P && !P.late25) { P.late25 = true; swapClimb = climbFrom(); }   // (through the 6:00 exit: Lv20 up to Lv25)
     if (hopRun() && (rkLook() ? hopN >= RK_LAYERS : t >= 480) && !overSwaps) {   // (ランクレース: once round all five, out of black)
-      overSwaps = 1; overBase = waveLvN; swapClimb = { next: t + 1 }; }   // (8:00: the top Lv30, climbed a level a second)
+      overSwaps = 1; overBase = waveLvN; swapClimb = climbFrom(); }   // (8:00: the top Lv30, climbed over CLIMB_T s)
     if (hopRun()) {
       const k = Math.floor(t / HOP_EVERY);
       if (!exitOpen && k >= 1 && t - k * HOP_EVERY < HOP_OPEN && hopAt !== k * HOP_EVERY && !(prOn() && !prExit)) {
@@ -15196,7 +15198,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <section><h3>補給</h3>${li(['2分から毎分届く: 爆弾2個', `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
       <section><h3>拾えるもの</h3>${li([`爆弾: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
       ${`<section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
-        ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, one || route === 'fuse'), one ? '鬼はLv1から始まり、1分でLv15、2分でLv19になり、2分に開く出口を抜けると上限のLv20になる。6分に開く出口を抜けると上限がLv25に上がり、次の鬼が出る前に1秒ごとに上がってLv25になる。5マップ目を抜けて1周すると上限がLv30になる' : '鬼はLv1から始まり、1分でLv15、2分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>`}
+        ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, one || route === 'fuse'), one ? '鬼はLv1から始まり、1分でLv15、2分でLv19になり、2分に開く出口を抜けると上限のLv20になる。6分に開く出口を抜けると上限がLv25に上がり、30秒かけてLv25まで上がる。5マップ目を抜けて1周すると上限がLv30になり、30秒かけてLv30まで上がる' : '鬼はLv1から始まり、1分でLv15、2分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>`}
       <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', one ? '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる(5マップ目は3体)。1周すると3体(宇宙は4体)、そのあと1周ごとに1体ずつ増える(宇宙はいつも1体多い)' : '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', one ? '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる' : '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', one ? '' : '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
       <section><h3>時間で変わること</h3>${li(['50秒から毎分: 道が2か所ふさがり、建物が2か所削れて道になる(10秒前から予告)', 'ふさがる道: 赤く点滅。ふさがる時に中にいると潰される(鬼も自分も)', '削れる建物: 水色の加速レーンになる(逃走者だけ速くなる)', one ? '' : '1分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく。マップ1にいる間だけ', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
       <section><h3>${one ? 'どのマップにもある仕掛け' : `今週のマップ(${weekMapName()})`}</h3>${li([...(one ? ['落とし穴が2か所(使うと40秒使えない)', 'ワープポイントが2つ。触れるともう一方へ飛ぶ(使うと1分30秒使えない)'] : own), '加速装置が3か所。踏むと加速する(使うと25秒使えない)'])}</section>
