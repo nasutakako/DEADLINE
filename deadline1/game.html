@@ -12439,13 +12439,26 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const V_BPM = 128, C_BPM = 128, CL_BPM = 138;
   // stage 1, data vault: glitch (once 96 BPM, A minor pentatonic). Broken kicks, a rim
   // tick, a stream of sine bleeps that reshuffles every two bars, an FM drone and bit stutters.
+  // 曲1's intro, built up as 曲2's (VAULT_IN bars): a driving kick on every beat and a rolling 16th bass whose filter opens
+  // bar by bar; the hats in from bar 3, a rising bleep arpeggio from bar 5, a snare roll and a riser over the last two
+  // bars, then the song itself on a crash
+  const VAULT_IN = 8;
+  function vaultIntro(s, at) {
+    const st = s % 16, bar = Math.floor(s / 16), BAR = 60 / V_BPM * 4, root = [45, 45, 43, 43, 41, 41, 40, 40][bar], k = s / (VAULT_IN * 16);
+    if (st % 4 === 0) voice({ f: 120, f2: 42, at, dec: 0.26, v: 0.85, att: 0.002 });
+    voice({ type: 'sawtooth', f: midi(root - 24 + (st % 4 === 2 ? 12 : 0)), at, dec: 0.1, v: st % 4 === 0 ? 0.07 : 0.17, cut: 300 + 1500 * k * k, q: 6 });
+    if (bar >= 2) { hiss({ at, dec: st % 4 === 2 ? 0.07 : 0.02, v: st % 4 === 2 ? 0.07 : 0.025, f: 9000 }); if (st === 4 || st === 12) voice({ type: 'square', f: 1600, at, dec: 0.02, v: 0.05, cut: 6000, att: 0.001 }); }
+    if (bar >= 4) { const n = [0, 3, 7, 10, 12, 15, 19, 22][(st + (bar - 4) * 2) % 8]; voice({ f: midi(root + 24 + n), at, dec: 0.09, v: 0.018 + 0.03 * (bar - 4) / 4, att: 0.001, to: st % 2 ? bgm.echo : undefined }); }
+    if (bar === 6 && st % 4 === 0 || bar === 7 && (st < 8 ? st % 2 === 0 : true)) hiss({ at, dec: 0.1, v: 0.05 + 0.13 * ((bar - 6) * 16 + st) / 32, type: 'bandpass', f: 1800 + 1200 * (bar - 6), q: 0.8 });
+    if (bar === 6 && st === 0) hiss({ at, dec: BAR * 2, v: 0.09, type: 'bandpass', f: 300, f2: 9000, q: 2 });
+    if (st === 0 && bar % 2 === 0) fmv(midi(root - 12), at, BAR * 2, 0.08, 2, 80, bgm.out, 0.05);
+  }
   function stepVault(s, at) {
+    if (s < VAULT_IN * 16) return vaultIntro(s, at);
+    s -= VAULT_IN * 16;   // (the song itself from its own start once the intro is through)
     const st = s % 16, bar = Math.floor(s / 16), BAR = 60 / V_BPM * 4, root = [45, 45, 43, 41][Math.floor(bar / 2) % 4];
-    // (an intro, as 曲2's: bars 1-2 the kick, the drone and the sub; bars 3-4 the rim, the clap and the hats, a riser;
-    // the bleeps and the stutters from bar 5 on a crash)
-    const in1 = bar < 2, in2 = bar < 4;
-    if (bar === 3 && st === 0) hiss({ at, dec: BAR, v: 0.08, type: 'bandpass', f: 400, f2: 8000, q: 2 });
-    if (bar === 4 && st === 0) hiss({ at, dec: 1.2, v: 0.1, type: 'highpass', f: 3000, to: bgm.verb });
+    const in1 = false, in2 = false;
+    if (bar === 0 && st === 0) { hiss({ at, dec: 1.6, v: 0.13, type: 'highpass', f: 2500, to: bgm.verb }); voice({ f: 90, f2: 30, at, dec: 0.7, v: 0.9, att: 0.002 }); }   // (the crash into it)
     if ([0, 7, 10].includes(st) || (bar % 4 === 3 && st === 14)) voice({ f: 75, f2: 38, at, dec: 0.45, v: 0.85, att: 0.002 });
     if (!in1 && (st === 4 || st === 12)) voice({ type: 'square', f: 1600, at, dec: 0.02, v: 0.05, cut: 6000, att: 0.001 });
     if (!in1 && st === 12) hiss({ at, dec: 0.18, v: 0.16, type: 'bandpass', f: 3000, q: 1.5, to: bgm.verb });
@@ -12489,14 +12502,29 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const lp = ac.createBiquadFilter(), g = ac.createGain(); lp.type = 'lowpass'; lp.frequency.value = 900; g.gain.value = 0.35;
     sh.connect(lp).connect(g).connect(b.out); b.dist = sh;
   }
+  // 曲3's intro, built up as 曲2's (CORE_IN bars): a heavy kick on every beat and a grinding 16th bass through the
+  // distortion, its filter opening bar by bar; the metal ticks and clanks in from bar 3, the iron bell climbing from bar 5,
+  // a snare roll and a riser over the last two bars, then the song itself on a crash
+  const CORE_IN = 8;
+  function coreIntro(s, at) {
+    const st = s % 16, bar = Math.floor(s / 16), BAR = 60 / C_BPM * 4, root = [38, 38, 39, 39, 38, 38, 36, 36][bar], k = s / (CORE_IN * 16);
+    if (st % 4 === 0) { voice({ f: 100, f2: 34, at, dec: 0.3, v: 0.9, att: 0.002 }); voice({ f: 100, f2: 34, at, dec: 0.2, v: 0.25, to: bgm.dist }); }
+    voice({ type: 'sawtooth', f: midi(root - 24 + (st % 4 === 2 ? 12 : 0)), at, dec: 0.1, v: st % 4 === 0 ? 0.05 : 0.13, cut: 250 + 1300 * k * k, q: 7 });
+    if (st % 4 === 2) voice({ type: 'sawtooth', f: midi(root - 12), at, dec: 0.12, v: 0.06 + 0.12 * k, to: bgm.dist });
+    if (bar >= 2) { voice({ type: 'square', f: st % 4 ? 4200 : 5200, at, dec: 0.01, v: 0.012, att: 0.001 });
+      if (st === 4 || st === 12) { hiss({ at, dec: 0.2, v: 0.16, type: 'bandpass', f: 3400, q: 9 }); voice({ type: 'square', f: 233, at, dec: 0.12, v: 0.03, cut: 4000 }); } }
+    if (bar >= 4 && st % 4 === 0) { const n = [0, 3, 7, 12, 1, 7, 13, 15][((bar - 4) * 4 + st / 4) % 8]; fmv(midi(root + 24 + n), at, 0.5, 0.03 + 0.03 * (bar - 4) / 4, 1.41, midi(root + 24 + n) * 2, bgm.verb, 0.002); }
+    if (bar === 6 && st % 4 === 0 || bar === 7 && (st < 8 ? st % 2 === 0 : true)) hiss({ at, dec: 0.1, v: 0.06 + 0.14 * ((bar - 6) * 16 + st) / 32, type: 'bandpass', f: 1500 + 1200 * (bar - 6), q: 0.8 });
+    if (bar === 6 && st === 0) hiss({ at, dec: BAR * 2, v: 0.09, type: 'bandpass', f: 250, f2: 8000, q: 2 });
+    if (st === 0 && bar % 2 === 0) for (const c of [0, 3, 7]) voice({ type: 'sawtooth', f: midi(root + 12 + c), at, dec: BAR * 2, v: 0.006, att: 1.2, cut: 900, q: 4, to: bgm.verb });
+  }
   function stepCore(s, at) {
+    if (s < CORE_IN * 16) return coreIntro(s, at);
+    s -= CORE_IN * 16;   // (the song itself from its own start once the intro is through)
     const st = s % 16, bar = Math.floor(s / 16), ph = bar % 8, BAR = 60 / C_BPM * 4;
     const root = [38, 39, 38, 36][bar % 4];
-    // (an intro, as 曲2's: bars 1-2 the kick, the pad and the bell; bars 3-4 the clanks and the ticks, a riser;
-    // the growling bass and the rest from bar 5 on a crash)
-    const in1 = bar < 2, in2 = bar < 4;
-    if (bar === 3 && st === 0) hiss({ at, dec: BAR, v: 0.08, type: 'bandpass', f: 300, f2: 6000, q: 2 });
-    if (bar === 4 && st === 0) hiss({ at, dec: 1.4, v: 0.1, type: 'highpass', f: 2500, to: bgm.verb });
+    const in1 = false, in2 = false;
+    if (bar === 0 && st === 0) { hiss({ at, dec: 1.8, v: 0.13, type: 'highpass', f: 2200, to: bgm.verb }); voice({ f: 90, f2: 28, at, dec: 0.8, v: 0.95, att: 0.002 }); }   // (the crash into it)
     if (st === 0 || st === 8 || (st === 11 && bar % 2)) { voice({ f: 90, f2: 35, at, dec: 0.6, v: 0.9, att: 0.002 }); voice({ f: 90, f2: 35, at, dec: 0.3, v: 0.3, to: bgm.dist }); }
     if (!in1 && (st === 4 || st === 12)) { hiss({ at, dec: 0.25, v: 0.2, type: 'bandpass', f: 3400, q: 9 }); voice({ type: 'square', f: 233, at, dec: 0.15, v: 0.035, cut: 4000 }); voice({ type: 'square', f: 311, at, dec: 0.15, v: 0.03, cut: 4000, to: bgm.verb }); }
     if (!in2 && [0, 3, 6, 8, 14].includes(st)) voice({ type: 'sawtooth', f: midi(root - 12), at, dec: 0.22, v: 0.22, to: bgm.dist });
