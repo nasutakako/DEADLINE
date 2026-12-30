@@ -6166,8 +6166,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (u < 0) return;
     ctx.save();
     if (lk === 'blue') {
-      ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(20,70,200,${0.4 * k})`; ctx.fillRect(0, 0, COLS, ROWS);
-      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(0,14,48,${0.24 * k})`; ctx.fillRect(0, 0, COLS, ROWS);
+      // the deep blue coming up the map from the bottom with the bubbles (soft at its top edge, no line), all of it once they are by
+      { const fy = ROWS + 2.5 - (u / (LATE_DIVE + 1)) * (ROWS + 5);
+        const fade = (c0, a) => { const g = ctx.createLinearGradient(0, fy, 0, fy + 2.5); g.addColorStop(0, `rgba(${c0},0)`); g.addColorStop(1, `rgba(${c0},${a})`); return g; };
+        ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = fade('10,60,210', 0.6); ctx.fillRect(0, 0, COLS, ROWS);
+        ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = fade('0,10,42', 0.34); ctx.fillRect(0, 0, COLS, ROWS); }
       // the dive: a rush of bubbles up both sides of the map, with their ボコボコ, as if sinking past them
       if (run && !lateEv.dive && u < LATE_DIVE) { lateEv.dive = true; lateBubbleSnd(); }
       if (run && u < LATE_DIVE) for (let n = 0, N = Math.round(dt * 200); n < N; n++) {
