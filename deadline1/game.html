@@ -4149,7 +4149,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     P.blast = false; P.inv = CONT_INV; P.saveT = CONT_INV; P.vx = P.vy = 0;
     // (脱出チャレンジ: the ad brings every warp, pit and 加速装置 back ready; the pit just under the runner waits out the runner's guard)
     if (practice) { for (const w of warps) w.cool = 0; for (const d of pads) d.cool = 0; for (const h of holes) if (!h.open) h.cool = Math.hypot(h.x - P.x, h.y - P.y) < 0.6 ? CONT_INV : 0; }
-    for (const e of enemies) if (!e.dead && Math.hypot(e.x - P.x, e.y - P.y) < CONT_R) { e.stun = Math.max(e.stun || 0, CONT_STUN); e.fuseT = null; }
+    // (脱出チャレンジ: every oni on the map dazed, not only those near)
+    for (const e of enemies) if (!e.dead && (practice || Math.hypot(e.x - P.x, e.y - P.y) < CONT_R)) { e.stun = Math.max(e.stun || 0, CONT_STUN); e.fuseT = null; }
+    bgmResume = bgmLast;   // (the music on from where it stopped at the catch, not from its start)
     shake = 0; flash = 0.4; state = 'play';
     tone(880, 0.1, 'triangle', 0.05); setTimeout(() => tone(1320, 0.16, 'triangle', 0.05), 90);
   }
@@ -12088,7 +12090,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     out.connect(ac.destination);
     const nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), ch = nb.getChannelData(0);
     for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
-    bgm = { out, nb, song, step: 0, next: now + 0.1 };
+    const from = bgmResume && bgmResume.song === song ? bgmResume.step : 0; bgmResume = null;
+    bgm = { out, nb, song, step: from, next: now + 0.1 };
     if (song.setup) song.setup(bgm);
     bgm.timer = setInterval(bgmTick, 25);
   }
@@ -12119,10 +12122,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (const b of [bgmLayer, bgm]) if (b) { clearInterval(b.timer); const now = ac.currentTime; b.out.gain.cancelScheduledValues(now); b.out.gain.setValueAtTime(0, now); setTimeout(() => b.out.disconnect(), 100); }
     bgmLayer = null; bgm = null;
   }
+  let bgmLast = null, bgmResume = null;   // (the song stopped last and where; a コンティニュー picks it up from there)
   function bgmStop() {
     if (bgmLayer) { bgmFade(bgmLayer); bgmLayer = null; }
     if (!bgm) return;
-    const b = bgm; bgm = null;
+    const b = bgm; bgm = null; bgmLast = { song: b.song, step: b.step };
     bgmFade(b);
   }
   function bgmTick() {
