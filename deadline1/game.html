@@ -6145,52 +6145,61 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const nl = want > shadeLen ? Math.min(want, shadeLen + dt * (SHADE_LONG - SHADE_SHORT) / SHADE_GROW_T) : want;
     if (want < shadeLen || Math.floor(nl / 0.02) !== Math.floor(shadeLen / 0.02) || nl === want) { shadeLen = nl; renderMapCache(); } else shadeLen = nl;
   }
-  // the second half of a map's time, as 廃都's evening: over SHADE_GROW_T s the light changes, no more bits on the map.
-  // 海底 sinks deeper (the blue darker, slow light ripples on the streets from the surface far above); 地底's magma
-  // rises (the blocks' edges glowing orange and pulsing, the air hotter); 電脳 goes on alert (the neon reddening, a
-  // block's edges flickering now and then). Back as it was on the next map
+  // the second half of a map's time: 海底 dives (the blue deeper over SHADE_GROW_T s, a rush of bubbles up both sides);
+  // 地底 quakes (a first tremor, the big shake) and sparks fall from the top, the map deep red where they have passed;
+  // 電脳's rippling rings start (none before). Back as it was on the next map
   const lateK = () => { const T = rp ? rp.time : t, m = layerMid(); return clamp((T - m) / SHADE_GROW_T, 0, 1); };
-  let lateEdges = null;
-  function lateEdgeList() {   // (every block side facing a street, as segments; built again when the map changes)
-    if (lateEdges && lateEdges.grid === grid && lateEdges.n === mapDrawN) return lateEdges;
-    const segs = [], blocks = new Map(), comp = new Int32Array(COLS * ROWS).fill(-1); let nc = 0;
-    for (let i = 0; i < COLS * ROWS; i++) { if (grid[i] !== 1 || comp[i] >= 0) continue;   // (each building: its tiles joined side by side)
-      const q = [i]; comp[i] = nc; while (q.length) { const j = q.pop(), x = j % COLS, y = (j - x) / COLS;
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= COLS || Y >= ROWS) continue; const m = idx(X, Y); if (grid[m] === 1 && comp[m] < 0) { comp[m] = nc; q.push(m); } } }
-      nc++; }
-    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { if (grid[idx(x, y)] !== 1) continue;
-      for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (walk(x + dx, y + dy)) {
-        const sg = dx ? [x + (dx > 0 ? 1 : 0), y, x + (dx > 0 ? 1 : 0), y + 1] : [x, y + (dy > 0 ? 1 : 0), x + 1, y + (dy > 0 ? 1 : 0)];
-        segs.push(sg); const k = comp[idx(x, y)]; if (!blocks.has(k)) blocks.set(k, []); blocks.get(k).push(sg); } }
-    return (lateEdges = { grid, n: mapDrawN, segs, groups: [...blocks.values()] });
+  // (the moment the second half comes, once a map: 地底's quake and its curtain of falling sparks, 海底's dive)
+  let lateEv = null, lateBits = [], lateLast = 0;
+  const LATE_QUAKE0 = 2, LATE_QUAKE1 = 2, LATE_SWEEP = 6, LATE_DIVE = 4;   // (s: the first tremor, the big one; the sparks' fall down the map; 海底's bubbles)
+  function lateBubbleSnd() {   // (ボコボコ: a run of bubbles, rising blips)
+    if (!ac || muted) return;
+    for (let i = 0; i < 26; i++) setTimeout(() => { const f = 220 + Math.random() * 380; tone(f, 0.07 + Math.random() * 0.06, 'sine', 0.05, f * (2.2 + Math.random())); }, i * 110 + Math.random() * 90);
   }
+  function lateQuakeSnd(big) { if (!ac || muted) return; tone(big ? 46 : 58, big ? 1.6 : 1.4, 'sawtooth', big ? 0.09 : 0.04, big ? 30 : 44); noise(big ? 1.4 : 1.2, big ? 0.12 : 0.05); }
   function drawLateLook(now) {
-    const lk = rkLook(); if (lk !== 'blue' && lk !== 'red' && lk !== 'mag') return;
-    const k = lateK(); if (k <= 0) return;
+    const lk = rkLook(); if (lk !== 'blue' && lk !== 'red') return;
+    const T = rp ? rp.time : t, m = layerMid(), u = T - m, k = lateK(), run = state === 'play' && !rp;
+    const dt = run ? Math.max(0, Math.min(0.05, now - lateLast)) : 0; lateLast = now;
+    if (!lateEv || lateEv.at !== m || lateEv.lk !== lk) { lateEv = { at: m, lk, q0: false, q1: false, dive: false }; lateBits = []; }
+    if (u < 0) return;
     ctx.save();
     if (lk === 'blue') {
       ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(20,70,200,${0.4 * k})`; ctx.fillRect(0, 0, COLS, ROWS);
       ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(0,14,48,${0.24 * k})`; ctx.fillRect(0, 0, COLS, ROWS);
-      ctx.globalCompositeOperation = 'lighter';   // (the ripples: soft light patches drifting slowly, faint)
-      for (let i = 0; i < 9; i++) { const x = COLS * (0.5 + 0.45 * Math.sin(now * 0.11 + i * 2.1)), y = ROWS * (0.5 + 0.45 * Math.sin(now * 0.08 + i * 1.3 + 1)), r = 2.2 + 0.8 * Math.sin(now * 0.6 + i);
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(120,200,255,${0.07 * k})`); g.addColorStop(1, 'rgba(120,200,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
-    } else if (lk === 'red') {
-      ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(255,90,20,${0.3 * k})`; ctx.fillRect(0, 0, COLS, ROWS);
-      ctx.globalCompositeOperation = 'lighter';
-      const pulse = 0.65 + 0.35 * Math.sin(now * 2.4), E = lateEdgeList();
-      ctx.lineCap = 'round';
-      for (const [w, a] of [[0.34, 0.12], [0.1, 0.5]]) {   // (a wide faint glow, then the hot line)
-        ctx.lineWidth = w; ctx.strokeStyle = `rgba(255,${a > 0.3 ? 150 : 90},30,${a * k * pulse})`; ctx.beginPath();
-        for (const [x0, y0, x1, y1] of E.segs) { ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); } ctx.stroke(); }
+      // the dive: a rush of bubbles up both sides of the map, with their ボコボコ, as if sinking past them
+      if (run && !lateEv.dive && u < LATE_DIVE) { lateEv.dive = true; lateBubbleSnd(); }
+      if (run && u < LATE_DIVE) for (let n = 0, N = Math.round(dt * 70); n < N; n++) {
+        const left = Math.random() < 0.5, x = left ? Math.random() * 1.6 : COLS - Math.random() * 1.6;
+        lateBits.push({ x, y: ROWS + 0.3, vy: -(4 + Math.random() * 5), r: 0.05 + Math.random() * 0.16, ph: Math.random() * 6, a: 1 });
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      for (const b of lateBits) { b.y += b.vy * dt; b.ph += dt * 6;
+        const x = b.x + Math.sin(b.ph) * 0.12; ctx.strokeStyle = 'rgba(200,240,255,0.75)'; ctx.lineWidth = 0.025; ctx.beginPath(); ctx.arc(x, b.y, b.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = 'rgba(150,215,255,0.18)'; ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(x - b.r * 0.45, b.y - b.r * 0.5, b.r * 0.3, b.r * 0.3); }
+      lateBits = lateBits.filter(b => b.y > -0.5);
     } else {
-      ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(255,30,60,${0.42 * k})`; ctx.fillRect(0, 0, COLS, ROWS);
-      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(255,0,40,${0.06 * k})`; ctx.fillRect(0, 0, COLS, ROWS);
-      // (now and then one block's edges flicker red: about every 3 s, for a fifth of a second)
-      const E = lateEdgeList(), slot = Math.floor(now / 3), into = now - slot * 3;
-      if (k >= 1 && E.groups.length && into < 0.2 && Math.floor(into * 30) % 2 === 0) {
-        const grp = E.groups[Math.floor(hsh(slot * 7 + 3) * E.groups.length)];
-        ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = 0.09; ctx.strokeStyle = 'rgba(255,60,80,0.85)'; ctx.beginPath();
-        for (const [x0, y0, x1, y1] of grp) { ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); } ctx.stroke(); }
+      // the quake: a small first tremor, then the big shake (the phone's 振動 setting off: no shake, the sound only)
+      if (run && !lateEv.q0) { lateEv.q0 = true; lateQuakeSnd(false); }
+      if (run && !lateEv.q1 && u >= LATE_QUAKE0) { lateEv.q1 = true; lateQuakeSnd(true); }
+      if (run && !reduceMotion) { if (u < LATE_QUAKE0) shake = Math.max(shake, 0.09 + 0.05 * (u / LATE_QUAKE0)); else if (u < LATE_QUAKE0 + LATE_QUAKE1) shake = Math.max(shake, 0.55 * (1 - 0.5 * (u - LATE_QUAKE0) / LATE_QUAKE1)); }
+      // then sparks falling from the top down the map; wherever they have passed, the map deep red
+      const s0 = LATE_QUAKE0 + 0.3, fy = (u - s0) / LATE_SWEEP * (ROWS + 2) - 1;
+      if (fy > -1) {
+        const yy = Math.min(ROWS, fy);
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, COLS, Math.max(0, yy)); ctx.clip();
+        ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = 'rgba(210,20,10,0.55)'; ctx.fillRect(0, 0, COLS, ROWS);
+        ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(110,0,0,0.2)'; ctx.fillRect(0, 0, COLS, ROWS);
+        ctx.restore();
+        if (fy < ROWS + 0.5) {   // (the front: a hot glow along it, and the sparks raining off it)
+          const g = ctx.createLinearGradient(0, fy - 0.8, 0, fy + 0.2); g.addColorStop(0, 'rgba(255,80,20,0)'); g.addColorStop(0.8, 'rgba(255,120,30,0.35)'); g.addColorStop(1, 'rgba(255,200,90,0)');
+          ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(0, fy - 0.8, COLS, 1);
+          if (run) for (let n = 0, N = Math.round(dt * 90); n < N; n++) lateBits.push({ x: Math.random() * COLS, y: fy - 0.2, vx: (Math.random() - 0.5) * 0.8, vy: 3 + Math.random() * 4, a: 0.6 + Math.random() * 0.5, c: ['#ff4a1a', '#ffb02e', '#fff0c0'][n % 3] });
+        }
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      for (const b of lateBits) { b.x += b.vx * dt; b.y += b.vy * dt; b.a -= dt * 1.1; ctx.globalAlpha = Math.max(0, Math.min(1, b.a)); ctx.fillStyle = b.c; ctx.fillRect(b.x - 0.035, b.y - 0.07, 0.07, 0.14); }
+      ctx.globalAlpha = 1; lateBits = lateBits.filter(b => b.a > 0 && b.y < ROWS + 1);
     }
     ctx.restore();
   }
@@ -6259,7 +6268,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // 海底 (the first-design blue): little bubbles out of the blocks now and then — a few at a time off a block's street
   // side, rising slowly with a wobble, staying a while, then popping (a ring and a few droplets)
   let bubSrc = null, bubLast = 0, bubNext = 0, bubs = [], bubPops = [];
-  // 転移: rings of the space rippling, rising here and there over the map (more and bigger from the second lap, and in 脱出チャレンジ
+  // 転移: rings of the space rippling, rising here and there over the map from half its time on (more and bigger from the second lap, and in 脱出チャレンジ
   // from 1:30); and wherever a 瞬間移動の鬼 jumps, on any map, a ripple where it left and where it landed
   let ripMap = null, ripAt = [0, 0], rips = [], ripNext = 0, ripLast = 0, ripGrid = null, ripHop = -1;
   const addRip = (x, y, R, life, w = 1) => rips.push({ x, y, R, life, w, age: 0 });
@@ -6267,7 +6276,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (ripGrid !== grid || ripHop !== hopN) { ripGrid = grid; ripHop = hopN; rips = rips.filter(q => q.oni && q.age < 0.05); ripNext = now + 0.4; }
     const run = state === 'play', dt = run ? Math.max(0, Math.min(0.05, now - ripLast)) : 0; ripLast = now;
     if (!run) ripNext = Math.max(ripNext, now + 0.2);
-    if (run && rkLook() === 'mag' && now >= ripNext) {
+    if (run && rkLook() === 'mag' && now >= ripNext && (hopN >= RK_LAYERS || t >= layerMid())) {   // (from half the map's time on: none before)
       const late = hopN >= RK_LAYERS || (prOn() && t >= PR_LATE);
       ripNext = now + (late ? 0.25 + Math.random() * 0.45 : 0.6 + Math.random() * 1.0);
       for (let k = 0; k < 12; k++) { const x = Math.floor(Math.random() * COLS), y = Math.floor(Math.random() * ROWS);
@@ -11341,7 +11350,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(255,95,40,${0.42 * k})`; ctx.fillRect(0, 0, COLS, ROWS);   // (redder than it was: a deep evening red)
       ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(255,70,40,${0.075 * k})`; ctx.fillRect(0, 0, COLS, ROWS); ctx.restore();
     }
-    drawLateLook(now);   // (海底, 地底, 電脳: the second half's change of light)
+    drawLateLook(now);   // (海底, 地底: the second half's change)
     if (rkLook() === 'blue') drawBubbles(now);
     if (rkLook() === 'mag0') drawSpace(now);   // (宇宙: the stars drifting by)   // (海底: bubbles out of the blocks now and then)
       // (第4層: little fire-coloured bursts off the blocks now and then)
