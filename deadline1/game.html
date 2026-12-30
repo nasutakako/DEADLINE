@@ -6145,6 +6145,55 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const nl = want > shadeLen ? Math.min(want, shadeLen + dt * (SHADE_LONG - SHADE_SHORT) / SHADE_GROW_T) : want;
     if (want < shadeLen || Math.floor(nl / 0.02) !== Math.floor(shadeLen / 0.02) || nl === want) { shadeLen = nl; renderMapCache(); } else shadeLen = nl;
   }
+  // the second half of a map's time, as 廃都's evening: over SHADE_GROW_T s the light changes, no more bits on the map.
+  // 海底 sinks deeper (the blue darker, slow light ripples on the streets from the surface far above); 地底's magma
+  // rises (the blocks' edges glowing orange and pulsing, the air hotter); 電脳 goes on alert (the neon reddening, a
+  // block's edges flickering now and then). Back as it was on the next map
+  const lateK = () => { const T = rp ? rp.time : t, m = layerMid(); return clamp((T - m) / SHADE_GROW_T, 0, 1); };
+  let lateEdges = null;
+  function lateEdgeList() {   // (every block side facing a street, as segments; built again when the map changes)
+    if (lateEdges && lateEdges.grid === grid && lateEdges.n === mapDrawN) return lateEdges;
+    const segs = [], blocks = new Map(), comp = new Int32Array(COLS * ROWS).fill(-1); let nc = 0;
+    for (let i = 0; i < COLS * ROWS; i++) { if (grid[i] !== 1 || comp[i] >= 0) continue;   // (each building: its tiles joined side by side)
+      const q = [i]; comp[i] = nc; while (q.length) { const j = q.pop(), x = j % COLS, y = (j - x) / COLS;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= COLS || Y >= ROWS) continue; const m = idx(X, Y); if (grid[m] === 1 && comp[m] < 0) { comp[m] = nc; q.push(m); } } }
+      nc++; }
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { if (grid[idx(x, y)] !== 1) continue;
+      for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (walk(x + dx, y + dy)) {
+        const sg = dx ? [x + (dx > 0 ? 1 : 0), y, x + (dx > 0 ? 1 : 0), y + 1] : [x, y + (dy > 0 ? 1 : 0), x + 1, y + (dy > 0 ? 1 : 0)];
+        segs.push(sg); const k = comp[idx(x, y)]; if (!blocks.has(k)) blocks.set(k, []); blocks.get(k).push(sg); } }
+    return (lateEdges = { grid, n: mapDrawN, segs, groups: [...blocks.values()] });
+  }
+  function drawLateLook(now) {
+    const lk = rkLook(); if (lk !== 'blue' && lk !== 'red' && lk !== 'mag') return;
+    const k = lateK(); if (k <= 0) return;
+    ctx.save();
+    if (lk === 'blue') {
+      ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(20,70,200,${0.4 * k})`; ctx.fillRect(0, 0, COLS, ROWS);
+      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(0,14,48,${0.24 * k})`; ctx.fillRect(0, 0, COLS, ROWS);
+      ctx.globalCompositeOperation = 'lighter';   // (the ripples: soft light patches drifting slowly, faint)
+      for (let i = 0; i < 9; i++) { const x = COLS * (0.5 + 0.45 * Math.sin(now * 0.11 + i * 2.1)), y = ROWS * (0.5 + 0.45 * Math.sin(now * 0.08 + i * 1.3 + 1)), r = 2.2 + 0.8 * Math.sin(now * 0.6 + i);
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(120,200,255,${0.07 * k})`); g.addColorStop(1, 'rgba(120,200,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+    } else if (lk === 'red') {
+      ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(255,90,20,${0.3 * k})`; ctx.fillRect(0, 0, COLS, ROWS);
+      ctx.globalCompositeOperation = 'lighter';
+      const pulse = 0.65 + 0.35 * Math.sin(now * 2.4), E = lateEdgeList();
+      ctx.lineCap = 'round';
+      for (const [w, a] of [[0.34, 0.12], [0.1, 0.5]]) {   // (a wide faint glow, then the hot line)
+        ctx.lineWidth = w; ctx.strokeStyle = `rgba(255,${a > 0.3 ? 150 : 90},30,${a * k * pulse})`; ctx.beginPath();
+        for (const [x0, y0, x1, y1] of E.segs) { ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); } ctx.stroke(); }
+    } else {
+      ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(255,30,60,${0.42 * k})`; ctx.fillRect(0, 0, COLS, ROWS);
+      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(255,0,40,${0.06 * k})`; ctx.fillRect(0, 0, COLS, ROWS);
+      // (now and then one block's edges flicker red: about every 3 s, for a fifth of a second)
+      const E = lateEdgeList(), slot = Math.floor(now / 3), into = now - slot * 3;
+      if (k >= 1 && E.groups.length && into < 0.2 && Math.floor(into * 30) % 2 === 0) {
+        const grp = E.groups[Math.floor(hsh(slot * 7 + 3) * E.groups.length)];
+        ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = 0.09; ctx.strokeStyle = 'rgba(255,60,80,0.85)'; ctx.beginPath();
+        for (const [x0, y0, x1, y1] of grp) { ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); } ctx.stroke(); }
+    }
+    ctx.restore();
+  }
   // 宇宙: flying on into the depth, seen in the streets as through windows (the blocks clip it): the specks on the streets
   // coming at us out of the depth, small and faint far off, bigger and brighter as they near and pass; the course winding
   // and rolling a little so the depth's middle wanders. From half the map's time it speeds up and the near specks draw out
@@ -11290,6 +11339,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(255,95,40,${0.42 * k})`; ctx.fillRect(0, 0, COLS, ROWS);   // (redder than it was: a deep evening red)
       ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(255,70,40,${0.075 * k})`; ctx.fillRect(0, 0, COLS, ROWS); ctx.restore();
     }
+    drawLateLook(now);   // (海底, 地底, 電脳: the second half's change of light)
     if (rkLook() === 'blue') drawBubbles(now);
     if (rkLook() === 'mag0') drawSpace(now);   // (宇宙: the stars drifting by)   // (海底: bubbles out of the blocks now and then)
       // (第4層: little fire-coloured bursts off the blocks now and then)
