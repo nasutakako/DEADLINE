@@ -7317,7 +7317,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     out(P); for (const w of items) out(w); for (const w of mines) out(w); for (const w of decoys) out(w);
     P.ambT = null; P.trail = []; P.warpAway = null;   // (no time without being caught: every oni is gone anyway)
     // (the dark before it was a blackout too: as each blackout ends, one launcher drops in the street of the new town)
-    { const r = randomRoad(4, false, false, true); items.push({ x: r.x, y: r.y, born: t, rk: true, ex: true }); setTimeout(dropChime, 300); }
+    { const r = itemRoad(); items.push({ x: r.x, y: r.y, born: t, rk: true, ex: true }); setTimeout(dropChime, 300); }
     // and a barrier, the glass once broken: put on, or into the items if one is on already (none if both are full)
     if (!P.barrier) P.barrier = true; else if (!bag.includes('barrier')) bag.push('barrier');
     flow(Math.floor(P.x), Math.floor(P.y));
@@ -7773,6 +7773,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // a street tile running one way only (not a crossing, a corner, a dead end or a plaza): where a dropped bomb box or
   // launcher lies, so in a blackout it shows a straight way through
   const straightRoad = i => { const x = i % COLS, y = (i / COLS) | 0, h = walk(x - 1, y) && walk(x + 1, y), v = walk(x, y - 1) && walk(x, y + 1); return h !== v && (h ? !walk(x, y - 1) && !walk(x, y + 1) : !walk(x - 1, y) && !walk(x + 1, y)); };
+  // (an item on the street and an oni's ! never on top of each other: each kept PICK_CLEAR tiles off the other)
+  const PICK_CLEAR = 1.5, nearItem = p => items.some(it => Math.hypot(it.x - p.x, it.y - p.y) < PICK_CLEAR), nearWarn = p => pending.some(q => Math.hypot(q.x - p.x, q.y - p.y) < PICK_CLEAR);
+  const itemRoad = () => { let p = randomRoad(4, false, false, true); for (let k = 0; k < 40 && (nearWarn(p) || nearItem(p)); k++) p = randomRoad(k < 30 ? 4 : 2, false, false, k < 20); return p; };
   function randomRoad(minDist, inner = false, lean = false, straight = false) {
     flow(Math.floor(P.x), Math.floor(P.y));
     let maxD = 0;
@@ -7798,7 +7801,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const liteIntro = () => stLite() && stageN === 1 && (townBase || mapSkin) === 'd1' && !tut && (P ? (P.introN || 0) : 0) < LITE_INTRO.length;
   function queueSpawn(wave = waveSeq) {
     // (never on a warp point, where the "!" and the warp sat one over the other, and never in a pit's mouth)
-    const onThing = p => warps.some(w => Math.hypot(w.x - p.x, w.y - p.y) < 1.2) || holes.some(h => Math.hypot(h.x - p.x, h.y - p.y) < 0.8);
+    const onThing = p => warps.some(w => Math.hypot(w.x - p.x, w.y - p.y) < 1.2) || holes.some(h => Math.hypot(h.x - p.x, h.y - p.y) < 0.8) || nearItem(p);
     let p = randomRoad(10, true, true);
     for (let k = 0; k < 40 && (pending.some(q => Math.hypot(q.x - p.x, q.y - p.y) < 1.5) || onThing(p)); k++) p = randomRoad(10, true, k < 30);
     for (let k = 0; k < 200 && onThing(p); k++) p = randomRoad(k < 100 ? 4 : 0);   // (still on one: anywhere else, but never there)
@@ -7850,7 +7853,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let bomberWave = false;
   function bomberPack(n) {
     const c = farRoad(), edge = i => { const x = i % COLS, y = (i / COLS) | 0; return x < 1 || y < 1 || x > COLS - 2 || y > ROWS - 2; };
-    const onThing = q => warps.some(w => Math.hypot(w.x - q.x, w.y - q.y) < 1.2) || holes.some(h => Math.hypot(h.x - q.x, h.y - q.y) < 0.8);
+    const onThing = q => warps.some(w => Math.hypot(w.x - q.x, w.y - q.y) < 1.2) || holes.some(h => Math.hypot(h.x - q.x, h.y - q.y) < 0.8) || nearItem(q);
     const cand = [];
     for (let i = 0; i < COLS * ROWS; i++) { if (grid[i] === 1 || goalT[i] || edge(i)) continue; const q = { x: i % COLS + 0.5, y: ((i / COLS) | 0) + 0.5 }; if (onThing(q) || pending.some(o => Math.hypot(o.x - q.x, o.y - q.y) < 0.9) || Math.hypot(q.x - P.x, q.y - P.y) < 5) continue; cand.push(q); }
     cand.sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y));
@@ -8214,10 +8217,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (P.nextRk == null) P.nextRk = rkGap();
     if (!tut && t >= P.nextRk && !items.some(it => it.rk && !it.ex)) {
       P.nextRk = t + rkGap();
-      { const p = randomRoad(4, false, false, true); items.push({ x: p.x, y: p.y, born: t, rk: true }); if (!tut) dropChime(); }
+      { const p = itemRoad(); items.push({ x: p.x, y: p.y, born: t, rk: true }); if (!tut) dropChime(); }
     }
     if (t >= nextItem) {
-      if (!items.some(it => !it.rk)) { const p = randomRoad(4, false, false, true); items.push({ x: p.x, y: p.y, born: t }); if (!tut) dropChime(); }
+      if (!items.some(it => !it.rk)) { const p = itemRoad(); items.push({ x: p.x, y: p.y, born: t }); if (!tut) dropChime(); }
       nextItem = t + ITEM_EVERY;
     }
 
