@@ -14908,7 +14908,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   async function repPack(r, len) {
     let fr = r.fr, hz = REC_HZ;
     for (let k = 0; k < 4; k++) {
-      const head = JSON.stringify({ v: 1, oa: r.oa, oe: r.oe, rs: r.rs, skin: r.skin, n: r.n || 3, g: r.g || 1, cols: r.cols, rows: r.rows, seed: r.seed, tp: !!r.tp, hz, fx: r.fx, eq: r.eq, len, ev: r.ev || [] });
+      const head = JSON.stringify({ v: 1, oa: r.oa, oe: r.oe, rs: r.rs, skin: r.skin, n: r.n || 3, g: r.g || 1, cols: r.cols, rows: r.rows, seed: r.seed, tp: !!r.tp, rk: r.rk || '', hz, fx: r.fx, eq: r.eq, len, ev: r.ev || [] });   // (rk: the rank race's first map)
       const raw = head + '\n' + fr.join(';');
       let out = 'p:' + raw;
       try {
@@ -14951,7 +14951,16 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     shake = 0; flash = 0; danger = 0; exitOpen = false; keyPos = null; stageKillStart = 0;
     seals = (h.ev || []).filter(e => e[1] === 's').map(e => ({ at: +e[2], tiles: String(e[3]).split(',').filter(v => v !== '').map(Number), on: false }));
     carves = (h.ev || []).filter(e => e[1] === 'c').map(e => ({ at: +e[2], tiles: String(e[3]).split(',').filter(v => v !== '').map(Number), on: false }));
-    swaps = (h.ev || []).filter(e => e[1] === 'm').map(e => ({ at: +e[2], seed: +e[3] >>> 0, skin: e[4] || '', n: +e[5] || 0, look: e[6] || '', base: e[7] || '' })); repTown = 0; repHead = h; town = null;
+    swaps = (h.ev || []).filter(e => e[1] === 'm').map(e => ({ at: +e[2], seed: +e[3] >>> 0, skin: e[4] || '', n: +e[5] || 0, look: e[6] || '', base: e[7] || '' })); repTown = -1; repHead = h; town = null;   // (-1: the first map's look set on the first frame too)
+    // (a rank race saved before its first map was kept in the notes: worked out from the maps it went on to (the one of the
+    // four not among the next three), else from the oni of its own seen on it; not known: shown as before)
+    if (!h.rk && swaps.some(q => q.look.startsWith('hop:rk_'))) {
+      const hops = swaps.filter(q => q.look.startsWith('hop:rk_')), seen = hops.map(q => q.look.slice(7)).slice(0, 3), left = RK_ORDER.filter(c => c !== 'mag0' && !seen.includes(c));
+      let lk = left.length === 1 ? left[0] : null;
+      if (!lk) { const end = hops[0].at, fl = data.fr.filter((f, i) => i / h.hz < end).reduce((a, f) => { for (const e of f.e) a |= e[3]; return a; }, 0);
+        lk = fl & 256 ? 'mag' : fl & 128 ? 'blue' : fl & 16 ? 'black' : null; if (lk && !left.includes(lk)) lk = null; }
+      if (lk) h.rk = 'rk_' + lk;
+    }
     { const g = (h.ev || []).find(e => e[1] === 'g'); shift = g ? { at: g[0] / 100, block: String(g[2]).split(',').filter(v => v !== '').map(Number), open: String(g[3]).split(',').filter(v => v !== '').map(Number), on: false } : null; }
     state = 'replay';
     rp.map = MAP_NAMES[h.skin] ? MAP_NAMES[h.skin][(h.n || 3) - 1] : '';
