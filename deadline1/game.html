@@ -4812,7 +4812,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     document.body.classList.toggle('fullmap', tiltWant());   // (before measuring: the map's room is the whole screen then)
     const r = stage.getBoundingClientRect();
     W = r.width; H = r.height;
-    const tl = tiltWant(); TILT.on = tl;
+    const tl = tiltWant(); TILT.on = tl; TILT.pk = document.body.classList.contains('picking');
     T = Math.min(W / COLS, H / ROWS);
     if (tl) T = Math.min(W / COLS, (H - 8) / (ROWS * tiltFit()));   // (leaning away the map shows shorter: it is drawn taller to fill the same height)
     if (tl && fullOver()) { const wd = q => { const e = document.querySelector(q); return e ? e.offsetWidth : 0; }, half = Math.max(...FULL_L.map(q => wd(q) * (1 - FULL_OV[-1])), ...FULL_R.map(q => wd(q) * (1 - FULL_OV[1])), 80) + 6 + mapFrame(); T = Math.min(T, (W - 2 * half) / COLS); }   // (the map under the whole screen: as wide as leaves the bottom ones room, the stick and the buttons just clear of it)
@@ -6188,7 +6188,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // the quake: a small first tremor, then the big shake (the phone's 振動 setting off: no shake, the sound only)
       if (run && !lateEv.q0) { lateEv.q0 = true; lateQuakeSnd(false); }
       if (run && !lateEv.q1 && u >= LATE_QUAKE0) { lateEv.q1 = true; lateQuakeSnd(true); }
-      if (run && !reduceMotion) { if (u < LATE_QUAKE0) shake = Math.max(shake, 0.09 + 0.05 * (u / LATE_QUAKE0)); else if (u < LATE_QUAKE0 + LATE_QUAKE1) shake = Math.max(shake, 0.55 * (1 - 0.5 * (u - LATE_QUAKE0) / LATE_QUAKE1)); }
+      if (run && !reduceMotion) { if (u < LATE_QUAKE0) shake = Math.max(shake, 0.3 + 0.15 * (u / LATE_QUAKE0)); else if (u < LATE_QUAKE0 + LATE_QUAKE1) shake = Math.max(shake, 1.5 * (1 - 0.5 * (u - LATE_QUAKE0) / LATE_QUAKE1)); }
       // then the erupted magma rains down the map from the top; wherever it has come down, the map deep red
       const s0 = LATE_QUAKE0 + 0.3, fy = (u - s0) / LATE_SWEEP * (ROWS + 2) - 1;
       if (fy > -1) {
@@ -6305,7 +6305,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (!run) ripNext = Math.max(ripNext, now + 0.2);
     if (run && rkLook() === 'mag' && now >= ripNext && (hopN >= RK_LAYERS || t >= layerMid())) {   // (from half the map's time on: none before)
       const late = hopN >= RK_LAYERS || (prOn() && t >= PR_LATE);
-      ripNext = now + (late ? 0.25 + Math.random() * 0.45 : 0.6 + Math.random() * 1.0);
+      // (more and more as the second half goes on: one every ~1.7 s at half time, every ~0.45 s by the map's end)
+      const m = layerMid(), from = hopT >= 0 ? hopT : 0, g = clamp((t - m) / Math.max(20, m - from), 0, 1);
+      ripNext = now + (late ? 0.25 + Math.random() * 0.45 : (1.2 - 0.9 * g) + Math.random() * (1.0 - 0.7 * g));
       for (let k = 0; k < 12; k++) { const x = Math.floor(Math.random() * COLS), y = Math.floor(Math.random() * ROWS);
         if (walk(x, y)) { addRip(x + 0.2 + Math.random() * 0.6, y + 0.2 + Math.random() * 0.6, (late ? 1.2 : 0.8) + Math.random() * (late ? 1.4 : 0.9), 1.4 + Math.random() * 0.8, late ? 1.2 : 0.85); break; } }
     }
@@ -11355,7 +11357,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const playLook = () => !document.body.classList.contains('ontitle') && !document.body.classList.contains('picking') && !document.body.classList.contains('replaying');
   function draw() { PX.begin(); try { draw0(); } finally { PX.end(); } }
   function draw0() {
-    if (tiltWant() !== TILT.on) resize();   // (into a run or out of one: the map leans, or lies flat again)
+    if (document.body.classList.contains('picking') && $('startPickScreen').hidden && $('briefScreen').hidden) document.body.classList.remove('picking');   // (a stand-by screen gone but its look left on: off)
+    if (tiltWant() !== TILT.on || TILT.pk !== document.body.classList.contains('picking')) resize();   // (into a run or out of one: the map leans, or lies flat again)
     hudLean();   // (the panels with it, when they have moved)
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     // the title (and its side screens): no map and no chase behind it, only the page's blue
