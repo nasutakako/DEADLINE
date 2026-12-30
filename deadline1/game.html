@@ -8037,8 +8037,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const exitPace = () => stageN <= 3 && exitOpen && !rankRun && !special && !tut && P && P.exitLv != null;
   const enemySpeed = () => !tut && rankPace() && swapSlow() ? waveSpd(1) : !tut && rankPace() ? waveSpd(level || 1) : exitPace() ? waveSpd(Math.min(WAVE_MAXLV, P.exitLv + (P.exitWaves || 0))) : tut ? ENEMY_BASE + 0.55 : Math.min(enemyTop(), ENEMY_BASE + enemyStep() * (level - 1) + (Math.min(stageN, 2) - 1) * 0.55);
   // the runner's base speed rises with the oni once they would otherwise be faster
-  // (the rank race: the runner as fast as the oni from the start, as it is later on; not faster while they are slow)
-  const runnerSpeed = () => !tut && rankPace() && swapSlow() ? waveSpd(1) : !tut && rankRun && !special && stageN === 3 ? enemySpeed() : Math.max(PLAYER_SPEED, enemySpeed());
+  // (the rank race: the runner as fast as the oni, but never slower than RK_RUN_MIN while they are slow at the start)
+  const RK_RUN_MIN = 3.5;
+  const runnerSpeed = () => !tut && rankPace() && swapSlow() ? waveSpd(1) : !tut && rankRun && !special && stageN === 3 ? Math.max(RK_RUN_MIN, enemySpeed()) : Math.max(PLAYER_SPEED, enemySpeed());
 
   function readInput() {
     const fl = tutFeintLock(); if (fl) return fl;
