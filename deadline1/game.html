@@ -4250,7 +4250,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
 
   // ---------- settings (the gear on the title): kept on this device ----------
   const SET_KEY = REC_KEY + '-settings';
-  // ---------- vibration (the gear's 振動): the app's haptics, or the browser's vibrate where it has one (not iPhone Safari) ----------
+  // ---------- vibration (always on, no setting): the app's haptics, or the browser's vibrate where it has one (not iPhone Safari) ----------
   const haptics = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
   const canBuzz = () => !!haptics() || typeof navigator.vibrate === 'function';
   // caught: two heavy knocks; the barrier breaking: one firm; landing a jump and a launcher round hitting: one light
@@ -4267,13 +4267,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ['swap', '操作の左右交換', '移動スティックを右側に、ダッシュ・爆弾・アイテムのボタンを左側にする'],
     ['bgm', 'BGM', '音楽を流す'],
     ['se', '効果音', '爆発や足音などの効果音を鳴らす'],
-    // (one switch for both: the screen shaking and the phone buzzing)
-    ['vibe', '振動', '爆発や確保のときに画面を揺らし、端末も振動させる' + (canBuzz() ? '' : '(このブラウザでは端末は振動しません。アプリ版では振動します)')],
   ];
   const settings = (() => { let v = {}; try { v = JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (_) {} return Object.assign({ swap: false, shake: true, bgm: true, se: true, vibe: true, q: 'auto' }, v, v.q === 'dot' || v.q === 'lite' ? { q: 'std' } : {}); })();   // (画質 ドット and 軽量 are 標準 now: with no PixiJS light any more, 軽量 drew just as 標準 does)
   if ('sound' in settings) { if (settings.sound === false) settings.bgm = settings.se = false; delete settings.sound; }   // (the old one サウンド switch: off kept both off)
   delete settings.order;   // (the old order-only ボタン配置 is gone)
-  if (settings.shake === false) settings.vibe = false; delete settings.shake;   // (画面の揺れ is now part of 振動: one turned off keeps it off)
+  settings.vibe = true; delete settings.shake;   // (振動 is no longer a setting: the screen shakes and the phone buzzes always, one turned off before back on)
   const setSave = () => { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (_) {} };
   function applySettings() {
     document.body.classList.toggle('swap', !!settings.swap);
@@ -6185,7 +6183,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         ctx.fillStyle = 'rgba(150,215,255,0.18)'; ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(x - b.r * 0.45, b.y - b.r * 0.5, b.r * 0.3, b.r * 0.3); }
       lateBits = lateBits.filter(b => b.y > -0.5);
     } else {
-      // the quake: a small first tremor, then the big shake (the phone's 振動 setting off: no shake, the sound only)
+      // the quake: a small first tremor, then the big shake (the device's reduced motion: no shake, the sound only)
       if (run && !lateEv.q0) { lateEv.q0 = true; lateQuakeSnd(false); }
       if (run && !lateEv.q1 && u >= LATE_QUAKE0) { lateEv.q1 = true; lateQuakeSnd(true); }
       if (run && !reduceMotion) { if (u < LATE_QUAKE0) shake = Math.max(shake, 0.3 + 0.15 * (u / LATE_QUAKE0)); else if (u < LATE_QUAKE0 + LATE_QUAKE1) shake = Math.max(shake, 1.5 * (1 - 0.5 * (u - LATE_QUAKE0) / LATE_QUAKE1)); }
