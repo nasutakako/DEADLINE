@@ -1778,7 +1778,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   <div class="overlay" id="nameScreen" hidden>
     <div class="card">
       <h2 style="color: var(--lamp)">名前を登録</h2>
-      <p>ランクレースの逃走時間が世界ランキングに載る。ほかのプレイヤーと同じ名前は使えない。</p>
+      <p>ランクレースのクリアタイムが世界ランキングに載る。ほかのプレイヤーと同じ名前は使えない。</p>
       <input class="namein" id="nameIn" type="text" maxlength="10" autocomplete="off" spellcheck="false" placeholder="10文字まで" aria-label="プレイヤー名">
       <span class="nameerr" id="nameErr" role="status"></span>
       <div class="row"><button class="go" id="nameOk" type="button">登録</button><button class="ghost" id="nameCancel" type="button" hidden>やめる</button></div>
@@ -1929,7 +1929,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         <button class="pick" data-tut="first2" type="button"><b>基本2 鬼の種類</b><span><i>バリア鬼・</i><i>先回りの鬼・</i><i>黒い鬼</i></span></button>
         <button class="pick" data-tut="first3" type="button"><b>基本3 マップの仕掛け</b><span><i>加速装置・</i><i>落とし穴・</i><i>ワープ</i></span></button>
         <button class="pick" data-tut="first4" type="button"><b>基本4 マップ別の鬼</b><span><i>サーチライト鬼・</i><i>ワープ鬼・</i><i>影分身鬼・</i><i>自爆鬼</i></span></button>
-        <button class="pick" data-tut="rk_all" type="button"><b>ランクレース</b><span><i>逃走時間を競う・</i><i>出口と5マップ周回・</i><i>15秒以内</i></span></button>
+        <button class="pick" data-tut="rk_all" type="button"><b>ランクレース</b><span><i>タイムアタック・</i><i>鍵と出口・</i><i>宇宙でゴール</i></span></button>
       </div>
       <div class="row"><button class="ghost" id="tutBackBtn" type="button">チュートリアルを終わる</button></div>
     </div>
@@ -2199,6 +2199,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let repSeed = 0, rec = null, rp = null, repEq = null;
   // whether the map's first pit was moved for the stage 3 tutorial (kept with a replay, so it builds the same pits)
   let lastTutPit = false, repTutPit = null;
+  // ランクレース as a time attack: its weekly boards new ones (the week's number plus TA_OFF), kept as TA_BASE less the
+  // time, so the faster stands higher just as the longer escape did
+  const TA_OFF = 500000, TA_BASE = 86400, RKW = () => WEEK() + TA_OFF, isTA = k => /^wk\d+$/.test(k) && +k.slice(2) >= TA_OFF;
   const WEEK = () => Math.floor((Math.floor((Date.now() + 9 * 3600e3) / 86400e3) + 3) / 7);
   const weekSkin = (w = WEEK()) => MAP_CHOICE ? (w >= RK_ONE_WEEK ? 'd2' : ['d1', 'd2', 'd3', 'd4'][w % 4]) : 'd1';
   // (from week 2973 on the rank race is one race: マップ2's streets, in five colours, each colour bringing its own oni)
@@ -2216,7 +2219,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the all-time boards, one per map: at1-at4 the series' 3rd maps (as before), at1s1 / at1s2 … their 1st and 2nd
   const RK_ALL = 'at2';   // (ランクレース's 歴代 board: the old all-time board of マップ2's stage 3, unused till now)
   const ALL_SKINS = ['d1', 'd2', 'd3', 'd4'], allKey = (skin, n = 3) => 'at' + (ALL_SKINS.indexOf(skin) + 1) + (n === 3 ? '' : 's' + n);
-  const recKey = n => n === 4 && daily ? daily.key : n === 3 && special ? special.key : n === 3 && rankRun ? 'wk' + WEEK() : n === 3 && mapSkin === 'd2' ? 'n3' : n === 3 && mapSkin === 'd3' ? 'k3' : n === 3 && mapSkin === 'd4' ? 'b3' : n;
+  const recKey = n => n === 4 && daily ? daily.key : n === 3 && special ? special.key : n === 3 && rankRun ? 'wk' + RKW() : n === 3 && mapSkin === 'd2' ? 'n3' : n === 3 && mapSkin === 'd3' ? 'k3' : n === 3 && mapSkin === 'd4' ? 'b3' : n;
   const stageLabel = n => n === 4 && daily ? '生存課題 ' + daily.name : n === 3 && special ? 'スペシャル ' + special.name : n === 3 && rankRun ? 'ランクレース' : 'ステージ' + n;
   const DAILY_LABELS = DAILY.map(d => [d.key, '生存課題 ' + d.name]);
   // stage 2 opens once stage 1 is escaped, stage 3 once stage 2 is; the daily nights (生存課題) once stage 1 is
@@ -2373,10 +2376,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
     // the daily nights: one ranking each, the same record shape as stage 3's
     const boardDocs = {};
-    const bestOf = key => { if (key === RK_ALL) return Math.max(0, ...Object.keys(records.stages || {}).filter(k => /^wk\d+$/.test(k)).map(bestOf)); const r = stageBest(key); return r ? +(+r.time).toFixed(1) : 0; };   // (歴代: the best of all the weeks)
+    const bestOf = key => { if (key === RK_ALL) return Math.max(0, ...Object.keys(records.stages || {}).filter(k => /^wk\d+$/.test(k) && !isTA(k)).map(bestOf)); const r = stageBest(key); if (isTA(key)) return r && r.escaped ? +(TA_BASE - r.time).toFixed(1) : 0; return r ? +(+r.time).toFixed(1) : 0; };   // (a time attack's: only a clear, as TA_BASE less its time)   // (歴代: the best of all the weeks)
     async function syncDaily() {
       if (!db || !me || !me.name || !canWrite) return;
-      for (const d of [...DAILY, ...(MAP_CHOICE ? [{ key: 'n3', board: 'loop' }] : []), { key: 'wk' + WEEK(), board: 'wk' + WEEK() }, { key: RK_ALL, board: RK_ALL }, ...SPECIALS.filter(S => S.ranked)]) {
+      for (const d of [...DAILY, ...(MAP_CHOICE ? [{ key: 'n3', board: 'loop' }] : []), { key: 'wk' + RKW(), board: 'wk' + RKW() }, { key: RK_ALL, board: RK_ALL }, ...SPECIALS.filter(S => S.ranked)]) {
         const b = bestOf(d.key); if (!(b > 0)) continue;
         let cur = boardDocs[d.board];
         if (cur === undefined) { try { const s = await db.doc(d.board + '/' + uid).get(); cur = boardDocs[d.board] = s.exists ? s.data() : null; } catch (e) { continue; } }
@@ -2491,7 +2494,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (!delArm) { delArm = true; b.textContent = '本当に削除する(元には戻せません)'; b.classList.add('arm'); err.textContent = '名前と、すべてのランキングの記録が消えます。'; return; }
       b.disabled = true; err.textContent = '削除中…';
       try {
-        for (const bd of ['players', 'loop', 'daily1', 'daily2', 'daily3', 'wk' + WEEK(), 'at1', 'at2', 'at3', 'at4']) { try { await db.doc(bd + '/' + uid).delete(); } catch (e) {} }
+        for (const bd of ['players', 'loop', 'daily1', 'daily2', 'daily3', 'wk' + WEEK(), 'wk' + RKW(), 'at1', 'at2', 'at3', 'at4']) { try { await db.doc(bd + '/' + uid).delete(); } catch (e) {} }
         if (me && me.key) await db.doc('names/' + me.key).delete();
         me = null; for (const k in boardDocs) delete boardDocs[k];
         lsSet(NAME_LS, ''); lsSet(LATER_LS, '1');
@@ -2527,9 +2530,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
     // the developer's ranking names (their keys in names/): their records carry the 開発者 mark
     const DEV_KEYS = ['n6e61737574616b616b6f'];   // nasutakako
+    let rowTA = false;   // (the board shown is a time attack's: its times shown as such)
     function row(no, p, mine, rp) {
       const li = document.createElement('li'); li.className = [mine ? 'me' : '', no >= 1 && no <= 3 ? 'r' + no : ''].join(' ').trim();
-      for (const [c, v] of [['no', no + '位'], ['nm', p.name || '???'], ['tt', p.title || ''], ['tm', fmt(p.best)]]) { const s = document.createElement('span'); s.className = c; s.textContent = v; li.appendChild(s); }
+      for (const [c, v] of [['no', no + '位'], ['nm', p.name || '???'], ['tt', p.title || ''], ['tm', fmt(rowTA ? TA_BASE - p.best : p.best)]]) { const s = document.createElement('span'); s.className = c; s.textContent = v; li.appendChild(s); }
       // the weekly ranking's top 3: their run can be watched
       if (rp) { const lb = document.createElement('button'); lb.type = 'button'; lb.className = 'likebtn'; lb.textContent = '♡'; lb.setAttribute('aria-label', 'いいね'); li.appendChild(lb); likeWire(lb, rp.w, rp.id); }
       if (rp) { const b = document.createElement('button'); b.type = 'button'; b.className = 'rpbtn'; b.textContent = '▶ リプレイ'; b.addEventListener('click', () => { tap(); playReplay(rp.w, rp.id, p.best, p.name || '???', rp.board); }); li.appendChild(b); }
@@ -2541,7 +2545,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // the endless stage by its name alone (it needs no "ステージ3")
     const endless = () => STAGE_LABELS[2][1].replace(/^ステージ3 /, '');
     // this week's map (by its name) and the three survival nights
-    const boards = () => [['wk' + WEEK(), '今週 ' + MODE_NAME, '今週'], ['wk' + (WEEK() - 1), '先週 ' + MODE_NAME + '(最終結果)', '先週'], ...SPECIALS.filter(S => S.ranked).map(S => [S.board, 'スペシャル ' + S.name, S.name])];   // (ランクレース this week and last, and the specials)
+    const boards = () => [['wk' + RKW(), '今週 ' + MODE_NAME, '今週'], ['wk' + (RKW() - 1), '先週 ' + MODE_NAME + '(最終結果)', '先週'], ...SPECIALS.filter(S => S.ranked).map(S => [S.board, 'スペシャル ' + S.name, S.name])];   // (ランクレース this week and last, and the specials)
     const allBoards = () => [[RK_ALL, '歴代 ' + MODE_NAME, MODE_NAME]];   // (歴代: ランクレース's best of every week)
     const isAll = b => b === RK_ALL;
     function paintTabs(cur) {
@@ -2554,9 +2558,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       }
       for (const [id, , short] of boards()) tab(id, short, id === cur, () => openRank(id));
     }
-    async function openRank(board = 'wk' + WEEK()) {
+    async function openRank(board = 'wk' + RKW()) {
       const list = $('rankList'), mine = $('rankMe'), info = [...boards(), ...allBoards()].find(x => x[0] === board) || boards()[0];
-      paintTabs(board); $('rankLabel').textContent = `${info[1]} ・ 逃走時間 上位100`;
+      paintTabs(board); rowTA = isTA(board); $('rankLabel').textContent = `${info[1]} ・ ${rowTA ? 'タイム' : '逃走時間'} 上位100`;
       list.textContent = ''; mine.hidden = true;
       const msg = t => { list.textContent = ''; const s = document.createElement('span'); s.className = 'msg'; s.textContent = t; list.appendChild(s); };
       ui.title.hidden = true; $('rankScreen').hidden = false;
@@ -2612,14 +2616,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     async function weekRank() {
       if (!db || !me || !me.name) return 0;
       try {
-        const s = await db.doc('wk' + WEEK() + '/' + uid).get(), mine = s.exists ? s.data() : null;
+        const s = await db.doc('wk' + RKW() + '/' + uid).get(), mine = s.exists ? s.data() : null;
         if (!(mine && mine.best > 0)) return 0;
-        return (await db.collection('wk' + WEEK()).where('best', '>', mine.best).limit(1000).get()).size + 1;
+        return (await db.collection('wk' + RKW()).where('best', '>', mine.best).limit(1000).get()).size + 1;
       } catch (e) { return 0; }
     }
     // this week's place and how far the one just above is ahead (seconds; 0 at the top). null: not on the board
     // (any board: this week's by default, or a special's)
-    async function weekGap(board = 'wk' + WEEK()) {
+    async function weekGap(board = 'wk' + RKW()) {
       if (!db || !me || !me.name) return null;
       try {
         const s = await db.doc(board + '/' + uid).get(), mine = s.exists ? s.data() : null;
@@ -2801,7 +2805,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function awardTitles(time, kills, fell, caught, clear) {
     if (!S3) return [];
     const tw = stageN === 3 && rankRun && !special && !practice, pr = prOn();   // (脱出チャレンジ is not a rank race: its own titles)
-    const r = Object.assign({}, S3, { time, kills, fell, caught, clear: tw && hopN >= RK_LAYERS, layer: tw ? Math.min(RK_LAYERS, hopN + 1) : 0, hops: tw ? hopN : 0, pr, prExit: pr && prExit, sp: stageN === 3 && special ? special.key : '', stage: stageN, daily: stageN === 4 && daily ? daily.key : '', esc: !caught, rk: !!rankRun, skin: townBase || mapSkin });
+    const r = Object.assign({}, S3, { time, kills, fell, caught, clear: tw && (hopN >= RK_LAYERS || !!clear), layer: tw ? Math.min(RK_LAYERS, hopN + 1) : 0, hops: tw ? hopN : 0, pr, prExit: pr && prExit, sp: stageN === 3 && special ? special.key : '', stage: stageN, daily: stageN === 4 && daily ? daily.key : '', esc: !caught, rk: !!rankRun, skin: townBase || mapSkin });
     S3 = null;
     const a = records.s3 = Object.assign({ plays: 0, time: 0, kills: 0 }, records.s3);
     a.plays++; a.time = +(a.time + time).toFixed(1); a.kills += kills;
@@ -6131,13 +6135,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // 黄昏: the blocks' shadows, short at first; once half the layer's time is gone the sun is lower and they stretch,
   // growing over a few seconds (the map redrawn a step at a time)
   // (the rank race: past half the time on this map; 脱出チャレンジ: from 1:30)
-  const layerMid = () => { const from = hopT >= 0 ? hopT : 0; return prOn() ? PR_LATE : (from + (Math.floor(from / HOP_EVERY) + 1) * HOP_EVERY) / 2; };
+  const layerMid = () => { const from = hopT >= 0 ? hopT : 0; return prOn() ? PR_LATE : rkKeyRun() || (rp && repHead && repHead.ta) ? from + HOP_EVERY / 2 : (from + (Math.floor(from / HOP_EVERY) + 1) * HOP_EVERY) / 2; };   // (the time attack: a minute into each map)
   // (宇宙's flight speeding up: from half the map's time on, the second lap all the time)
   const fxMany = () => hopN >= RK_LAYERS || (prOn() ? t >= PR_LATE : !!rkLook() && t >= layerMid());
   const SHADE_SHORT = 0.32, SHADE_LONG = 0.9, SHADE_GROW_T = 15;   // (SHADE_GROW_T: s for the shadows to stretch and the light to redden)
   let shadeLen = SHADE_SHORT;
   function shadeGrow(dt) {
-    const from = hopT >= 0 ? hopT : 0, mid = prOn() ? PR_LATE : (from + (Math.floor(from / HOP_EVERY) + 1) * HOP_EVERY) / 2;   // (脱出チャレンジ: at 1:30)
+    const from = hopT >= 0 ? hopT : 0, mid = layerMid();   // (脱出チャレンジ: at 1:30)
     const want = t >= mid ? SHADE_LONG : SHADE_SHORT;
     if (Math.abs(want - shadeLen) < 1e-6) return;
     const nl = want > shadeLen ? Math.min(want, shadeLen + dt * (SHADE_LONG - SHADE_SHORT) / SHADE_GROW_T) : want;
@@ -7427,24 +7431,39 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // ランクレース: one oni of each map carries the key (a plain one, a barrier one or a yellow one, at random); knocked out,
   // it drops it on the road; without it the exit will not let the runner through
   const rkKeyRun = () => hopRun() && rkLook() && rankRun && !special && !prOn();
+  // (the map's own oni, with a barrier: 海底 警備鬼, 電脳 瞬間移動鬼, 廃都 影分身鬼, 火山 自爆鬼, 宇宙 黒い鬼)
+  // an edge where a street meets it, at random among those well away from the runner
+  function exitSpot() {
+    const cs = [], ok = (x, y) => walk(x, y) && !(riverOn && y >= 3 && y <= 6);
+    for (let y = 0; y < ROWS; y += 4) { if (ok(COLS - 1, y)) cs.push([COLS - 1, y, 'r']); if (ok(0, y)) cs.push([0, y, 'l']); }
+    for (let x = 0; x < COLS; x += 4) { if (ok(x, 0)) cs.push([x, 0, 't']); if (ok(x, ROWS - 1)) cs.push([x, ROWS - 1, 'b']); }
+    const dd = c => Math.hypot(c[0] + 0.5 - P.x, c[1] + 0.5 - P.y), far = Math.max(0, ...cs.map(dd)), rows = cs.filter(c => dd(c) >= far * 0.6);
+    return rows.length ? rows[Math.floor(Math.random() * rows.length)] : null;
+  }
+  const RK_KEY_ONI = { blue: { search: true }, mag: { blink: true }, black: { amb: true, shAcc: true }, red: { bomber: true }, mag0: { black: true } };
   function rkKeyStep() {
     if (state !== 'play' || hasKey || keyPos) return;
     const c = P.keyOni;
     if (c && !(c.dead || !enemies.includes(c))) { c.kx = c.x; c.ky = c.y; return; }
-    if (c) {   // (gone: the key falls where it was, on an open tile, never in a pit)
+    if (c) {
+      P.keyOni = null;
+      // (down a pit, or a bomber gone up by itself: the key goes with it; the next one carrying it comes a little later)
+      if (c.pitDead || c.selfBlown) { P.keyWait = t + 4; recEv(['L']); tone(330, 0.3, 'triangle', 0.05, 110); keyLostFx = { x: c.kx ?? c.x, y: c.ky ?? c.y, at: performance.now() / 1000 }; return; }
+      // (knocked out: the key falls where it was, on an open tile, never in a pit)
       let q = nearOpen(c.kx ?? c.x, c.ky ?? c.y); const pit = (x, y) => holes.some(h => h.i === idx(Math.floor(x), Math.floor(y)));
       if (pit(q.x, q.y)) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = Math.floor(q.x) + dx, Y = Math.floor(q.y) + dy; if (walk(X, Y) && !pit(X + 0.5, Y + 0.5)) { q = { x: X + 0.5, y: Y + 0.5 }; break; } }
-      keyPos = { x: q.x, y: q.y }; P.keyOni = null; recEv(['K', q.x, q.y]);
+      keyPos = { x: q.x, y: q.y }; recEv(['K', q.x, q.y]);
       tone(988, 0.08, 'triangle', 0.05); setTimeout(() => tone(1319, 0.12, 'triangle', 0.05), 90);
       for (let k = 0; k < 16; k++) { const a = Math.random() * Math.PI * 2, v = 1 + Math.random() * 2.5; sparks.push({ x: q.x, y: q.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 0.9, c: k % 2 ? '#ffd740' : '#fff3c0' }); }
       return; }
-    if (!rkKeyRun() || tut) return;
-    // (a new carrier: of the kinds about, one at random, then one of that kind, away from the runner if it can be)
-    const ok = e => !e.dead && !e.black && !e.bomber && !e.search && !e.blink && !e.shade && !e.shLook && !e.shAcc && !e.shoot && !e.tut;
-    const kind = e => e.tough ? 't' : e.amb ? 'a' : 'p', all = enemies.filter(ok); if (!all.length) return;
-    const ks = [...new Set(all.map(kind))], k = ks[Math.floor(Math.random() * ks.length)], of = all.filter(e => kind(e) === k), far = of.filter(e => Math.hypot(e.x - P.x, e.y - P.y) > 4);
-    const pick = (far.length ? far : of)[Math.floor(Math.random() * (far.length ? far : of).length)]; P.keyOni = pick; pick.kx = pick.x; pick.ky = pick.y;
+    if (!rkKeyRun() || tut || pending.some(w => w.keyC)) return;
+    if (t < (hopT >= 0 ? hopT : 0) + HOP_QUIET || t < (P.keyWait || 0)) return;
+    // (a new one: its ! on a road away from the runner, as any oni's)
+    const onThing = q => warps.some(w => Math.hypot(w.x - q.x, w.y - q.y) < 1.2) || holes.some(h => Math.hypot(h.x - q.x, h.y - q.y) < 0.8) || nearItem(q);
+    let q = randomRoad(8, true, true); for (let k = 0; k < 60 && onThing(q); k++) q = randomRoad(k < 40 ? 6 : 0);
+    pending.push(Object.assign({ x: q.x, y: q.y, t: SPAWN_WARN, keyC: true, tough: true }, RK_KEY_ONI[rkLook()] || {}));
   }
+  let keyLostFx = null;
   const HOP_EVERY = 120, HOP_OPEN = 15, HOP_SOON = 5, HOP_QUIET = 5, HOP_INV = 2, HOP_SHOW = 0.9;
   // (the exit's way out of the map, and whether the runner is in it: past the middle of its edge tile, going out)
   const exitDir = () => exitSide === 'r' ? [1, 0] : exitSide === 'l' ? [-1, 0] : exitSide === 't' ? [0, -1] : [0, 1];
@@ -8377,7 +8396,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (hopRun() && rkLook() && rankRun && !special && !prOn() && hopN >= RK_LATE_HOP && !overSwaps && P && !P.late25) { P.late25 = true; swapClimb = climbFrom(); }   // (through the 6:00 exit: Lv20 up to Lv25)
     if (hopRun() && (rkLook() ? hopN >= RK_LAYERS : t >= 480) && !overSwaps) {   // (ランクレース: once round all five, out of black)
       overSwaps = 1; overBase = waveLvN; swapClimb = climbFrom(); }   // (8:00: the top Lv30, climbed over CLIMB_T s)
-    if (hopRun()) {
+    // (the time attack: the locked exit there from the start, on an edge well away from the runner; through it with the key)
+    if (rkKeyRun() && !exitOpen && !hopShow) { const c = exitSpot(); if (c) { exitX = c[0]; exitY = c[1]; exitSide = c[2]; exitOpen = true; hopAt = 1e9; } }
+    if (hopRun() && !rkKeyRun()) {
       const k = Math.floor(t / HOP_EVERY);
       if (!exitOpen && k >= 1 && t - k * HOP_EVERY < HOP_OPEN && hopAt !== k * HOP_EVERY && !(prOn() && !prExit)) {
         // (ランクレース and 脱出チャレンジ: on any of the four edges where a street meets it, at random among those well away from the runner)
@@ -8577,7 +8598,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       keyPos = null; hasKey = true; flash = Math.max(flash, 0.2); recEv(['k']);
       tone(1047, 0.08, 'square', 0.05); setTimeout(() => tone(1319, 0.08, 'square', 0.05), 80); setTimeout(() => tone(1568, 0.16, 'square', 0.05), 160);
     }
-    if (!air && exitOpen && hasKey && exitThrough()) { if (hopRun() && practice) { prClear(); return; } if (hopRun()) { hopShow = { k: 0, y: exitY }; flash = 0; P.vx = P.vy = 0; for (let k = 0; k < 3; k++) tn(880 * Math.pow(0.78, k), 0.09, 'square', 0.05, 700 * Math.pow(0.78, k), k * 0.3); return; } stageClear(); return; }
+    if (!air && exitOpen && hasKey && exitThrough()) { if (hopRun() && practice) { prClear(); return; } if (rkKeyRun() && hopN >= RK_LAYERS - 1) { stageClear(); return; } if (hopRun()) { hopShow = { k: 0, y: exitY }; flash = 0; P.vx = P.vy = 0; for (let k = 0; k < 3; k++) tn(880 * Math.pow(0.78, k), 0.09, 'square', 0.05, 700 * Math.pow(0.78, k), k * 0.3); return; } stageClear(); return; }
 
     for (const it of items) if (!air && Math.hypot(it.x - P.x, it.y - P.y) < ITEM_GRAB * reachK() && (it.rk || P.stock < mineMax())) {
       it.taken = true;
@@ -8626,9 +8647,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (s.tut || s.intro) { black = !!s.black; tough = !!s.tough; amb = !!s.amb; bomber = !!s.bomber; search = !!s.search; blink = !!s.blink; }
       if (tough) toughWave = true;
       if (s.shoot) black = tough = amb = bomber = search = blink = false;   // (大砲鬼: its own kind alone)
+      if (s.keyC) { black = !!s.black; amb = !!s.amb; bomber = !!s.bomber; search = !!s.search; blink = !!s.blink; tough = true; }   // (the key's carrier: its kind as asked, with a barrier)
       if (s.lv && rankPace()) level = Math.max(level || 1, s.lv);
-      enemies.push({ x: sx, y: sy, r: R_ENEMY, vx: 0, vy: 0, bias: Math.random(), var: 0.94 + Math.random() * 0.12, born: t, hp: tough ? 2 : 1, tough, armored: tough, amb, black, bomber, search, blink, shoot: !!s.shoot, shAcc: !!s.shAcc && amb, stun: 0 });
-      if (s.tut && tut) { enemies[enemies.length - 1].tut = true; tut.oni.push(enemies[enemies.length - 1]); if (s.keyC) P.keyOni = enemies[enemies.length - 1]; }
+      enemies.push({ x: sx, y: sy, r: R_ENEMY, vx: 0, vy: 0, bias: Math.random(), var: 0.94 + Math.random() * 0.12, born: t, hp: tough ? 2 : 1, tough, armored: tough, amb, black, bomber, search, blink, shoot: !!s.shoot, shAcc: !!s.shAcc && amb, stun: 0, keyC: !!s.keyC });
+      if (s.tut && tut) { enemies[enemies.length - 1].tut = true; tut.oni.push(enemies[enemies.length - 1]); }
+      if (s.keyC) P.keyOni = enemies[enemies.length - 1];
       tone(140, 0.25, 'sawtooth', 0.05, 70);
     }
     pending = pending.filter(s => s.t > 0);
@@ -8824,7 +8847,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       h.left -= dt;
       for (const e of enemies) {
         if (e.dead || Math.hypot(e.x - h.x, e.y - h.y) > 0.4) continue;
-        e.dead = true; kills++; tally(e, 'pit');
+        e.dead = true; e.pitDead = true; kills++; tally(e, 'pit');
         falls.push({ x: e.x, y: e.y, hx: h.x, hy: h.y, t: 0, tough: e.tough, bomber: !!e.bomber, h });
         tone(330, 0.5, 'triangle', 0.06, 60);
         if (!h.ate) { h.ate = true; h.left = Math.min(h.left, PIT_EAT); }
@@ -8913,8 +8936,29 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ui.clear.hidden = false; celebrate('clear', false); fitResultSoon(ui.clear);
   }
   $('prAdBtn').addEventListener('click', () => { if (state !== 'clear' || !prAdOk) return; tap(); adRun = { n: 0, of: 1, k: 0, prx: true }; adPlay(); });
+  // ランクレース cleared: through 宇宙's exit, its time the record (the faster, the higher on the board)
+  function rkClear() {
+    misEnd(); bgmStop();
+    state = 'clear'; input.stick = null; $('prAdRow').hidden = true; $('cNextLab').textContent = 'ベスト'; $('cShare').closest('.sharerow').hidden = false;
+    $('cKicker').textContent = 'RANK RACE CLEAR'; $('cTime').textContent = '宇宙';
+    $('cKills').textContent = kills + '体'; $('cTotal').textContent = (P && P.stompN || 0) + '回';
+    records.plays++;
+    const key = recKey(3), time = +t.toFixed(1);
+    const crank = addRecord(key, { time, kills: kills - stageKillStart, stomps: P && P.stompN || 0, escaped: true, at: new Date().toISOString() });
+    $('cMono').hidden = true;
+    showTitles('cTitles', awardTitles(time, kills - stageKillStart, false, false, true));
+    $('cScoreLabel').textContent = `${MODE_NAME} タイム`; $('cScore').textContent = fmtTime(t);
+    $('clearPicks').hidden = true; $('cMsg').classList.remove('story'); $('cMsg').textContent = '宇宙の出口を突破。タイムが速いほどランキングの上位になる。';
+    $('againBtn').textContent = `もう一度${MODE_NAME}`;
+    $('cRank').textContent = crank === 1 ? `${MODE_NAME} ベスト更新!` : crank ? `${MODE_NAME} ${crank}位` : '';
+    { const top = stageBest(key); bestCell($('cNext'), top); $('cNext').className = crank === 1 ? 'new' : ''; }
+    Rank.sync(); recEnd();
+    tone(523, 0.1, 'square', 0.05); setTimeout(() => tone(659, 0.1, 'square', 0.05), 110); setTimeout(() => tone(1047, 0.3, 'square', 0.05), 220);
+    ui.clear.hidden = false; celebrate('clear', crank === 1); titleChime('cTitles'); prepShare('clear'); fitResultSoon(ui.clear);
+  }
   function stageClear() {
     if (testLate) { misEnd(); caught('esc'); return; }   // (a try-out's way out: nothing written down)
+    if (rkKeyRun()) { rkClear(); return; }
     misEnd();
     bgmStop();
     state = 'clear'; input.stick = null; $('prAdRow').hidden = true; $('cNextLab').textContent = 'ベスト'; $('cShare').closest('.sharerow').hidden = false;
@@ -9240,7 +9284,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   function bomberBlow(e, self) {
     if (e.blown) return;
-    e.blown = true; e.dead = true; e.fuseT = null;
+    e.blown = true; e.dead = true; e.fuseT = null; if (self) e.selfBlown = true;
     if (tut && e.tut) tut.blew = t;   // (practice: its blast got away from, the step done)
     // a bomber goes up in the 大爆発 look, 1.5 times a bomb's size (bomberR), on every stage
     bomberBig(e.x, e.y);
@@ -9323,7 +9367,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (total > best) { best = total; saveBest(); }   // (the longest run ever, kept as before)
     records.plays++;
     const ownKey = ownRecKey(stageN);
-    let rank = addRecord(recKey(stageN), { time: +t.toFixed(1), kills: kills - stageKillStart, stomps: P && P.stompN || 0, escaped: false, at: new Date().toISOString() });
+    // (the time attack: caught is no record, only a clear is)
+    let rank = rkKeyRun() ? 0 : addRecord(recKey(stageN), { time: +t.toFixed(1), kills: kills - stageKillStart, stomps: P && P.stompN || 0, escaped: false, at: new Date().toISOString() });
     if (stageN <= 2) { const mr = addRecord(mapRecKey(stageN, recSkin(stageN)), { time: +t.toFixed(1), kills: kills - stageKillStart, stomps: P && P.stompN || 0, escaped: false, at: new Date().toISOString() }); if (ownKey !== recKey(stageN)) rank = mr; }
     overCele = rank === 1 && ((stageN === 3 && (rankRun || special)) || stageN === 4);   // (a race's new best is celebrated; caught on a story stage is not)
     if (stageN >= 3) Rank.sync();
@@ -11997,7 +12042,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         if (e.fuseT != null && Math.sin(now * (14 + (1 - e.fuseT / BOMBER_FUSE) * 30)) > 0) { ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.arc(e.x, e.y, r, 0, Math.PI * 2); ctx.fill(); }
       }
       drawOniElem(e, r, now);
-      if (e === P.keyOni || e.keyC) keyIcon(e.x + r * 1.05, e.y - r * 0.6 + Math.sin(now * 5 + e.bias * 6) * 0.04, 1, 0.5, -0.5);   // (the key it carries, at its side)
+      if (e === P.keyOni || (rp && e.keyC)) keyIcon(e.x + r * 1.05, e.y - r * 0.6 + Math.sin(now * 5 + e.bias * 6) * 0.04, 1, 0.5, -0.5);   // (the key it carries, at its side)
       if (e.shoot) {   // (a cannon's barrel the way it faces, kicking back as it fires; charging, a growing white-blue glow at its mouth)
         const [fx, fy] = cAim, rec = e.firedAt != null && t - e.firedAt < 0.25 ? (1 - (t - e.firedAt) / 0.25) * r * 0.35 : 0, L = r * 2.1 - rec;
         cannonBarrel(e.x, e.y, r, fx, fy, L, now);
@@ -12158,7 +12203,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (playing && P) {
       const toB = BARRIER_AT - t, toE = exitAt() - t;
       const soon = hopRun() && !exitOpen && !(prOn() && !prExit) && t >= HOP_EVERY - HOP_SOON && HOP_EVERY - (t % HOP_EVERY) <= HOP_SOON ? Math.ceil(HOP_EVERY - (t % HOP_EVERY)) : 0;
-      if (hopRun() && exitOpen) { const n = Math.max(0, Math.ceil(hopAt + HOP_OPEN - t)); ui.goal.textContent = hasKey ? `${SN} ・ 出口へ あと${n}秒` : `${SN} ・ 鍵を拾って出口へ あと${n}秒`; ui.goal.className = 'label goal exit'; }
+      if (rkKeyRun()) { ui.goal.textContent = `${SN} ・ ` + (hasKey ? (hopN >= RK_LAYERS - 1 ? '出口へ(ゴール)' : '出口へ') : keyPos ? '鍵を拾え' : '鍵を持った鬼を倒せ'); ui.goal.className = 'label goal' + (hasKey ? ' exit' : ' key'); }
+      else if (hopRun() && exitOpen) { const n = Math.max(0, Math.ceil(hopAt + HOP_OPEN - t)); ui.goal.textContent = hasKey ? `${SN} ・ 出口へ あと${n}秒` : `${SN} ・ 鍵を拾って出口へ あと${n}秒`; ui.goal.className = 'label goal exit'; }
       else if (soon) { ui.goal.textContent = `${SN} ・ まもなく出口 ${soon}`; ui.goal.className = 'label goal exit'; }
       else if (stageN >= 3 && !storyExit()) { ui.goal.textContent = `${SN} ・ 次の補給まで ${fmt(Math.max(0, (P.nextR ?? BARRIER_AT) - t)).slice(0, 5)}`; ui.goal.className = 'label goal'; }
       else if (exitOpen && !hasKey) { ui.goal.textContent = `${SN} ・ 鍵を拾え`; ui.goal.className = 'label goal key'; }
@@ -13291,6 +13337,16 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let repRkSpeed = null, repTown = 0, repHead = null;
   const rkSpeedRep = () => repRkSpeed || 16;
   let rocketKills = 0;
+  // a launcher round meeting an oni: one with a barrier only loses it (dazed, thrown back), as from a bomb; the rest go.
+  // Each oni met once a round (the round passing, then landing by it, does not break and kill in one)
+  function rocketOni(r, e) {
+    r.met = r.met || new Set(); if (r.met.has(e)) return; r.met.add(e);
+    if (e.hp > 1) { e.hp--; e.tough = false; e.stun = 0.9;
+      for (let k = 0; k < 6; k++) { e.x += r.dx * 0.12; e.y += r.dy * 0.12; collide(e); }
+      for (let k = 0; k < 10; k++) { const a = Math.random() * Math.PI * 2, v = 1 + Math.random() * 3; sparks.push({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 0.8, c: k % 2 ? '#9fe8ff' : '#ffffff' }); }
+      tone(880, 0.12, 'triangle', 0.05, 440); return; }
+    bomberPop(e); e.dead = true; kills++; rocketKills++; tally(e); killPop(e); r.k = (r.k || 0) + 1; if (S3) S3.maxRocket = Math.max(S3.maxRocket, r.k);
+  }
   // the launcher aimed with a slide: straight down the street the way chosen (null when a wall is right there)
   function fireRocketDir(dx, dy) {
     if (dx && dy) {   // (a slant: across open ground tile by tile, never squeezing between two corners of buildings)
@@ -13328,14 +13384,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // (a cannon oni's orb in its way goes too, as in a bomb's blast: checked along the whole step, so a fast one never slips past)
       if (orbs.length) orbs = orbs.filter(o => { const u = Math.max(0, Math.min(step, (o.x - r0x) * r.dx + (o.y - r0y) * r.dy)); return Math.hypot(o.x - r0x - r.dx * u, o.y - r0y - r.dy * u) >= 0.62; });
       // everything it passes through goes, armoured or not
-      for (const e of enemies) if (!e.dead && Math.hypot(e.x - r.x, e.y - r.y) < 0.62) { if (r.el && r.el !== 'ice') { elemRocketHit(r, e); continue; } bomberPop(e); e.dead = true; kills++; rocketKills++; tally(e); killPop(e); r.k = (r.k || 0) + 1; if (S3) S3.maxRocket = Math.max(S3.maxRocket, r.k); }
+      for (const e of enemies) if (!e.dead && Math.hypot(e.x - r.x, e.y - r.y) < 0.62) { if (r.el && r.el !== 'ice') { elemRocketHit(r, e); continue; } rocketOni(r, e); }
       if (r.fx) fxTrail(r);
       if (!EN_RK[r.fx] && Math.random() < 0.7) sparks.push({ x: r.x - r.dx * 0.3, y: r.y - r.dy * 0.3, vx: (Math.random() - 0.5) * 1.5, vy: (Math.random() - 0.5) * 1.5, a: 0.6, c: r.el ? EL_COL[r.el][Math.random() < 0.5 ? 0 : 1] : Math.random() < 0.5 ? '#8a8f99' : '#ff9a3c' });
       if (r.left <= 1e-4 && r.el && r.el !== 'ice') { r.done = true; buzz('rocket'); elemRocketLand(r); tone(r.el === 'water' ? 300 : 160, 0.35, 'triangle', 0.07, 60); noise(0.2, 0.06); continue; }
       if (r.left <= 1e-4) {
         r.done = true; buzz('rocket');
         orbs = orbs.filter(o => Math.hypot(o.x - r.x, o.y - r.y) >= 1.0);
-        for (const e of enemies) if (!e.dead && Math.hypot(e.x - r.x, e.y - r.y) < 1.0) { bomberPop(e); e.dead = true; kills++; rocketKills++; tally(e); killPop(e); r.k = (r.k || 0) + 1; if (S3) S3.maxRocket = Math.max(S3.maxRocket, r.k); }
+        for (const e of enemies) if (!e.dead && Math.hypot(e.x - r.x, e.y - r.y) < 1.0) rocketOni(r, e);
         booms.push({ x: r.x, y: r.y, t: 0, fx: r.fx, life: r.fx === 'rk_comic' ? 0.75 : fxBase(r.fx) === 'rk_dragon' ? 1.1 : EN_RK[r.fx] ? 0.8 : undefined, seed: Math.random() * 6.28 });
         if (r.fx) fxBurst(r.fx, r.x, r.y);
         if (r.fx === 'rk_plasma') startPerim(r.x, r.y);
@@ -13675,7 +13731,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { pit: true, say: '開いた穴に[鬼を誘い込もう]。|通った鬼は落ちる', set: () => tutOni({ at: tutBeyond(tut.hole) }), go: () => S3.pit > tut.b.pit },
       { pit: true, say: '一度使うと[40秒]ふさがる。|使えるとふたが光る。少し待ってみよう', go: () => tut.coolSeen && !(tut.hole.cool > 0) && !(tut.hole.flash > 0.6) },
       { pit: true, say: '[自分が落ちても確保]になるので注意', info: true },
-      { say: MAP_CHOICE ? 'ランクレースは[2分ごと]に出口が開く。|くぐると次のマップへ' : '出口はない。|捕まるまで逃げ続けよう', end: true },
+      { say: MAP_CHOICE ? 'ランクレースは[鍵]を拾うと出口を通れる。|くぐると次のマップへ' : '出口はない。|捕まるまで逃げ続けよう', end: true },
     ],
     '3h': [
       { tail: true, say: '2分から毎分補給が届く', info: true },
@@ -13764,15 +13820,16 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (sk === 'd1') own.push({ say: '[1分から]毎分、10秒の[停電]。|道と建物が見えなくなる', set: () => { enemies.length = 0; tut.oni = []; tut.outAt = t; }, go: () => tut.outAt != null && t >= tut.outAt + OUTAGE_LEN + 0.3 });
     if (sk === 'd1') own.push(...TUT[1].filter(x => x.sl));
     // (the first rank race, and its practice in the list: what it is about, the exits and the round of five maps, then the 15 s)
-    const rk = basics ? [{ say: 'ランクレースは、捕まるまでの[逃走時間]を競う', info: true }, { say: '[2分ごと]に出口が開く。くぐると次のマップへ。|[5つのマップ]を周回する', info: true },
+    const rk = basics ? [{ say: 'ランクレースは[タイムアタック]。|[5つのマップ]を進み、[宇宙の出口]を出たらゴール', info: true }, { say: '出口は最初から見えている。|[鍵]を持っていないと通れない', info: true },
       // (the key: the oni carrying it knocked out with a bomb, the key it drops picked up)
-      { btn: 'mine', easy: true, say: '[鍵を持った鬼]がいる。倒すと[鍵]を落とす。|[爆弾]で倒そう', set: () => { tut.refill = true; enemies.length = 0; tut.oni = []; keyPos = null; hasKey = false; tutOni({ keyC: true }); }, go: () => !!keyPos || hasKey },
+      { btn: 'mine', easy: true, say: '[鍵を持った鬼]はバリア付き。倒すと[鍵]を落とす。|[爆弾2回]で倒そう', set: () => { tut.refill = true; enemies.length = 0; tut.oni = []; keyPos = null; hasKey = false; tutOni({ keyC: true, tough: true }); }, go: () => !!keyPos || hasKey },
       { say: '落ちた[鍵]を拾おう', go: () => hasKey },
-      { say: '[鍵]がないと出口を通れない。|鍵を持った鬼は[マップごとに1体]', info: true, set: () => { enemies.length = 0; tut.oni = []; } }] : [];
+      { say: '鍵を持った鬼が[落とし穴]に落ちたり、|[自爆]したりすると、鍵もなくなる', info: true, set: () => { enemies.length = 0; tut.oni = []; } },
+      { say: '鍵がなくなると、[次の鍵を持った鬼]が出るのを待つ。|[ランチャー]はバリアを割るだけで倒せない', info: true }] : [];
     if (!own0) own.length = 0;
     if (!own.length && !rk.length) return [];
     return [...rk, ...(own.length ? [{ say: `このマップ(${MAP_NAMES[sk][2]})の仕掛けを練習しよう`, info: true }, ...own] : []),
-      { say: (sk === 'd2' || !sk) && basics ? '出口は[15秒以内]にくぐらないとアウト' : sk === 'd2' || !sk ? '[2分ごと]に出口が開く。[15秒以内]にくぐらないとアウト。|くぐると次のマップへ。[5マップ目]の次は1マップ目に戻る' : '[2分ごと]に[出口]が開く。|くぐると次のマップへ。前のマップの鬼は消える', end: true }];
+      { say: (sk === 'd2' || !sk) && basics ? '[宇宙の出口]を出るまでのタイムを競う。|捕まったら記録なし' : '[鍵]を拾って[出口]をくぐると次のマップへ。|前のマップの鬼は消える', end: true }];
   }
   // after the opening: no practice straight away any more, the title with the way to the basics pointed at
   const FIRST_KEY = 'dl_first_v1';
@@ -15115,7 +15172,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     try { fn(); } finally { Math.random = keep; }
   }
   function recStart() {
-    rec = rankRun && stageN === 3 && !tut ? { next: 0, fr: [], ev: [], fx: [''], ids: new WeakMap(), nid: 1, oa: rankRun ? RANK_OUTAGE_AT : outAt(), oe: outEvery(), hop: 1, rs: ROCKET_SPEED, seed: repSeed, tp: lastTutPit, skin: mapSkin, n: weekStage(), rk: town && town.look && town.look.startsWith('rk_') ? town.look : '', g: mapGen, cols: COLS, rows: ROWS,
+    rec = rankRun && stageN === 3 && !tut ? { ta: rkKeyRun() ? 1 : 0, next: 0, fr: [], ev: [], fx: [''], ids: new WeakMap(), nid: 1, oa: rankRun ? RANK_OUTAGE_AT : outAt(), oe: outEvery(), hop: 1, rs: ROCKET_SPEED, seed: repSeed, tp: lastTutPit, skin: mapSkin, n: weekStage(), rk: town && town.look && town.look.startsWith('rk_') ? town.look : '', g: mapGen, cols: COLS, rows: ROWS,
       eq: { skin: EQ('skin'), acc: EQ('acc'), bomb: EQ('bomb'), barrier: EQ('barrier'), dash: EQ('dash'), pad: EQ('pad'), rocket: EQ('rocket') } } : null;
   }
   // a launcher shot or a bomb going off, kept with its time: too quick for the 8-a-second notes, the replay plays it
@@ -15151,15 +15208,15 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const r = rec; rec = null;
     if (!r || !(stageN === 3 && rankRun)) return;
     rec = r; recFrame(true); rec = null;
-    const time = +t.toFixed(1), b = stageBest('wk' + WEEK());
-    if (!b || +(+b.time).toFixed(1) !== time) return;
-    Rank.saveReplay(WEEK(), time, () => repPack(r, time));
+    const time = +t.toFixed(1), b = stageBest('wk' + RKW());
+    if (!b || !b.escaped || +(+b.time).toFixed(1) !== time || state !== 'clear') return;   // (the time attack: only a clear, its best)
+    Rank.saveReplay(RKW(), +(TA_BASE - time).toFixed(1), () => repPack(r, time));
   }
   // the notes as one string: gzip and base64 where the browser has them; too long, every other note is dropped
   async function repPack(r, len) {
     let fr = r.fr, hz = REC_HZ;
     for (let k = 0; k < 4; k++) {
-      const head = JSON.stringify({ v: 1, oa: r.oa, oe: r.oe, rs: r.rs, skin: r.skin, n: r.n || 3, g: r.g || 1, cols: r.cols, rows: r.rows, seed: r.seed, tp: !!r.tp, rk: r.rk || '', hz, fx: r.fx, eq: r.eq, len, ev: r.ev || [] });   // (rk: the rank race's first map)
+      const head = JSON.stringify({ v: 1, oa: r.oa, oe: r.oe, rs: r.rs, skin: r.skin, n: r.n || 3, g: r.g || 1, cols: r.cols, rows: r.rows, seed: r.seed, tp: !!r.tp, rk: r.rk || '', ta: r.ta || 0, hz, fx: r.fx, eq: r.eq, len, ev: r.ev || [] });   // (rk: the rank race's first map)
       const raw = head + '\n' + fr.join(';');
       let out = 'p:' + raw;
       try {
@@ -15291,7 +15348,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (the town of the moment: built again from its seed when the time passes a 地形総入れ替え, either way)
     const tn = swaps.filter(q => time >= q.at).length, from = tn ? swaps[tn - 1].at : 0; rp.from = from; rp.to = swaps[tn] ? swaps[tn].at : 1e9;
     if (tn !== repTown) {
-      repTown = tn; const h = repHead, w = tn ? swaps[tn - 1] : null;
+      repTown = tn; const h = repHead, w = tn ? swaps[tn - 1] : null; hopT = tn ? from : -1;   // (the half-time's change keyed to the map's own start)
       // (the town it turned into, if this replay says; else the one it began in)
       townBase = null;
       if (w && w.look === 'hop') { town = null; mapSkin = w.skin; repN = w.n; townBase = w.base || null; } else if (w && w.look.startsWith('hop:')) { town = { skin: w.skin, n: w.n, look: w.look.slice(4), from: w.base, dry: w.base === 'd1' }; townBase = w.base || null; } else if (w && w.skin) town = { skin: w.skin, n: w.n, look: w.look, from: h.skin }; else { town = h.rk ? { skin: 'd2', n: 2, look: h.rk, from: 'd2' } : null; mapSkin = h.skin; repN = h.n || 3; if (h.rk) townBase = 'd2'; }
@@ -15531,7 +15588,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const RK_ONI_TXT = { home: '警備鬼', cyber: '瞬間移動鬼', shacc: '影分身鬼', fuse: '自爆鬼', '': '黒い鬼(マップに必ず3体)' };   // (just the oni each map brings: their ways are taught in the tutorial)
     const cols = one ? ['マップの順番は毎回ランダム(宇宙は必ず5マップ目)。5マップ目の次は1マップ目に戻り、同じ順番で回る', ...RK_ORDER.map(c => `<b>${RK_NAME[c]}</b>: ` + RK_ONI_TXT[RK_ROUTE[c]])] : [];
     $('rankInfoBody').innerHTML = `
-      <section><h3>${one ? MODE_NAME : 'ランクレース'}</h3>${li([one ? `捕まるまでの逃走時間で競う。${RK_LAYERS}つのマップを順にめぐる` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '2分ごとに出口が15秒だけ開く。15秒以内にくぐらないとそこで終わり。くぐると次のマップへ' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
+      <section><h3>${one ? MODE_NAME : 'ランクレース'}</h3>${li([one ? `タイムアタック。${RK_LAYERS}つのマップを順に進み、最後の宇宙の出口を出るまでのタイムで競う(捕まったら記録なし)` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '出口は最初から開いているが、鍵がないと通れない。鍵はマップごとの鬼(海底は警備鬼、電脳は瞬間移動鬼、廃都は影分身鬼、火山は自爆鬼、宇宙は黒い鬼)がバリア付きで持っている。倒すと鍵を落とす。落とし穴に落ちたり自爆したりすると鍵もなくなり、次の鍵を持った鬼が出てくる' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
       ${one ? `<section><h3>マップごとの名前と出てくる鬼</h3>${li(cols)}</section>` : ''}
       <section><h3>補給</h3>${li(['2分から毎分届く: 爆弾2個', `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
       <section><h3>拾えるもの</h3>${li([`爆弾: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
@@ -15598,7 +15655,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   async function rkStat(S) {
     const box = $('spRk'); box.hidden = false;
     $('spRkBestL').textContent = S ? '自己ベスト' : '今週の自己ベスト'; $('spRkPlaceL').textContent = S ? '順位' : '今週の順位';
-    const r = stageBest(S ? S.key : 'wk' + WEEK()), bb = $('spRkBest'), pl = $('spRkPlace');
+    const r = stageBest(S ? S.key : 'wk' + RKW()), bb = $('spRkBest'), pl = $('spRkPlace');
     // (a special with no ranking now: its place as --位, greyed, and that one is held now and then)
     const off = !!S && !S.ranked; pl.classList.toggle('off', off); $('spRkPlaceNote').hidden = !off; $('spRkPlaceNote').textContent = off ? 'ランキングはときどき開催' : '';
     bb.textContent = r ? fmtTime(r.time) : 'まだ記録なし'; bb.classList.toggle('dim', !r);
@@ -15610,7 +15667,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (!(S ? special === S : rankRun) || state !== 'startpick') return;
     pl.textContent = g ? g.rank + '位' : 'まだ載っていない'; pl.classList.toggle('dim', !g);
     // how far to the next place up (the one just above, plus a tenth to pass it)
-    if (g) { gp.hidden = false; gp.textContent = g.rank === 1 ? '1位をキープ中' : `${g.rank - 1}位まであと${(Math.floor(g.gap * 10) / 10 + 0.1).toFixed(1)}秒`; }
+    if (g) { gp.hidden = false; gp.textContent = g.rank === 1 ? '1位をキープ中' : `${g.rank - 1}位まであと${(Math.floor(g.gap * 10) / 10 + 0.1).toFixed(1)}秒${S ? '' : '縮める'}`; }
   }
   const rankFrom = (from, board) => { tap(); $(from).hidden = true; $('rankScreen').dataset.back = from; Rank.open(board); };
   $('spRankBtn').addEventListener('click', () => { if (state === 'startpick' && (rankRun || special)) rankFrom('startPickScreen', special ? special.board : undefined); });
@@ -15658,7 +15715,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ui.title.hidden = true; ui.over.hidden = true; ui.clear.hidden = true; ui.pause.hidden = true;
     $('spMis').hidden = true; $('spMaps').hidden = true;
     $('spKicker').textContent = MODE_NAME; bestLine('spBest', 3); rkStat(); $('spRankBtn').hidden = false; $('spTestBtn').hidden = $('spTest2Btn').hidden = $('spTest3Btn').hidden = $('spTest4Btn').hidden = !ART_ONLY; for (let k = 1; k <= 4; k++) $('spTry' + k).hidden = true; $('spMapSel').hidden = true; testSkin = null; testLate = 0;
-    $('spMsg').textContent = `${MODE_NAME}。${RK_LAYERS}つのマップをめぐる。\n・捕まるまでの逃走時間を世界と競う\n・2分ごとに出口が開く。15秒以内にくぐらないとアウト`;
+    $('spMsg').textContent = `${MODE_NAME}。${RK_LAYERS}つのマップを進むタイムアタック。\n・宇宙の出口を出るまでのタイムを世界と競う\n・鍵を持った鬼を倒して鍵を拾うと、出口を通れる`;
     $('startPickScreen').hidden = false;
     mono('spMono', 3, 'standby');
     fitStandby();
