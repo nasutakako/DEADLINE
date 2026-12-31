@@ -1200,6 +1200,11 @@ body.swap:not(.ontitle) { grid-template-columns: minmax(0, 1fr) auto; grid-templ
 #titleScreen #rankPlayBtn { padding-left: 10px; padding-right: 10px; }
 #titleScreen .go.special { background: linear-gradient(135deg, #7a3cd8, #c43a8a); }
 #titleScreen .go.tutl { background: #3b4458; }
+#titleScreen .go.tshop { background: linear-gradient(135deg, #b8326e, #7a2a8a); }
+#titleScreen .go.tequip { background: linear-gradient(135deg, #1f7a72, #2a5a8a); }
+#titleScreen .row .go.wide { grid-column: 1 / -1; }
+/* (the side menu's buttons gone: ショップ and 装備 are on the title's own buttons, 自己ベスト on the race's stand-by) */
+.who .menu { display: none !important; }
 /* the tutorial list: one heading per story */
 #tutPicks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #tutPicks .tgrp { grid-column: 1; margin: 0; writing-mode: vertical-rl; align-self: stretch; text-align: center; font-size: 11px; letter-spacing: .04em; line-height: 1.2; min-height: 4.6em; color: var(--muted); font-weight: 700; border-right: 1px solid var(--line); padding: 0 4px 0 0; }
@@ -1725,7 +1730,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     </div>
     <div class="menu">
       <button class="mrow daily" id="start4Btn" type="button" hidden><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></i><span class="mt"><b>生存課題</b><small id="m4Sub"></small></span></button>
-      <button class="mrow rank" id="rankBtn" type="button"><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8M9 17h6"/></svg></i><span class="mt"><b>ランキング</b><small>今週の世界順位</small></span></button>
+      <button class="mrow rank" id="rankBtn" type="button"><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8M9 17h6"/></svg></i><span class="mt"><b>自己ベスト</b><small>記録とリプレイ</small></span></button>
       <button class="mrow shop" id="shopBtn" type="button"><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></i><span class="mt"><b>ショップ</b><small id="mShopSub"></small></span></button>
       <button class="mrow equip" id="equipBtn" type="button"><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></i><span class="mt"><b>装備</b><small id="mEquipSub">付け替え</small></span></button>
       <button class="mrow titles" id="titlesBtn" type="button"><i class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.2L7 21l5-2.6 5 2.6-1.5-7.8"/><path d="M12 6.5l.9 1.8 2 .3-1.4 1.4.3 2-1.8-1-1.8 1 .3-2-1.4-1.4 2-.3z"/></svg></i><span class="mt"><b>称号</b><small id="mTitlesSub"></small></span></button>
@@ -1771,14 +1776,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <div class="records" id="records" role="button" tabindex="0" aria-label="各ステージの記録を見る"></div>
       <p class="rotate">横向きがおすすめ。スマホを横にすると画面いっぱいで遊べます。</p>
       <span class="label bgmhint" id="bgmHint">♪ 画面をタップするとBGMが流れます</span>
-      <div class="row"><button class="go" id="startBtn" type="button" hidden>ステージ1</button><button class="go alt" id="start2Btn" type="button" hidden>ステージ2</button><button class="go" id="rankPlayBtn" type="button">ランクレース</button><button class="go alt prac" id="practiceBtn" type="button">脱出チャレンジ<small class="prsub" id="prSub">広告視聴でクリア報酬(★)2倍</small><span class="prbub" id="prBub" hidden>最大★2000(広告込み)</span></button><button class="go alt special" id="specialBtn" type="button">スペシャル</button><button class="go alt tutl" id="tutListBtn" type="button">チュートリアル一覧</button><button class="go alt" id="start3Btn" type="button" hidden>ステージ3</button></div>
+      <div class="row"><button class="go" id="startBtn" type="button" hidden>ステージ1</button><button class="go alt" id="start2Btn" type="button" hidden>ステージ2</button><button class="go" id="rankPlayBtn" type="button">レース</button><button class="go alt prac" id="practiceBtn" type="button">脱出チャレンジ<small class="prsub" id="prSub">広告視聴でクリア報酬(★)2倍</small><span class="prbub" id="prBub" hidden>最大★2000(広告込み)</span></button><button class="go alt special" id="specialBtn" type="button" hidden>スペシャル</button><button class="go alt tshop" id="tShopBtn" type="button">ショップ</button><button class="go alt tequip" id="tEquipBtn" type="button">装備</button><button class="go alt tutl wide" id="tutListBtn" type="button">チュートリアル一覧</button><button class="go alt" id="start3Btn" type="button" hidden>ステージ3</button></div>
     </div>
   </div>
 
   <div class="overlay" id="nameScreen" hidden>
     <div class="card">
       <h2 style="color: var(--lamp)">名前を登録</h2>
-      <p>ランクレースのクリアタイムが世界ランキングに載る。ほかのプレイヤーと同じ名前は使えない。</p>
+      <p>ランクレースのクリアタイムが「他のプレイヤー」の記録に載る。ほかのプレイヤーと同じ名前は使えない。</p>
       <input class="namein" id="nameIn" type="text" maxlength="10" autocomplete="off" spellcheck="false" placeholder="10文字まで" aria-label="プレイヤー名">
       <span class="nameerr" id="nameErr" role="status"></span>
       <div class="row"><button class="go" id="nameOk" type="button">登録</button><button class="ghost" id="nameCancel" type="button" hidden>やめる</button></div>
@@ -1850,8 +1855,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
 
   <div class="overlay" id="rankScreen" hidden>
     <div class="card rankcard">
-      <div class="rankhead"><h2>世界ランキング</h2><div class="ranktabs" id="rankTabs" role="tablist"></div><button class="ghost" id="rankClose" type="button">閉じる</button></div>
-      <div class="rankmodes" role="tablist"><button type="button" id="rankModeW" role="tab" aria-selected="true">世界ランキング</button><button type="button" id="rankModeA" role="tab" aria-selected="false">歴代ランキング</button></div>
+      <div class="rankhead"><h2>記録</h2><div class="ranktabs" id="rankTabs" role="tablist"></div><button class="ghost" id="rankClose" type="button">閉じる</button></div>
+      <div class="rankmodes" role="tablist" hidden><button type="button" id="rankModeW" role="tab" aria-selected="true">世界ランキング</button><button type="button" id="rankModeA" role="tab" aria-selected="false">歴代ランキング</button></div>
       <div class="ranksub"><span class="label" id="rankLabel">3-1 ・ 逃走時間 上位100</span></div>
       <ol class="ranklist" id="rankList"></ol>
       <div class="rankme" id="rankMe" hidden></div>
@@ -1873,7 +1878,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       </div>
       <p id="rMsg"></p>
       <div class="award" id="rTitles" hidden></div>
-      <div class="endrow"><div class="row"><button class="go" id="retryBtn" type="button">もう一度逃げる</button><button class="ghost" id="overRankBtn" type="button" hidden>ランキング</button><button class="ghost" id="menuBtn" type="button">タイトルへ</button></div>
+      <div class="endrow"><div class="row"><button class="go" id="retryBtn" type="button">もう一度逃げる</button><button class="ghost" id="overRankBtn" type="button" hidden>自己ベスト</button><button class="ghost" id="menuBtn" type="button">タイトルへ</button></div>
       <div class="sharerow"><span class="label">シェア</span><button class="ghost share" id="rShare" type="button">X</button><button class="ghost share" id="rLine" type="button">LINE</button><span class="sharestar" id="rShareStar"></span></div></div>
     </div>
   </div>
@@ -1976,7 +1981,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         <button class="pick launcher" data-item="launcher" type="button"><em class="pic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19l3-1 8-8a4.2 4.2 0 0 0 1-5 4.2 4.2 0 0 0-5 1l-8 8-1 3z"/><path d="M13.5 7.5l3 3"/><path d="M6 14l4 4"/><path d="M4.5 21.5l2.5-2.5"/></svg></em><b>2 ・ ランチャー</b><span><i>前方の通路の</i><i>鬼を全部倒す</i></span></button>
       </div>
       <p class="stepitem" id="spItemMsg">補給アイテムを1つ選んで、スタート。<small class="spnote">バリアは手持ち1個まで(装着中の1個とは別)</small></p>
-      <div class="row sprow"><button class="go stepmap" id="spNextBtn" type="button">アイテム選択へ</button><button class="go stepitem" id="spGoBtn" type="button">スタート</button><button class="ghost stepmap" id="spInfoBtn" type="button">ステージ詳細</button><button class="ghost stepmap" id="spRankBtn" type="button" hidden>ランキング</button><button class="ghost stepmap" id="spTestBtn" type="button" hidden>テスト: 12分から</button><button class="ghost stepmap" id="spTest2Btn" type="button" hidden>テスト: 14分55秒から</button><button class="ghost stepmap" id="spTest3Btn" type="button" hidden>テスト: 4分55秒から</button><button class="ghost stepmap" id="spTest4Btn" type="button" hidden>テスト: 7分52秒から</button><button class="ghost stepmap sptry" id="spTry1" type="button" hidden>7:52〜 3-1</button><button class="ghost stepmap sptry" id="spTry2" type="button" hidden>7:52〜 3-2</button><button class="ghost stepmap sptry" id="spTry3" type="button" hidden>7:52〜 3-3</button><button class="ghost stepmap sptry" id="spTry4" type="button" hidden>7:52〜 3-4</button><select class="ghost stepmap sptry" id="spMapSel" hidden aria-label="マップ"></select><button class="ghost stepitem" id="spPrevBtn" type="button">戻る</button><button class="ghost toright" id="spBackBtn" type="button">タイトルへ</button></div>
+      <div class="row sprow"><button class="go stepmap" id="spNextBtn" type="button">アイテム選択へ</button><button class="go stepitem" id="spGoBtn" type="button">スタート</button><button class="ghost stepmap" id="spInfoBtn" type="button">ステージ詳細</button><button class="ghost stepmap" id="spRankBtn" type="button" hidden>自己ベスト</button><button class="ghost stepmap" id="spTestBtn" type="button" hidden>テスト: 12分から</button><button class="ghost stepmap" id="spTest2Btn" type="button" hidden>テスト: 14分55秒から</button><button class="ghost stepmap" id="spTest3Btn" type="button" hidden>テスト: 4分55秒から</button><button class="ghost stepmap" id="spTest4Btn" type="button" hidden>テスト: 7分52秒から</button><button class="ghost stepmap sptry" id="spTry1" type="button" hidden>7:52〜 3-1</button><button class="ghost stepmap sptry" id="spTry2" type="button" hidden>7:52〜 3-2</button><button class="ghost stepmap sptry" id="spTry3" type="button" hidden>7:52〜 3-3</button><button class="ghost stepmap sptry" id="spTry4" type="button" hidden>7:52〜 3-4</button><select class="ghost stepmap sptry" id="spMapSel" hidden aria-label="マップ"></select><button class="ghost stepitem" id="spPrevBtn" type="button">戻る</button><button class="ghost toright" id="spBackBtn" type="button">タイトルへ</button></div>
     </div>
   </div>
 
@@ -2202,7 +2207,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let lastTutPit = false, repTutPit = null;
   // ランクレース as a time attack: its weekly boards new ones (the week's number plus TA_OFF), kept as TA_BASE less the
   // time, so the faster stands higher just as the longer escape did
-  const TA_OFF = 500000, TA_BASE = 86400, RKW = () => WEEK() + TA_OFF, isTA = k => /^wk\d+$/.test(k) && +k.slice(2) >= TA_OFF;
+  const TA_OFF = 500000, TA_BASE = 86400, RKW = () => 999999,   // (one board for good: no weeks)
+    isTA = k => /^wk\d+$/.test(k) && +k.slice(2) >= TA_OFF;
   const WEEK = () => Math.floor((Math.floor((Date.now() + 9 * 3600e3) / 86400e3) + 3) / 7);
   const weekSkin = (w = WEEK()) => MAP_CHOICE ? (w >= RK_ONE_WEEK ? 'd2' : ['d1', 'd2', 'd3', 'd4'][w % 4]) : 'd1';
   // (from week 2973 on the rank race is one race: マップ2's streets, in five colours, each colour bringing its own oni)
@@ -2231,7 +2237,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function rankOpen() { return true; }   // (ランクレース: open from the start; the stages 1 and 2 are gone)   // (this week's map's stage 2 escaped: 2-1 for マップ1, …)
   function updateLocks() {
     const locked = [];
-    { const b = $('rankPlayBtn'); if (b) b.dataset.label = MODE_NAME; }
+    { const b = $('rankPlayBtn'); if (b) b.dataset.label = 'レース'; }
     // スペシャル: its name underneath, or (locked) what opens it
     { const b = $('specialBtn'), ok = specialOpen();
       if (b) { b.classList.toggle('locked', !ok); b.setAttribute('aria-disabled', ok ? 'false' : 'true'); b.textContent = ok ? 'スペシャル' : '🔒 スペシャル';
@@ -2371,7 +2377,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const n = $('whoName'), note = $('whoNote');
       n.textContent = me && me.name ? me.name : '名前を登録';
       n.classList.toggle('unset', !(me && me.name));
-      const off = ready && !db ? 'ランキングに接続できません' : ready && !canWrite ? '閲覧のみ。ランキングへの登録はできません' : '';
+      const off = ready && !db ? '記録のサーバーに接続できません' : ready && !canWrite ? '閲覧のみ。ランキングへの登録はできません' : '';
       note.textContent = off; note.hidden = !off;
       n.disabled = ready && (!db || !canWrite);
     }
@@ -2532,11 +2538,19 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // the developer's ranking names (their keys in names/): their records carry the 開発者 mark
     const DEV_KEYS = ['n6e61737574616b616b6f'];   // nasutakako
     let rowTA = false;   // (the board shown is a time attack's: its times shown as such)
+    // 自己ベスト: this player's own best clears, kept for good (on this device and with the records)
+    function selfBest(list) {
+      const l = (records.stages['wk' + RKW()] || []).filter(r => r.escaped && r.time != null).sort((a, b) => a.time - b.time);
+      if (!l.length) { const m = document.createElement('span'); m.className = 'msg'; m.textContent = `まだクリアの記録がありません。${MODE_NAME}で宇宙の出口を目指そう。`; list.appendChild(m); return; }
+      l.slice(0, 10).forEach((r, i) => { const li = document.createElement('li'); li.className = i === 0 ? 'me r1' : '';
+        for (const [c, v] of [['no', i === 0 ? '★' : String(i + 1)], ['nm', (r.at || '').slice(0, 10).replace(/-/g, '/')], ['tt', `撃破${r.kills || 0}`], ['tm', fmtTime(r.time)]]) { const sp = document.createElement('span'); sp.className = c; sp.textContent = v; li.appendChild(sp); }
+        list.appendChild(li); });
+    }
     function row(no, p, mine, rp) {
       const li = document.createElement('li'); li.className = [mine ? 'me' : '', no >= 1 && no <= 3 ? 'r' + no : ''].join(' ').trim();
-      for (const [c, v] of [['no', no + '位'], ['nm', p.name || '???'], ['tt', p.title || ''], ['tm', fmt(rowTA ? TA_BASE - p.best : p.best)]]) { const s = document.createElement('span'); s.className = c; s.textContent = v; li.appendChild(s); }
+      for (const [c, v] of [['no', no + '位'], ['nm', p.name || '???'], ['tt', TITLES_ON ? p.title || '' : ''], ['tm', fmt(rowTA ? TA_BASE - p.best : p.best)]]) { const s = document.createElement('span'); s.className = c; s.textContent = v; li.appendChild(s); }
       // the weekly ranking's top 3: their run can be watched
-      if (rp) { const lb = document.createElement('button'); lb.type = 'button'; lb.className = 'likebtn'; lb.textContent = '♡'; lb.setAttribute('aria-label', 'いいね'); li.appendChild(lb); likeWire(lb, rp.w, rp.id); }
+      if (rp && !rowTA) { const lb = document.createElement('button'); lb.type = 'button'; lb.className = 'likebtn'; lb.textContent = '♡'; lb.setAttribute('aria-label', 'いいね'); li.appendChild(lb); likeWire(lb, rp.w, rp.id); }
       if (rp) { const b = document.createElement('button'); b.type = 'button'; b.className = 'rpbtn'; b.textContent = '▶ リプレイ'; b.addEventListener('click', () => { tap(); playReplay(rp.w, rp.id, p.best, p.name || '???', rp.board); }); li.appendChild(b); }
       // the developer's own record, played like anyone's, marked as such
       if (DEV_KEYS.includes(p.key)) { const b = document.createElement('span'); b.className = 'devb'; b.textContent = '開発者'; li.querySelector('.nm').appendChild(b); }
@@ -2546,7 +2560,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // the endless stage by its name alone (it needs no "ステージ3")
     const endless = () => STAGE_LABELS[2][1].replace(/^ステージ3 /, '');
     // this week's map (by its name) and the three survival nights
-    const boards = () => [['wk' + RKW(), '今週 ' + MODE_NAME, '今週'], ['wk' + (RKW() - 1), '先週 ' + MODE_NAME + '(最終結果)', '先週'], ...SPECIALS.filter(S => S.ranked).map(S => [S.board, 'スペシャル ' + S.name, S.name])];   // (ランクレース this week and last, and the specials)
+    const boards = () => [['self', '自己ベスト', '自己ベスト'], ['wk' + RKW(), '他のプレイヤー', '他のプレイヤー']];   // (no specials any more) (ランクレース this week and last, and the specials)
     const allBoards = () => [[RK_ALL, '歴代 ' + MODE_NAME, MODE_NAME]];   // (歴代: ランクレース's best of every week)
     const isAll = b => b === RK_ALL;
     function paintTabs(cur) {
@@ -2559,10 +2573,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       }
       for (const [id, , short] of boards()) tab(id, short, id === cur, () => openRank(id));
     }
-    async function openRank(board = 'wk' + RKW()) {
+    async function openRank(board = 'self') {
       const list = $('rankList'), mine = $('rankMe'), info = [...boards(), ...allBoards()].find(x => x[0] === board) || boards()[0];
-      paintTabs(board); rowTA = isTA(board); $('rankLabel').textContent = `${info[1]} ・ ${rowTA ? 'タイム' : '逃走時間'} 上位100`;
+      paintTabs(board); rowTA = isTA(board); $('rankLabel').textContent = board === 'self' ? `${MODE_NAME}のクリアタイム` : `${info[1]} ・ ${rowTA ? 'クリアタイム' : '逃走時間'} 上位100`;
       list.textContent = ''; mine.hidden = true;
+      if (board === 'self') { ui.title.hidden = true; $('rankScreen').hidden = false; selfBest(list); return; }
       const msg = t => { list.textContent = ''; const s = document.createElement('span'); s.className = 'msg'; s.textContent = t; list.appendChild(s); };
       ui.title.hidden = true; $('rankScreen').hidden = false;
       if (!ready) { msg('読み込み中…'); while (!ready) await new Promise(r => setTimeout(r, 200)); }
@@ -2580,17 +2595,18 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
           if (p.best !== prev) { no = i + 1; prev = p.best; }
           const isMe = d.id === uid; if (isMe) inTop = true;
           const wk = /^wk(\d+)$/.exec(board);
-          list.appendChild(row(no, p, isMe, wk && no <= 3 ? { w: +wk[1], id: d.id, board } : null));
+          list.appendChild(row(no, p, isMe, wk && (no <= 3 || rowTA) ? { w: +wk[1], id: d.id, board } : null));
         });
         const meRow = list.querySelector('li.me'); if (meRow) meRow.scrollIntoView({ block: 'nearest' });
         const mineDoc = board === 'players' ? me : boardDocs[board] || (/^(wk|sp)\d+$/.test(board) && uid ? await db.doc(board + '/' + uid).get().then(x => x.exists ? x.data() : null).catch(() => null) : null);
-        if (!inTop && mineDoc && mineDoc.best > 0) {
+        if (rowTA) {}   // (他のプレイヤー: your own place not shown; in the top 100 your row is coloured)
+        else if (!inTop && mineDoc && mineDoc.best > 0) {
           const a = await db.collection(board).where('best', '>', mineDoc.best).limit(1000).get();
           const li = row(a.size >= 1000 ? '1000+' : a.size + 1, mineDoc, true);
           mine.textContent = ''; for (const c of [...li.childNodes]) mine.appendChild(c);
           mine.hidden = false;
         } else if (!inTop && me && me.name) {
-          mine.textContent = ''; for (const [c, v] of [['no', '--'], ['nm', me.name], ['tt', me.title || ''], ['tm', '記録なし']]) { const s = document.createElement('span'); s.className = c; s.textContent = v; mine.appendChild(s); }
+          mine.textContent = ''; for (const [c, v] of [['no', '--'], ['nm', me.name], ['tt', TITLES_ON ? me.title || '' : ''], ['tm', '記録なし']]) { const s = document.createElement('span'); s.className = c; s.textContent = v; mine.appendChild(s); }
           mine.hidden = false;
         }
       } catch (e) { msg('ランキングを読み込めませんでした。'); }
@@ -2638,8 +2654,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     async function saveReplay(w, best, pack) {
       if (!db || !me || !me.name || !canWrite) return;
       try {
-        const above = (await db.collection('wk' + w).where('best', '>', best).limit(3).get()).size;
-        if (above >= 3) return;
+        const top = w >= TA_OFF ? 100 : 3, above = (await db.collection('wk' + w).where('best', '>', best).limit(top).get()).size;   // (the time attack's board: the top 100 keep theirs)
+        if (above >= top) return;
         const d = await pack(); if (!d) return;
         await db.doc('rp' + w + '/' + uid).set({ name: me.name, best, at: new Date().toISOString(), d, v: 1 });
       } catch (e) {}
@@ -2784,7 +2800,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   // two copies of the tallies (this device and the saved one): keep the one with more nights played
   const pickD = (a, b) => { const n = x => x ? ['d1', 'd2', 'd3'].reduce((s, k) => s + ((x[k] || {}).plays || 0), 0) : -1; return (n(a) >= n(b) ? a : b) || {}; };
-  const titleName = id => { const x = TITLES.find(t => t[0] === id); return x ? x[1] : ''; };
+  // (titles are off for now, to keep the game simple: none shown, worn or sent; what was earned stays in the records)
+  const TITLES_ON = false;
+  const titleName = id => { if (!TITLES_ON) return ''; const x = TITLES.find(t => t[0] === id); return x ? x[1] : ''; };
   // this stage's tallies (null outside a stage)
   let S3 = null;
   const newRun = () => ({ pads: 0, warps: 0, bombs: 0, dashes: 0, items: 0, stomps: 0, pit: 0, black: 0, amb: 0, tough: 0, saves: 0, maxBlast: 0, maxRocket: 0, maxOni: 0, search: 0, blink: 0, bomber: 0, kage: 0, black5: 0, box1: 0, bombHeld: 0, barHeld: 0, layer: 0, shoot: 0 });
@@ -2827,7 +2845,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   // earned titles on a result screen: the hardest one on a framed plate, the others on small plates beside it
   function showTitles(el, got) {
-    const box = $(el); box.textContent = ''; box.hidden = !got.length;
+    const box = $(el); box.textContent = ''; box.hidden = !got.length || !TITLES_ON;
+    if (!TITLES_ON) return;
     if (!got.length) return;
     const mk = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text != null) e.textContent = text; return e; };
     const top = got[got.length - 1], rest = got.slice(0, -1).reverse(), info = id => TITLES.find(x => x[0] === id) || [id, id, ''];
@@ -3078,6 +3097,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // titles owned but none ever chosen: wear the hardest one
     if (!records.title && records.titles && records.titles.length) records.title = records.titles[records.titles.length - 1];
     const b = $('whoTitle'); if (!b) return;
+    b.hidden = !TITLES_ON; { const tb = $('titlesBtn'); if (tb) tb.hidden = !TITLES_ON; }
     const n = titleName(records.title);
     b.textContent = n ? '《' + n + '》' : '称号なし';
     b.classList.toggle('none', !n);
@@ -14107,6 +14127,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
     guideShow();
   }
+  $('tShopBtn').addEventListener('click', () => $('shopBtn').click());
+  $('tEquipBtn').addEventListener('click', () => $('equipBtn').click());
   $('tutListBtn').addEventListener('click', () => { tap(); openTutList(); });
   $('tutBackBtn').addEventListener('click', () => { tap(); toTitle(); });
   for (const b of document.querySelectorAll('#tutPicks .pick')) b.addEventListener('click', () => {
@@ -15757,14 +15779,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // (a special's stand-by uses it too: its own best and its place on its own ranking)
   async function rkStat(S) {
     const box = $('spRk'); box.hidden = false;
-    $('spRkBestL').textContent = S ? '自己ベスト' : '今週の自己ベスト'; $('spRkPlaceL').textContent = S ? '順位' : '今週の順位';
+    $('spRkBestL').textContent = '自己ベスト'; $('spRkPlaceL').textContent = '順位'; $('spRkPlace').parentElement.hidden = !S;   // (ランクレース: the best alone, no place)
     const r = stageBest(S ? S.key : 'wk' + RKW()), bb = $('spRkBest'), pl = $('spRkPlace');
     // (a special with no ranking now: its place as --位, greyed, and that one is held now and then)
     const off = !!S && !S.ranked; pl.classList.toggle('off', off); $('spRkPlaceNote').hidden = !off; $('spRkPlaceNote').textContent = off ? 'ランキングはときどき開催' : '';
     bb.textContent = r ? fmtTime(r.time) : 'まだ記録なし'; bb.classList.toggle('dim', !r);
     const gp = $('spRkGap'); gp.hidden = true;
     pl.textContent = !r ? '--' : Rank.named() ? '確認中…' : '名前を登録すると載る'; pl.classList.toggle('dim', !r || !Rank.named());
-    if (!r || !Rank.named()) return;
+    if (!r || !Rank.named() || !S) return;
     if (off) { pl.textContent = '--位'; pl.classList.remove('dim'); return; }
     const g = await Rank.weekGap(S ? S.board : undefined);
     if (!(S ? special === S : rankRun) || state !== 'startpick') return;
