@@ -4252,7 +4252,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const haptics = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
   const canBuzz = () => !!haptics() || typeof navigator.vibrate === 'function';
   // caught: two heavy knocks; the barrier breaking: one firm; landing a jump and a launcher round hitting: one light
-  const BUZZ = { caught: ['HEAVY', [70, 60, 120]], barrier: ['MEDIUM', 60], land: ['LIGHT', 25], rocket: ['MEDIUM', 35] };
+  const BUZZ = { quake0: ['LIGHT', [150, 100, 150]], quake: ['HEAVY', [400, 80, 300, 80, 200]], caught: ['HEAVY', [70, 60, 120]], barrier: ['MEDIUM', 60], land: ['LIGHT', 25], rocket: ['MEDIUM', 35] };
   function buzz(kind) {
     if (!settings.vibe || !BUZZ[kind]) return;
     const [style, ms] = BUZZ[kind], H = haptics();
@@ -6244,10 +6244,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         ctx.restore();
       }
     } else {
-      // the quake: a small first tremor, then the big shake (the device's reduced motion: no shake, the sound only)
-      if (run && !lateEv.q0) { lateEv.q0 = true; lateQuakeSnd(false); }
-      if (run && !lateEv.q1 && u >= LATE_QUAKE0) { lateEv.q1 = true; lateQuakeSnd(true); }
-      if (run && !reduceMotion) { if (u < LATE_QUAKE0) shake = Math.max(shake, 0.3 + 0.15 * (u / LATE_QUAKE0)); else if (u < LATE_QUAKE0 + LATE_QUAKE1) shake = Math.max(shake, 1.5 * (1 - 0.5 * (u - LATE_QUAKE0) / LATE_QUAKE1)); }
+      // the quake: a small first tremor, then the big shake, the phone buzzing with each (shaken even with the device's
+      // reduced motion on: the quake is the moment itself)
+      if (run && !lateEv.q0) { lateEv.q0 = true; lateQuakeSnd(false); buzz('quake0'); }
+      if (run && !lateEv.q1 && u >= LATE_QUAKE0) { lateEv.q1 = true; lateQuakeSnd(true); buzz('quake'); }
+      if (run) { if (u < LATE_QUAKE0) shake = Math.max(shake, 0.45 + 0.2 * (u / LATE_QUAKE0)); else if (u < LATE_QUAKE0 + LATE_QUAKE1) shake = Math.max(shake, 2.0 * (1 - 0.5 * (u - LATE_QUAKE0) / LATE_QUAKE1)); }
       // then the erupted magma comes down from above, out of the sky between us and the map: each blob big and near at first,
       // shrinking as it drops onto a spot on the map (its shadow growing there under it), landing with a splash; from each
       // spot it hits the deep red spreads out, the patches meeting till the whole map is red. The fall is set from the map's
@@ -6305,7 +6306,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         if (b.split && p >= b.split) { if (!b.burst && p < b.split + 0.3) { b.burst = true; const [x, y, r] = pos(b, b.split); burst(b, x, y, r * 0.5); } continue; }
         if (p < 0) continue;
         if (p >= 1) {   // (landed)
-          const a = (u - b.t - LAVA_FALL), cool = clamp(a / 3, 0, 1), fade = clamp(1 - (a - 3) / 1.5, 0, 1);
+          const a = (u - b.t - LAVA_FALL), BE = (b.land === 'hop' ? LAVA_BOUNCE : LAVA_SKIP).reduce((m, q) => m + q[1], 0), cool = clamp(a / (BE + 0.4), 0, 1), fade = clamp(1 - (a - BE) / 0.4, 0, 1);   // (gone 0.4 s after its last bounce: nothing left lying on the map)
           if (!b.hit) { b.hit = true; if (p < 1.5) { if (b.land === 'pop') burst(b, b.x, b.y, b.r); else splash(b.x, b.y, b.r, true); } }
           if (b.land === 'pop' || fade <= 0) continue;
           let x = b.x, y = b.y, r = b.r, rot = b.rot + b.spin;
@@ -6341,7 +6342,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       }
       ctx.globalCompositeOperation = 'lighter';
       for (const b of lateBits) {
-        if (b.k === 'pool') { b.a -= dt * 0.7; const a = Math.max(0, b.a), h = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+        if (b.k === 'pool') { b.a -= dt * 1.4; const a = Math.max(0, b.a), h = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
           h.addColorStop(0, `rgba(255,170,70,${0.5 * a})`); h.addColorStop(0.4, `rgba(220,60,10,${0.3 * a})`); h.addColorStop(1, 'rgba(160,20,0,0)');
           ctx.fillStyle = h; ctx.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2); }
         else if (b.k === 'spark') {   // (a spark: a short streak along its way, white-hot to orange, slowing and dimming)
@@ -6349,7 +6350,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
           const a = Math.max(0, Math.min(1, b.a)), L = 0.05; ctx.lineCap = 'round';
           ctx.strokeStyle = `rgba(255,120,30,${0.35 * a})`; ctx.lineWidth = b.w * 3; ctx.beginPath(); ctx.moveTo(b.x - b.vx * L, b.y - b.vy * L); ctx.lineTo(b.x, b.y); ctx.stroke();
           ctx.strokeStyle = `rgba(255,${200 + 55 * a | 0},${120 + 100 * a | 0},${a})`; ctx.lineWidth = b.w; ctx.stroke(); }
-        else if (b.k === 'chunk') { const fr = Math.exp(-dt * 4); b.vx *= fr; b.vy *= fr; b.x += b.vx * dt; b.y += b.vy * dt; b.a -= dt * 0.6; ctx.globalCompositeOperation = 'source-over';
+        else if (b.k === 'chunk') { const fr = Math.exp(-dt * 4); b.vx *= fr; b.vy *= fr; b.x += b.vx * dt; b.y += b.vy * dt; b.a -= dt * 2; ctx.globalCompositeOperation = 'source-over';
           lavaRock(b.x, b.y, b.r, b.rot, b.vs, Math.min(1, b.a), b.heat, b.id); ctx.globalCompositeOperation = 'lighter'; }
         else { const fr = Math.exp(-dt * 2.5); b.vx *= fr; b.vy *= fr; b.x += b.vx * dt; b.y += b.vy * dt; b.a -= dt * 1.6;
           ctx.globalAlpha = Math.max(0, Math.min(1, b.a)); ctx.fillStyle = '#ffb02e'; ctx.fillRect(b.x - 0.04, b.y - 0.04, 0.08, 0.08); ctx.globalAlpha = 1; }
@@ -7556,17 +7557,29 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // a stretch to shut: one between two blocks (three street tiles), clear of whatever planShift keeps clear, not next
   // to a stretch already shut, and the streets left in one piece
   // 封鎖 and 開通 gone from play: each map instead starts as if two rounds of them had been (picked at random), only never
-  // leaving a dead end (a street tile walled on three sides: a U-shaped building's pocket)
+  // leaving a dead end (a street tile walled on three sides) or a U-shaped building (a street tile with one and the same
+  // building on three sides of it, a few tiles off at most: the pocket of the U, however wide)
   function preShape() {
     if (tut || tutReplay) return;
-    const ends = () => { const a = new Set(); for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { if (!walk(x, y)) continue;
-      let n = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!walk(x + dx, y + dy)) n++; if (n >= 3) a.add(idx(x, y)); } return a; };
+    const ends = () => {
+      const id = new Int32Array(COLS * ROWS).fill(-1); let nc = 0;
+      for (let i = 0; i < COLS * ROWS; i++) if (grid[i] === 1 && id[i] < 0) { const q = [i]; id[i] = nc;
+        while (q.length) { const j = q.pop(), x = j % COLS, y = (j - x) / COLS;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= COLS || Y >= ROWS) continue; const k = idx(X, Y); if (grid[k] === 1 && id[k] < 0) { id[k] = nc; q.push(k); } } }
+        nc++; }
+      const a = new Set();
+      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { if (!walk(x, y)) continue;
+        let n = 0; const hit = [];
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (!walk(x + dx, y + dy)) n++;
+          for (let d = 1; d <= 5; d++) { const X = x + dx * d, Y = y + dy * d; if (X < 0 || Y < 0 || X >= COLS || Y >= ROWS) break; const k = idx(X, Y); if (grid[k] === 1) { hit.push(id[k]); break; } } }
+        if (n >= 3 || hit.some(c => hit.filter(v => v === c).length >= 3)) a.add(idx(x, y)); }
+      return a; };
     const base = ends(), fresh = () => [...ends()].some(i => !base.has(i));
     for (let r = 0; r < 2; r++) for (let k = 0; k < sealPer(); k++) {
-      for (let n = 0; n < 16; n++) { const q = planSeal(t); if (!q.tiles.length) break;
+      for (let n = 0; n < 30; n++) { const q = planSeal(t); if (!q.tiles.length) break;
         setSeal(q, true); if (fresh()) { setSeal(q, false); continue; }
         seals.push(q); recEv(['s', t, q.tiles.join(',')]); break; }
-      for (let n = 0; n < 16; n++) { const q = planCarve(t); if (!q.tiles.length) break; const win = windows.slice();
+      for (let n = 0; n < 30; n++) { const q = planCarve(t); if (!q.tiles.length) break; const win = windows.slice();
         setCarve(q, true); if (fresh()) { setCarve(q, false); windows = win; continue; }
         carves.push(q); recEv(['c', t, q.tiles.join(',')]); break; }
     }
@@ -8537,14 +8550,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // enemies chase along the streets
     const es = enemySpeed();
     // the yellow oni takes the bait: when the runner turns it swings round at once and then holds that
-    // line for 0.5 sec, so a quick feint sends it the wrong way while the runner doubles back.
-    // Otherwise it re-reads the runner's heading every 0.3 sec.
+    // line for 0.4 sec, so a quick feint sends it the wrong way while the runner doubles back.
+    // Otherwise it re-reads the runner's heading every 0.25 sec.
     P.ambClock = (P.ambClock || 0) - dt;
     const hd = Math.hypot(P.vx, P.vy) < 0.5 ? 0 : Math.abs(P.vx) >= Math.abs(P.vy) ? (P.vx > 0 ? 1 : 2) : (P.vy > 0 ? 3 : 4);
     if (!enemies.some(e => e.amb)) P.ambT = null;
     else if (P.ambClock <= 0 || !P.ambT) {
       const turned = P.ambT && hd && hd !== P.ambHd;
-      P.ambClock = turned ? 0.5 : 0.3; P.ambHd = hd || P.ambHd;
+      P.ambClock = turned ? 0.4 : 0.25; P.ambHd = hd || P.ambHd;
       P.ambT = ambushTarget(); ambushFlow(P.ambT[0], P.ambT[1]);
     }
     const ambT = P.ambT;
