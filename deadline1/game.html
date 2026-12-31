@@ -7449,9 +7449,60 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const rkStrip = s => { const lk = rkLook();
     if (lk === 'blue') s.search = false; else if (lk === 'mag') s.blink = false; else if (lk === 'red') s.bomber = false;
     else if (lk === 'black' && s.shAcc) { s.shAcc = false; s.amb = false; } };
+  // the keyholes, more on each map: 1, then 2, 2, 2, and 3 in 宇宙
+  const RK_LOCKS = [1, 2, 2, 2, 3];
+  function placeLocks() {
+    const n = RK_LOCKS[Math.min(RK_LOCKS.length - 1, hopN)], cs = [];
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+      const i = idx(x, y), q = { x: x + 0.5, y: y + 0.5 };
+      if (!walk(x, y) || goalT[i] || (riverOn && y >= 3 && y <= 7) || x === 0 || y === 0 || x === COLS - 1 || y === ROWS - 1) continue;
+      if (Math.hypot(q.x - P.x, q.y - P.y) < 5 || Math.hypot(q.x - exitX - 0.5, q.y - exitY - 0.5) < 4) continue;
+      if (holes.some(h => h.i === i) || warps.some(w => Math.hypot(w.x - q.x, w.y - q.y) < 1.5) || pads.some(d => Math.hypot(d.x - q.x, d.y - q.y) < 1.5)) continue;
+      cs.push(q); }
+    locks = [];
+    // (spread out: each one among the farthest from the runner's start and the ones already set)
+    for (let k = 0; k < n && cs.length; k++) {
+      const far = q => Math.min(Math.hypot(q.x - P.x, q.y - P.y) * 0.7, ...locks.map(l => Math.hypot(l.x - q.x, l.y - q.y)));
+      cs.sort((a, b) => far(b) - far(a)); const q = cs.splice(Math.floor(Math.random() * Math.max(1, Math.ceil(cs.length * 0.15))), 1)[0];
+      locks.push({ x: q.x, y: q.y, open: false }); }
+    recEv(['o', ...locks.flatMap(l => [l.x, l.y])]);
+  }
+  // the key carried onto a keyhole: it opens; the next carrier's ! at once (all open: the exit's free)
+  function lockStep() {
+    if (!hasKey || !locks.length) return;
+    const k = locks.findIndex(l => !l.open && Math.hypot(l.x - P.x, l.y - P.y) < 0.6 * reachK()); if (k < 0) return;
+    const l = locks[k]; l.open = true; l.at = performance.now() / 1000; hasKey = false; recEv(['u', k]);
+    for (let q = 0; q < 24; q++) { const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 3.5; sparks.push({ x: l.x, y: l.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1, c: q % 2 ? '#ffd740' : '#5dff9e' }); }
+    flash = Math.max(flash, 0.25);
+    tone(180, 0.12, 'square', 0.1, 90); setTimeout(() => tone(1319, 0.12, 'triangle', 0.1), 110); setTimeout(() => tone(1760, 0.25, 'triangle', 0.1, 2093), 200);
+    if (exitFree()) { setTimeout(() => { [[523, 0], [659, 110], [784, 220], [1047, 330]].forEach(([f, d]) => setTimeout(() => tone(f, 0.16, 'square', 0.09), d)); setTimeout(() => tone(1568, 0.5, 'triangle', 0.1, 2093), 450); }, 350); }
+    else P.keyWait = t + SPAWN_WARN;
+  }
+  // a keyhole on the road: shut (a gold padlock on a dark plate, pulsing while a key is in hand) or open (green, the shackle up)
+  function drawLocks(now) {
+    for (const l of locks) {
+      ctx.save(); ctx.translate(l.x, l.y);
+      if (!l.open) {
+        const pu = hasKey ? 0.5 + 0.5 * Math.sin(now * 8) : 0.3;
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1.1); g.addColorStop(0, `rgba(255,215,64,${0.25 + 0.35 * pu})`); g.addColorStop(1, 'rgba(255,215,64,0)'); ctx.fillStyle = g; ctx.fillRect(-1.1, -1.1, 2.2, 2.2);
+        ctx.fillStyle = 'rgba(20,14,4,0.85)'; ctx.beginPath(); ctx.arc(0, 0, 0.42, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffd740'; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.arc(0, 0, 0.42, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = 0.07; ctx.beginPath(); ctx.arc(0, -0.06, 0.13, Math.PI, 0); ctx.stroke();
+        ctx.fillStyle = '#ffd740'; ctx.fillRect(-0.2, -0.07, 0.4, 0.3);
+        ctx.fillStyle = '#2a1e05'; ctx.beginPath(); ctx.arc(0, 0.04, 0.05, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(-0.018, 0.04, 0.036, 0.11);
+      } else {
+        const u = l.at != null ? now - l.at : 9, pop = 1 + 0.4 * Math.max(0, 1 - u * 3);
+        ctx.scale(pop, pop); ctx.globalAlpha = 0.85;
+        ctx.fillStyle = 'rgba(4,20,10,0.8)'; ctx.beginPath(); ctx.arc(0, 0, 0.42, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#5dff9e'; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.arc(0, 0, 0.42, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = 0.07; ctx.beginPath(); ctx.arc(0.1, -0.16, 0.13, Math.PI, 0); ctx.stroke();
+        ctx.fillStyle = '#5dff9e'; ctx.fillRect(-0.2, -0.07, 0.4, 0.3);
+      }
+      ctx.restore(); }
+  }
   const RK_KEY_ONI = { blue: { search: true }, mag: { blink: true }, black: { amb: true, shAcc: true }, red: { bomber: true }, mag0: { black: true } };
   function rkKeyStep() {
-    if (state !== 'play' || hasKey || keyPos) return;
+    if (state !== 'play' || hasKey || keyPos || (locks.length && exitFree())) return;
     const c = P.keyOni;
     if (c && !(c.dead || !enemies.includes(c))) { c.kx = c.x; c.ky = c.y; return; }
     if (c) {
@@ -7479,7 +7530,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // picked up: a rising fanfare, loud and clear
   function keyGetSfx() { [[784, 0], [1047, 70], [1319, 140], [1568, 210]].forEach(([f, d]) => setTimeout(() => tone(f, 0.12, 'square', 0.09), d));
     setTimeout(() => { tone(2093, 0.4, 'triangle', 0.11, 2637); tone(1047, 0.4, 'sine', 0.07); }, 290); }
-  const KEY_LOST_WAIT = 15, KEY_FIRST = 15;   // (KEY_FIRST: a map's carrier steps out this long after the map starts)   // (the key lost down a pit or in a bomber's own blast: the next carrier's ! 15 s later)
+  const KEY_LOST_WAIT = 15, KEY_FIRST = 5;   // (KEY_FIRST: a map's carrier steps out this long after the map starts)   // (the key lost down a pit or in a bomber's own blast: the next carrier's ! 15 s later)
   const HOP_BGM = 1.2, HOP_EVERY = 120, HOP_OPEN = 15, HOP_SOON = 5, HOP_QUIET = 5, HOP_INV = 2, HOP_SHOW = 0.9;
   // (the exit's way out of the map, and whether the runner is in it: past the middle of its edge tile, going out)
   const exitDir = () => exitSide === 'r' ? [1, 0] : exitSide === 'l' ? [-1, 0] : exitSide === 't' ? [0, -1] : [0, 1];
@@ -7504,7 +7555,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function popAt(x, y, cols, n, v0, v1, fd = 0.9) { for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI * 2, v = v0 + Math.random() * (v1 - v0); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1.1 + Math.random() * 0.6, c: cols[k % cols.length], up: 1, fd }); } }
   function doHop() {
     const y = exitY, ex = exitX, es = exitSide, next = townBase || mapSkin, seed = (Math.random() * 4294967296) >>> 0;   // (the same map: another of its looks, new streets)
-    hopN++; hopT = t; shadeLen = SHADE_SHORT; exitOpen = false; exitY = -1; keyPos = null; hasKey = false; P.keyOni = null;
+    hopN++; hopT = t; shadeLen = SHADE_SHORT; exitOpen = false; exitY = -1; keyPos = null; hasKey = false; P.keyOni = null; locks = [];
     booms = []; mines = []; rockets = []; beams = []; zaps = []; fxp = []; sparks = []; items = []; decoys = []; orbs = []; P.trail = []; P.ddAt = null;
     for (const o of seals) if (o.on) o.tiles = [];
     for (const o of carves) if (o.on) o.tiles = [];
@@ -8036,6 +8087,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const PAD_COOL = 25, BOOSTPAD_R = 0.42;
   const WARP_HOLD = 0.08, WARP_COOL = 90, WARP_R = 0.46;   // (touching it is enough now, a dash too; WARP_HOLD only draws the ring)
   let stageN = 1, total = 0, exitY = -1, exitX = 0, exitSide = 'r', exitOpen = false, keyPos = null, hasKey = false, bag = [], beams = [];
+  // (the time attack's keyholes on the map: a key carried to each opens it; all open, the exit lets the runner through)
+  let locks = [];
+  const exitFree = () => locks.length ? locks.every(l => l.open) : hasKey;
   const input = { keys: new Set(), stick: null, hover: null };
 
   function newGame(n = 1, item) {
@@ -8060,6 +8114,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     revRun = false; t = 0; level = stageN === 3 && special && !special.plain ? WAVE_MAXLV : (rankRun && stageN === 3) ? RAMP_FROM : stLite() ? (stageN === 1 ? 1 : 5) : rankLike() ? RANK_LV0 : 1; waveLvN = 0; shake = 0; flash = 0; caughtTimer = 0; beatTimer = 0; contUsed = false; contPending = false; $('contScreen').hidden = true;
     spawnGap = 10; nextSpawn = spawnGap; nextItem = ITEM_FIRST;
     stageKillStart = kills; S3 = newRun(); nameTags = [];
+    locks = [];
     if (rankRun && stageN === 3) { hasKey = false; P.keyOni = null; }   // (ランクレース: no key in hand at the start)
     shift = null; seals = []; carves = []; orbs = []; swaps = []; shadeLen = SHADE_SHORT; hopN = 0; hopAt = -1; hopFx = null; hopT = -1; lvFx = []; hopShow = null; hopWhite = 0; swapFx = null; glassFly = null; overBase = null; overSwaps = 0; bomberWave = false; swapClimb = null; exitOpen = false; exitY = -1; keyPos = null; hasKey = false; beams = []; rockets = []; P.boostT = 0; P.jumpT = 0; P.saveT = 0; zaps = []; perim = null; decoys = []; elems = []; P.flT = 0; P.iceAt = null;
     flow(Math.floor(P.x), Math.floor(P.y));
@@ -8435,7 +8490,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (hopRun() && (rkLook() ? hopN >= RK_LAYERS : t >= 480) && !overSwaps) {   // (ランクレース: once round all five, out of black)
       overSwaps = 1; overBase = waveLvN; swapClimb = climbFrom(); }   // (8:00: the top Lv30, climbed over CLIMB_T s)
     // (the time attack: the locked exit there from the start, on an edge well away from the runner; through it with the key)
-    if (rkKeyRun() && !exitOpen && !hopShow) { const c = exitSpot(); if (c) { exitX = c[0]; exitY = c[1]; exitSide = c[2]; exitOpen = true; hopAt = 1e9; } }
+    if (rkKeyRun() && !exitOpen && !hopShow) { const c = exitSpot(); if (c) { exitX = c[0]; exitY = c[1]; exitSide = c[2]; exitOpen = true; hopAt = 1e9; placeLocks(); } }
     if (hopRun() && !rkKeyRun()) {
       const k = Math.floor(t / HOP_EVERY);
       if (!exitOpen && k >= 1 && t - k * HOP_EVERY < HOP_OPEN && hopAt !== k * HOP_EVERY && !(prOn() && !prExit)) {
@@ -8452,7 +8507,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
     if (rkKeyRun() && !P.taInit && !tut) { P.taInit = true; P.stock = Math.max(P.stock, 2); P.keyWait = KEY_FIRST;
       if (!items.some(it => !it.rk)) { const q = itemRoad(); items.push({ x: q.x, y: q.y, born: t }); dropChime(); } nextItem = t + itemEvery(); }   // (the time attack: two bombs in hand and one on the road from the start)
-    rkKeyStep();
+    lockStep(); rkKeyStep();
     P.inv = Math.max(0, P.inv - dt);
     if (P.luckFx > 0) P.luckFx -= dt;
     // after the exit opens an alarm keeps wailing until you escape
@@ -8638,7 +8693,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       keyPos = null; hasKey = true; flash = Math.max(flash, 0.2); recEv(['k']);
       keyGetSfx();
     }
-    if (!air && exitOpen && hasKey && exitThrough()) { if (hopRun() && practice) { prClear(); return; } if (rkKeyRun() && hopN >= RK_LAYERS - 1) { stageClear(); return; } if (hopRun()) { hopShow = { k: 0, y: exitY }; flash = 0; P.vx = P.vy = 0; for (let k = 0; k < 3; k++) tn(880 * Math.pow(0.78, k), 0.09, 'square', 0.05, 700 * Math.pow(0.78, k), k * 0.3); return; } stageClear(); return; }
+    if (!air && exitOpen && exitFree() && exitThrough()) { if (hopRun() && practice) { prClear(); return; } if (rkKeyRun() && hopN >= RK_LAYERS - 1) { stageClear(); return; } if (hopRun()) { hopShow = { k: 0, y: exitY }; flash = 0; P.vx = P.vy = 0; for (let k = 0; k < 3; k++) tn(880 * Math.pow(0.78, k), 0.09, 'square', 0.05, 700 * Math.pow(0.78, k), k * 0.3); return; } stageClear(); return; }
 
     for (const it of items) if (!air && Math.hypot(it.x - P.x, it.y - P.y) < ITEM_GRAB * reachK() && (it.rk || P.stock < mineMax())) {
       it.taken = true;
@@ -11870,11 +11925,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     drawTutMark(now);
     if (!PXM.blds()) drawWarn();   // (with the blocks up, the ! go on after them instead: over the blocks, never hidden behind one)
 
-    // the key
+    // the key (and the keyholes)
+    drawLocks(now);
     if (keyPos) keyIcon(keyPos.x, keyPos.y + Math.sin(now * 4) * 0.05, 1, 0.55);
 
     // exit gate on the right edge (locked until the key is picked up)
-    if (exitOpen && !hasKey && hopRun()) {   // (ランクレース, no key yet: the exit shut by bars, a padlock on it)
+    if (exitOpen && !exitFree() && hopRun()) {   // (ランクレース, no key yet: the exit shut by bars, a padlock on it)
       const [dx, dy] = exitDir();
       ctx.save(); ctx.translate(exitX + 0.5, exitY + 0.5); ctx.rotate(Math.atan2(dy, dx));
       ctx.fillStyle = 'rgba(255,215,64,0.18)'; ctx.fillRect(-0.5, -0.5, 1, 1);
@@ -11883,14 +11939,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ctx.strokeStyle = '#ffd740'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(0, -0.08, 0.08, Math.PI, 0); ctx.stroke();
       ctx.restore();
     }
-    if (exitOpen && !hasKey && !hopRun()) {
+    if (exitOpen && !exitFree() && !hopRun()) {
       const ey = exitY + 0.5;
       ctx.fillStyle = 'rgba(255,215,64,0.18)'; ctx.fillRect(COLS - 1, ey - 0.5, 1, 1);
       ctx.fillStyle = '#8a7a3a'; for (let k = 0; k < 4; k++) ctx.fillRect(COLS - 0.9 + k * 0.24, ey - 0.5, 0.07, 1);
       ctx.fillStyle = '#ffd740'; ctx.fillRect(COLS - 0.62, ey - 0.08, 0.24, 0.2);
       ctx.strokeStyle = '#ffd740'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(COLS - 0.5, ey - 0.08, 0.08, Math.PI, 0); ctx.stroke();
     }
-    if (exitOpen && hasKey) {
+    if (exitOpen && exitFree()) {
       // (drawn as on the right edge, turned to face out of whichever edge it is on)
       const pulse = 0.5 + 0.5 * Math.sin(now * 6), [dx, dy] = exitDir();
       ctx.save(); ctx.translate(exitX + 0.5, exitY + 0.5); ctx.rotate(Math.atan2(dy, dx));
@@ -12247,7 +12303,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (playing && P) {
       const toB = BARRIER_AT - t, toE = exitAt() - t;
       const soon = hopRun() && !exitOpen && !(prOn() && !prExit) && t >= HOP_EVERY - HOP_SOON && HOP_EVERY - (t % HOP_EVERY) <= HOP_SOON ? Math.ceil(HOP_EVERY - (t % HOP_EVERY)) : 0;
-      if (rkKeyRun()) { ui.goal.textContent = `${SN} ・ ` + (hasKey ? (hopN >= RK_LAYERS - 1 ? '出口へ(ゴール)' : '出口へ') : keyPos ? '鍵を拾え' : '鍵を持った鬼を倒せ'); ui.goal.className = 'label goal' + (hasKey ? ' exit' : ' key'); }
+      if (rkKeyRun()) { const fr = exitFree(); ui.goal.textContent = `${SN} ・ 鍵穴${locks.filter(l => l.open).length}/${locks.length} ・ ` + (fr ? (hopN >= RK_LAYERS - 1 ? '出口へ(ゴール)' : '出口へ') : hasKey ? '鍵穴へ' : keyPos ? '鍵を拾え' : '鍵を持った鬼を倒せ'); ui.goal.className = 'label goal' + (fr ? ' exit' : ' key'); }
       else if (hopRun() && exitOpen) { const n = Math.max(0, Math.ceil(hopAt + HOP_OPEN - t)); ui.goal.textContent = hasKey ? `${SN} ・ 出口へ あと${n}秒` : `${SN} ・ 鍵を拾って出口へ あと${n}秒`; ui.goal.className = 'label goal exit'; }
       else if (soon) { ui.goal.textContent = `${SN} ・ まもなく出口 ${soon}`; ui.goal.className = 'label goal exit'; }
       else if (stageN >= 3 && !storyExit()) { ui.goal.textContent = `${SN} ・ 次の補給まで ${fmt(Math.max(0, (P.nextR ?? BARRIER_AT) - t)).slice(0, 5)}`; ui.goal.className = 'label goal'; }
@@ -13865,10 +13921,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (sk === 'd1') own.push({ say: '[1分から]毎分、10秒の[停電]。|道と建物が見えなくなる', set: () => { enemies.length = 0; tut.oni = []; tut.outAt = t; }, go: () => tut.outAt != null && t >= tut.outAt + OUTAGE_LEN + 0.3 });
     if (sk === 'd1') own.push(...TUT[1].filter(x => x.sl));
     // (the first rank race, and its practice in the list: what it is about, the exits and the round of five maps, then the 15 s)
-    const rk = basics ? [{ say: 'ランクレースは[タイムアタック]。|[5つのマップ]を進み、[宇宙の出口]を出たらゴール', info: true }, { say: '出口は最初から見えている。|[鍵]を持っていないと通れない', info: true },
+    const rk = basics ? [{ say: 'ランクレースは[タイムアタック]。|[5つのマップ]を進み、[宇宙の出口]を出たらゴール', info: true }, { say: '出口は最初から見えている。|マップの[鍵穴]を全部開けると通れる', info: true },
       // (the key: the oni carrying it knocked out with a bomb, the key it drops picked up)
       { btn: 'mine', easy: true, say: '[鍵を持った鬼]はバリア付き。倒すと[鍵]を落とす。|[爆弾2回]で倒そう', set: () => { tut.refill = true; enemies.length = 0; tut.oni = []; keyPos = null; hasKey = false; tutOni({ keyC: true, tough: true }); }, go: () => !!keyPos || hasKey },
       { say: '落ちた[鍵]を拾おう', go: () => hasKey },
+      { say: '拾った[鍵]を[鍵穴]に運ぶと開く。|鍵穴は1マップ目は1個、2〜4マップ目は2個、宇宙は3個', info: true },
       { say: '鍵を持った鬼が[落とし穴]に落ちたり、|[自爆]したりすると、鍵もなくなる', info: true, set: () => { enemies.length = 0; tut.oni = []; } },
       { say: '鍵がなくなると、[15秒後]に次の鍵を持った鬼が出る。|[ランチャー]はバリアを割るだけで倒せない', info: true }] : [];
     if (!own0) own.length = 0;
@@ -15301,7 +15358,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     repEq = h.eq || {}; repOutAt = h.oa || OUTAGE_AT; repOutEvery = h.oe || OUTAGE_EVERY; repRkSpeed = h.rs || null;
     P = { x: 0, y: 0, r: R_PLAYER, vx: 0, vy: 0, mx: 0, my: 0, dashT: 0, cd: 0, fx: 0, fy: 1, trail: [], stock: 0, barrier: false, inv: 0, boostT: 0, jumpT: 0, saveT: 0, flT: 0 };
     enemies = []; pending = []; items = []; mines = []; booms = []; sparks = []; falls = []; fxp = []; rockets = []; beams = []; zaps = []; decoys = []; elems = []; orbs = [];
-    shake = 0; flash = 0; danger = 0; exitOpen = false; keyPos = null; stageKillStart = 0;
+    shake = 0; flash = 0; danger = 0; exitOpen = false; keyPos = null; locks = []; stageKillStart = 0;
     seals = (h.ev || []).filter(e => e[1] === 's').map(e => ({ at: +e[2], tiles: String(e[3]).split(',').filter(v => v !== '').map(Number), on: false }));
     carves = (h.ev || []).filter(e => e[1] === 'c').map(e => ({ at: +e[2], tiles: String(e[3]).split(',').filter(v => v !== '').map(Number), on: false }));
     swaps = (h.ev || []).filter(e => e[1] === 'm').map(e => ({ at: +e[2], seed: +e[3] >>> 0, skin: e[4] || '', n: +e[5] || 0, look: e[6] || '', base: e[7] || '' })); repTown = -1; repHead = h; town = null;   // (-1: the first map's look set on the first frame too)
@@ -15403,8 +15460,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
     // (ランクレース's key: on the road from when it fell till picked up, in hand till the next map; a replay from before the key: in hand)
     { const ev = repHead.ev || []; if (repHead.keyEv == null) repHead.keyEv = ev.some(e => e[1] === 'K' || e[1] === 'k');
-      let kp = null, hk = !repHead.keyEv; if (repHead.keyEv) for (const e of ev) { if (e[0] / 100 > time) break; if (e[1] === 'K') kp = { x: +e[2], y: +e[3] }; else if (e[1] === 'k') { kp = null; hk = true; } else if (e[1] === 'm') { kp = null; hk = false; } }
-      keyPos = kp; hasKey = hk; }
+      let kp = null, hk = !repHead.keyEv, lk = []; if (repHead.keyEv) for (const e of ev) { if (e[0] / 100 > time) break; if (e[1] === 'K') kp = { x: +e[2], y: +e[3] }; else if (e[1] === 'k') { kp = null; hk = true; } else if (e[1] === 'm') { kp = null; hk = false; lk = []; }
+        else if (e[1] === 'o') { lk = []; for (let i = 2; i + 1 < e.length; i += 2) lk.push({ x: +e[i], y: +e[i + 1], open: false }); } else if (e[1] === 'u') { if (lk[+e[2]]) lk[+e[2]].open = true; hk = false; } }
+      keyPos = kp; hasKey = hk; if (lk.length !== locks.length || lk.some((l, i) => l.open !== locks[i].open)) locks = lk; }
     { let ch = false; for (const q of seals) if (setSeal(q, time >= q.at && q.at >= from)) ch = true; for (const q of carves) if (setCarve(q, time >= q.at && q.at >= from)) ch = true; if (ch) { flowKey = -1; renderMapCache(); } }
   }
   function repTick(dt) {
@@ -15633,7 +15691,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const RK_ONI_TXT = { home: '警備鬼', cyber: '瞬間移動鬼', shacc: '影分身鬼', fuse: '自爆鬼', '': '黒い鬼(マップに必ず3体)' };   // (just the oni each map brings: their ways are taught in the tutorial)
     const cols = one ? ['マップの順番は毎回ランダム(宇宙は必ず5マップ目)。5マップ目の次は1マップ目に戻り、同じ順番で回る', ...RK_ORDER.map(c => `<b>${RK_NAME[c]}</b>: ` + RK_ONI_TXT[RK_ROUTE[c]])] : [];
     $('rankInfoBody').innerHTML = `
-      <section><h3>${one ? MODE_NAME : 'ランクレース'}</h3>${li([one ? `タイムアタック。${RK_LAYERS}つのマップを順に進み、最後の宇宙の出口を出るまでのタイムで競う(捕まったら記録なし)` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '出口は最初から開いているが、鍵がないと通れない。鍵はマップごとの鬼(海底は警備鬼、電脳は瞬間移動鬼、廃都は影分身鬼、火山は自爆鬼、宇宙は黒い鬼)がバリア付きで持っている。倒すと鍵を落とす。マップに入って15秒後に出てくる。落とし穴に落ちたり自爆したりすると鍵もなくなり、15秒後に次の鍵を持った鬼が出てくる。その鬼の種類は鍵を持った1体だけで、ほかには出ない' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
+      <section><h3>${one ? MODE_NAME : 'ランクレース'}</h3>${li([one ? `タイムアタック。${RK_LAYERS}つのマップを順に進み、最後の宇宙の出口を出るまでのタイムで競う(捕まったら記録なし)` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '出口は最初から見えているが、マップの鍵穴(1マップ目は1個、2〜4マップ目は2個、宇宙は3個)を全部開けるまで通れない。鍵穴は鍵を運ぶと開く。鍵はマップごとの鬼(海底は警備鬼、電脳は瞬間移動鬼、廃都は影分身鬼、火山は自爆鬼、宇宙は黒い鬼)がバリア付きで持っている。倒すと鍵を落とす。マップに入って5秒後に出てくる。鍵穴をひとつ開けると、すぐ次の鍵を持った鬼が出てくる。落とし穴に落ちたり自爆したりすると鍵もなくなり、15秒後に次の鍵を持った鬼が出てくる。その鬼の種類は鍵を持った1体だけで、ほかには出ない' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
       ${one ? `<section><h3>マップごとの名前と出てくる鬼</h3>${li(cols)}</section>` : ''}
       <section><h3>補給</h3>${li([one ? '' : '2分から毎分届く: 爆弾2個', one ? '爆弾2個を持って始まり、始まってすぐ道にも1個落ちる。そのあと道に18秒ごとに落ちる(時間で届く補給はない)。爆弾はいくつでも持てる' : `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
       <section><h3>拾えるもの</h3>${li([one ? `爆弾: 始まってすぐと、そのあと18秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)` : `爆弾: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
