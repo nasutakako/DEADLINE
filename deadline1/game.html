@@ -6146,12 +6146,56 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (want < shadeLen || Math.floor(nl / 0.02) !== Math.floor(shadeLen / 0.02) || nl === want) { shadeLen = nl; renderMapCache(); } else shadeLen = nl;
   }
   // the second half of a map's time: 海底 dives on into the deep as 宇宙 flies (bubbles out of the depth, the blue spreading from the middle);
-  // 地底 quakes (a first tremor, the big shake) and sparks fall from the top, the map deep red where they have passed;
+  // 地底 quakes (a first tremor, the big shake), then rocks from the volcano come down like meteors, bursting, bouncing and
+  // throwing sparks, the map going deep red from each spot hit;
   // 電脳's rippling rings start (none before). Back as it was on the next map
   const lateK = () => { const T = rp ? rp.time : t, m = layerMid(); return clamp((T - m) / SHADE_GROW_T, 0, 1); };
   // (the moment the second half comes, once a map: 地底's quake and its curtain of falling sparks, 海底's dive)
   let lateEv = null, lateBits = [], lateLast = 0;
-  const DIVE_BLUE_T = 8;   // (海底's dive: how long the deep blue takes to spread from the middle over the map)
+  const DIVE_BLUE_T = 8;
+  // (地底's magma: how many blobs, over how long they come, each one's fall, how near the eye it starts; the red round each spot)
+  const LAVA_N = 24, LAVA_SPAN = 6, LAVA_FALL = 1.0, LAVA_NEAR = 2.2, LAVA_R = 6, LAVA_GROW = 1.3;
+  let lavaMask = null, lavaLay = null;
+  // (a landed rock's bounces: [share of the way, s, height]; a bounding one, and the small skip of the rest)
+  const LAVA_BOUNCE = [[0.62, 0.55, 1.6], [0.28, 0.35, 0.7], [0.1, 0.2, 0.25]], LAVA_SKIP = [[0.75, 0.28, 0.45], [0.25, 0.16, 0.15]];
+  const LAVA_SPLIT = 0.3, LAVA_HOP = 0.45, LAVA_DX = -5, LAVA_DY = -4;   // (LAVA_DX, DY: the slant they come in on, tiles, from the upper left)   // (LAVA_HOP: a landed rock's hop to the side, s)   // (one rock in this many breaks up on the way down)
+  // a rock thrown out of the volcano, drawn once into a sprite of its own (soft glows from shadowBlur, which every browser
+  // has): mostly dark crust, a little rough, glowing only through its cracks and a molten patch or two, a hot haze round it;
+  // heat (0-1, the rock's own) how much of it glows. Then drawn turned and sized, a landed one cooling (cool 0-1)
+  const lavaSpr = new Map(), LS = 128;
+  function lavaSprite(vs, heat, key) {
+    let c = lavaSpr.get(key); if (c) return c;
+    c = document.createElement('canvas'); c.width = c.height = LS; const g = c.getContext('2d'), R = LS * 0.26, cx = LS / 2, n = vs.length;
+    const P = vs.map((v, i) => { const a = (i / n) * Math.PI * 2; return [cx + Math.cos(a) * R * v, cx + Math.sin(a) * R * v]; }), mid = i => { const A = P[i % n], B = P[(i + 1) % n]; return [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; };
+    const path = () => { g.beginPath(); const m0 = mid(n - 1); g.moveTo(m0[0], m0[1]); for (let i = 0; i < n; i++) { const m = mid(i); g.quadraticCurveTo(P[i][0], P[i][1], m[0], m[1]); } g.closePath(); };   // (lumpy, its corners rounded off)
+    const hs = k => hsh(key.length * 7 + k + vs[0] * 1000);
+    g.save(); path(); g.shadowColor = `rgba(255,80,10,${0.4 + 0.5 * heat})`; g.shadowBlur = R * 1.4; g.fillStyle = '#1a100c'; g.fill(); g.restore();   // (the haze round it)
+    g.save(); path(); g.clip();
+    { const b = g.createRadialGradient(cx - R * 0.35, cx - R * 0.35, R * 0.1, cx, cx, R * 1.3); b.addColorStop(0, '#5a4038'); b.addColorStop(0.5, '#2c1e19'); b.addColorStop(1, '#0d0806'); g.fillStyle = b; g.fillRect(0, 0, LS, LS); }
+    for (let k = 0; k < 40; k++) { const x = cx + (hs(k) - 0.5) * R * 2, y = cx + (hs(k + 50) - 0.5) * R * 2, w = R * (0.06 + 0.16 * hs(k + 90));   // (its roughness)
+      g.fillStyle = hs(k + 130) < 0.5 ? 'rgba(0,0,0,0.35)' : 'rgba(120,90,80,0.18)'; g.beginPath(); g.arc(x, y, w, 0, Math.PI * 2); g.fill(); }
+    for (let k = 0, K = 1 + Math.round(heat * 2); k < K; k++) { const x = cx + (hs(k + 200) - 0.5) * R * 1.1, y = cx + (hs(k + 210) - 0.5) * R * 1.1, w = R * (0.2 + 0.25 * hs(k + 220)) * heat;   // (molten patches showing through)
+      const m = g.createRadialGradient(x, y, 0, x, y, w); m.addColorStop(0, `rgba(255,220,120,${0.9 * heat})`); m.addColorStop(0.4, `rgba(255,110,20,${0.7 * heat})`); m.addColorStop(1, 'rgba(160,30,0,0)'); g.fillStyle = m; g.fillRect(x - w, x - w + (y - x), w * 2, w * 2); }
+    g.lineCap = 'round'; g.lineJoin = 'round'; g.shadowColor = 'rgba(255,120,20,0.95)';
+    for (let k = 0, K = 2 + Math.round(heat * 3); k < K; k++) {   // (the cracks: thin, glowing, branching)
+      const a = hs(k + 300) * Math.PI * 2; let x = cx + Math.cos(a) * R * 0.15, y = cx + Math.sin(a) * R * 0.15, d = a;
+      g.beginPath(); g.moveTo(x, y); for (let q = 0; q < 4; q++) { d += (hs(k * 9 + q + 400) - 0.5) * 1.4; x += Math.cos(d) * R * 0.32; y += Math.sin(d) * R * 0.32; g.lineTo(x, y); }
+      g.shadowBlur = R * 0.5; g.strokeStyle = `rgba(255,${140 + 60 * heat | 0},60,${0.55 + 0.4 * heat})`; g.lineWidth = R * (0.04 + 0.05 * heat); g.stroke();
+      g.shadowBlur = 0; g.strokeStyle = `rgba(255,240,190,${0.5 * heat})`; g.lineWidth = R * 0.02; g.stroke(); }
+    g.restore();
+    g.save(); path(); g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = R * 0.07; g.stroke(); g.restore();
+    { const sm = document.createElement('canvas'), z = 30; sm.width = sm.height = z; const sg = sm.getContext('2d'); sg.imageSmoothingQuality = 'high'; sg.drawImage(c, 0, 0, z, z);
+      const out = document.createElement('canvas'); out.width = out.height = LS; const o = out.getContext('2d'); o.imageSmoothingQuality = 'high';
+      o.globalAlpha = 1; o.drawImage(sm, 0, 0, LS, LS); o.globalAlpha = 0.55; o.drawImage(c, 0, 0);   // (soft all over, a little of its detail kept)
+      o.globalAlpha = 0.6; o.globalCompositeOperation = 'lighter'; o.filter = 'blur(6px)'; o.drawImage(c, 0, 0); o.filter = 'none';   // (a glow of itself, where the browser can)
+      c = out; }
+    lavaSpr.set(key, c); return c;
+  }
+  function lavaRock(x, y, r, rot, vs, al, heat = 1, key = '') {
+    const c = lavaSprite(vs, heat, key || vs.join()), w = r / 0.26;
+    ctx.save(); ctx.globalAlpha = al; ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(c, -w / 2, -w / 2, w, w);
+    ctx.restore();
+  }   // (海底's dive: how long the deep blue takes to spread from the middle over the map)
   const LATE_QUAKE0 = 2, LATE_QUAKE1 = 2, LATE_SWEEP = 6, LATE_DIVE = 4;   // (s: the first tremor, the big one; the sparks' fall down the map; 海底's bubbles)
   function lateBubbleSnd() {   // (ボコボコ: a run of bubbles, rising blips)
     if (!ac || muted) return;
@@ -6206,44 +6250,113 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (run && !lateEv.q0) { lateEv.q0 = true; lateQuakeSnd(false); }
       if (run && !lateEv.q1 && u >= LATE_QUAKE0) { lateEv.q1 = true; lateQuakeSnd(true); }
       if (run && !reduceMotion) { if (u < LATE_QUAKE0) shake = Math.max(shake, 0.3 + 0.15 * (u / LATE_QUAKE0)); else if (u < LATE_QUAKE0 + LATE_QUAKE1) shake = Math.max(shake, 1.5 * (1 - 0.5 * (u - LATE_QUAKE0) / LATE_QUAKE1)); }
-      // then the erupted magma rains down the map from the top; wherever it has come down, the map deep red
-      const s0 = LATE_QUAKE0 + 0.3, fy = (u - s0) / LATE_SWEEP * (ROWS + 2) - 1;
-      if (fy > -1) {
-        // (the red fading out over a couple of tiles below where the magma has reached: no hard line across the map)
-        const fade = (c0, a) => { const g = ctx.createLinearGradient(0, fy - 2.5, 0, fy); g.addColorStop(0, `rgba(${c0},${a})`); g.addColorStop(1, `rgba(${c0},0)`); return g; };
-        ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = fade('210,20,10', 0.55); ctx.fillRect(0, 0, COLS, ROWS);
-        ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = fade('110,0,0', 0.2); ctx.fillRect(0, 0, COLS, ROWS);
+      // then the erupted magma comes down from above, out of the sky between us and the map: each blob big and near at first,
+      // shrinking as it drops onto a spot on the map (its shadow growing there under it), landing with a splash; from each
+      // spot it hits the deep red spreads out, the patches meeting till the whole map is red. The fall is set from the map's
+      // seed (the same in a replay); only the splash's drops are left to chance
+      if (!lateEv.lava) { const L = [], N = LAVA_N, s0 = LATE_QUAKE0 + 0.4;
+        for (let n = 0; n < N; n++) { const h1 = hsh(n * 7 + Math.round(m * 10) + 1), h2 = hsh(n * 13 + 5), h3 = hsh(n * 31 + 9);
+          const shape = k => Array.from({ length: 7 + Math.floor(hsh(k) * 3) }, (_, i) => 0.7 + 0.45 * hsh(k * 5 + i * 11));
+          const lh = hsh(n * 71 + 6), b = { t: s0 + (n / N) * LAVA_SPAN + h1 * 0.5, x: 0.6 + h2 * (COLS - 1.2), y: 0.6 + h3 * (ROWS - 1.2), r: 0.15 + hsh(n * 3 + 2) * 0.1, vs: shape(n * 17 + 3), rot: hsh(n * 19) * 6, spin: (hsh(n * 23) - 0.5) * 6, heat: 0.15 + 0.85 * Math.pow(hsh(n * 73), 1.6), id: 'L' + n,
+            land: lh < 0.3 ? 'hop' : lh < 0.5 ? 'pop' : 'stay', hx: Math.cos(hsh(n * 79) * 6.28) * (0.8 + hsh(n * 83) * 0.8), hy: Math.sin(hsh(n * 79) * 6.28) * (0.8 + hsh(n * 83) * 0.8) };   // (heat: most rocks mostly crust; on landing: sits and cools, hops off to one side, or bursts)
+          if (hsh(n * 29 + 4) < LAVA_SPLIT) {   // (it breaks up on the way down: three or four pieces, each to a spot of its own near by)
+            b.split = 0.45 + hsh(n * 37) * 0.2; b.kids = [];
+            for (let k = 0, K = 3 + Math.floor(hsh(n * 41) * 2); k < K; k++) { const an = (k / K) * Math.PI * 2 + hsh(n * 43 + k) * 1.2, d = 0.9 + hsh(n * 47 + k) * 1.1;
+              b.kids.push({ t: b.t, x: clamp(b.x + Math.cos(an) * d, 0.4, COLS - 0.4), y: clamp(b.y + Math.sin(an) * d, 0.4, ROWS - 0.4), r: b.r * (0.45 + hsh(n * 53 + k) * 0.2), vs: shape(n * 59 + k * 7), rot: hsh(n * 61 + k) * 6, spin: (hsh(n * 67 + k) - 0.5) * 9, kid: true, from: b, heat: b.heat, id: 'L' + n + 'k' + k, land: 'stay' }); }
+            L.push(...b.kids); }
+          L.push(b); }
+        lateEv.lava = L; }
+      const cxm = COLS / 2, cym = ROWS / 2, lastT = lateEv.lava[lateEv.lava.length - 1].t + LAVA_FALL;
+      // (the red: a soft patch round each spot hit, growing; drawn into a mask, the red layers kept to it, till all is covered)
+      const full = clamp((u - lastT - 1) / 3, 0, 1);
+      if (u > LATE_QUAKE0) {
+        if (!lavaMask || lavaMask.width !== COLS * 8 || lavaMask.height !== ROWS * 8) { lavaMask = document.createElement('canvas'); lavaMask.width = COLS * 8; lavaMask.height = ROWS * 8; lavaLay = document.createElement('canvas'); lavaLay.width = COLS * 8; lavaLay.height = ROWS * 8; }
+        const mc = lavaMask.getContext('2d'), lc = lavaLay.getContext('2d');
+        mc.setTransform(8, 0, 0, 8, 0, 0); mc.globalCompositeOperation = 'source-over'; mc.clearRect(0, 0, COLS, ROWS);
+        if (full > 0) { mc.fillStyle = `rgba(255,255,255,${full})`; mc.fillRect(0, 0, COLS, ROWS); }
+        mc.globalCompositeOperation = 'lighter';
+        for (const b of lateEv.lava) { const a = u - b.t - LAVA_FALL; if (a <= 0) continue;
+          const R = Math.min(LAVA_R, 0.6 + a * LAVA_GROW), g = mc.createRadialGradient(b.x, b.y, 0, b.x, b.y, R);
+          g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.6, 'rgba(255,255,255,0.85)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+          mc.fillStyle = g; mc.fillRect(b.x - R, b.y - R, R * 2, R * 2); }
+        for (const [c0, a, op] of [['210,20,10', 0.55, 'soft-light'], ['110,0,0', 0.2, 'source-over']]) {
+          lc.setTransform(1, 0, 0, 1, 0, 0); lc.globalCompositeOperation = 'source-over'; lc.clearRect(0, 0, lavaLay.width, lavaLay.height);
+          lc.fillStyle = `rgb(${c0})`; lc.fillRect(0, 0, lavaLay.width, lavaLay.height); lc.globalCompositeOperation = 'destination-in'; lc.drawImage(lavaMask, 0, 0);
+          ctx.globalCompositeOperation = op; ctx.globalAlpha = a; ctx.drawImage(lavaLay, 0, 0, COLS, ROWS); ctx.globalAlpha = 1; }
       }
-      // the erupted magma raining down: glowing blobs falling from above the map, each landing about the front with a
-      // splash and a molten puddle that cools (so the red comes on where they fall)
-      if (run && u >= s0 - 0.6 && fy < ROWS + 0.5) for (let n = 0, N = Math.round(dt * 26 + Math.random() * 0.6); n < N; n++) {
-        const land = clamp(Math.max(0, fy) + (Math.random() - 0.3) * 2, 0.2, ROWS - 0.2);
-        lateBits.push({ k: 'blob', x: Math.random() * COLS, y: -1.5 - Math.random(), vy: 9 + Math.random() * 4, land, r: 0.1 + Math.random() * 0.13 });
+      // (the rocks on their way down: dark crust glowing in its cracks, turning as it comes, blurred along its fall, embers
+      // behind; one that breaks up bursts on the way and its pieces go on to spots of their own. Landed: one sits and cools,
+      // one hops off to the side and comes down again, one bursts apart)
+      // (like meteors: all slanting in from one side of the sky, as well as down out of it towards the map)
+      const pos = (b, p) => { const e = p, f = 1 + LAVA_NEAR * (1 - e), k = 1 - e; return [cxm + (b.x - cxm) * f + LAVA_DX * k, cym + (b.y - cym) * f + LAVA_DY * k, b.r * (1 + 5 * k), e]; };
+      const splash = (x, y, r, big) => { if (!run) return; lateBits.push({ k: 'pool', x, y, r: r * (big ? 3.4 : 2.4), a: big ? 0.8 : 0.55 });
+        for (let q = 0, Q = big ? 6 : 3; q < Q; q++) { const an = Math.random() * Math.PI * 2, v = 1 + Math.random() * 2.5; lateBits.push({ k: 'drop', x, y, vx: Math.cos(an) * v, vy: Math.sin(an) * v, a: 0.8 }); }
+        lavaSparks(x, y, big ? 22 : 9, big ? 1 : 0.6);
+        if (!muted && ac) tone(60 + Math.random() * 30, 0.22, 'sawtooth', big ? 0.05 : 0.03, 38); };
+      function lavaSparks(x, y, n, k) { for (let q = 0; q < n; q++) { const an = Math.random() * Math.PI * 2, v = (2.5 + Math.random() * 5) * k;
+        lateBits.push({ k: 'spark', x, y, vx: Math.cos(an) * v, vy: Math.sin(an) * v - 1.5 * k, a: 0.7 + Math.random() * 0.5, w: 0.018 + Math.random() * 0.02 }); }
+        if (!muted && ac && n > 10) setTimeout(() => noise(0.12, 0.025), 40); }
+      const burst = (b, x, y, r) => { if (!run) return; lateBits.push({ k: 'pool', x, y, r: r * 4, a: 0.9 });
+        for (let q = 0; q < 6; q++) { const an = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 3; lateBits.push({ k: 'chunk', x, y, vx: Math.cos(an) * v, vy: Math.sin(an) * v, a: 1.6, r: r * (0.3 + Math.random() * 0.25), rot: Math.random() * 6, vs: b.vs, heat: b.heat * 0.8, id: b.id + 'c' }); }
+        for (let q = 0; q < 10; q++) { const an = Math.random() * Math.PI * 2, v = 2 + Math.random() * 4; lateBits.push({ k: 'drop', x, y, vx: Math.cos(an) * v, vy: Math.sin(an) * v, a: 1 }); }
+        lavaSparks(x, y, 28, 1.2);
+        if (!muted && ac) noise(0.2, 0.07); };
+      ctx.globalCompositeOperation = 'source-over';
+      for (const b of lateEv.lava) { const p = (u - b.t) / LAVA_FALL;
+        if (b.kid && p < b.from.split) continue;
+        if (b.split && p >= b.split) { if (!b.burst && p < b.split + 0.3) { b.burst = true; const [x, y, r] = pos(b, b.split); burst(b, x, y, r * 0.5); } continue; }
+        if (p < 0) continue;
+        if (p >= 1) {   // (landed)
+          const a = (u - b.t - LAVA_FALL), cool = clamp(a / 3, 0, 1), fade = clamp(1 - (a - 3) / 1.5, 0, 1);
+          if (!b.hit) { b.hit = true; if (p < 1.5) { if (b.land === 'pop') burst(b, b.x, b.y, b.r); else splash(b.x, b.y, b.r, true); } }
+          if (b.land === 'pop' || fade <= 0) continue;
+          let x = b.x, y = b.y, r = b.r, rot = b.rot + b.spin;
+          { const big = b.land === 'hop', BN = big ? LAVA_BOUNCE : LAVA_SKIP, D = big ? 1.8 + hsh(b.t * 97) * 1.0 : 0.35;
+            if (!b.dir) { const [sx, sy] = pos(b, 0), dx = b.x - sx, dy = b.y - sy, l = Math.hypot(dx, dy) || 1, tw = (hsh(b.t * 89) - 0.5) * 0.8; b.dir = [Math.cos(Math.atan2(dy, dx) + tw), Math.sin(Math.atan2(dy, dx) + tw)]; }
+            let t0 = 0, d0 = 0;
+            for (let k = 0; k < BN.length; k++) { const [dk, Tk, hk] = BN[k];
+              if (a < t0 + Tk) { const q = (a - t0) / Tk, dd = d0 + dk * D * q, lift = hk * Math.sin(Math.PI * q);
+                x = b.x + b.dir[0] * dd; y = b.y + b.dir[1] * dd - lift * 0.35; r = b.r * (1 + 0.5 * lift); rot += b.spin * 0.6 * (t0 + q * Tk);
+                ctx.fillStyle = `rgba(20,0,0,${0.35 / (1 + lift)})`; ctx.beginPath(); ctx.ellipse(b.x + b.dir[0] * dd, b.y + b.dir[1] * dd, b.r * 1.2, b.r, 0, 0, Math.PI * 2); ctx.fill();   // (its shadow on the ground)
+                break; }
+              t0 += Tk; d0 += dk * D;
+              if ((b.hits || 0) <= k) { b.hits = k + 1; if (a < t0 + 0.4) splash(b.x + b.dir[0] * d0, b.y + b.dir[1] * d0, b.r * (big ? 0.9 - 0.25 * k : 0.5), false); } }
+            if (a >= t0) { x = b.x + b.dir[0] * d0; y = b.y + b.dir[1] * d0; rot += b.spin * 0.6 * t0; } }
+          lavaRock(x, y, r, rot, b.vs, fade, b.heat * (1 - 0.8 * cool), b.id + ':' + Math.round(b.heat * (1 - 0.8 * cool) * 4));
+          continue; }
+        let [x, y, r, e] = pos(b, p);
+        if (b.kid) { const w = clamp((p - b.from.split) / 0.15, 0, 1), [px, py] = pos(b.from, b.from.split); x = px + (x - px) * w; y = py + (y - py) * w; }
+        const al = Math.min(1, (b.kid ? 1 : p * 4)), rot = b.rot + b.spin * p;
+        ctx.fillStyle = `rgba(20,0,0,${0.4 * e})`; ctx.beginPath(); ctx.ellipse(b.x, b.y, b.r * (1 + 1.5 * e), b.r * (0.8 + 1.2 * e), 0, 0, Math.PI * 2); ctx.fill();   // (its shadow on the spot)
+        if (run && Math.random() < dt * 20 * b.heat) lateBits.push({ k: 'drop', x: x + (Math.random() - 0.5) * r, y: y + (Math.random() - 0.5) * r, vx: (x - cxm) * 0.3, vy: (y - cym) * 0.3, a: 0.6 });   // (embers shed)
+        { // (its tail, as a meteor's: smoke furthest back, then fire, white-hot at the rock; soft, drawn in widening faint passes)
+          const pts = []; for (let k = 0; k <= 12; k++) { const q = p - k * 0.05; if (q < 0 && k > 1) break; const [tx, ty, tr] = pos(b, Math.max(0, q)); pts.push([tx, ty, tr]); }
+          const seg = (from, to, wd, col) => { ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.beginPath(); ctx.moveTo(pts[from][0], pts[from][1]); for (let k = from + 1; k <= to && k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]); ctx.stroke(); };
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          if (pts.length > 2) {
+            for (const [wm, am] of [[2.6, 0.05], [1.6, 0.08]]) seg(2, pts.length - 1, r * wm, `rgba(60,40,35,${am * al})`);   // (smoke)
+            ctx.globalCompositeOperation = 'lighter';
+            for (let k = 0; k < Math.min(pts.length - 1, 9); k++) { const f = 1 - k / 9;
+              for (const [wm, am] of [[3.2, 0.08], [2.0, 0.16], [1.1, 0.3], [0.5, 0.45]]) seg(k, k + 1, r * wm * (0.35 + 0.65 * f), `rgba(255,${Math.round(90 + 130 * f)},${Math.round(20 + 80 * f * f)},${am * al * f * (0.5 + 0.5 * b.heat + 0.3)})`); }
+            ctx.globalCompositeOperation = 'source-over'; } }
+        lavaRock(x, y, r, rot, b.vs, al, b.heat, b.id + ':' + Math.round(b.heat * 4));
       }
       ctx.globalCompositeOperation = 'lighter';
-      const add = [];
       for (const b of lateBits) {
-        if (b.k === 'blob') {
-          b.vy += 14 * dt; b.y += b.vy * dt;
-          if (b.y >= b.land) { b.gone = true;   // (it lands: a puddle, and drops thrown up and out)
-            add.push({ k: 'pool', x: b.x, y: b.land, r: b.r * 3.2, a: 1 });
-            for (let q = 0; q < 7; q++) { const an = -Math.PI * (0.1 + 0.8 * Math.random()); add.push({ k: 'drop', x: b.x, y: b.land, vx: Math.cos(an) * (1.5 + Math.random() * 2.5), vy: Math.sin(an) * (2 + Math.random() * 2.5), a: 0.9 }); }
-            continue; }
-          const tl = Math.min(1.4, b.vy * 0.09), gr = ctx.createLinearGradient(b.x, b.y - tl, b.x, b.y);   // (its trail of fire, then the blob)
-          gr.addColorStop(0, 'rgba(255,60,0,0)'); gr.addColorStop(1, 'rgba(255,120,20,0.7)');
-          ctx.strokeStyle = gr; ctx.lineWidth = b.r * 1.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(b.x, b.y - tl); ctx.lineTo(b.x, b.y); ctx.stroke();
-          const h = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r * 2.4); h.addColorStop(0, 'rgba(255,245,190,1)'); h.addColorStop(0.35, 'rgba(255,150,30,0.9)'); h.addColorStop(1, 'rgba(255,40,0,0)');
-          ctx.fillStyle = h; ctx.fillRect(b.x - b.r * 2.4, b.y - b.r * 2.4, b.r * 4.8, b.r * 4.8);
-        } else if (b.k === 'pool') {
-          b.a -= dt * 0.7; const a = Math.max(0, b.a), h = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
-          h.addColorStop(0, `rgba(255,200,80,${0.8 * a})`); h.addColorStop(0.45, `rgba(255,80,10,${0.55 * a})`); h.addColorStop(1, 'rgba(200,20,0,0)');
-          ctx.fillStyle = h; ctx.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
-        } else {
-          b.vy += 12 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a -= dt * 1.6;
-          ctx.globalAlpha = Math.max(0, Math.min(1, b.a)); ctx.fillStyle = '#ffb02e'; ctx.fillRect(b.x - 0.04, b.y - 0.04, 0.08, 0.08); ctx.globalAlpha = 1;
-        }
+        if (b.k === 'pool') { b.a -= dt * 0.7; const a = Math.max(0, b.a), h = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+          h.addColorStop(0, `rgba(255,170,70,${0.5 * a})`); h.addColorStop(0.4, `rgba(220,60,10,${0.3 * a})`); h.addColorStop(1, 'rgba(160,20,0,0)');
+          ctx.fillStyle = h; ctx.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2); }
+        else if (b.k === 'spark') {   // (a spark: a short streak along its way, white-hot to orange, slowing and dimming)
+          const fr = Math.exp(-dt * 3.5); b.vx *= fr; b.vy = b.vy * fr + 2.5 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a -= dt * 1.5;
+          const a = Math.max(0, Math.min(1, b.a)), L = 0.05; ctx.lineCap = 'round';
+          ctx.strokeStyle = `rgba(255,120,30,${0.35 * a})`; ctx.lineWidth = b.w * 3; ctx.beginPath(); ctx.moveTo(b.x - b.vx * L, b.y - b.vy * L); ctx.lineTo(b.x, b.y); ctx.stroke();
+          ctx.strokeStyle = `rgba(255,${200 + 55 * a | 0},${120 + 100 * a | 0},${a})`; ctx.lineWidth = b.w; ctx.stroke(); }
+        else if (b.k === 'chunk') { const fr = Math.exp(-dt * 4); b.vx *= fr; b.vy *= fr; b.x += b.vx * dt; b.y += b.vy * dt; b.a -= dt * 0.6; ctx.globalCompositeOperation = 'source-over';
+          lavaRock(b.x, b.y, b.r, b.rot, b.vs, Math.min(1, b.a), b.heat, b.id); ctx.globalCompositeOperation = 'lighter'; }
+        else { const fr = Math.exp(-dt * 2.5); b.vx *= fr; b.vy *= fr; b.x += b.vx * dt; b.y += b.vy * dt; b.a -= dt * 1.6;
+          ctx.globalAlpha = Math.max(0, Math.min(1, b.a)); ctx.fillStyle = '#ffb02e'; ctx.fillRect(b.x - 0.04, b.y - 0.04, 0.08, 0.08); ctx.globalAlpha = 1; }
       }
-      lateBits = lateBits.filter(b => !b.gone && (b.k === 'blob' || b.a > 0)).concat(add);
+      lateBits = lateBits.filter(b => b.a > 0);
     }
     ctx.restore();
   }
