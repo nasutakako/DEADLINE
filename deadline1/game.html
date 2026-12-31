@@ -12113,9 +12113,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         ctx.fillStyle = 'rgba(10,2,4,0.78)'; ctx.fillRect(-COLS * 20, -66, COLS * 40, 132);
         ctx.fillStyle = f.col; ctx.fillRect(-COLS * 20, -66, COLS * 40, 5); ctx.fillRect(-COLS * 20, 61, COLS * 40, 5);
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.font = '900 34px system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(f.top, 0, -30);
-        ctx.font = '900 64px system-ui, sans-serif'; ctx.lineWidth = 9; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.strokeText(f.big, 0, 22);
-        ctx.fillStyle = blink ? '#ffffff' : f.col; ctx.fillText(f.big, 0, 22);
+        ctx.font = '900 34px system-ui, sans-serif'; ctx.fillStyle = '#fff'; const by = f.top ? 22 : 2; if (f.top) ctx.fillText(f.top, 0, -30);   // (no line above: the big one in the middle)
+        ctx.font = '900 64px system-ui, sans-serif'; ctx.lineWidth = 9; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.strokeText(f.big, 0, by);
+        ctx.fillStyle = blink ? '#ffffff' : f.col; ctx.fillText(f.big, 0, by);
         ctx.restore(); } }
     if (hopFx) { const u = now - hopFx.at; if (u > 2.2) hopFx = null; else {
       const a = Math.min(1, u * 4, (2.2 - u) * 2.5), sc = 1 + 0.15 * Math.max(0, 1 - u * 3);
@@ -12241,7 +12241,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (!!rkLook() && rankRun && !special && !prOn() && !tut && !!P && state === 'play') {
         if (hud.hopWas != null && hopN > hud.hopWas) {
           const cap = lvCap(), up = hopN === RK_LATE_HOP || hopN === RK_LAYERS;
-          if (rkKeyRun()) { lvFx.push({ top: '鬼の速さアップ', big: `Lv${cap}`, col: '#ff9a2e', snd: 'up' }); hud.climbT = t; }
+          if (rkKeyRun()) { lvFx.push({ top: '', big: 'レベルUP', col: '#ff9a2e', snd: 'up' }); hud.climbT = t; }
           else if (up) { lvFx.push({ top: '鬼の速さ 上限解放', big: `Lv${lv}/${cap}`, col: '#ff9a2e', snd: 'up' }); hud.climbT = t; }
           else if (hopN === 1) { hud.climbT = t; tone(880, 0.1, 'sawtooth', 0.04); setTimeout(() => tone(880, 0.18, 'sawtooth', 0.04), 140); }   // (Lv20/20: no banner on the map, only the level up top drawn big a moment)
         }
