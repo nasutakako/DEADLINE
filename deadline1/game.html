@@ -7441,7 +7441,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     return rows.length ? rows[Math.floor(Math.random() * rows.length)] : null;
   }
   const rkStrip = s => { const lk = rkLook();
-    if (lk === 'blue') s.search = false; else if (lk === 'mag') s.blink = false; else if (lk === 'red') s.bomber = false; else if (lk === 'mag0') s.black = false;
+    if (lk === 'blue') s.search = false; else if (lk === 'mag') s.blink = false; else if (lk === 'red') s.bomber = false;
     else if (lk === 'black' && s.shAcc) { s.shAcc = false; s.amb = false; } };
   const RK_KEY_ONI = { blue: { search: true }, mag: { blink: true }, black: { amb: true, shAcc: true }, red: { bomber: true }, mag0: { black: true } };
   function rkKeyStep() {
@@ -8207,13 +8207,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (black: 1 from 4:00, 2 from 6:00 on; the rank race: 1 from 2:00, 2 from 4:00)
     // (the rank race (ノーギミック too): 1 from 2:00, 2 from 4:00, 3 from 6:00; past a town swap one more for each
     // swap — 4 from 8:00, 5 from 14:00, 6 from 20:00 ...)
+    if (k === 'black' && rkKeyRun()) return hopN >= 1 ? 1 : 0;   // (the time attack: no black oni on the 1st map, one on each after (宇宙: one besides the key's carrier, two in all))
     if (k === 'black' && rkLook() && practice) return RK_ROUTE[rkLook()] === '' ? (t >= 90 ? 2 : 1) : t >= (prDiff === 2 ? 90 : 120) ? 1 : 0;   // (脱出チャレンジ: 易しい and 普通 1 from 2:00; 難しい 1 from 1:30; 宇宙 (its own oni the black one) 1 from the start, 2 from 1:30)
     if (k === 'black' && rkLook()) { const sp = RK_ROUTE[rkLook()] === '', lap = Math.floor(hopN / RK_LAYERS); return lap >= 1 ? (sp ? 3 : 2) + lap : sp ? (t >= 120 ? 3 : 0) : t >= 240 ? 2 : t >= 120 ? 1 : 0; }   // (a lap done: 3 on every layer, 宇宙 4; then one more each lap, 宇宙 always one more)   // (as the rank race: 1 from 2:00, 2 from 4:00; the black oni's layer three)
     if (k === 'black') return rankLike() ? (overSwaps ? 3 + overSwaps : t >= 360 ? 3 : t >= 240 ? 2 : t >= 120 ? 1 : 0) : t >= 360 ? 2 : t >= 240 ? 1 : 0;
     return 0;   // (the yellow ones: by chance only, as there nearly always is one about anyway)
   }
   // how many of those are short (on the map and warned), for a wave that would otherwise not come
-  const kindFrom = () => prOn() ? (RK_ROUTE[rkLook()] === '' ? 0 : 90) : rankLike() ? 120 : 240;   // (when the kinds that must be about start being made up; 脱出チャレンジ: from 1:30, its 難しい's black oni)
+  const kindFrom = () => rkKeyRun() ? 0 : prOn() ? (RK_ROUTE[rkLook()] === '' ? 0 : 90) : rankLike() ? 120 : 240;   // (when the kinds that must be about start being made up; 脱出チャレンジ: from 1:30, its 難しい's black oni)
   function kindShort() {
     if (t < kindFrom()) return 0;
     let n = 0;
@@ -8493,7 +8494,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (stageN === 3 && t >= kindFrom() && pending.length) {
       const free = pending.filter(p => !p.black && !p.tough && !p.amb && !p.bomber && !p.shoot && !p.search && !p.blink && !p.shAcc).sort(() => Math.random() - 0.5);
       for (const k of ['black', 'tough']) {
-        const have = enemies.filter(e => e[k]).length + pending.filter(p => p[k]).length;
+        const have = enemies.filter(e => e[k] && !e.keyC).length + pending.filter(p => p[k] && !p.keyC).length;   // (the key's carrier not counted)
         for (let n = kindNeed(k) - have; n > 0; n--) { const p = free.pop(); if (p) { p[k] = true; if (k === 'bomber') { const q = farRoad(); p.x = q.x; p.y = q.y; } } }
       }
     }
@@ -8628,7 +8629,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (!tut && !s.tut) { P.stompN = (P.stompN || 0) + 1; if (P.stompN % STOMP_PRIZE === 0 && !stLite()) stompPrize(); }   // (no barrier for stomps on stages 1 and 2)
       return false;
     });
-    if (rkKeyRun()) for (const s of pending) if (!s.keyC) rkStrip(s);   // (the time attack: the map's own oni only ever the key's carrier)
+    if (rkKeyRun()) { let bl = enemies.filter(e => e.black && !e.keyC && !e.dead).length;   // (and no more black oni than the map's one)
+      for (const s of pending) if (!s.keyC) { rkStrip(s); if (s.black) { if (bl >= kindNeed('black')) s.black = false; else bl++; } } }   // (the time attack: the map's own oni only ever the key's carrier)
     for (const s of pending) if (!s.hold) s.t -= dt;
     // a wave steps out together, in one frame; an oni the 6:00 rule marked as barrier counts from the start
     let toughWave = pending.some(s => s.t <= 0 && s.tough);
@@ -15606,7 +15608,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <section><h3>拾えるもの</h3>${li([`爆弾: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
       ${`<section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
         ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, one || route === 'fuse'), one ? '鬼の速さはマップごとに決まっている: 1マップ目Lv13、2マップ目Lv16、3マップ目Lv19、4マップ目Lv22、5マップ目Lv25' : '鬼はLv1から始まり、1分でLv15、2分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>`}
-      <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', one ? '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる(5マップ目は3体)。1周すると3体(宇宙は4体)、そのあと1周ごとに1体ずつ増える(宇宙はいつも1体多い)' : '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', one ? '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる' : '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', one ? '' : '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
+      <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', one ? '黒い鬼(逃走者より速い): 1マップ目は出ない。2〜4マップ目は1体だけ。宇宙は鍵を持った黒い鬼とあわせて2体' : '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', one ? '' : '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', one ? '' : '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
       <section><h3>時間で変わること</h3>${li([one ? '' : '1分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく。マップ1にいる間だけ', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
       <section><h3>${one ? 'どのマップにもある仕掛け' : `今週のマップ(${weekMapName()})`}</h3>${li([...(one ? ['落とし穴が2か所(使うと40秒使えない)', 'ワープポイントが2つ。触れるともう一方へ飛ぶ(使うと1分30秒使えない)'] : own), '加速装置が3か所。踏むと加速する(使うと25秒使えない)'])}</section>
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
