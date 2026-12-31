@@ -6145,13 +6145,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const nl = want > shadeLen ? Math.min(want, shadeLen + dt * (SHADE_LONG - SHADE_SHORT) / SHADE_GROW_T) : want;
     if (want < shadeLen || Math.floor(nl / 0.02) !== Math.floor(shadeLen / 0.02) || nl === want) { shadeLen = nl; renderMapCache(); } else shadeLen = nl;
   }
-  // the second half of a map's time: 海底 dives (the blue deeper over SHADE_GROW_T s, a rush of bubbles up both sides);
+  // the second half of a map's time: 海底 dives on into the deep as 宇宙 flies (bubbles out of the depth, the blue spreading from the middle);
   // 地底 quakes (a first tremor, the big shake) and sparks fall from the top, the map deep red where they have passed;
   // 電脳's rippling rings start (none before). Back as it was on the next map
   const lateK = () => { const T = rp ? rp.time : t, m = layerMid(); return clamp((T - m) / SHADE_GROW_T, 0, 1); };
   // (the moment the second half comes, once a map: 地底's quake and its curtain of falling sparks, 海底's dive)
   let lateEv = null, lateBits = [], lateLast = 0;
-  const DIVE_GAP = 2.4, DIVE_BLUE_T = 8;   // (海底's dive: tiles between the columns of bubbles, all across the map)
+  const DIVE_BLUE_T = 8;   // (海底's dive: how long the deep blue takes to spread from the middle over the map)
   const LATE_QUAKE0 = 2, LATE_QUAKE1 = 2, LATE_SWEEP = 6, LATE_DIVE = 4;   // (s: the first tremor, the big one; the sparks' fall down the map; 海底's bubbles)
   function lateBubbleSnd() {   // (ボコボコ: a run of bubbles, rising blips)
     if (!ac || muted) return;
@@ -6166,25 +6166,41 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (u < 0) return;
     ctx.save();
     if (lk === 'blue') {
-      // a little before the last bubbles have risen out of it, the whole map slowly goes deep blue (over DIVE_BLUE_T s)
-      { const b0 = LATE_DIVE + (ROWS + 1) / 4.5 - 2, q = clamp((u - b0) / DIVE_BLUE_T, 0, 1), kb = q * q * (3 - 2 * q);
-        if (kb > 0) { ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(10,60,210,${0.6 * kb})`; ctx.fillRect(0, 0, COLS, ROWS);
-          ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(0,10,42,${0.34 * kb})`; ctx.fillRect(0, 0, COLS, ROWS); } }
-      // the dive: a rush of bubbles up both sides of the map, with their ボコボコ, as if sinking past them
-      if (run && !lateEv.dive && u < LATE_DIVE) { lateEv.dive = true; lateBubbleSnd(); }
-      if (run && u < LATE_DIVE) for (let n = 0, N = Math.round(dt * 110); n < N; n++) {
-        const nc = Math.max(2, Math.round(COLS / DIVE_GAP)), c = Math.floor(Math.random() * nc), x = (c + 0.5) * COLS / nc + (Math.random() - 0.5) * 0.3;   // (columns spaced evenly across the whole map)
-        lateBits.push({ x, y: ROWS + 0.3, vy: -(4 + Math.random() * 5), r: 0.05 + Math.random() * 0.16, ph: Math.random() * 6, a: 1 });
+      // the dive, as 宇宙's flight: seen through the streets as through windows, we sink on into the deep: bubbles and
+      // specks coming at us out of the depth, small far off, big as they pass, drawn out into streaks at the fastest; the
+      // light from the surface left behind (the far glow cyan at first, darker and darker), then the whole map deep blue
+      const DV = 12, DS = 3.5, dq = clamp(u / DV, 0, 1), sp = u >= DV ? 0 : u < DS ? 0.1 * u / DS : 0.1 + 0.9 * Math.pow(Math.sin(Math.PI * (u - DS) / (DV - DS)), 1.5) * (1 - 0.1 * (u - DS) / (DV - DS));   // (DS s of fine bubbles drifting slowly, then the dive)
+      if (run && !lateEv.dive && u < DV) { lateEv.dive = true; lateBubbleSnd(); }
+      if (!lateEv.src || lateEv.src.n !== mapDrawN) { const path = new Path2D(); for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (grid[idx(x, y)] !== 1) path.rect(x, y, 1, 1);
+        const pts = lateEv.src ? lateEv.src.pts : []; if (!pts.length) for (let n = 0, N = Math.round(COLS * ROWS * 2.6); n < N; n++) { const fine = n % 2 === 0; pts.push({ x: (Math.random() - 0.5) * 5, y: (Math.random() - 0.5) * 5, z: Math.random() * 4, b: fine || Math.random() < 0.8, fine, r: fine ? 0.2 + Math.random() * 0.25 : 0.6 + Math.random() * 1.0, ln: !fine && Math.random() < 0.25, w: Math.random() * 6 }); };
+        lateEv.src = { path, pts, n: mapDrawN }; lateEv.go = 0; }
+      // (the deep blue spreading out from the middle, its edge soft, till it fills the map)
+      { const q = clamp((u - 5) / DIVE_BLUE_T, 0, 1), e = q * q * (3 - 2 * q), FE = 3 * (1 - q), R = e * (Math.hypot(COLS, ROWS) / 2 + 3);
+        if (q > 0) { const cx = COLS / 2, cy = ROWS / 2, RR = R + FE + 0.01, g = (c0, a) => { const gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, RR);
+            gr.addColorStop(0, `rgba(${c0},${a})`); gr.addColorStop(Math.max(0, R - FE) / RR, `rgba(${c0},${a})`); gr.addColorStop(1, `rgba(${c0},${q >= 1 ? a : 0})`); return gr; };
+          // (blended, not painted over: the blocks, the streets and their lines all take the blue, their own detail kept)
+          ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = g('0,45,200', 0.7); ctx.fillRect(0, 0, COLS, ROWS);
+          ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = g('70,110,235', 0.55); ctx.fillRect(0, 0, COLS, ROWS); } }
+      if (u < DV + 0.5) {
+        const fadeA = clamp(Math.min(u / 0.6, (DV + 0.5 - u) / 1.2), 0, 1);
+        lateEv.go += dt * (0.15 + 1.5 * sp);
+        const cx = COLS / 2, cy = ROWS / 2, F = Math.max(COLS, ROWS) * 0.42, go = lateEv.go, sway = Math.sin(now * 0.6) * 0.25;
+        const proj = (x, y, z) => [cx + (x - sway) / z * F, cy + (y + 0.0) / z * F];
+        ctx.save(); ctx.clip(lateEv.src.path); ctx.globalCompositeOperation = 'source-over';
+        { const R = Math.min(COLS, ROWS) * 0.55, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R), L = 1 - dq;   // (the far end: the light we sink away from, then the dark below)
+          const gk = fadeA * (1 - 0.7 * clamp((u - 5) / 3, 0, 1)); g.addColorStop(0, `rgba(${Math.round(150 * L)},${Math.round(225 * L + 30)},255,${0.45 * gk})`); g.addColorStop(0.35, `rgba(20,100,210,${0.2 * gk})`); g.addColorStop(0.75, 'rgba(0,10,40,0)'); g.addColorStop(1, `rgba(0,6,24,${0.55 * sp})`);
+          ctx.fillStyle = g; ctx.fillRect(cx - R, cy - R, R * 2, R * 2); }
+        for (const pt of lateEv.src.pts) {
+          const z = ((pt.z - go) % 4 + 4) % 4 + 0.25, near = 1 - z / 4.25; let [x, y] = proj(pt.x, pt.y + Math.sin(now * 2 + pt.w) * 0.05, z);
+          if (x < -1 || y < -1 || x > COLS + 1 || y > ROWS + 1) continue;
+          const a = Math.min(1, (pt.b ? 0.5 : 0.25) + near * 1.3) * fadeA * (pt.fine ? 1 : clamp((u - DS + 0.5) / 2, 0, 1)) * Math.min(1, (4.25 - z) * 2), sz = Math.min(pt.b ? 0.36 : 0.08, Math.max(pt.fine ? 0.022 : pt.b ? 0.05 : 0.02, (pt.b ? 0.13 : 0.035) * pt.r / z));
+          if (sp > 0.6 && z < 1.2 && !pt.b && pt.ln) { let [x2, y2] = proj(pt.x, pt.y, z * (1 + 0.5 * sp)); const L = Math.hypot(x2 - x, y2 - y), mx = 0.6 * sp; if (L > mx) { x2 = x + (x2 - x) * mx / L; y2 = y + (y2 - y) * mx / L; } ctx.strokeStyle = `rgba(200,240,255,${a * 0.85})`; ctx.lineWidth = Math.min(0.08, Math.max(0.025, sz * 0.5)); ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x, y); ctx.stroke(); }
+          if (pt.b) { ctx.strokeStyle = `rgba(215,245,255,${a})`; ctx.lineWidth = Math.max(0.028, sz * 0.2); ctx.beginPath(); ctx.arc(x, y, sz, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = `rgba(150,215,255,${a * 0.22})`; ctx.fill(); ctx.fillStyle = `rgba(255,255,255,${a * 0.8})`; ctx.fillRect(x - sz * 0.45, y - sz * 0.5, sz * 0.3, sz * 0.3); }
+          else { ctx.fillStyle = `rgba(210,240,255,${a * 0.7})`; ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz); }
+        }
+        ctx.restore();
       }
-      // (and a fizz of fine bubbles all over among them: tiny, quicker, shaking more as they go)
-      if (run && u < LATE_DIVE) for (let n = 0, N = Math.round(dt * 150); n < N; n++)
-        lateBits.push({ fine: true, x: Math.random() * COLS, y: ROWS + 0.2, vy: -(5 + Math.random() * 6), r: 0.012 + Math.random() * 0.025, ph: Math.random() * 6, a: 1 });
-      ctx.globalCompositeOperation = 'source-over';
-      for (const b of lateBits) { b.y += b.vy * dt; b.ph += dt * (b.fine ? 11 : 6);
-        if (b.fine) { ctx.fillStyle = 'rgba(210,245,255,0.7)'; ctx.fillRect(b.x + Math.sin(b.ph) * 0.07 - b.r, b.y - b.r, b.r * 2, b.r * 2); continue; }
-        const x = b.x + Math.sin(b.ph) * 0.12; ctx.strokeStyle = 'rgba(200,240,255,0.75)'; ctx.lineWidth = 0.025; ctx.beginPath(); ctx.arc(x, b.y, b.r, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = 'rgba(150,215,255,0.18)'; ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(x - b.r * 0.45, b.y - b.r * 0.5, b.r * 0.3, b.r * 0.3); }
-      lateBits = lateBits.filter(b => b.y > -0.5);
     } else {
       // the quake: a small first tremor, then the big shake (the device's reduced motion: no shake, the sound only)
       if (run && !lateEv.q0) { lateEv.q0 = true; lateQuakeSnd(false); }
