@@ -1203,6 +1203,21 @@ body.swap:not(.ontitle) { grid-template-columns: minmax(0, 1fr) auto; grid-templ
 #titleScreen .go.tshop { background: linear-gradient(135deg, #b8326e, #7a2a8a); }
 #titleScreen .go.tequip { background: linear-gradient(135deg, #1f7a72, #2a5a8a); }
 #titleScreen .row .go.wide { grid-column: 1 / -1; }
+/* ---------- 見た目 ドット風: a dot font, square frames, chunky lit edges, a faint CRT over the screens (the layout kept) ---------- */
+body.dotlook, body.dotlook button, body.dotlook input, body.dotlook .label, body.dotlook h1, body.dotlook h2, body.dotlook h3, body.dotlook b, body.dotlook small, body.dotlook .kicker { font-family: "DotGothic16", var(--f-body) !important; font-weight: 400 !important; }
+body.dotlook .card, body.dotlook .go, body.dotlook .ghost, body.dotlook .pick, body.dotlook .mailbtn, body.dotlook .gear, body.dotlook .lifepill, body.dotlook .idcard, body.dotlook .ranklist, body.dotlook .rkstat > div, body.dotlook .award, body.dotlook .stat, body.dotlook .pi { border-radius: 0 !important; }
+body.dotlook .go { border: 3px solid #000 !important; box-shadow: inset -4px -4px 0 rgba(0,0,0,.38), inset 4px 4px 0 rgba(255,255,255,.26), 0 0 0 3px #fff !important; text-shadow: 2px 2px 0 rgba(0,0,0,.7); letter-spacing: .08em; }
+body.dotlook .ghost { border: 2px solid rgba(255,255,255,.7) !important; box-shadow: inset -3px -3px 0 rgba(0,0,0,.35) !important; }
+body.dotlook .overlay > .card { border: 3px solid rgba(255,255,255,.85) !important; box-shadow: 0 0 0 3px #000, 6px 6px 0 rgba(0,0,0,.5) !important; }
+body.dotlook #titleScreen > .card { border: 0 !important; box-shadow: none !important; }
+body.dotlook #titleScreen { background: radial-gradient(#0b0f2a 0 1px, transparent 1.5px) 0 0/22px 22px, radial-gradient(#141a44 0 1px, transparent 1.5px) 11px 11px/22px 22px, #05061a !important; }
+body.dotlook #titleScreen h1 { filter: drop-shadow(0 0 10px rgba(255,60,48,.55)); }
+body.dotlook #titleScreen .row .go { background: #2d3fa8 !important; color: #fff !important; }
+body.dotlook #titleScreen .row #rankPlayBtn { background: #d8281c !important; letter-spacing: .4em; }
+body.dotlook #titleScreen .row #tutListBtn { background: #3a3f52 !important; }
+body.dotlook #titleScreen .prbub { border-radius: 0; }
+body.dotlook .idcard, body.dotlook .mailbtn, body.dotlook .gear, body.dotlook .lifepill { border: 2px solid rgba(255,255,255,.8) !important; background: #000 !important; }
+body.dotlook .overlay::after, body.dotlook #titleScreen::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 6; background: repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,.5) 100%); }
 /* (the side menu's buttons gone: ショップ and 装備 are on the title's own buttons, 自己ベスト on the race's stand-by) */
 .who .menu { display: none !important; }
 /* the tutorial list: one heading per story */
@@ -4291,10 +4306,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ['bgm', 'BGM', '音楽を流す'],
     ['se', '効果音', '爆発や足音などの効果音を鳴らす'],
   ];
-  const settings = (() => { let v = {}; try { v = JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (_) {} return Object.assign({ swap: false, shake: true, bgm: true, se: true, vibe: true, q: 'auto' }, v, v.q === 'dot' || v.q === 'lite' ? { q: 'std' } : {}); })();   // (画質 ドット and 軽量 are 標準 now: with no PixiJS light any more, 軽量 drew just as 標準 does)
+  const settings = (() => { let v = {}; try { v = JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (_) {} return Object.assign({ swap: false, shake: true, bgm: true, se: true, vibe: true, q: 'auto', look: 'std' }, v, v.q === 'dot' || v.q === 'lite' ? { q: 'std' } : {}); })();   // (画質 ドット and 軽量 are 標準 now: with no PixiJS light any more, 軽量 drew just as 標準 does)
   if ('sound' in settings) { if (settings.sound === false) settings.bgm = settings.se = false; delete settings.sound; }   // (the old one サウンド switch: off kept both off)
   delete settings.order;   // (the old order-only ボタン配置 is gone)
   settings.vibe = true; delete settings.shake;   // (振動 is no longer a setting: the screen shakes and the phone buzzes always, one turned off before back on)
+  const lookApply = () => document.body.classList.toggle('dotlook', settings.look === 'dot');
   const setSave = () => { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (_) {} };
   function applySettings() {
     document.body.classList.toggle('swap', !!settings.swap);
@@ -4330,6 +4346,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       qs.append(o);
     }
     q.append(qt, qs, qn); qPaint(); box.append(q);
+    // 見た目: 標準 / ドット風 (the play drawn in coarse dots, the screens in a dot font with square frames; the shapes kept as they are)
+    { const r = document.createElement('div'); r.className = 'setrow setq';
+      const rt = document.createElement('b'); rt.textContent = '見た目'; const rs = document.createElement('span'); rs.className = 'seg'; rs.setAttribute('role', 'radiogroup'); const rn = document.createElement('small');
+      const LS = [['std', '標準', 'なめらかに描く'], ['dot', 'ドット風', '昔のゲームセンター風。画面をドットで描き、文字もドットにする']];
+      const lp = () => { for (const el of rs.children) el.setAttribute('aria-checked', String(el.dataset.l === settings.look)); rn.textContent = (LS.find(x => x[0] === settings.look) || LS[0])[2]; };
+      for (const [k, label] of LS) { const o = document.createElement('button'); o.type = 'button'; o.dataset.l = k; o.textContent = label; o.setAttribute('role', 'radio');
+        o.addEventListener('click', () => { if (settings.look === k) return; tap(); settings.look = k; setSave(); lp(); lookApply(); try { resize(); } catch (_) {} }); rs.append(o); }
+      r.append(rt, rs, rn); lp(); box.append(r); }
     // ボタン配置: opens the play screen to place and size the controls
     const lay = document.createElement('button'); lay.type = 'button'; lay.className = 'setrow setlay';
     const lt = document.createElement('b'); lt.textContent = 'ボタン配置'; const la = document.createElement('i'); la.className = 'go2'; la.textContent = '›';
@@ -4508,7 +4532,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // drawn as finely as the screen (iPhone: 3 to a point); if a run can't keep its frames up at that, back to 2 for the rest of the visit
   // (設定の画質: 自動 as above, 高画質 always 3, 標準 always 2, 軽量 2 with the PixiJS light off)
   let dprMax = settings.q === 'std' || settings.q === 'lite' ? 2 : 3, fpsN = 0, fpsT = 0, fpsSlow = 0;
-  const DOT_PX = 16;
+  const DOT_PX = 18;   // (見た目 ドット風: a tile 18 dots wide, coarse enough to read as dots, fine enough to read)
   const SIZES = [13, 17, 21, 25, 29, 33, 37, 41];
   const nearest = v => SIZES.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
   const idx = (x, y) => y * COLS + x;
@@ -4846,7 +4870,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     AY = TY / TX;
     // 画質 ドット: every tile drawn 16 dots wide and shown blown up dot for dot (the lightest; everything drawn goes
     // through it, so every map, skin and effect comes out in dots)
-    const dot = settings.q === 'dot';
+    const dot = settings.look === 'dot';
     dpr = dot ? DOT_PX / Math.max(1, TX) : Math.min(dprMax, window.devicePixelRatio || 1);
     // (leaning: the canvas reaches up above the stage, as tall as the map drawn before it leans, and leans from the map's
     // near edge, the map's middle the point it is seen from)
@@ -12387,7 +12411,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // ---------- audio ----------
   // (the saved settings: sound off keeps it all quiet, the swapped layout from the first frame)
   let ac = null, muted = !settings.se, bgmMuted = !settings.bgm;   // (muted: the sound effects; bgmMuted: the music)
-  document.body.classList.toggle('swap', !!settings.swap);
+  document.body.classList.toggle('swap', !!settings.swap); lookApply();
   applyLay();
   function initAudio() {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
