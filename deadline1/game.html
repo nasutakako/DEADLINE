@@ -3448,7 +3448,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the 5th layer's exit, cleared. Green: the 警備鬼. Red-purple: the 瞬間移動の鬼. Blue: now and then a yellow oni wearing
   // the 影 accessory, the one that splits off a shadow oni (no shadow dash). Red: the bomber. Black: the black oni, three
   const RK_ORDER = ['blue', 'mag', 'black', 'red', 'mag0'], RK_ROUTE = { blue: 'home', mag: 'cyber', black: 'shacc', red: 'fuse', mag0: '' };   // (each layer's oni go with the layer: 1 警備鬼, 2 瞬間移動, 3 影分身, 4 自爆, 5 黒い鬼; mag0: the earlier magenta and red)
-  const RK_NAME = { red: '地底', black: '廃都', green: '緑', blue: '海底', mag: '電脳', mag0: '宇宙' };
+  const RK_NAME = { red: '火山', black: '廃都', green: '緑', blue: '海底', mag: '電脳', mag0: '宇宙' };
   const MODE_NAME = 'ランクレース', RK_LAYERS = RK_ORDER.length;
   // ランクレース's oni come as the rank race's did (3 a wave, 4 from 1:00, 5 from 2:00 …; Lv1 → 25 by 2:00). The first layer drops bombs and
   // launchers twice as often (stock up there), the rest as ever. No cap on the bombs or the barriers held
@@ -6146,14 +6146,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (want < shadeLen || Math.floor(nl / 0.02) !== Math.floor(shadeLen / 0.02) || nl === want) { shadeLen = nl; renderMapCache(); } else shadeLen = nl;
   }
   // the second half of a map's time: 海底 dives on into the deep as 宇宙 flies (bubbles out of the depth, the blue spreading from the middle);
-  // 地底 quakes (a first tremor, the big shake), then rocks from the volcano come down like meteors, bursting, bouncing and
+  // 火山 quakes (a first tremor, the big shake), then rocks from the volcano come down like meteors, bursting, bouncing and
   // throwing sparks, the map going deep red from each spot hit;
   // 電脳's rippling rings start (none before). Back as it was on the next map
   const lateK = () => { const T = rp ? rp.time : t, m = layerMid(); return clamp((T - m) / SHADE_GROW_T, 0, 1); };
-  // (the moment the second half comes, once a map: 地底's quake and its curtain of falling sparks, 海底's dive)
+  // (the moment the second half comes, once a map: 火山's quake and its curtain of falling sparks, 海底's dive)
   let lateEv = null, lateBits = [], lateLast = 0;
   const DIVE_BLUE_T = 8;
-  // (地底's magma: how many blobs, over how long they come, each one's fall, how near the eye it starts; the red round each spot)
+  // (火山's magma: how many blobs, over how long they come, each one's fall, how near the eye it starts; the red round each spot)
   const LAVA_N = 24, LAVA_SPAN = 6, LAVA_FALL = 1.0, LAVA_NEAR = 2.2, LAVA_R = 6, LAVA_GROW = 1.3;
   let lavaMask = null, lavaLay = null;
   // (a landed rock's bounces: [share of the way, s, height]; a bounding one, and the small skip of the rest)
@@ -7878,7 +7878,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // a ranking run's map comes from a seed kept with it, so its replay can build the same streets
     if (rankRun && stageN === 3 && !special && mapSkin === 'd2' && !tutReplay) { rkShuffle(); if (practice) { rkSeq = [prLk, ...RK_ORDER.filter(c => c !== prLk)]; prWaves = 1; } town = { skin: 'd2', n: 2, look: 'rk_' + rkSeq[0], from: 'd2' }; townBase = 'd2'; }   // (ランクレース: マップ2, its first layer)
     if (stageN === 3 && typeof tutReplay === 'string' && /^rk_ly[1-5]$/.test(tutReplay)) { town = { skin: 'd2', n: 2, look: 'rk_' + RK_ORDER[+tutReplay[5] - 1], from: 'd2' }; townBase = 'd2'; }   // (a layer's tutorial: on that layer's own look)
-    if (stageN === 3 && tutReplay === 'first') { town = { skin: 'd2', n: 2, look: 'rk_' + ['blue', 'blue', 'red', 'black'][tutPart || 0], from: 'd2' }; townBase = 'd2'; }   // (the basics on the race's maps: 基本1 海底, 基本2 地底, 基本3 廃都)
+    if (stageN === 3 && tutReplay === 'first') { town = { skin: 'd2', n: 2, look: 'rk_' + ['blue', 'blue', 'red', 'black'][tutPart || 0], from: 'd2' }; townBase = 'd2'; }   // (the basics on the race's maps: 基本1 海底, 基本2 火山, 基本3 廃都)
     if (rankRun && stageN === 3) { repSeed = (Math.random() * 4294967296) >>> 0; seeded(repSeed, genMap); } else genMap();
     resize();
     flowKey = -1;
@@ -11515,7 +11515,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(255,95,40,${0.42 * k})`; ctx.fillRect(0, 0, COLS, ROWS);   // (redder than it was: a deep evening red)
       ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(255,70,40,${0.075 * k})`; ctx.fillRect(0, 0, COLS, ROWS); ctx.restore();
     }
-    drawLateLook(now);   // (海底, 地底: the second half's change)
+    drawLateLook(now);   // (海底, 火山: the second half's change)
     if (rkLook() === 'blue') drawBubbles(now);
     if (rkLook() === 'mag0') drawSpace(now);   // (宇宙: the stars drifting by)   // (海底: bubbles out of the blocks now and then)
       // (第4層: little fire-coloured bursts off the blocks now and then)
@@ -12953,7 +12953,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   };
   // (生存課題 plays the music of the map it drew)
   const songFor = n => { const sk = townBase || mapSkin; return (sk === 'd2' ? SONGS2 : sk === 'd3' ? SONGS3 : sk === 'd4' ? SONGS4 : SONGS)[Math.min(3, Math.max(1, n === 4 && daily && dailyLook ? dailyLook.n : n))]; };
-  // (the rank race: each map its own song, whatever the order: 海底 曲3, 地底 曲2, 廃都 曲1, 電脳 the neon title, 宇宙 CLASH)
+  // (the rank race: each map its own song, whatever the order: 海底 曲3, 火山 曲2, 廃都 曲1, 電脳 the neon title, 宇宙 CLASH)
   const rkMapSong = () => ({ blue: SONGS2[3], red: SONGS2[2], black: SONGS2[1], mag: SONGS2.title, mag0: SONG_CLASH })[rkLook()] || null;
   const titleSong = () => mapSkin === 'd2' ? SONGS2.title : SONGS.title;
   // after the first town swap (the rank race, the specials): the battle theme
@@ -13629,7 +13629,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // for kills, and the way on every 2 minutes
   // ランクレース's layers, each its own oni (from the list)
   const layerSteps = n => {
-    const LN = ['海底', '電脳', '廃都', '地底', '宇宙'], body = x => !x.end && !x.tail, end = { say: tutChain ? (n < 4 ? `次は${LN[n]}の鬼` : '基本4はおしまい') : `${LN[n - 1]}のマップの練習はおしまい`, end: true };   // (by colour: the order of the layers changes every run)
+    const LN = ['海底', '電脳', '廃都', '火山', '宇宙'], body = x => !x.end && !x.tail, end = { say: tutChain ? (n < 4 ? `次は${LN[n]}の鬼` : '基本4はおしまい') : `${LN[n - 1]}のマップの練習はおしまい`, end: true };   // (by colour: the order of the layers changes every run)
     if (n === 1) return [...TUT[1].filter(x => x.sl), end];
     if (n === 2) return [...TUT.w.filter(x => body(x) && !x.warp), end];
     if (n === 3) return [{ say: '[影のアクセサリー]を付けた[黄色い鬼]は、近づくと[影の鬼]と分裂し、|先へ回り込んで[挟み撃ち]にしてくる', info: true },
@@ -14354,7 +14354,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     alarmFx(now / 1000);
     if (pad.classList.contains('on') && !(input.stick && input.stick.pad)) padReset();
     if (introT >= 0 && state !== 'count') introEnd();   // (the count cut short: the show done at once)
-    if (state === 'count') { tickCount(dt);   // (the 3-2-1: 地底's sparks fly on as in play, the map not still behind the count)
+    if (state === 'count') { tickCount(dt);   // (the 3-2-1: 火山's sparks fly on as in play, the map not still behind the count)
       for (const s of sparks) { if (s.up) { s.t = (s.t || 0) + dt; s.vy += (s.t < 0.45 ? 0.15 : -0.28) * dt * 60; } s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.9; s.vy *= 0.9; s.a -= dt * (s.fd || 1.8); }
       sparks = sparks.filter(s => s.a > 0); } else if (!(rp && rp.intro > 0) && !$('countdown').hidden) $('countdown').hidden = true;
     if (demoOn()) demoTick(dt);
