@@ -1926,8 +1926,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <h2 class="clear">チュートリアル一覧</h2>
       <div class="picks" id="tutPicks">
         <button class="pick" data-tut="first1" type="button"><b>基本1 基本操作</b><span><i>走る・ダッシュ・</i><i>爆弾・</i><i>「!」を踏む・</i><i>ランチャー</i></span></button>
-        <button class="pick" data-tut="first2" type="button"><b>基本2 鬼の種類</b><span><i>バリア鬼・</i><i>先回りの鬼・</i><i>大砲鬼・</i><i>黒い鬼</i></span></button>
-        <button class="pick" data-tut="first3" type="button"><b>基本3 マップの仕掛け</b><span><i>加速装置・</i><i>落とし穴・</i><i>ワープ・</i><i>封鎖と開通</i></span></button>
+        <button class="pick" data-tut="first2" type="button"><b>基本2 鬼の種類</b><span><i>バリア鬼・</i><i>先回りの鬼・</i><i>黒い鬼</i></span></button>
+        <button class="pick" data-tut="first3" type="button"><b>基本3 マップの仕掛け</b><span><i>加速装置・</i><i>落とし穴・</i><i>ワープ</i></span></button>
         <button class="pick" data-tut="first4" type="button"><b>基本4 マップ別の鬼</b><span><i>サーチライト鬼・</i><i>ワープ鬼・</i><i>影分身鬼・</i><i>自爆鬼</i></span></button>
         <button class="pick" data-tut="rk_all" type="button"><b>ランクレース</b><span><i>逃走時間を競う・</i><i>出口と5マップ周回・</i><i>15秒以内</i></span></button>
       </div>
@@ -2749,8 +2749,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ['v04', '脱出コンプリート', '脱出チャレンジを5マップすべて難しいでクリアする', (r, a) => (a.prH || 0) >= 5],
     ['v05', '出口いらず', '脱出チャレンジの出口なしで3分逃げ切る', r => r.pr && !r.prExit && r.time >= 180],
     // (the oni there was no title for, and more of each map's own in one run)
-    ['v06', '大砲つぶし', '大砲鬼を倒す', r => r.shoot >= 1],
-    ['v07', '砲台解体業者', '1回で大砲鬼を10体倒す', r => r.shoot >= 10],
     ['v08', '見回り撃退', '1回で警備鬼を3体倒す', r => r.search >= 3],
     ['v09', '瞬間移動の天敵', '1回で瞬間移動の鬼を3体倒す', r => r.blink >= 3],
     ['v10', '影の狩人', '1回で影分身鬼を3体倒す', r => r.kage >= 3],
@@ -7211,7 +7209,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // an orb on the runner makes it giant for 5 s (the catch 1.6 times as far: the ball just fitting a street); a barrier takes one
   const SHOOT_MULT = 0.5, SHOOT_CHARGE = 0.1, LANE_KEEP = 1.0, SHOOT_COOL = 4, SHOOT_RANGE = 12, ORB_MULT = 1.5, ORB_LIFE = 5, ORB_R = 0.16, BIG_T = 10, BIG_K = 1.6, SMALL_K = 0.6, ORB_TURNS = 1, SHOOT_GAP = 15;
   let orbs = [];
-  const shooterFrom = () => (stageN === 3 && rankRun && !special) || stLite() ? (liteIntro() ? 1e9 : 0) : 1e9;   // (大砲鬼 from the start; on 1-1 once its opening line-up is out)
+  const shooterFrom = () => 1e9;   // (大砲鬼: taken out of the game; its code kept for old replays)
   // growing as a certain plumber does: three flickers between sizes, each a little bigger, then giant; shrinking the same way back
   const BIG_STEP = 0.12, BIG_SEQ = [1.27, 1, 1.53, 1.13, 1.8, 1.4, 1.8];
   const bigScale = () => { if (!P || !(P.bigT > 0)) return 1; const T = BIG_SEQ.length * BIG_STEP, e = BIG_T - P.bigT;
@@ -7477,7 +7475,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
 
   // (none at a minute the whole town is built again (the rank race, the specials): that is change enough)
   const sealPer = () => (stageN === 2 || stageN === 3) && (townBase || mapSkin) !== 'd4' ? 2 : 1;   // (stage 1: one; stage 2 and on: two; マップ4 always one)   // (STAGE4, few blocks: one each)   // (streets shut, and blocks cut, a minute: two each on stage 3 (the rank race, the specials), one on stage 2)
-  const sealTimes = () => { const a = [], n = sealPer(); for (let m = stLite() || rankRun ? 60 : SEAL_EVERY_FROM, st = 60; m <= t + SEAL_WARN; m += st) if (!(swapRun() && (isSwapAt(m) || isSwapAt(m + SEAL_WARN)))) for (let k = 0; k < n; k++) a.push(m); return a; };
+  const sealTimes = () => [];   // (封鎖 and 開通: taken out of the game)
   // every open tile reachable from every other (the streets must stay one piece)
   function allJoined() {
     let start = -1, total = 0; for (let i = 0; i < COLS * ROWS; i++) if (grid[i] !== 1) { total++; if (start < 0) start = i; }
@@ -7934,7 +7932,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   // (never on the same spot as another warning: two oni out of one "!" would look like one that split)
   // 1-1: the first four oni one of each, in order: a red one, a barrier one, a yellow one, a 大砲鬼
-  const LITE_INTRO = [{}, { tough: true }, { amb: true }, { shoot: true }];
+  const LITE_INTRO = [{}, { tough: true }, { amb: true }];
   const liteIntro = () => stLite() && stageN === 1 && (townBase || mapSkin) === 'd1' && !tut && (P ? (P.introN || 0) : 0) < LITE_INTRO.length;
   function queueSpawn(wave = waveSeq) {
     // (never on a warp point, where the "!" and the warp sat one over the other, and never in a pit's mouth)
@@ -13544,14 +13542,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { say: '[黄色い鬼]は行く手に回り込んでくる。|[光る脇道]に入って止まろう', set: tutFeint, go: tutFeintGo },
       { say: '黄色い鬼が脇道に釣られた', info: true, set: () => { P.inv = 0; enemies.length = 0; tut.oni = []; tut.feint = null; } },
       { say: '[黒い鬼]は自分より速い。|ダッシュや爆弾を使って[5秒逃げ切ろう]', set: () => { tut.refill = true; enemies.length = 0; tut.oni = []; tutRunOni({ black: true }); }, go: () => tut.wait > TUT_RUN + (tut.warnT || 0) },
-      { say: '[大砲鬼]は一直線に見えると|[球を1発]撃ってくる', set: tutShooter, go: () => { if (orbs.length) tut.orbOut = true; return !!tut.orbOut && !orbs.length; } },
-      { say: '球に当たると[10秒間巨大化]して、|鬼に捕まりやすくなる', info: true, set: () => { P.small = false; enemies.length = 0; tut.oni = []; tut.want = null; orbs.length = 0; P.bigT = BIG_T; } },
-      { say: '球は交差点で[1回だけ曲がって]追ってくる。|爆発に触れた[球も消える]', info: true },
-      // the streets changing (from stage 2; own: on 1-2's practice only, not brought into 2-2's, 3-2's or 4-2's): a stretch near by warned in red and shut, a block warned in cyan and cut
-      { own: true, must: true, say: '[赤く光った]道は、[通り抜ける]か10秒でふさがる。|中の[鬼は潰れる](自分も捕まる)。[通り抜けてみよう]', set: () => { orbs.length = 0; tutSealDemo(); }, go: tutSealGo },
-      { own: true, must: true, say: '建物が削れて[水色の道]になる。|通ると[加速]する。[通ってみよう]', set: tutCarveDemo, go: tutCarveGo },
       { tail: true, say: '2分から爆弾が支給される', info: true },
-      { say: '[2分]で出口が開く。|[大砲鬼]は最初から、[黒い鬼]は2分から現れる', end: true },
+      { say: '[2分]で出口が開く。|[黒い鬼]は2分から現れる', end: true },
     ],
     3: [
       { pit: true, say: '[落とし穴]のふたに乗って離れると開く。|乗ってみよう', set: () => tutHolePlace(tut.hole), go: () => { const h = holes.find(q => q.open); if (h) tut.hole = h; return !!h; } },
@@ -13587,16 +13579,16 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // 電脳都市 and 縁日通り: no new rule of their own, only the stage's times (and stage 2's lessons, the first time)
     c2: [
       { tail: true, say: '2分から爆弾が支給される', info: true },
-      { say: '[2分]で出口が開く。|[大砲鬼]は最初から、[黒い鬼]は2分から現れる', end: true },
+      { say: '[2分]で出口が開く。|[黒い鬼]は2分から現れる', end: true },
     ],
     b2: [
       { tail: true, say: '2分から爆弾が支給される', info: true },
-      { say: '[2分]で出口が開く。|[大砲鬼]は最初から、[黒い鬼]は2分から現れる', end: true },
+      { say: '[2分]で出口が開く。|[黒い鬼]は2分から現れる', end: true },
     ],
     k2: [
       // (the practice's oni go, and with them the cover that kept the runner from being caught while reading)
       { tail: true, say: '2分から爆弾が支給される', info: true, set: () => { enemies.length = 0; tut.oni = []; tut.pinc = null; P.inv = 0; } },
-      { say: '[2分]で出口が開く。|[大砲鬼]は最初から、[黒い鬼]は2分から現れる', end: true },
+      { say: '[2分]で出口が開く。|[黒い鬼]は2分から現れる', end: true },
     ],
     '3c': [
       { tail: true, say: '2分から毎分補給が届く', info: true },
@@ -15413,7 +15405,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ${`<section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
         ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, one || route === 'fuse'), one ? '鬼はLv1から始まり、1分でLv15、2分でLv19になり、2分に開く出口を抜けると上限のLv20になる。6分に開く出口を抜けると上限がLv25に上がり、30秒かけてLv25まで上がる。5マップ目を抜けて1周すると上限がLv30になり、30秒かけてLv30まで上がる' : '鬼はLv1から始まり、1分でLv15、2分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>`}
       <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', one ? '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる(5マップ目は3体)。1周すると3体(宇宙は4体)、そのあと1周ごとに1体ずつ増える(宇宙はいつも1体多い)' : '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', one ? '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる' : '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', one ? '' : '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
-      <section><h3>時間で変わること</h3>${li(['50秒から毎分: 道が2か所ふさがり、建物が2か所削れて道になる(10秒前から予告)', 'ふさがる道: 赤く点滅。ふさがる時に中にいると潰される(鬼も自分も)', '削れる建物: 水色の加速レーンになる(逃走者だけ速くなる)', one ? '' : '1分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく。マップ1にいる間だけ', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
+      <section><h3>時間で変わること</h3>${li([one ? '' : '1分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく。マップ1にいる間だけ', ...(SHIFT_ON ? ['15分: 地形が変わる。道がふさがったり、建物に抜け道ができたりする(5秒前に予告)'] : [])])}</section>
       <section><h3>${one ? 'どのマップにもある仕掛け' : `今週のマップ(${weekMapName()})`}</h3>${li([...(one ? ['落とし穴が2か所(使うと40秒使えない)', 'ワープポイントが2つ。触れるともう一方へ飛ぶ(使うと1分30秒使えない)'] : own), '加速装置が3か所。踏むと加速する(使うと25秒使えない)'])}</section>
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
     $('rankInfoTitle').textContent = 'ステージ詳細'; $('rankInfoScreen').hidden = false;
@@ -15422,7 +15414,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the line about the warnings' rings: only the oni that can come on that stage
   const ringLine = (black, bomber) => black && bomber ? '黒い鬼の「!」はまわりの輪が黒、自爆鬼の「!」は輪がオレンジ色' : black ? '黒い鬼の「!」はまわりの輪が黒' : bomber ? '自爆鬼の「!」は輪がオレンジ色' : '';
   function stageInfo(n) {
-    const li = a => '<ul>' + a.filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>', sec = (h, a) => `<section><h3>${h}</h3>${li(a)}</section>`;
+    const li = a => '<ul>' + a.filter(Boolean).map(x => `<li>${x}</li>`).join('') + '</ul>', sec = (h, a) => a.some(Boolean) ? `<section><h3>${h}</h3>${li(a)}</section>` : '';
     const route = MAP_CHOICE ? ROUTE[recSkin(n)] : 'home', ms = n === 4 ? (dailyLook ? dailyLook.n : 3) : n;
     const tbl = rows => `<table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${rows.map(([a, k]) => `<tr><td>${a}〜</td><td>${k}</td></tr>`).join('')}</table>`;
     const mmss = sec => `${Math.floor(sec / 60)}分${sec % 60 ? sec % 60 + '秒' : ''}`;
@@ -15440,7 +15432,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       : n === 1 ? ['ふつうの鬼(赤)がほとんど', '先回りの鬼(黄色): まれにまざる(約6%)。逃走者の行く先に回り込む']
       : n === 2 ? ['先回りの鬼(黄色): ときどきまざる(約13%)', 'バリア鬼: 爆発に1回耐える。マップにいないとき、ときどきまざる']
       : ['先回りの鬼(黄色)とバリア鬼がよくまざる', '2分〜4分: 1分ごとに黒い鬼(逃走者より速い)が1体まざる', '4分から: 黒い鬼が、マップに必ず1体はいるように出てくる', '4分から: バリア鬼が、マップに必ず2体はいるように出てくる', '6分から: 黒い鬼が、マップに必ず2体はいるように出てくる'];
-    if (n <= 2) kinds.push(...(n === 2 ? ['2分から: 逃走者より速い黒い鬼が、マップに必ず1体はいるように出てくる(「!」を踏んで消すと、その回は出てこない)'] : []), ...(n <= 2 ? ['最初から: '+'大砲鬼: 大砲を持った赤い鬼(速さは赤い鬼と同じ)。縦か横の一直線で見えると0.1秒ためて1発だけ球を撃ち、その後はふつうの赤い鬼になる。球は逃走者の1.5倍の速さでまっすぐ飛び、交差点で逃走者が見えたらそちらへ曲がる(1回まで)。見えなければまっすぐ進み、壁に当たるか5秒で弾けて消える。当たると10秒間巨大化し、捕まる距離が1.6倍に(バリアは球では減らない。爆弾やランチャーで球を消せる)' + '。マップに1体はいるように出てくる'] : []), (n === 1 ? '鬼はLv1から始まり、1分で最高速のLv10になる' : '鬼はLv5から始まり、2分で最高速のLv20になる'), );
+    if (n <= 2) kinds.push(...(n === 2 ? ['2分から: 逃走者より速い黒い鬼が、マップに必ず1体はいるように出てくる(「!」を踏んで消すと、その回は出てこない)'] : []), (n === 1 ? '鬼はLv1から始まり、1分で最高速のLv10になる' : '鬼はLv5から始まり、2分で最高速のLv20になる'), );
     const own = [];
     if (n === 4 && daily && daily.key === 'd1') own.push('加速装置が10か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない'); else if (ms >= 2) own.push('加速装置が3か所。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない');
     // (the survival nights always have their two pits, on whichever map they are played)
@@ -15459,7 +15451,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ${sec('拾えるもの', [`爆弾: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}
       <section><h3>鬼の出方</h3>${tbl(waves)}${li([n === 4 ? `一度に出る鬼は${ONI_WAVE_MAX}体まで。マップにいる鬼は最大${ONI_MAP_MAX}体` : `一度に出る鬼は${ONI_WAVE_MAX}体まで`, n <= 3 ? ('出口が開いたあとは、鬼が出るたびに1体ずつ増えて1レベルずつ速くなる(Lv25まで)。早めに脱出しよう') : '', '鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(n === 4 ? !!(daily && daily.key === 'd1') : n >= 2, n <= 3 && route === 'fuse'), '鬼は20秒ごとに速くなる。逃走者も鬼に合わせて速くなる'])}</section>
       ${sec('鬼の種類', kinds)}
-      ${n <= 2 ? sec('時間で変わること', [...([`50秒から毎分: 通路か広場が${n === 2 && route !== 'fuse' ? 2 : 1}か所ふさがり、建物が${n === 2 && route !== 'fuse' ? 2 : 1}か所削れて道になる`, 'ふさがる道は10秒前から赤く点滅(最後の3秒は速く点滅)。10秒の間に逃走者が通り抜けると、その場でふさがる。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前に道になり、10秒間は水色の加速レーン(逃走者だけ速くなる。最後の3秒は速く点滅)。通り抜けると水色は消え、ふつうの道になる']), ...(route === 'home' ? ['1分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく'] : [])]) : ''}${n === 3 ? sec('時間で変わること', [`3分から毎分: 通路か広場が${n === 3 ? 2 : 1}か所ふさがる(赤く光って予告。出口の近くはふさがらない)`, `3分から毎分: 建物が${n === 3 ? 2 : 1}か所削れて道になる(水色に光って予告。出口の近くは削れない)`, 'ふさがる道は10秒前から赤く点滅(最後の3秒は速く点滅)。10秒の間に逃走者が通り抜けると、その場でふさがる。ふさがる瞬間に中にいる鬼は潰れる(自分がいると捕まる)', '削れる建物は10秒前に道になり、10秒間は水色の加速レーン(逃走者だけ速くなる。最後の3秒は速く点滅)。通り抜けると水色は消え、ふつうの道になる']) : ''}
+      ${n <= 2 ? sec('時間で変わること', [...(route === 'home' ? ['1分から毎分: 10秒の停電。建物が見えなくなる(鬼と「!」は見える)。3秒前から明かりがちらつく'] : [])]) : ''}
       ${own.filter(Boolean).length ? sec('このマップ', own) : ''}
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
     $('rankInfoTitle').textContent = 'ステージ詳細'; $('rankInfoScreen').hidden = false;
@@ -15512,7 +15504,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <section><h3>スペシャル ${S.name}</h3>${li([S.tag, '出口は開かない。捕まるまでの逃走時間が記録になる', '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる'])}</section>
       <section><h3>鬼</h3>${li(['鬼の出方と種類はランクレースと同じ', `鬼はLv10から、出るたびに1つずつ速くなる(Lv${WAVE_MAXLV}・速さ${WAVE_TOP}まで)`, '2分から黒い鬼(逃走者より速い)が1体、4分から2体、6分から3体いるように出てくる', '4分から、バリア鬼(爆発に1回耐える)が2体いるように出てくる', '鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない'])}</section>
       <section><h3>このマップ</h3>${li(['マップはマップ1', '加速装置・落とし穴・ワープポイントはない'])}</section>
-      <section><h3>時間で変わること</h3>${li(['なし。通路がふさがる・建物が削れる・街の入れ替えは起きない'])}</section>
+      <section><h3>時間で変わること</h3>${li(['なし。街の入れ替えは起きない'])}</section>
       <section><h3>補給</h3>${li(['2分から毎分届く: 爆弾2個', `爆弾は${MINE_MAX}個まで持てる`])}</section>
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
       $('rankInfoTitle').textContent = 'ステージ詳細'; $('rankInfoScreen').hidden = false; return;
@@ -15522,7 +15514,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <section><h3>鬼</h3>${li(['出てくる鬼はすべて黒い鬼(逃走者より速い)', '鬼の出方はランクレースと同じ', '鬼の速さは最初からランクレースの最高速', '4分からは、まれに爆発に1回耐える黒いバリア鬼がまざる(マップに1体まで)', '鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない'])}
         <table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table></section>
       <section><h3>このマップ</h3>${li(['マップはマップ2', 'ワープポイントが2つ。触れるともう一方へ飛ぶ。一度使うと1分30秒使えない', `加速装置が${S.pads}か所${S.lane ? `(必ず1本の横の通路に${S.lane}つ並ぶ)` : ''}。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない`, '落とし穴が2か所。ふたに乗って離れると開き、通った鬼をまとめて落とす(自分が落ちても確保)。一度使うと40秒使えない'])}</section>
-      <section><h3>時間で変わること</h3>${li(['3分から毎分: 通路か広場が2か所ふさがる(赤く光って予告)', '3分から毎分: 建物が2か所削れて道になる(水色に光って予告)', '8分から6分ごと: 街がまるごと入れ替わる。紫に光って予告し、直前は真っ暗に。鬼は全部弾けて消え(次の鬼まで7秒あく)。明けるとランチャーが1つ落ちる', '8分の入れ替えのあと、鬼はLv30(速さ7.4)まで速くなる'])}</section>
+      <section><h3>時間で変わること</h3>${li(['8分から6分ごと: 街がまるごと入れ替わる。紫に光って予告し、直前は真っ暗に。鬼は全部弾けて消え(次の鬼まで7秒あく)。明けるとランチャーが1つ落ちる', '8分の入れ替えのあと、鬼はLv30(速さ7.4)まで速くなる'])}</section>
       <section><h3>補給</h3>${li(['2分から毎分届く: 爆弾2個', '街の入れ替え(ガラスが割れたあと)でバリアが1個届く(装着中とアイテム欄の両方が埋まっていたら届かない)', `爆弾は${MINE_MAX}個まで持てる`])}</section>
       <p class="note">ダッシュは一度使うと${DASH_CD}秒使えない。爆弾は置いて${FUSE}秒後に爆発する。</p>`;
     $('rankInfoTitle').textContent = 'ステージ詳細'; $('rankInfoScreen').hidden = false;
