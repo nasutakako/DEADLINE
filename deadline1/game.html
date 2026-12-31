@@ -7685,6 +7685,24 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         setCarve(q, true); if (fresh()) { setCarve(q, false); windows = win; continue; }
         carves.push(q); recEv(['c', t, q.tiles.join(',')]); break; }
     }
+    // U-shaped buildings, the pocket three tiles wide: two blocks joined into one (7 by 3) with its middle three cut in
+    // two deep from a side that faces a street (the arms two thick, the back one)
+    for (let u = 0, want = 1 + Math.floor(Math.random() * 2); u < want; u++) {
+      const B = (x, y) => x > 0 && y > 0 && x < COLS - 1 && y < ROWS - 1 && grid[idx(x, y)] === 1 && !goalT[idx(x, y)] && !(riverOn && y >= 3 && y <= 7);
+      const cs = [];
+      for (let cy = 0; cy + 4 < ROWS; cy += 4) for (let cx = 0; cx + 4 < COLS; cx += 4) {
+        // (across: x cx+1..cx+7, y cy+1..cy+3, cut from above or below; down: the same turned)
+        if ([1, 2, 3, 4, 5, 6, 7].every(a => [1, 2, 3].every(b => B(cx + a, cy + b))))
+          for (const [top, ys] of [[cy, [cy + 1, cy + 2]], [cy + 4, [cy + 3, cy + 2]]]) if ([3, 4, 5].every(a => walk(cx + a, top))) cs.push([3, 4, 5].flatMap(a => ys.map(y => idx(cx + a, y))));
+        if ([1, 2, 3].every(a => [1, 2, 3, 4, 5, 6, 7].every(b => B(cx + a, cy + b))))
+          for (const [side, xs] of [[cx, [cx + 1, cx + 2]], [cx + 4, [cx + 3, cx + 2]]]) if ([3, 4, 5].every(b => walk(side, cy + b))) cs.push([3, 4, 5].flatMap(b => xs.map(x => idx(x, cy + b))));
+      }
+      const fine = cs.filter(c => !c.some(i => { const x = i % COLS + 0.5, y = Math.floor(i / COLS) + 0.5; return Math.hypot(P.x - x, P.y - y) < 2 || pads.some(q => Math.hypot(q.x - x, q.y - y) < 1.5) || warps.some(q => Math.hypot(q.x - x, q.y - y) < 1.5) || holes.some(q => Math.hypot(q.x - x, q.y - y) < 1.5); }));
+      if (!fine.length) break;
+      const q = { tiles: fine[Math.floor(Math.random() * fine.length)], on: false, at: t, u: true }, win = windows.slice();
+      setCarve(q, true); if (fresh()) { setCarve(q, false); windows = win; continue; }
+      carves.push(q); recEv(['c', t, q.tiles.join(',')]);
+    }
     const out = o => { if (!walk(Math.floor(o.x), Math.floor(o.y))) { const n = nearOpen(o.x, o.y); o.x = n.x; o.y = n.y; } };
     out(P); for (const e of enemies) out(e); for (const w of pending) out(w); for (const w of items) out(w); if (keyPos) out(keyPos);
     flowKey = -1; shadeKey = ''; renderMapCache(); flow(Math.floor(P.x), Math.floor(P.y));
