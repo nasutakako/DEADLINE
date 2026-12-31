@@ -2076,6 +2076,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const SPAWN_WARN = 2.3;
   const MINE_MAX = 3, FUSE = 0.9, BLAST = 1.45;   // (a bomb goes off 0.9 s after it is laid: a black oni at Lv27 to 30 just caught after a boost pad and a dash)
   const ITEM_FIRST = 15, ITEM_EVERY = 25, ITEM_LIFE = 10; // pickup pacing (sec)
+  const itemEvery = () => rkKeyRun() ? 18 : ITEM_EVERY;   // (the time attack: no bombs by the clock, so the road's come more often)
   const RK_TXT = () => `ランチャー: 1分〜2分に1回道に落ちる(${RK_LIFE}秒で消える)`;
   const RK_GAP = [60, 120], RK_LIFE = 10;   // a launcher lies in the street every 1 to 2 minutes (the first between 1:00 and 2:00; lying 10 s, as a bomb box); none on 1-1
   const STICK_R = 34;
@@ -6220,6 +6221,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       c = out; }
     lavaSpr.set(key, c); return c;
   }
+  // a rock coming down: a heavy, deep thud (a low boom falling away, a body under it, the crash of rubble), k its weight
+  function lavaThud(k) {
+    tone(52 + Math.random() * 10, 0.55 + 0.25 * k, 'sine', 0.13 * k, 24); tone(95 + Math.random() * 20, 0.3, 'triangle', 0.07 * k, 40);
+    tone(38, 0.8 * k, 'sawtooth', 0.035 * k, 22); noise(0.18 + 0.2 * k, 0.07 * k);
+  }
   function lavaRock(x, y, r, rot, vs, al, heat = 1, key = '') {
     const c = lavaSprite(vs, heat, key || vs.join()), w = r / 0.26;
     ctx.save(); ctx.globalAlpha = al; ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(c, -w / 2, -w / 2, w, w);
@@ -6351,7 +6357,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const splash = (x, y, r, big) => { if (!run) return; lateBits.push({ k: 'pool', x, y, r: r * (big ? 3.4 : 2.4), a: big ? 0.8 : 0.55 });
         for (let q = 0, Q = big ? 6 : 3; q < Q; q++) { const an = Math.random() * Math.PI * 2, v = 1 + Math.random() * 2.5; lateBits.push({ k: 'drop', x, y, vx: Math.cos(an) * v, vy: Math.sin(an) * v, a: 0.8 }); }
         lavaSparks(x, y, big ? 22 : 9, big ? 1 : 0.6);
-        if (!muted && ac) tone(60 + Math.random() * 30, 0.22, 'sawtooth', big ? 0.05 : 0.03, 38); };
+        if (!muted && ac) lavaThud(big ? 1 : 0.6); };
       function lavaSparks(x, y, n, k) { for (let q = 0; q < n; q++) { const an = Math.random() * Math.PI * 2, v = (2.5 + Math.random() * 5) * k;
         lateBits.push({ k: 'spark', x, y, vx: Math.cos(an) * v, vy: Math.sin(an) * v - 1.5 * k, a: 0.7 + Math.random() * 0.5, w: 0.018 + Math.random() * 0.02 }); }
         if (!muted && ac && n > 10) setTimeout(() => noise(0.12, 0.025), 40); }
@@ -6359,7 +6365,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         for (let q = 0; q < 6; q++) { const an = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 3; lateBits.push({ k: 'chunk', x, y, vx: Math.cos(an) * v, vy: Math.sin(an) * v, a: 1.6, r: r * (0.3 + Math.random() * 0.25), rot: Math.random() * 6, vs: b.vs, heat: b.heat * 0.8, id: b.id + 'c' }); }
         for (let q = 0; q < 10; q++) { const an = Math.random() * Math.PI * 2, v = 2 + Math.random() * 4; lateBits.push({ k: 'drop', x, y, vx: Math.cos(an) * v, vy: Math.sin(an) * v, a: 1 }); }
         lavaSparks(x, y, 28, 1.2);
-        if (!muted && ac) noise(0.2, 0.07); };
+        if (!muted && ac) lavaThud(1.3); };
       ctx.globalCompositeOperation = 'source-over';
       for (const b of lateEv.lava) { const p = (u - b.t) / LAVA_FALL;
         if (b.kid && p < b.from.split) continue;
@@ -7456,7 +7462,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       let q = nearOpen(c.kx ?? c.x, c.ky ?? c.y); const pit = (x, y) => holes.some(h => h.i === idx(Math.floor(x), Math.floor(y)));
       if (pit(q.x, q.y)) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = Math.floor(q.x) + dx, Y = Math.floor(q.y) + dy; if (walk(X, Y) && !pit(X + 0.5, Y + 0.5)) { q = { x: X + 0.5, y: Y + 0.5 }; break; } }
       keyPos = { x: q.x, y: q.y }; recEv(['K', q.x, q.y]);
-      tone(988, 0.08, 'triangle', 0.05); setTimeout(() => tone(1319, 0.12, 'triangle', 0.05), 90);
+      keyDropSfx();
       for (let k = 0; k < 16; k++) { const a = Math.random() * Math.PI * 2, v = 1 + Math.random() * 2.5; sparks.push({ x: q.x, y: q.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 0.9, c: k % 2 ? '#ffd740' : '#fff3c0' }); }
       return; }
     if (!rkKeyRun() || tut || pending.some(w => w.keyC)) return;
@@ -7467,6 +7473,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     pending.push(Object.assign({ x: q.x, y: q.y, t: SPAWN_WARN, keyC: true, tough: true }, RK_KEY_ONI[rkLook()] || {}));
   }
   let keyLostFx = null;
+  // the key falling to the road: a bright metal clink, twice as it bounces, a shimmer after
+  function keyDropSfx() { tone(2093, 0.12, 'triangle', 0.12, 1760); tone(1319, 0.2, 'square', 0.05);
+    setTimeout(() => tone(2637, 0.1, 'triangle', 0.1, 2349), 130); setTimeout(() => tone(1760, 0.3, 'sine', 0.08, 2093), 230); }
+  // picked up: a rising fanfare, loud and clear
+  function keyGetSfx() { [[784, 0], [1047, 70], [1319, 140], [1568, 210]].forEach(([f, d]) => setTimeout(() => tone(f, 0.12, 'square', 0.09), d));
+    setTimeout(() => { tone(2093, 0.4, 'triangle', 0.11, 2637); tone(1047, 0.4, 'sine', 0.07); }, 290); }
   const KEY_LOST_WAIT = 15, KEY_FIRST = 15;   // (KEY_FIRST: a map's carrier steps out this long after the map starts)   // (the key lost down a pit or in a bomber's own blast: the next carrier's ! 15 s later)
   const HOP_BGM = 1.2, HOP_EVERY = 120, HOP_OPEN = 15, HOP_SOON = 5, HOP_QUIET = 5, HOP_INV = 2, HOP_SHOW = 0.9;
   // (the exit's way out of the map, and whether the runner is in it: past the middle of its edge tile, going out)
@@ -7938,7 +7950,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the rank race and 脱出チャレンジ: while the exit is open, the time in red, a pop and a tick each second
   let exitTick = -1;
   function drawExitCall(now) {
-    const n = !rp && hopRun() && P && state === 'play' && !tut && exitOpen ? Math.ceil(hopAt + HOP_OPEN - t) : 0;
+    const n = !rp && hopRun() && !rkKeyRun() && P && state === 'play' && !tut && exitOpen ? Math.ceil(hopAt + HOP_OPEN - t) : 0;
     const el = ui.time; el.classList.toggle('exitT', n > 0);
     if (n <= 0) { exitTick = -1; el.classList.remove('pop'); return; }
     if (n !== exitTick) { exitTick = n; tone(n <= 5 ? 880 : 660, 0.07, 'square', 0.035); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
@@ -8408,7 +8420,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // (a barrier in the items: one at most; with one already there the new one is not kept)
       P.gotBarrier = true;
       if (!bombsOnly) giveBarrier();
-      P.stock = Math.min(mineMax(), P.stock + (stageN >= 3 || (stageN === 2 && minute >= 3) ? 2 : 1)); /* +1 bomb at 2:00 on stages 1 and 2, +2 after (and on stage 3) */ flash = Math.max(flash, 0.25);
+      if (!rkKeyRun()) P.stock = Math.min(mineMax(), P.stock + (stageN >= 3 || (stageN === 2 && minute >= 3) ? 2 : 1)); /* (the time attack: none by the clock) +1 bomb at 2:00 on stages 1 and 2, +2 after (and on stage 3) */ flash = Math.max(flash, 0.25);
       tone(660, 0.12, 'triangle', 0.06, 1320); setTimeout(() => tone(990, 0.18, 'triangle', 0.05), 120);
     }
     if (t >= exitAt() && !exitOpen && (stageN < 3 || storyExit()) && !tut) {  // the weekly ranking and the survival nights have no way out
@@ -8439,7 +8451,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         if (rkLook() && state === 'play' && !prWalk()) { caught(); document.querySelector('#overScreen h2').textContent = hasKey || !rkKeyRun() ? '出口に間に合わず' : '鍵がないまま出口が閉まった'; return; } }   // (the rank race: not through in its 30 s, the run is over)
     }
     if (rkKeyRun() && !P.taInit && !tut) { P.taInit = true; P.stock = Math.max(P.stock, 2); P.keyWait = KEY_FIRST;
-      if (!items.some(it => !it.rk)) { const q = itemRoad(); items.push({ x: q.x, y: q.y, born: t }); dropChime(); } nextItem = t + ITEM_EVERY; }   // (the time attack: two bombs in hand and one on the road from the start)
+      if (!items.some(it => !it.rk)) { const q = itemRoad(); items.push({ x: q.x, y: q.y, born: t }); dropChime(); } nextItem = t + itemEvery(); }   // (the time attack: two bombs in hand and one on the road from the start)
     rkKeyStep();
     P.inv = Math.max(0, P.inv - dt);
     if (P.luckFx > 0) P.luckFx -= dt;
@@ -8530,7 +8542,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
     if (t >= nextItem) {
       if (!items.some(it => !it.rk)) { const p = itemRoad(); items.push({ x: p.x, y: p.y, born: t }); if (!tut) dropChime(); }
-      nextItem = t + ITEM_EVERY;
+      nextItem = t + itemEvery();
     }
 
     // player
@@ -8624,7 +8636,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
 
     if (!air && keyPos && Math.hypot(keyPos.x - P.x, keyPos.y - P.y) < 0.6 * reachK()) {   // (giant: everything in reach as far again as the catch)
       keyPos = null; hasKey = true; flash = Math.max(flash, 0.2); recEv(['k']);
-      tone(1047, 0.08, 'square', 0.05); setTimeout(() => tone(1319, 0.08, 'square', 0.05), 80); setTimeout(() => tone(1568, 0.16, 'square', 0.05), 160);
+      keyGetSfx();
     }
     if (!air && exitOpen && hasKey && exitThrough()) { if (hopRun() && practice) { prClear(); return; } if (rkKeyRun() && hopN >= RK_LAYERS - 1) { stageClear(); return; } if (hopRun()) { hopShow = { k: 0, y: exitY }; flash = 0; P.vx = P.vy = 0; for (let k = 0; k < 3; k++) tn(880 * Math.pow(0.78, k), 0.09, 'square', 0.05, 700 * Math.pow(0.78, k), k * 0.3); return; } stageClear(); return; }
 
@@ -9226,7 +9238,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const x = px + sx * k, y = py + sy * k; if (!open(x, y)) return [];
       if (!(open(x - sy, y + sx) || open(x + sy, y - sx))) continue;   // (no way off here: on along the street)
       if (k / hv < BLINK_WARN * 0.9) continue;   // (they would be there before it lands: the next one)
-      if (!(open(x + sx, y + sy) && open(x - sy, y + sx) && open(x + sy, y - sx))) return [];   // (three ways on, or none)
+      if ([open(x + sx, y + sy), open(x - sy, y + sx), open(x + sy, y - sx)].filter(Boolean).length < 2) return [];   // (two ways on at least: the outer ring's T's too)
       const out = [];
       for (const [dx, dy] of [[sx, sy], [-sy, sx], [sy, -sx]]) { const q = [[x + dx * 2, y + dy * 2], [x + dx, y + dy]].find(([a, b]) => open(x + dx, y + dy) && free(a, b)); if (q) out.push({ x: q[0] + 0.5, y: q[1] + 0.5 }); }
       return out;
@@ -9245,6 +9257,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       flash = Math.max(flash, 0.12); tone(1568, 0.09, 'triangle', 0.05, 784);
       if (S3) S3.stomps++;
       if (!tut && !e.tut) { P.stompN = (P.stompN || 0) + 1; if (P.stompN % STOMP_PRIZE === 0 && !stLite()) stompPrize(); }
+      if (e.hp > 1) { e.stun = Math.max(e.stun || 0, 1.2); e.bk = t + BLINK_EVERY - BLINK_WARN; return false; }   // (a barrier on it: dazed where it stands, not done for)
       popAt(e.x, e.y, ['#ff6ad5', '#ffffff', '#ff6ad5'], 18, 1.5, 4.5); e.dead = true; kills++; tally(e); enemies = enemies.filter(o => !o.dead);
       return true;
     }
@@ -15622,8 +15635,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('rankInfoBody').innerHTML = `
       <section><h3>${one ? MODE_NAME : 'ランクレース'}</h3>${li([one ? `タイムアタック。${RK_LAYERS}つのマップを順に進み、最後の宇宙の出口を出るまでのタイムで競う(捕まったら記録なし)` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '出口は最初から開いているが、鍵がないと通れない。鍵はマップごとの鬼(海底は警備鬼、電脳は瞬間移動鬼、廃都は影分身鬼、火山は自爆鬼、宇宙は黒い鬼)がバリア付きで持っている。倒すと鍵を落とす。マップに入って15秒後に出てくる。落とし穴に落ちたり自爆したりすると鍵もなくなり、15秒後に次の鍵を持った鬼が出てくる。その鬼の種類は鍵を持った1体だけで、ほかには出ない' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
       ${one ? `<section><h3>マップごとの名前と出てくる鬼</h3>${li(cols)}</section>` : ''}
-      <section><h3>補給</h3>${li(['2分から毎分届く: 爆弾2個', one ? '爆弾2個を持って始まり、始まってすぐ道にも1個落ちる。爆弾はいくつでも持てる' : `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
-      <section><h3>拾えるもの</h3>${li([`爆弾: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
+      <section><h3>補給</h3>${li([one ? '' : '2分から毎分届く: 爆弾2個', one ? '爆弾2個を持って始まり、始まってすぐ道にも1個落ちる。そのあと道に18秒ごとに落ちる(時間で届く補給はない)。爆弾はいくつでも持てる' : `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
+      <section><h3>拾えるもの</h3>${li([one ? `爆弾: 始まってすぐと、そのあと18秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)` : `爆弾: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
       ${`<section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
         ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, one || route === 'fuse'), one ? '鬼の速さはマップごとに決まっている: 1マップ目Lv13、2マップ目Lv16、3マップ目Lv19、4マップ目Lv22、5マップ目Lv25' : '鬼はLv1から始まり、1分でLv15、2分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>`}
       <section><h3>鬼の種類</h3>${li([route === 'shadow' ? '赤い鬼と黄色い鬼(と分身)は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い' : '赤い鬼と黄色い鬼は、逃走者よりわずかに遅い。黒い鬼は逃走者より速い', one ? '黒い鬼(逃走者より速い): 1マップ目は出ない。2〜4マップ目は1体だけ。宇宙は鍵を持った黒い鬼とあわせて2体' : '2分から: 黒い鬼(逃走者より速い)が、マップに必ず1体はいるように出てくる', one ? '' : '4分から: 黒い鬼が、マップに必ず2体はいるように出てくる', one ? '' : '6分から: 黒い鬼が、マップに必ず3体はいるように出てくる', '足りない種類は次に出る鬼で補充される(「!」を踏んで消しても、その次でまた補充)'])}</section>
