@@ -7424,6 +7424,27 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const swapRun = () => stageN === 3 && !tut && !rankRun && !!special && !special.plain;   // (the rank race: no town swap any more; its way on is the 2-minute exits (hopRun))
   // the rank race: every 2 min an exit opens on the right edge for 30 s (no key). Through it, the next map of this week's
   // order, coming in at the left edge on the same street; every oni gone, the next "!" HOP_QUIET s on
+  // ランクレース: one oni of each map carries the key (a plain one, a barrier one or a yellow one, at random); knocked out,
+  // it drops it on the road; without it the exit will not let the runner through
+  const rkKeyRun = () => hopRun() && rkLook() && rankRun && !special && !prOn();
+  function rkKeyStep() {
+    if (state !== 'play' || hasKey || keyPos) return;
+    const c = P.keyOni;
+    if (c && !(c.dead || !enemies.includes(c))) { c.kx = c.x; c.ky = c.y; return; }
+    if (c) {   // (gone: the key falls where it was, on an open tile, never in a pit)
+      let q = nearOpen(c.kx ?? c.x, c.ky ?? c.y); const pit = (x, y) => holes.some(h => h.i === idx(Math.floor(x), Math.floor(y)));
+      if (pit(q.x, q.y)) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = Math.floor(q.x) + dx, Y = Math.floor(q.y) + dy; if (walk(X, Y) && !pit(X + 0.5, Y + 0.5)) { q = { x: X + 0.5, y: Y + 0.5 }; break; } }
+      keyPos = { x: q.x, y: q.y }; P.keyOni = null; recEv(['K', q.x, q.y]);
+      tone(988, 0.08, 'triangle', 0.05); setTimeout(() => tone(1319, 0.12, 'triangle', 0.05), 90);
+      for (let k = 0; k < 16; k++) { const a = Math.random() * Math.PI * 2, v = 1 + Math.random() * 2.5; sparks.push({ x: q.x, y: q.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 0.9, c: k % 2 ? '#ffd740' : '#fff3c0' }); }
+      return; }
+    if (!rkKeyRun() || tut) return;
+    // (a new carrier: of the kinds about, one at random, then one of that kind, away from the runner if it can be)
+    const ok = e => !e.dead && !e.black && !e.bomber && !e.search && !e.blink && !e.shade && !e.shLook && !e.shAcc && !e.shoot && !e.tut;
+    const kind = e => e.tough ? 't' : e.amb ? 'a' : 'p', all = enemies.filter(ok); if (!all.length) return;
+    const ks = [...new Set(all.map(kind))], k = ks[Math.floor(Math.random() * ks.length)], of = all.filter(e => kind(e) === k), far = of.filter(e => Math.hypot(e.x - P.x, e.y - P.y) > 4);
+    const pick = (far.length ? far : of)[Math.floor(Math.random() * (far.length ? far : of).length)]; P.keyOni = pick; pick.kx = pick.x; pick.ky = pick.y;
+  }
   const HOP_EVERY = 120, HOP_OPEN = 15, HOP_SOON = 5, HOP_QUIET = 5, HOP_INV = 2, HOP_SHOW = 0.9;
   // (the exit's way out of the map, and whether the runner is in it: past the middle of its edge tile, going out)
   const exitDir = () => exitSide === 'r' ? [1, 0] : exitSide === 'l' ? [-1, 0] : exitSide === 't' ? [0, -1] : [0, 1];
@@ -7448,7 +7469,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function popAt(x, y, cols, n, v0, v1, fd = 0.9) { for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI * 2, v = v0 + Math.random() * (v1 - v0); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1.1 + Math.random() * 0.6, c: cols[k % cols.length], up: 1, fd }); } }
   function doHop() {
     const y = exitY, ex = exitX, es = exitSide, next = townBase || mapSkin, seed = (Math.random() * 4294967296) >>> 0;   // (the same map: another of its looks, new streets)
-    hopN++; hopT = t; shadeLen = SHADE_SHORT; exitOpen = false; exitY = -1; keyPos = null;
+    hopN++; hopT = t; shadeLen = SHADE_SHORT; exitOpen = false; exitY = -1; keyPos = null; hasKey = false; P.keyOni = null;
     booms = []; mines = []; rockets = []; beams = []; zaps = []; fxp = []; sparks = []; items = []; decoys = []; orbs = []; P.trail = []; P.ddAt = null;
     for (const o of seals) if (o.on) o.tiles = [];
     for (const o of carves) if (o.on) o.tiles = [];
@@ -7797,6 +7818,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     mapPop(q.tiles, ['#5fe3ff', '#b6fdff', '#ffffff']);
   }
   // the warning: a red glow and outline on each tile of the stretch that is about to shut, pulsing (the carve's, in red)
+  // the key: a gold one in its glow (on the road; carried by an oni or by the runner, smaller)
+  function keyIcon(kx, ky, k = 1, glow = 0.55, rot = 0) {
+    ctx.save(); ctx.translate(kx, ky); ctx.scale(k, k); ctx.rotate(rot);
+    if (glow > 0) { const kg = ctx.createRadialGradient(0, 0, 0, 0, 0, 0.9); kg.addColorStop(0, `rgba(255,215,64,${glow})`); kg.addColorStop(1, 'rgba(255,215,64,0)'); ctx.fillStyle = kg; ctx.fillRect(-0.9, -0.9, 1.8, 1.8); }
+    ctx.strokeStyle = '#ffd740'; ctx.lineWidth = 0.08; ctx.beginPath(); ctx.arc(-0.14, 0, 0.13, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#ffd740'; ctx.fillRect(-0.02, -0.035, 0.32, 0.07); ctx.fillRect(0.18, 0, 0.05, 0.12); ctx.fillRect(0.26, 0, 0.05, 0.09);
+    ctx.restore();
+  }
   // the boxes and launchers lying on the road (drawn again over a blackout's dark, so they can be seen in it)
   const PICK_K = 1.3;   // (the bomb and the launcher on the street: a little bigger than first drawn, to be seen)
   function drawPickups(now) {
@@ -7978,6 +8007,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     revRun = false; t = 0; level = stageN === 3 && special && !special.plain ? WAVE_MAXLV : (rankRun && stageN === 3) ? RAMP_FROM : stLite() ? (stageN === 1 ? 1 : 5) : rankLike() ? RANK_LV0 : 1; waveLvN = 0; shake = 0; flash = 0; caughtTimer = 0; beatTimer = 0; contUsed = false; contPending = false; $('contScreen').hidden = true;
     spawnGap = 10; nextSpawn = spawnGap; nextItem = ITEM_FIRST;
     stageKillStart = kills; S3 = newRun(); nameTags = [];
+    if (rankRun && stageN === 3) { hasKey = false; P.keyOni = null; }   // (ランクレース: no key in hand at the start)
     shift = null; seals = []; carves = []; orbs = []; swaps = []; shadeLen = SHADE_SHORT; hopN = 0; hopAt = -1; hopFx = null; hopT = -1; lvFx = []; hopShow = null; hopWhite = 0; swapFx = null; glassFly = null; overBase = null; overSwaps = 0; bomberWave = false; swapClimb = null; exitOpen = false; exitY = -1; keyPos = null; hasKey = false; beams = []; rockets = []; P.boostT = 0; P.jumpT = 0; P.saveT = 0; zaps = []; perim = null; decoys = []; elems = []; P.flT = 0; P.iceAt = null;
     flow(Math.floor(P.x), Math.floor(P.y));
     for (let i = 0; i < Math.min(3, stageN); i++) queueSpawn();  // stage 3 opens with 3 oni (the rank race too)
@@ -8355,12 +8385,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         for (let y = 0; y < ROWS; y += 4) { if (ok(COLS - 1, y)) cs.push([COLS - 1, y, 'r']); if (ok(0, y)) cs.push([0, y, 'l']); }
         for (let x = 0; x < COLS; x += 4) { if (ok(x, 0)) cs.push([x, 0, 't']); if (ok(x, ROWS - 1)) cs.push([x, ROWS - 1, 'b']); }
         const dd = c => Math.hypot(c[0] + 0.5 - P.x, c[1] + 0.5 - P.y), far = Math.max(0, ...cs.map(dd)), rows = cs.filter(c => dd(c) >= far * 0.6);
-        if (rows.length) { const c = rows[Math.floor(Math.random() * rows.length)]; exitX = c[0]; exitY = c[1]; exitSide = c[2]; exitOpen = true; hasKey = true; hopAt = k * HOP_EVERY;
+        if (rows.length) { const c = rows[Math.floor(Math.random() * rows.length)]; exitX = c[0]; exitY = c[1]; exitSide = c[2]; exitOpen = true; if (!rkKeyRun()) hasKey = true; hopAt = k * HOP_EVERY;
           tone(523, 0.1, 'square', 0.05); setTimeout(() => tone(784, 0.1, 'square', 0.05), 110); setTimeout(() => tone(1047, 0.2, 'square', 0.05), 220); }
       }
       if (exitOpen && t >= hopAt + HOP_OPEN) { exitOpen = false; exitY = -1; tone(300, 0.2, 'square', 0.04, 150);
-        if (rkLook() && state === 'play' && !prWalk()) { caught(); document.querySelector('#overScreen h2').textContent = '出口に間に合わず'; return; } }   // (the rank race: not through in its 30 s, the run is over)
+        if (rkLook() && state === 'play' && !prWalk()) { caught(); document.querySelector('#overScreen h2').textContent = hasKey || !rkKeyRun() ? '出口に間に合わず' : '鍵がないまま出口が閉まった'; return; } }   // (the rank race: not through in its 30 s, the run is over)
     }
+    rkKeyStep();
     P.inv = Math.max(0, P.inv - dt);
     if (P.luckFx > 0) P.luckFx -= dt;
     // after the exit opens an alarm keeps wailing until you escape
@@ -8543,7 +8574,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     P.trail = P.trail.filter(q => q.a > 0);
 
     if (!air && keyPos && Math.hypot(keyPos.x - P.x, keyPos.y - P.y) < 0.6 * reachK()) {   // (giant: everything in reach as far again as the catch)
-      keyPos = null; hasKey = true; flash = Math.max(flash, 0.2);
+      keyPos = null; hasKey = true; flash = Math.max(flash, 0.2); recEv(['k']);
       tone(1047, 0.08, 'square', 0.05); setTimeout(() => tone(1319, 0.08, 'square', 0.05), 80); setTimeout(() => tone(1568, 0.16, 'square', 0.05), 160);
     }
     if (!air && exitOpen && hasKey && exitThrough()) { if (hopRun() && practice) { prClear(); return; } if (hopRun()) { hopShow = { k: 0, y: exitY }; flash = 0; P.vx = P.vy = 0; for (let k = 0; k < 3; k++) tn(880 * Math.pow(0.78, k), 0.09, 'square', 0.05, 700 * Math.pow(0.78, k), k * 0.3); return; } stageClear(); return; }
@@ -8597,7 +8628,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (s.shoot) black = tough = amb = bomber = search = blink = false;   // (大砲鬼: its own kind alone)
       if (s.lv && rankPace()) level = Math.max(level || 1, s.lv);
       enemies.push({ x: sx, y: sy, r: R_ENEMY, vx: 0, vy: 0, bias: Math.random(), var: 0.94 + Math.random() * 0.12, born: t, hp: tough ? 2 : 1, tough, armored: tough, amb, black, bomber, search, blink, shoot: !!s.shoot, shAcc: !!s.shAcc && amb, stun: 0 });
-      if (s.tut && tut) { enemies[enemies.length - 1].tut = true; tut.oni.push(enemies[enemies.length - 1]); }
+      if (s.tut && tut) { enemies[enemies.length - 1].tut = true; tut.oni.push(enemies[enemies.length - 1]); if (s.keyC) P.keyOni = enemies[enemies.length - 1]; }
       tone(140, 0.25, 'sawtooth', 0.05, 70);
     }
     pending = pending.filter(s => s.t > 0);
@@ -11751,20 +11782,19 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (!PXM.blds()) drawWarn();   // (with the blocks up, the ! go on after them instead: over the blocks, never hidden behind one)
 
     // the key
-    if (keyPos) {
-      const kx = keyPos.x, ky = keyPos.y + Math.sin(now * 4) * 0.05;
-      const kg = ctx.createRadialGradient(kx, ky, 0, kx, ky, 0.9);
-      kg.addColorStop(0, 'rgba(255,215,64,0.55)'); kg.addColorStop(1, 'rgba(255,215,64,0)');
-      ctx.fillStyle = kg; ctx.fillRect(kx - 0.9, ky - 0.9, 1.8, 1.8);
-      ctx.strokeStyle = '#ffd740'; ctx.lineWidth = 0.08;
-      ctx.beginPath(); ctx.arc(kx - 0.14, ky, 0.13, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#ffd740';
-      ctx.fillRect(kx - 0.02, ky - 0.035, 0.32, 0.07);
-      ctx.fillRect(kx + 0.18, ky, 0.05, 0.12); ctx.fillRect(kx + 0.26, ky, 0.05, 0.09);
-    }
+    if (keyPos) keyIcon(keyPos.x, keyPos.y + Math.sin(now * 4) * 0.05, 1, 0.55);
 
     // exit gate on the right edge (locked until the key is picked up)
-    if (exitOpen && !hasKey) {
+    if (exitOpen && !hasKey && hopRun()) {   // (ランクレース, no key yet: the exit shut by bars, a padlock on it)
+      const [dx, dy] = exitDir();
+      ctx.save(); ctx.translate(exitX + 0.5, exitY + 0.5); ctx.rotate(Math.atan2(dy, dx));
+      ctx.fillStyle = 'rgba(255,215,64,0.18)'; ctx.fillRect(-0.5, -0.5, 1, 1);
+      ctx.fillStyle = '#8a7a3a'; for (let k = 0; k < 4; k++) ctx.fillRect(-0.4 + k * 0.24, -0.5, 0.07, 1);
+      ctx.rotate(-Math.atan2(dy, dx)); ctx.fillStyle = '#ffd740'; ctx.fillRect(-0.12, -0.08, 0.24, 0.2);
+      ctx.strokeStyle = '#ffd740'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(0, -0.08, 0.08, Math.PI, 0); ctx.stroke();
+      ctx.restore();
+    }
+    if (exitOpen && !hasKey && !hopRun()) {
       const ey = exitY + 0.5;
       ctx.fillStyle = 'rgba(255,215,64,0.18)'; ctx.fillRect(COLS - 1, ey - 0.5, 1, 1);
       ctx.fillStyle = '#8a7a3a'; for (let k = 0; k < 4; k++) ctx.fillRect(COLS - 0.9 + k * 0.24, ey - 0.5, 0.07, 1);
@@ -11788,6 +11818,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
 
     // player
+    if (hasKey && (rkKeyRun() || tut)) keyIcon(P.x + P.r * 1.3, P.y - P.r * 1.1 + Math.sin(now * 5) * 0.04, 0.7, 0.4, -0.5);   // (the key in hand)
     for (const q of P.trail) trailDot(q, now);
     if (P.luckFx > 0) {
       // the moment it comes off: a ring bursting out of the runner
@@ -11966,6 +11997,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         if (e.fuseT != null && Math.sin(now * (14 + (1 - e.fuseT / BOMBER_FUSE) * 30)) > 0) { ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.arc(e.x, e.y, r, 0, Math.PI * 2); ctx.fill(); }
       }
       drawOniElem(e, r, now);
+      if (e === P.keyOni || e.keyC) keyIcon(e.x + r * 1.05, e.y - r * 0.6 + Math.sin(now * 5 + e.bias * 6) * 0.04, 1, 0.5, -0.5);   // (the key it carries, at its side)
       if (e.shoot) {   // (a cannon's barrel the way it faces, kicking back as it fires; charging, a growing white-blue glow at its mouth)
         const [fx, fy] = cAim, rec = e.firedAt != null && t - e.firedAt < 0.25 ? (1 - (t - e.firedAt) / 0.25) * r * 0.35 : 0, L = r * 2.1 - rec;
         cannonBarrel(e.x, e.y, r, fx, fy, L, now);
@@ -12126,7 +12158,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (playing && P) {
       const toB = BARRIER_AT - t, toE = exitAt() - t;
       const soon = hopRun() && !exitOpen && !(prOn() && !prExit) && t >= HOP_EVERY - HOP_SOON && HOP_EVERY - (t % HOP_EVERY) <= HOP_SOON ? Math.ceil(HOP_EVERY - (t % HOP_EVERY)) : 0;
-      if (hopRun() && exitOpen) { const n = Math.max(0, Math.ceil(hopAt + HOP_OPEN - t)); ui.goal.textContent = `${SN} ・ 出口へ あと${n}秒`; ui.goal.className = 'label goal exit'; }
+      if (hopRun() && exitOpen) { const n = Math.max(0, Math.ceil(hopAt + HOP_OPEN - t)); ui.goal.textContent = hasKey ? `${SN} ・ 出口へ あと${n}秒` : `${SN} ・ 鍵を拾って出口へ あと${n}秒`; ui.goal.className = 'label goal exit'; }
       else if (soon) { ui.goal.textContent = `${SN} ・ まもなく出口 ${soon}`; ui.goal.className = 'label goal exit'; }
       else if (stageN >= 3 && !storyExit()) { ui.goal.textContent = `${SN} ・ 次の補給まで ${fmt(Math.max(0, (P.nextR ?? BARRIER_AT) - t)).slice(0, 5)}`; ui.goal.className = 'label goal'; }
       else if (exitOpen && !hasKey) { ui.goal.textContent = `${SN} ・ 鍵を拾え`; ui.goal.className = 'label goal key'; }
@@ -13732,7 +13764,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (sk === 'd1') own.push({ say: '[1分から]毎分、10秒の[停電]。|道と建物が見えなくなる', set: () => { enemies.length = 0; tut.oni = []; tut.outAt = t; }, go: () => tut.outAt != null && t >= tut.outAt + OUTAGE_LEN + 0.3 });
     if (sk === 'd1') own.push(...TUT[1].filter(x => x.sl));
     // (the first rank race, and its practice in the list: what it is about, the exits and the round of five maps, then the 15 s)
-    const rk = basics ? [{ say: 'ランクレースは、捕まるまでの[逃走時間]を競う', info: true }, { say: '[2分ごと]に出口が開く。くぐると次のマップへ。|[5つのマップ]を周回する', info: true }] : [];
+    const rk = basics ? [{ say: 'ランクレースは、捕まるまでの[逃走時間]を競う', info: true }, { say: '[2分ごと]に出口が開く。くぐると次のマップへ。|[5つのマップ]を周回する', info: true },
+      // (the key: the oni carrying it knocked out with a bomb, the key it drops picked up)
+      { btn: 'mine', easy: true, say: '[鍵を持った鬼]がいる。倒すと[鍵]を落とす。|[爆弾]で倒そう', set: () => { tut.refill = true; enemies.length = 0; tut.oni = []; keyPos = null; hasKey = false; tutOni({ keyC: true }); }, go: () => !!keyPos || hasKey },
+      { say: '落ちた[鍵]を拾おう', go: () => hasKey },
+      { say: '[鍵]がないと出口を通れない。|鍵を持った鬼は[マップごとに1体]', info: true, set: () => { enemies.length = 0; tut.oni = []; } }] : [];
     if (!own0) own.length = 0;
     if (!own.length && !rk.length) return [];
     return [...rk, ...(own.length ? [{ say: `このマップ(${MAP_NAMES[sk][2]})の仕掛けを練習しよう`, info: true }, ...own] : []),
@@ -15092,7 +15128,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const g = [
       kills - stageKillStart,
       [q(P.x), q(P.y), Math.round(Math.atan2(P.fy || 0, P.fx || 0) * 10), pf, P.jumpT > 0 ? q(P.jumpT) : 0].join(','),
-      enemies.map(e => [id(e), q(e.x), q(e.y), (e.black ? 1 : 0) | (e.amb ? 2 : 0) | (e.tough ? 4 : 0) | (e.bomber ? 8 : 0) | (e.shade || e.shLook ? 16 : 0) | (e.stun > 0 ? 32 : 0) | (e.shoot ? 64 : 0) | (e.search ? 128 : 0) | (e.blink ? 256 : 0) | (e.lightOff ? 512 : 0) | (e.search && e.alert > 0 ? 1024 : 0), e.fuseT != null ? q(Math.max(0, e.fuseT)) : -1, e.chargeT != null ? q(Math.max(0, e.chargeT)) : -1, (Math.sign(e.aimX || 0) + 1) * 3 + Math.sign(e.aimY || 0) + 1].join(',')).join('/'),
+      enemies.map(e => [id(e), q(e.x), q(e.y), (e.black ? 1 : 0) | (e.amb ? 2 : 0) | (e.tough ? 4 : 0) | (e.bomber ? 8 : 0) | (e.shade || e.shLook ? 16 : 0) | (e.stun > 0 ? 32 : 0) | (e.shoot ? 64 : 0) | (e.search ? 128 : 0) | (e.blink ? 256 : 0) | (e.lightOff ? 512 : 0) | (e.search && e.alert > 0 ? 1024 : 0) | (e === P.keyOni ? 2048 : 0), e.fuseT != null ? q(Math.max(0, e.fuseT)) : -1, e.chargeT != null ? q(Math.max(0, e.chargeT)) : -1, (Math.sign(e.aimX || 0) + 1) * 3 + Math.sign(e.aimY || 0) + 1].join(',')).join('/'),
       mines.filter(m => !m.gone).map(m => [q(m.x), q(m.y), q(Math.max(0, m.fuse || 0)), fxi(m.fx)].join(',')).join('/'),
       booms.map(b => [q(b.x), q(b.y), q(b.r || BLAST), q(b.t), fxi(b.fx), b.barrier ? 1 : 0, q(b.life || 0.6), b.fw ? 1 : 0, Math.round((b.seed || 0) * 100), b.cols ? Math.max(0, FW_COLS.indexOf(b.cols)) : 0].join(',')).join('/'),
       items.map(it => [q(it.x), q(it.y), it.rk ? 1 : 0, q(t - it.born)].join(',')).join('/'),
@@ -15209,7 +15245,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     enemies = A.e.map(e => {
       const b = nextE.get(e[0]) || e, x = z(L(e[1], b[1])), y = z(L(e[2], b[2])), fl = e[3];
       return { x, y, r: R_ENEMY, vx: b[1] - e[1] || 0.001, vy: b[2] - e[2], born: rp.seen.get(e[0]) || 0, bias: (e[0] * 0.618) % 1, var: 1, hp: 1,
-        black: !!(fl & 1), amb: !!(fl & 2), tough: !!(fl & 4), armored: !!(fl & 4), bomber: !!(fl & 8), shade: !!(fl & 16), stun: fl & 32 ? 1 : 0, shoot: !!(fl & 64), search: !!(fl & 128), blink: !!(fl & 256), lightOff: !!(fl & 512), alert: fl & 1024 ? 1 : 0, fuseT: e[4] >= 0 ? Math.max(0, z(e[4]) - u / h.hz) : null,
+        black: !!(fl & 1), amb: !!(fl & 2), tough: !!(fl & 4), armored: !!(fl & 4), bomber: !!(fl & 8), shade: !!(fl & 16), stun: fl & 32 ? 1 : 0, shoot: !!(fl & 64), search: !!(fl & 128), blink: !!(fl & 256), lightOff: !!(fl & 512), alert: fl & 1024 ? 1 : 0, keyC: !!(fl & 2048), fuseT: e[4] >= 0 ? Math.max(0, z(e[4]) - u / h.hz) : null,
         chargeT: e[5] >= 0 ? Math.max(0.001, z(e[5]) - u / h.hz) : null, aimX: e[6] != null ? Math.floor(e[6] / 3) - 1 : 0, aimY: e[6] != null ? e[6] % 3 - 1 : 0 };
     });
     mines = A.m.map(m => ({ x: z(m[0]), y: z(m[1]), fuse: Math.max(0, z(m[2]) - u / h.hz), fx: h.fx[m[3]] || '' }));
@@ -15263,6 +15299,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       for (const q of seals) { q.on = false; q.was = null; } for (const q of carves) q.on = false;
       flowKey = -1; shadeKey = ''; resize(); renderMapCache();
     }
+    // (ランクレース's key: on the road from when it fell till picked up, in hand till the next map; a replay from before the key: in hand)
+    { const ev = repHead.ev || []; if (repHead.keyEv == null) repHead.keyEv = ev.some(e => e[1] === 'K' || e[1] === 'k');
+      let kp = null, hk = !repHead.keyEv; if (repHead.keyEv) for (const e of ev) { if (e[0] / 100 > time) break; if (e[1] === 'K') kp = { x: +e[2], y: +e[3] }; else if (e[1] === 'k') { kp = null; hk = true; } else if (e[1] === 'm') { kp = null; hk = false; } }
+      keyPos = kp; hasKey = hk; }
     { let ch = false; for (const q of seals) if (setSeal(q, time >= q.at && q.at >= from)) ch = true; for (const q of carves) if (setCarve(q, time >= q.at && q.at >= from)) ch = true; if (ch) { flowKey = -1; renderMapCache(); } }
   }
   function repTick(dt) {
