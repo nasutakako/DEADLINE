@@ -7418,6 +7418,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     { const ix = es === 'r' ? 0 : es === 'l' ? COLS - 1 : ex, iy = es === 't' ? ROWS - 1 : es === 'b' ? 0 : y;
       P.x = ix + 0.5; P.y = iy + 0.5; if (!walk(ix, iy)) { const n = nearOpen(ix + 0.5, iy + 0.5); P.x = n.x; P.y = n.y; } }
     P.vx = P.vy = 0; P.inv = Math.max(P.inv, HOP_INV); P.ambT = null; P.warpAway = null; P.bigT = 0;
+    preShape();
     flow(Math.floor(P.x), Math.floor(P.y));
     shake = reduceMotion ? 0 : Math.max(shake, 0.6);
   }
@@ -7442,6 +7443,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     buildTown(q.seed); flowKey = -1; shadeKey = ''; resize(); renderMapCache();
     for (const o of seals) if (!o.on) { o.tiles = planSeal(o.at).tiles; o.was = null; }
     for (const o of carves) if (!o.on) o.tiles = planCarve(o.at).tiles;
+    preShape();
     // every oni bursts with the old town, in its own colour (as a boost pad's burst), and is gone; the ones warned go too
     // (none of them counted as knocked out)
     const inWall = o => !walk(Math.floor(o.x), Math.floor(o.y));
@@ -7553,6 +7555,25 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // changed, the barriers across the shut roads
   // a stretch to shut: one between two blocks (three street tiles), clear of whatever planShift keeps clear, not next
   // to a stretch already shut, and the streets left in one piece
+  // 封鎖 and 開通 gone from play: each map instead starts as if two rounds of them had been (picked at random), only never
+  // leaving a dead end (a street tile walled on three sides: a U-shaped building's pocket)
+  function preShape() {
+    if (tut || tutReplay) return;
+    const ends = () => { const a = new Set(); for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { if (!walk(x, y)) continue;
+      let n = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!walk(x + dx, y + dy)) n++; if (n >= 3) a.add(idx(x, y)); } return a; };
+    const base = ends(), fresh = () => [...ends()].some(i => !base.has(i));
+    for (let r = 0; r < 2; r++) for (let k = 0; k < sealPer(); k++) {
+      for (let n = 0; n < 16; n++) { const q = planSeal(t); if (!q.tiles.length) break;
+        setSeal(q, true); if (fresh()) { setSeal(q, false); continue; }
+        seals.push(q); recEv(['s', t, q.tiles.join(',')]); break; }
+      for (let n = 0; n < 16; n++) { const q = planCarve(t); if (!q.tiles.length) break; const win = windows.slice();
+        setCarve(q, true); if (fresh()) { setCarve(q, false); windows = win; continue; }
+        carves.push(q); recEv(['c', t, q.tiles.join(',')]); break; }
+    }
+    const out = o => { if (!walk(Math.floor(o.x), Math.floor(o.y))) { const n = nearOpen(o.x, o.y); o.x = n.x; o.y = n.y; } };
+    out(P); for (const e of enemies) out(e); for (const w of pending) out(w); for (const w of items) out(w); if (keyPos) out(keyPos);
+    flowKey = -1; shadeKey = ''; renderMapCache(); flow(Math.floor(P.x), Math.floor(P.y));
+  }
   function planSeal(at) {
     const busy = (x, y) => goalT[idx(x, y)] || (riverOn && y >= 3 && y <= 7) || Math.hypot(P.x - x - 0.5, P.y - y - 0.5) < 3
       || pads.some(q => Math.hypot(q.x - x - 0.5, q.y - y - 0.5) < 1.5) || warps.some(q => Math.hypot(q.x - x - 0.5, q.y - y - 0.5) < 1.5)
@@ -7890,7 +7911,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     flow(Math.floor(P.x), Math.floor(P.y));
     for (let i = 0; i < Math.min(3, stageN); i++) queueSpawn();  // stage 3 opens with 3 oni (the rank race too)
     if (rankPace()) waveLvN++;   // (the rank race: those three are Lv1, so the first wave after them is already Lv2)
-    recStart();
+    recStart(); preShape();
     if (testLate) rec = null;   // (a try-out: nothing recorded; one from 0:00 (testLate under 1) starts as a run does)
     if (testLate >= 1 && rkLook()) { const L = Math.min(RK_LAYERS - 1, Math.floor(testLate / HOP_EVERY)); hopN = L; hopAt = L ? L * HOP_EVERY : -1; hopT = L ? L * HOP_EVERY : -1; town.look = 'rk_' + rkSeq[L]; renderMapCache(); }   // (脱出チャレンジ: started on the layer of that time)
     if (testLate >= 1) { t = testLate; nextSpawn = t; nextItem = t + 5; P.nextR = Math.ceil((t + 1) / 60) * 60; P.nextBlack = 1e9; P.stock = MINE_MAX; P.barrier = true;
