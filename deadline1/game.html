@@ -1798,7 +1798,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   <div class="overlay" id="nameScreen" hidden>
     <div class="card">
       <h2 style="color: var(--lamp)">名前を登録</h2>
-      <p>ランクレースのクリアタイムが「他のプレイヤー」の記録に載る。ほかのプレイヤーと同じ名前は使えない。</p>
+      <p>レースのクリアタイムが「他のプレイヤー」の記録に載る。ほかのプレイヤーと同じ名前は使えない。</p>
       <input class="namein" id="nameIn" type="text" maxlength="10" autocomplete="off" spellcheck="false" placeholder="10文字まで" aria-label="プレイヤー名">
       <span class="nameerr" id="nameErr" role="status"></span>
       <div class="row"><button class="go" id="nameOk" type="button">登録</button><button class="ghost" id="nameCancel" type="button" hidden>やめる</button></div>
@@ -1949,7 +1949,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         <button class="pick" data-tut="first2" type="button"><b>基本2 鬼の種類</b><span><i>バリア鬼・</i><i>先回りの鬼・</i><i>黒い鬼</i></span></button>
         <button class="pick" data-tut="first3" type="button"><b>基本3 マップの仕掛け</b><span><i>加速装置・</i><i>落とし穴・</i><i>ワープ</i></span></button>
         <button class="pick" data-tut="first4" type="button"><b>基本4 マップ別の鬼</b><span><i>サーチライト鬼・</i><i>ワープ鬼・</i><i>影分身鬼・</i><i>自爆鬼</i></span></button>
-        <button class="pick" data-tut="rk_all" type="button"><b>ランクレース</b><span><i>タイムアタック・</i><i>鍵と出口・</i><i>宇宙でゴール</i></span></button>
+        <button class="pick" data-tut="rk_all" type="button"><b>レース</b><span><i>タイムアタック・</i><i>鍵と出口・</i><i>宇宙でゴール</i></span></button>
       </div>
       <div class="row"><button class="ghost" id="tutBackBtn" type="button">チュートリアルを終わる</button></div>
     </div>
@@ -1980,7 +1980,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   </div>
 
   <div class="overlay" id="startPickScreen" data-step="map" hidden>
-    <div class="mispanel" id="misPanel" hidden><div class="mpcard"><div class="mphead"><b>今日のミッション</b><span id="misPanelSum"></span><button class="ghost" id="misClose" type="button">閉じる</button></div><ol id="spMisList"></ol><p class="mpnote">1つ達成ごとに★1(ショップで交換)。どのステージ・ランクレースで遊んでも進む</p></div></div>
+    <div class="mispanel" id="misPanel" hidden><div class="mpcard"><div class="mphead"><b>今日のミッション</b><span id="misPanelSum"></span><button class="ghost" id="misClose" type="button">閉じる</button></div><ol id="spMisList"></ol><p class="mpnote">1つ達成ごとに★1(ショップで交換)。どのステージ・レースで遊んでも進む</p></div></div>
     <div class="card">
       <span class="kicker exitk" id="spKicker">STAGE 2</span>
       <span class="pbest" id="spBest" hidden></span>
@@ -2220,7 +2220,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let repSeed = 0, rec = null, rp = null, repEq = null;
   // whether the map's first pit was moved for the stage 3 tutorial (kept with a replay, so it builds the same pits)
   let lastTutPit = false, repTutPit = null;
-  // ランクレース as a time attack: its weekly boards new ones (the week's number plus TA_OFF), kept as TA_BASE less the
+  // レース as a time attack: its weekly boards new ones (the week's number plus TA_OFF), kept as TA_BASE less the
   // time, so the faster stands higher just as the longer escape did
   const TA_OFF = 500000, TA_BASE = 86400, RKW = () => 999999,   // (one board for good: no weeks)
     isTA = k => /^wk\d+$/.test(k) && +k.slice(2) >= TA_OFF;
@@ -2239,17 +2239,17 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let repN = null;
   // 歴代ランキング: the best weekly-ranking run ever on each map (at1-at4 for d1-d4)
   // the all-time boards, one per map: at1-at4 the series' 3rd maps (as before), at1s1 / at1s2 … their 1st and 2nd
-  const RK_ALL = 'at2';   // (ランクレース's 歴代 board: the old all-time board of マップ2's stage 3, unused till now)
+  const RK_ALL = 'at2';   // (レース's 歴代 board: the old all-time board of マップ2's stage 3, unused till now)
   const ALL_SKINS = ['d1', 'd2', 'd3', 'd4'], allKey = (skin, n = 3) => 'at' + (ALL_SKINS.indexOf(skin) + 1) + (n === 3 ? '' : 's' + n);
   const recKey = n => n === 4 && daily ? daily.key : n === 3 && special ? special.key : n === 3 && rankRun ? 'wk' + RKW() : n === 3 && mapSkin === 'd2' ? 'n3' : n === 3 && mapSkin === 'd3' ? 'k3' : n === 3 && mapSkin === 'd4' ? 'b3' : n;
-  const stageLabel = n => n === 4 && daily ? '生存課題 ' + daily.name : n === 3 && special ? 'スペシャル ' + special.name : n === 3 && rankRun ? 'ランクレース' : 'ステージ' + n;
+  const stageLabel = n => n === 4 && daily ? '生存課題 ' + daily.name : n === 3 && special ? 'スペシャル ' + special.name : n === 3 && rankRun ? 'レース' : 'ステージ' + n;
   const DAILY_LABELS = DAILY.map(d => [d.key, '生存課題 ' + d.name]);
   // stage 2 opens once stage 1 is escaped, stage 3 once stage 2 is; the daily nights (生存課題) once stage 1 is
   const unlocked = n => n <= 1 || (ART_ONLY && n === 3) || isCleared(n === 4 ? 1 : Math.min(n, 3) - 1);
-  // ランクレース: open once this week's map's stage 2 is escaped
+  // レース: open once this week's map's stage 2 is escaped
   // (the artifact only: the ranking open from the start, and the 12:00 try-out; the site and the app build set this false)
   const ART_ONLY = false;
-  function rankOpen() { return true; }   // (ランクレース: open from the start; the stages 1 and 2 are gone)   // (this week's map's stage 2 escaped: 2-1 for マップ1, …)
+  function rankOpen() { return true; }   // (レース: open from the start; the stages 1 and 2 are gone)   // (this week's map's stage 2 escaped: 2-1 for マップ1, …)
   function updateLocks() {
     const locked = [];
     { const b = $('rankPlayBtn'); if (b) b.dataset.label = 'レース'; }
@@ -2265,7 +2265,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         b.classList.toggle('locked', !ok); b.setAttribute('aria-disabled', ok ? 'false' : 'true');
         b.textContent = ok ? b.dataset.label : '🔒 ' + b.dataset.label;
         // (nothing small underneath: the map and the layers need no line on the title)
-        if (!ok) locked.push(`ランクレースは${mapName(2, weekSkin())}をクリアすると解放`);
+        if (!ok) locked.push(`レースは${mapName(2, weekSkin())}をクリアすると解放`);
         continue;
       }
       if (n === 4 && b.classList.contains('mrow')) {
@@ -2463,7 +2463,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // the weekly ranking's prize: once a week is over, where this player ended it (their record on that week's board
     // against everyone's), paid in stars. Weeks are paid in order, each once (records.rkPaid: the last week paid, kept
     // with the records so two devices don't both pay); a week whose rank can't be read for now waits for the next launch
-    // (the weekly ranking's prize is gone with the ranking of ランクレース: nothing paid, nothing shown)
+    // (the weekly ranking's prize is gone with the ranking of レース: nothing paid, nothing shown)
     async function prizeCheck() {}
     function prizeOpen() {}
     // first visit: ask for a name as soon as the title is up
@@ -2575,8 +2575,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // the endless stage by its name alone (it needs no "ステージ3")
     const endless = () => STAGE_LABELS[2][1].replace(/^ステージ3 /, '');
     // this week's map (by its name) and the three survival nights
-    const boards = () => [['self', '自己ベスト', '自己ベスト'], ['wk' + RKW(), '他のプレイヤー', '他のプレイヤー']];   // (no specials any more) (ランクレース this week and last, and the specials)
-    const allBoards = () => [[RK_ALL, '歴代 ' + MODE_NAME, MODE_NAME]];   // (歴代: ランクレース's best of every week)
+    const boards = () => [['self', '自己ベスト', '自己ベスト'], ['wk' + RKW(), '他のプレイヤー', '他のプレイヤー']];   // (no specials any more) (レース this week and last, and the specials)
+    const allBoards = () => [[RK_ALL, '歴代 ' + MODE_NAME, MODE_NAME]];   // (歴代: レース's best of every week)
     const isAll = b => b === RK_ALL;
     function paintTabs(cur) {
       const box = $('rankTabs'); box.textContent = '';
@@ -2687,8 +2687,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const repSay = m => { const l = $('rankLabel'); const old = l.textContent; l.textContent = m; setTimeout(() => { if (l.textContent === m) l.textContent = old; }, 3500); };
     return { sync, paint, prizeCheck, prizeOpen, weekRank, weekGap, saveReplay, open: openRank, named: () => !!(me && me.name) };
   })();
-  // ---------- titles: earned from how a run went (ランクレース and the specials); one is worn over your name and in the world ranking ----------
-  // [id, name, how to earn, test(run, totals, owned count)]. Roughly easy to hard (made again for ランクレース: the old stage, world and survival-night ones are gone)
+  // ---------- titles: earned from how a run went (レース and the specials); one is worn over your name and in the world ranking ----------
+  // [id, name, how to earn, test(run, totals, owned count)]. Roughly easy to hard (made again for レース: the old stage, world and survival-night ones are gone)
   const TITLES = [
     ['t02', '秒で草', '30秒以内に捕まる', r => r.caught && r.time < 30],
     ['t03', 'とりま1分', '1分逃げ切る', r => r.time >= 60],
@@ -2737,13 +2737,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ['t58', '風になった気がする', '加速装置を使う', r => r.pads >= 1],
     ['t59', 'ワープ中毒', '1回でワープを5回使う', r => r.warps >= 5],
     ['t60', '加速装置ジャンキー', '1回で加速装置を10回使う', r => r.pads >= 10],
-    ['t61', '手ぶらで地上へ', 'アイテムを使わずにランクレースの5マップ目の出口を抜ける', r => r.clear && r.items === 0],
+    ['t61', '手ぶらで地上へ', 'アイテムを使わずにレースの5マップ目の出口を抜ける', r => r.clear && r.items === 0],
     ['t62', '先回りの先回り', '1回で黄色い鬼を10体倒す', r => r.amb >= 10],
     ['t63', 'メンタル鋼', '鬼が同時に45体いる中を生き延びる', r => r.maxOni >= 45],
     ['t64', '無双ゲーの住人', '1回で鬼を150体倒す', r => r.kills >= 150],
     ['t65', '待ち伏せ返しの民', '1回で黄色い鬼を30体倒す', r => r.amb >= 30],
     ['t66', '壁ドン', '1回でバリア鬼を30体倒す', r => r.tough >= 30],
-    ['t67', '素手で地上へ', '爆弾を使わずにランクレースの5マップ目の出口を抜ける', r => r.clear && r.bombs === 0],
+    ['t67', '素手で地上へ', '爆弾を使わずにレースの5マップ目の出口を抜ける', r => r.clear && r.bombs === 0],
     ['t68', '罠の沼', '1回で落とし穴に鬼を25体落とす', r => r.pit >= 25],
     ['t69', '一撃必殺', '爆弾1発で鬼を8体倒す', r => r.maxBlast >= 8],
     ['t71', 'ロケランおじさん', 'ランチャー1発で鬼を5体倒す', r => r.maxRocket >= 5],
@@ -2756,22 +2756,22 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ['t87', '生活の一部', '通算300回遊ぶ', (r, a) => a.plays >= 300],
     ['t88', 'ワープ常習犯', 'ワープを通算100回使う', (r, a) => (a.warps || 0) >= 100],
     ['t89', 'ニトロ中毒', '加速装置を通算100回使う', (r, a) => (a.pads || 0) >= 100],
-    ['u01', '階段おりた', 'ランクレースで2マップ目に着く', r => r.layer >= 2],
-    ['u02', 'マップの住人', 'ランクレースで3マップ目に着く', r => r.layer >= 3],
-    ['u03', 'マップダイバー', 'ランクレースで4マップ目に着く', r => r.layer >= 4],
-    ['u04', '最深部の客', 'ランクレースで5マップ目に着く', r => r.layer >= 5],
-    ['u05', '地上の光', 'ランクレースで5マップ目の出口を抜ける', r => r.clear],
-    ['u06', '脱出の常連', 'ランクレースで5マップ目の出口を通算5回抜ける', (r, a) => (a.clear || 0) >= 5],
-    ['u07', '出口が実家', 'ランクレースで5マップ目の出口を通算20回抜ける', (r, a) => (a.clear || 0) >= 20],
-    ['u08', 'マップマニア', 'ランクレースを通算10回遊ぶ', (r, a) => (a.tw || 0) >= 10],
-    ['u09', 'マップの亡霊', 'ランクレースを通算50回遊ぶ', (r, a) => (a.tw || 0) >= 50],
+    ['u01', '階段おりた', 'レースで2マップ目に着く', r => r.layer >= 2],
+    ['u02', 'マップの住人', 'レースで3マップ目に着く', r => r.layer >= 3],
+    ['u03', 'マップダイバー', 'レースで4マップ目に着く', r => r.layer >= 4],
+    ['u04', '最深部の客', 'レースで5マップ目に着く', r => r.layer >= 5],
+    ['u05', '地上の光', 'レースで5マップ目の出口を抜ける', r => r.clear],
+    ['u06', '脱出の常連', 'レースで5マップ目の出口を通算5回抜ける', (r, a) => (a.clear || 0) >= 5],
+    ['u07', '出口が実家', 'レースで5マップ目の出口を通算20回抜ける', (r, a) => (a.clear || 0) >= 20],
+    ['u08', 'マップマニア', 'レースを通算10回遊ぶ', (r, a) => (a.tw || 0) >= 10],
+    ['u09', 'マップの亡霊', 'レースを通算50回遊ぶ', (r, a) => (a.tw || 0) >= 50],
     ['u10', '見回りご苦労', '警備鬼を倒す', r => r.search >= 1],
     ['u11', '瞬間移動キャンセル', '瞬間移動の鬼を倒す', r => r.blink >= 1],
     ['u12', '本体見破り', '影分身鬼(影のアクセサリーの黄色い鬼)を倒す', r => r.kage >= 1],
     ['u13', '導火線カット', '自爆鬼を倒す', r => r.bomber >= 1],
     ['u14', '全マップ制圧', '1回で警備鬼・瞬間移動の鬼・影分身鬼・自爆鬼・黒い鬼をすべて倒す', r => r.search && r.blink && r.kage && r.bomber && r.black],
     ['u15', '最深部の掃除屋', '5マップ目で黒い鬼を3体倒す', r => r.black5 >= 3],
-    ['u16', '無傷の地上', 'バリアを1回も割られずにランクレースの5マップ目の出口を抜ける', r => r.clear && r.saves === 0],
+    ['u16', '無傷の地上', 'バリアを1回も割られずにレースの5マップ目の出口を抜ける', r => r.clear && r.saves === 0],
     ['u17', '爆弾の倉庫番', `爆弾を上限の${MINE_MAX}個まで持つ`, r => r.bombHeld >= MINE_MAX],
     ['u18', 'バリア貯金', 'バリアを装着しながら、もう1個持つ', r => r.barHeld >= 2],
     ['u19', '寄り道上手', '1マップ目で爆弾を4個拾う', r => r.box1 >= 4],
@@ -2789,9 +2789,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ['v09', '瞬間移動の天敵', '1回で瞬間移動の鬼を3体倒す', r => r.blink >= 3],
     ['v10', '影の狩人', '1回で影分身鬼を3体倒す', r => r.kage >= 3],
     ['v11', '爆発物処理班', '1回で自爆鬼を3体倒す', r => r.bomber >= 3],
-    // (ランクレース past its first round of five maps)
-    ['v12', '2周目の最深部', 'ランクレースで2周目の5マップ目に着く', r => r.hops >= 9],
-    ['v13', '終わらない周回', 'ランクレースで3周目に入る', r => r.hops >= 10],
+    // (レース past its first round of five maps)
+    ['v12', '2周目の最深部', 'レースで2周目の5マップ目に着く', r => r.hops >= 9],
+    ['v13', '終わらない周回', 'レースで3周目に入る', r => r.hops >= 10],
     ['t50', '称号オタク', '', null],
     ['t100', '称号マスター', '', null],
   ];
@@ -3321,7 +3321,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ac_toki_b: { fx: 'toki', tk: ['55,145,255', '0,60,255', '0,25,200'] },
     ac_kage: { fx: 'toki', tk: ['62,54,80', '16,12,24', '0,0,0'], dk: true, wisp: true },
   };
-  // (the 影 accessory on ランクレース's 影分身鬼: lifted to a smoky violet, so it reads on the dark blue layer)
+  // (the 影 accessory on レース's 影分身鬼: lifted to a smoky violet, so it reads on the dark blue layer)
   const ONI_KAGE = { fx: 'toki', tk: ['185,150,255', '105,70,180', '40,20,80'], dk: true, wisp: true };
   // ★120 or ★250; the plain-colour runner skins free (everyone has them). Skins not listed: 500円 -> ★250
   const STAR_PRICE = {
@@ -3349,7 +3349,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   const starPrice = it => FREE_SKINS.includes(it.id) ? 0 : STAR_PRICE[it.id] != null ? STAR_PRICE[it.id] : it.price >= 500 ? 250 : 50;
 
-  // ---------- today's missions (every run counts: stages, ランクレース): ten a day, easiest first, three on show at a time, ★1 each ----------
+  // ---------- today's missions (every run counts: stages, レース): ten a day, easiest first, three on show at a time, ★1 each ----------
   // Each rung has a few variants; which one is up changes with the date (Japan time). 'sum' adds up every survival night
   // of the day, 'best' needs it in one night. [count, sum|best, goal, the full line, the short line for the side panel]
   const MIS_POOL = [
@@ -3482,19 +3482,19 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // (not in the rank race's turned towns that are 3-1 by day or at dusk (1-3's and 4-3's): those have no 影分身, runner or oni)
   // the rank race's colours (マップ2's streets each time): red brings the bomber, black the shadow oni (and the shadow dash),
   // green the 警備鬼, blue the 瞬間移動の鬼, red-purple none of its own but three black oni (two at most on the others)
-  // ランクレース (was the rank race): マップ2's streets, five layers in this order, each colour bringing its own oni; through
+  // レース (was the rank race): マップ2's streets, five layers in this order, each colour bringing its own oni; through
   // the 5th layer's exit, cleared. Green: the 警備鬼. Red-purple: the 瞬間移動の鬼. Blue: now and then a yellow oni wearing
   // the 影 accessory, the one that splits off a shadow oni (no shadow dash). Red: the bomber. Black: the black oni, three
   const RK_ORDER = ['blue', 'mag', 'black', 'red', 'mag0'], RK_ROUTE = { blue: 'home', mag: 'cyber', black: 'shacc', red: 'fuse', mag0: '' };   // (each layer's oni go with the layer: 1 警備鬼, 2 瞬間移動, 3 影分身, 4 自爆, 5 黒い鬼; mag0: the earlier magenta and red)
   const RK_NAME = { red: '火山', black: '廃都', green: '緑', blue: '海底', mag: '電脳', mag0: '宇宙' };
-  const MODE_NAME = 'ランクレース', RK_LAYERS = RK_ORDER.length;
-  // ランクレース's oni come as the rank race's did (3 a wave, 4 from 1:00, 5 from 2:00 …; Lv1 → 25 by 2:00). The first layer drops bombs and
+  const MODE_NAME = 'レース', RK_LAYERS = RK_ORDER.length;
+  // レース's oni come as the rank race's did (3 a wave, 4 from 1:00, 5 from 2:00 …; Lv1 → 25 by 2:00). The first layer drops bombs and
   // launchers twice as often (stock up there), the rest as ever. No cap on the bombs or the barriers held
   // each run's order of the layers: all but the space magenta shuffled, that one always the 5th; round and round in that order
   let rkSeq = ['blue', 'mag', 'black', 'red', 'mag0'];
   const rkShuffle = () => { const a = RK_ORDER.filter(c => c !== 'mag0'); for (let k = a.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [a[k], a[r]] = [a[r], a[k]]; } rkSeq = [...a, 'mag0']; };   // (the four shuffled; the earlier magenta (space, the black oni's layer) always the 5th)
   const rkLayer = () => { const c = rkLook(); return c ? rkSeq.indexOf(c) : -1; };
-  const noCap = () => false;   // (the caps are back on the ランクレース too: bombs 3, barriers 1 worn and 1 spare)
+  const noCap = () => false;   // (the caps are back on the レース too: bombs 3, barriers 1 worn and 1 spare)
   const mineMax = () => noCap() || rkKeyRun() ? 1e9 : MINE_MAX;   // (the time attack: no cap on bombs)
   function giveBarrier() { if (!P.barrier) P.barrier = true; else if (noCap() || !bag.includes('barrier')) bag.push('barrier'); }
   const rkLook = () => stageN === 3 && town && typeof town.look === 'string' && town.look.startsWith('rk_') ? town.look.slice(3) : null;
@@ -7478,7 +7478,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const swapRun = () => stageN === 3 && !tut && !rankRun && !!special && !special.plain;   // (the rank race: no town swap any more; its way on is the 2-minute exits (hopRun))
   // the rank race: every 2 min an exit opens on the right edge for 30 s (no key). Through it, the next map of this week's
   // order, coming in at the left edge on the same street; every oni gone, the next "!" HOP_QUIET s on
-  // ランクレース: one oni of each map carries the key (a plain one, a barrier one or a yellow one, at random); knocked out,
+  // レース: one oni of each map carries the key (a plain one, a barrier one or a yellow one, at random); knocked out,
   // it drops it on the road; without it the exit will not let the runner through
   const rkKeyRun = () => hopRun() && rkLook() && rankRun && !special && !prOn();
   // (the map's own oni, with a barrier: 海底 警備鬼, 電脳 瞬間移動鬼, 廃都 影分身鬼, 火山 自爆鬼, 宇宙 黒い鬼)
@@ -7610,7 +7610,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         olds.push([xx + 0.5, yy + 0.5, col]); } }
     const oldOni = enemies.filter(e => !e.dead).map(e => [e.x, e.y, oniPal(e)]);
     // (the map's looks in turn, never at random: 1, 2, 3, 1, 2, 3 ... from the one the run is in, so each is a new one)
-    const L = LOOKS3[next], cur = Math.max(0, L.findIndex(x => (x ? x.look : null) === (town ? town.look : null))), rc = rkLook(), lk = rc ? { skin: 'd2', n: 2, look: 'rk_' + rkSeq[hopN % RK_LAYERS] } : L[(cur + 1) % L.length];   // (ランクレース: the next layer)
+    const L = LOOKS3[next], cur = Math.max(0, L.findIndex(x => (x ? x.look : null) === (town ? town.look : null))), rc = rkLook(), lk = rc ? { skin: 'd2', n: 2, look: 'rk_' + rkSeq[hopN % RK_LAYERS] } : L[(cur + 1) % L.length];   // (レース: the next layer)
     townBase = next; town = lk ? Object.assign({ from: next }, lk) : null; mapSkin = next;
     recEv(['m', t, seed, town ? town.skin : next, town ? town.n : RANK_N[next] || 3, town ? 'hop:' + town.look : 'hop', next]);
     if (t >= 480) P.clash = true;   // (the 8:00 music from the way through at 8:00 or after, to the end)
@@ -8146,7 +8146,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     placeWho(); pickDims(); waveTally = {};
     { const lsk = stLite() && !tutReplay ? mapPick(stageN) : null; town = lsk ? liteTown(stageN, lsk) : null; townBase = town ? lsk : null; if (town) mapSkin = town.skin; }   // (a map's own tutorial from the list keeps its map)
     // a ranking run's map comes from a seed kept with it, so its replay can build the same streets
-    if (rankRun && stageN === 3 && !special && mapSkin === 'd2' && !tutReplay) { rkShuffle(); if (practice) { rkSeq = [prLk, ...RK_ORDER.filter(c => c !== prLk)]; prWaves = 1; } town = { skin: 'd2', n: 2, look: 'rk_' + rkSeq[0], from: 'd2' }; townBase = 'd2'; }   // (ランクレース: マップ2, its first layer)
+    if (rankRun && stageN === 3 && !special && mapSkin === 'd2' && !tutReplay) { rkShuffle(); if (practice) { rkSeq = [prLk, ...RK_ORDER.filter(c => c !== prLk)]; prWaves = 1; } town = { skin: 'd2', n: 2, look: 'rk_' + rkSeq[0], from: 'd2' }; townBase = 'd2'; }   // (レース: マップ2, its first layer)
     if (stageN === 3 && typeof tutReplay === 'string' && /^rk_ly[1-5]$/.test(tutReplay)) { town = { skin: 'd2', n: 2, look: 'rk_' + RK_ORDER[+tutReplay[5] - 1], from: 'd2' }; townBase = 'd2'; }   // (a layer's tutorial: on that layer's own look)
     if (stageN === 3 && tutReplay === 'first') { town = { skin: 'd2', n: 2, look: 'rk_' + ['blue', 'blue', 'red', 'black'][tutPart || 0], from: 'd2' }; townBase = 'd2'; }   // (the basics on the race's maps: 基本1 海底, 基本2 火山, 基本3 廃都)
     if (rankRun && stageN === 3) { repSeed = (Math.random() * 4294967296) >>> 0; seeded(repSeed, genMap); } else genMap();
@@ -8159,7 +8159,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     spawnGap = 10; nextSpawn = spawnGap; nextItem = ITEM_FIRST;
     stageKillStart = kills; S3 = newRun(); nameTags = [];
     locks = [];
-    if (rankRun && stageN === 3) { hasKey = false; P.keyOni = null; }   // (ランクレース: no key in hand at the start)
+    if (rankRun && stageN === 3) { hasKey = false; P.keyOni = null; }   // (レース: no key in hand at the start)
     shift = null; seals = []; carves = []; orbs = []; swaps = []; shadeLen = SHADE_SHORT; hopN = 0; hopAt = -1; hopFx = null; hopT = -1; lvFx = []; hopShow = null; hopWhite = 0; swapFx = null; glassFly = null; overBase = null; overSwaps = 0; bomberWave = false; swapClimb = null; exitOpen = false; exitY = -1; keyPos = null; hasKey = false; beams = []; rockets = []; P.boostT = 0; P.jumpT = 0; P.saveT = 0; zaps = []; perim = null; decoys = []; elems = []; P.flT = 0; P.iceAt = null;
     flow(Math.floor(P.x), Math.floor(P.y));
     for (let i = 0; i < Math.min(3, stageN); i++) queueSpawn();  // stage 3 opens with 3 oni (the rank race too)
@@ -8220,7 +8220,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (stages 1 and 2 on each map: the map's own oni comes for sure, as the second "!" (on 1-1, after its first four))
     let force = null;
     if (stLite() && stageN <= 2 && !tut && !allBlack && !liteIntro() && !P.ownOnce && (P.ownN = (P.ownN || 0) + 1) >= 2) { P.ownOnce = true; force = { d1: 'search', d2: 'blink', d3: 'amb', d4: 'bomber' }[townBase || mapSkin] || null; }
-    // (ランクレース: on every layer the first ! is that layer's own oni for sure — bomber, 警備鬼, 瞬間移動の鬼 or the 影
+    // (レース: on every layer the first ! is that layer's own oni for sure — bomber, 警備鬼, 瞬間移動の鬼 or the 影
     // one, whichever the colour — then 1 in 10; and never turned into a black one after)
     const rkOwn = !!rkLook() && !tut, ownFirst = rkOwn && P && P.ownHop !== hopN, rkFuse = rkOwn && fuseStory();
     const bomber = force === 'bomber' || !force && !allBlack && fuseStory() && enemies.filter(o => o.bomber).length + pending.filter(o => o.bomber).length < BOMBER_MAX[n] && (ownFirst || Math.random() < (rkFuse ? OWN_RATE : BOMBER_RATE[n]));
@@ -8232,7 +8232,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const search = own && homeStory() && kinds('search') < BOMBER_MAX[n] && roll();
     const blink = own && cyberStory() && kinds('blink') < BOMBER_MAX[n] && roll();
     const shAcc = own && !search && !blink && routeNow() === 'shacc' && kinds('shAcc') < BOMBER_MAX[n] && roll();
-    if (rkOwn && (bomber || search || blink || shAcc)) P.ownHop = hopN;   // (ランクレース's blue layer: a yellow oni in the 影 accessory)
+    if (rkOwn && (bomber || search || blink || shAcc)) P.ownHop = hopN;   // (レース's blue layer: a yellow oni in the 影 accessory)
     if (liteIntro()) { const k = LITE_INTRO[P.introN || 0]; P.introN = (P.introN || 0) + 1; if (k.shoot) { P.shotOnce = true; P.shootAt = null; } pending.push({ x: p.x, y: p.y, t: SPAWN_WARN, bomber: false, wave, intro: true, ...k }); return; }
     pending.push(allBlack ? { x: p.x, y: p.y, t: SPAWN_WARN, bomber: false, black: true, wave } : { x: p.x, y: p.y, t: SPAWN_WARN, bomber, search: search || force === 'search', blink: blink || force === 'blink', amb: force === 'amb' || shAcc, shAcc, wave });
     if (rankPace()) pending[pending.length - 1].lv = nextWaveLv();
@@ -8247,7 +8247,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function dropChime() { tone(660, 0.12, 'triangle', 0.05, 1320); setTimeout(() => tone(990, 0.18, 'triangle', 0.05), 120); }   // (how close the runner's middle must come to a "!" to stamp it out; it was 0.55)
   let waveSeq = 0, waveTally = {};
   function stompPrize() {
-    // (a barrier; with both barriers held, two bombs instead, as far as the bombs go (3 at most)); ランクレース: no cap, always a barrier
+    // (a barrier; with both barriers held, two bombs instead, as far as the bombs go (3 at most)); レース: no cap, always a barrier
     if (noCap()) bag.push('barrier');
     else if (!bag.includes('barrier')) bag.push('barrier');
     else if (!P.barrier) P.barrier = true;
@@ -8352,7 +8352,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   const exitAt = () => stageN === 3 ? STORY_EXIT : stageN === 2 ? EXIT_AT2 : EXIT_AT;
   // stage 3's waves by the clock (stage 2 goes by them too from 4:00: four at once, five at 5:00, ...)
-  const rankBatch = () => rkLook() ? (practice ? Math.min(10, 3 + prWaves) : Math.min(10, 3 + Math.floor(t / 60)))   // (ランクレース: 3, then one more every minute, the exits or not: 10 (the most) from 7:00)
+  const rankBatch = () => rkLook() ? (practice ? Math.min(10, 3 + prWaves) : Math.min(10, 3 + Math.floor(t / 60)))   // (レース: 3, then one more every minute, the exits or not: 10 (the most) from 7:00)
     : t < 60 ? 3 : t < 120 ? 4 : (lateWave() || Math.min(wave3(), ONI_WAVE_MAX)) + 2;   // (the rank race: 3 a wave, 4 from 1:00, 5 from 2:00, then two more than wave3)
   const wave3 = () => t >= 720 ? 10 : t >= 660 ? 9 : t >= 600 ? 8 : t >= 420 ? 7 : t >= 360 ? 6 : t >= 300 ? 5 : t >= 240 ? 4 : 3;
   const spawnBatch = () => stLite() ? (stageN === 1 ? (liteIntro() ? 1 : 2) : 3) : stageN === 3 && rankRun ?   // (ステージ1: 2 a wave; ステージ2: 3, and 4 from 2:00 (its exit opening, below))
@@ -8467,7 +8467,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
 
   function update(dt) {
-    if (hopShow) { hopShow.k += dt; if (hopShow.k >= HOP_SHOW) { hopShow = null; doHop(); } return; }   // (ランクレース: after the 5th layer, the 1st again — round till caught)
+    if (hopShow) { hopShow.k += dt; if (hopShow.k >= HOP_SHOW) { hopShow = null; doHop(); } return; }   // (レース: after the 5th layer, the 1st again — round till caught)
     if (swapFx) {   // (the 2 s before the burst: nothing moves, the clock stands)
       swapFx.k += dt;
       if (!swapFx.cr) { swapFx.cr = true; glassCrack(); }
@@ -8507,7 +8507,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (rkKeyRun()) { level = RK_TA_LV[Math.min(RK_TA_LV.length - 1, hopN)]; swapClimb = null; }   // (the time attack: each map its own level, set as the map starts; no climb)
     // the stage's music gives way to the title music alone: at 2:00 on stages 1 and 2, 6:00 on stage 3 and the survival nights
     // (stage 3 walks the story's music first: stage 1's, stage 2's from 2:00, its own from 4:00)
-    // (ランクレース: through an exit, the old song stops with the old map; the new map's starts once the change has played out)
+    // (レース: through an exit, the old song stops with the old map; the new map's starts once the change has played out)
     if (!tut && !swapSlow()) { const s = playSong(); if (!bgm || bgm.song !== s) { if (hopRun() && hopT >= 0 && t < hopT + HOP_BGM) { if (bgm) bgmStop(); } else bgmStart(s); } }
     // barrier + bomb at 2:00; stage 2 two bombs at 3:00 and a barrier + two bombs at 4:00; in stage 3 every minute
     if (t >= (P.nextR ?? BARRIER_AT) && (stageN >= 3 || (stageN === 2 ? (P.nextR ?? BARRIER_AT) <= 240 : !P.gotBarrier))) {
@@ -8531,14 +8531,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       tone(523, 0.1, 'square', 0.05); setTimeout(() => tone(659, 0.1, 'square', 0.05), 110); setTimeout(() => tone(784, 0.2, 'square', 0.05), 220);
     }
     if (hopRun() && rkLook() && rankRun && !special && !prOn() && hopN >= RK_LATE_HOP && !overSwaps && P && !P.late25) { P.late25 = true; swapClimb = climbFrom(); }   // (through the 6:00 exit: Lv20 up to Lv25)
-    if (hopRun() && (rkLook() ? hopN >= RK_LAYERS : t >= 480) && !overSwaps) {   // (ランクレース: once round all five, out of black)
+    if (hopRun() && (rkLook() ? hopN >= RK_LAYERS : t >= 480) && !overSwaps) {   // (レース: once round all five, out of black)
       overSwaps = 1; overBase = waveLvN; swapClimb = climbFrom(); }   // (8:00: the top Lv30, climbed over CLIMB_T s)
     // (the time attack: the locked exit there from the start, on an edge well away from the runner; through it with the key)
     if (rkKeyRun() && !exitOpen && !hopShow) { const c = exitSpot(); if (c) { exitX = c[0]; exitY = c[1]; exitSide = c[2]; exitOpen = true; hopAt = 1e9; placeLocks(); } }
     if (hopRun() && !rkKeyRun()) {
       const k = Math.floor(t / HOP_EVERY);
       if (!exitOpen && k >= 1 && t - k * HOP_EVERY < HOP_OPEN && hopAt !== k * HOP_EVERY && !(prOn() && !prExit)) {
-        // (ランクレース and 脱出チャレンジ: on any of the four edges where a street meets it, at random among those well away from the runner)
+        // (レース and 脱出チャレンジ: on any of the four edges where a street meets it, at random among those well away from the runner)
         const cs = [], ok = (x, y) => walk(x, y) && !(riverOn && y >= 3 && y <= 6);
         for (let y = 0; y < ROWS; y += 4) { if (ok(COLS - 1, y)) cs.push([COLS - 1, y, 'r']); if (ok(0, y)) cs.push([0, y, 'l']); }
         for (let x = 0; x < COLS; x += 4) { if (ok(x, 0)) cs.push([x, 0, 't']); if (ok(x, ROWS - 1)) cs.push([x, ROWS - 1, 'b']); }
@@ -8826,7 +8826,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (e.shade) { shadeStep(e, dt, es); continue; }
       // 影踏み: near the runner, the yellow oni splits off its shadow (not while it stands in a building's shadow)
       // (only the yellow one: a black one that split as well was too strong)
-      if (e.amb && !e.split && (shadowStory() || e.shAcc) && Math.hypot(P.x - e.x, P.y - e.y) < SPLIT_D) shadeSplit(e);   // (ランクレース: only the one in the 影 accessory)
+      if (e.amb && !e.split && (shadowStory() || e.shAcc) && Math.hypot(P.x - e.x, P.y - e.y) < SPLIT_D) shadeSplit(e);   // (レース: only the one in the 影 accessory)
       if (e.shoot && e.chargeT != null) { e.vx *= 0.8; e.vy *= 0.8; continue; }   // (大砲鬼: stands still while it charges)
       if (e.kbT > 0) { const u = Math.min(1, e.kbT / (e.kbT0 || KB_T)); e.vx = e.kbx * u; e.vy = e.kby * u; move(e, e.vx, e.vy, dt); e.kbT -= dt; continue; }
       if (e.search && searchStep(e, dt, es)) continue;
@@ -9077,11 +9077,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ui.clear.hidden = false; celebrate('clear', false); fitResultSoon(ui.clear);
   }
   $('prAdBtn').addEventListener('click', () => { if (state !== 'clear' || !prAdOk) return; tap(); adRun = { n: 0, of: 1, k: 0, prx: true }; adPlay(); });
-  // ランクレース cleared: through 宇宙's exit, its time the record (the faster, the higher on the board)
+  // レース cleared: through 宇宙's exit, its time the record (the faster, the higher on the board)
   function rkClear() {
     misEnd(); bgmStop();
     state = 'clear'; input.stick = null; $('prAdRow').hidden = true; $('cNextLab').textContent = 'ベスト'; $('cShare').closest('.sharerow').hidden = false;
-    $('cKicker').textContent = 'RANK RACE CLEAR'; $('cTime').textContent = '宇宙';
+    $('cKicker').textContent = 'RACE CLEAR'; $('cTime').textContent = '宇宙';
     $('cKills').textContent = kills + '体'; $('cTotal').textContent = (P && P.stompN || 0) + '回';
     records.plays++;
     const key = recKey(3), time = +t.toFixed(1);
@@ -9532,7 +9532,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('rRank').textContent = rankText(stageN, rank);
     $('rTime').textContent = (P && P.stompN || 0) + '回';   // (阻止: the ! stamped out this run; the old 合計時間 matched the score above)
     $('rKills').textContent = kills + '体';
-    $('rCountLab').textContent = rkLook() ? 'マップ' : '到達';   // (ランクレース and 脱出チャレンジ: the map caught on, by name)
+    $('rCountLab').textContent = rkLook() ? 'マップ' : '到達';   // (レース and 脱出チャレンジ: the map caught on, by name)
     $('rCount').textContent = rkLook() ? RK_NAME[rkLook()] : stageN === 4 ? '生存課題' : stageN === 3 && special ? 'スペシャル' : 'ステージ' + stageN;
     // ベスト: this stage's (or this race's) own best, the one 自己ベスト更新 is judged against
     const top = stageBest(ownKey), isNew = rank === 1;
@@ -11974,7 +11974,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (keyPos) keyIcon(keyPos.x, keyPos.y + Math.sin(now * 4) * 0.05, 1, 0.55);
 
     // exit gate on the right edge (locked until the key is picked up)
-    if (exitOpen && !exitFree() && hopRun()) {   // (ランクレース, no key yet: the exit shut by bars, a padlock on it)
+    if (exitOpen && !exitFree() && hopRun()) {   // (レース, no key yet: the exit shut by bars, a padlock on it)
       const [dx, dy] = exitDir();
       ctx.save(); ctx.translate(exitX + 0.5, exitY + 0.5); ctx.rotate(Math.atan2(dy, dx));
       ctx.fillStyle = 'rgba(255,215,64,0.18)'; ctx.fillRect(-0.5, -0.5, 1, 1);
@@ -13271,7 +13271,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const rkMapSong = () => ({ blue: SONGS2[3], red: SONGS2[2], black: SONGS2[1], mag: SONGS2.title, mag0: SONG_CLASH })[rkLook()] || null;
   const titleSong = () => mapSkin === 'd2' ? SONGS2.title : SONGS.title;
   // after the first town swap (the rank race, the specials): the battle theme
-  // (ランクレース: the music turns over as the runner goes through an exit, not by the clock: the three songs for the first
+  // (レース: the music turns over as the runner goes through an exit, not by the clock: the three songs for the first
   // three maps, the title song for the fourth, the 8:00 song from the fifth on to the end)
   // (the rank race: the song changes as each exit opens, every 2:00 by the clock, not as the runner goes through)
   const rkSongN = () => Math.floor(Math.max(0, t) / HOP_EVERY);
@@ -13560,7 +13560,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const tutKeyOf = n => { const sk = n <= 2 && townBase ? townBase : mapSkin; return n === 4 ? n : n === 2 && townBase ? (townBase === 'd1' ? '21' : 2) : sk === 'd4' ? (n === 1 ? 'b1' : n === 2 ? 'b2' : n) : sk === 'd3' ? (n <= 3 ? 'k' + n : n) : sk === 'd2' ? (n === 1 ? 'w' : n === 2 ? 'c2' : null) : n === 1 ? 'm1' : n; };
   // a story's stage 3 has its own: its prize, then the pits (if not seen yet), then the way out at 6:30
   const tutKey = n => tutReplay === 'first' ? 'first' : typeof tutReplay === 'string' && tutReplay.startsWith('rk_') ? tutReplay : n === 3 && rankRun && !tutReplay ? 'rk_' + mapSkin : n === 3 && MAP_CHOICE && !rankRun && tutReplay !== 3 && ROUTE[mapSkin] !== 'shadow' ? ({ home: '3h', cyber: '3c', fuse: '3b' })[ROUTE[mapSkin]] : tutKeyOf(n);
-  // (a ランクレース never stops for a practice, whatever map it runs on)
+  // (a レース never stops for a practice, whatever map it runs on)
   // (the rank race (脱出チャレンジ too), the first time on each of its maps: that map's own gimmicks; a special never stops for one)
   const tutNeed = n => { if (rankRun && n === 3 && !tutReplay) return !tutSeen()['rk_' + mapSkin] || !tutSeen().rk; if ((rankRun || special) && n === 3) return false; const k = tutKey(n); return k != null && (k === 'w' || (n >= 1 && n <= 3)) && (tutReplay === k || (!tutSeen()[k] && !(n === 1 && townBase && !tutReplay && tutSeen()['rk_' + townBase]))); };
   function tutMark(n) { const s = tutSeen(); s[n] = true; try { localStorage.setItem(TUT_KEY, JSON.stringify(s)); } catch (_) {} }
@@ -13876,7 +13876,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { pit: true, say: '開いた穴に[鬼を誘い込もう]。|通った鬼は落ちる', set: () => tutOni({ at: tutBeyond(tut.hole) }), go: () => S3.pit > tut.b.pit },
       { pit: true, say: '一度使うと[40秒]ふさがる。|使えるとふたが光る。少し待ってみよう', go: () => tut.coolSeen && !(tut.hole.cool > 0) && !(tut.hole.flash > 0.6) },
       { pit: true, say: '[自分が落ちても確保]になるので注意', info: true },
-      { say: MAP_CHOICE ? 'ランクレースは[鍵]を拾うと出口を通れる。|くぐると次のマップへ' : '出口はない。|捕まるまで逃げ続けよう', end: true },
+      { say: MAP_CHOICE ? 'レースは[鍵]を拾うと出口を通れる。|くぐると次のマップへ' : '出口はない。|捕まるまで逃げ続けよう', end: true },
     ],
     '3h': [
       { tail: true, say: '2分から毎分補給が届く', info: true },
@@ -13945,7 +13945,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   };
   // the rank race's own rules, taught on the first rank race (whatever its map): the barrier for stomps, the launcher
   // for kills, and the way on every 2 minutes
-  // ランクレース's layers, each its own oni (from the list)
+  // レース's layers, each its own oni (from the list)
   const layerSteps = n => {
     const LN = ['海底', '電脳', '廃都', '火山', '宇宙'], body = x => !x.end && !x.tail, end = { say: tutChain ? (n < 4 ? `次は${LN[n]}の鬼` : '基本4はおしまい') : `${LN[n - 1]}のマップの練習はおしまい`, end: true };   // (by colour: the order of the layers changes every run)
     if (n === 1) return [...TUT[1].filter(x => x.sl), end];
@@ -13965,7 +13965,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (sk === 'd1') own.push({ say: '[1分から]毎分、10秒の[停電]。|道と建物が見えなくなる', set: () => { enemies.length = 0; tut.oni = []; tut.outAt = t; }, go: () => tut.outAt != null && t >= tut.outAt + OUTAGE_LEN + 0.3 });
     if (sk === 'd1') own.push(...TUT[1].filter(x => x.sl));
     // (the first rank race, and its practice in the list: what it is about, the exits and the round of five maps, then the 15 s)
-    const rk = basics ? [{ say: 'ランクレースは[タイムアタック]。|[5つのマップ]を進み、[宇宙の出口]を出たらゴール', info: true }, { say: '出口は最初から見えている。|マップの[鍵穴]を全部開けると通れる', info: true },
+    const rk = basics ? [{ say: 'レースは[タイムアタック]。|[5つのマップ]を進み、[宇宙の出口]を出たらゴール', info: true }, { say: '出口は最初から見えている。|マップの[鍵穴]を全部開けると通れる', info: true },
       // (the key: the oni carrying it knocked out with a bomb, the key it drops picked up)
       { btn: 'mine', easy: true, say: '[鍵を持った鬼]はバリア付き。倒すと[鍵]を落とす。|[爆弾2回]で倒そう', set: () => { tut.refill = true; enemies.length = 0; tut.oni = []; keyPos = null; hasKey = false; tutOni({ keyC: true, tough: true }); }, go: () => !!keyPos || hasKey },
       { say: '落ちた[鍵]を拾おう', go: () => hasKey },
@@ -13997,7 +13997,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function guideShow() {
     const sn = tutSeen(), old = sn.first || sn[1] || sn.guided;
     // (the first time: 基本1, 基本2 and 基本3 in turn, nothing else answering, not skipped; once 基本3 is done everything
-    // free, nothing more pointed at; 基本4 and ランクレース are there in the list, marked NEW till played)
+    // free, nothing more pointed at; 基本4 and レース are there in the list, marked NEW till played)
     if (!old && basicsDone(3)) tutMark('guided');
     const next = old || basicsDone(3) ? null : !basicsDone(1) ? 'first1' : !basicsDone(2) ? 'first2' : 'first3';
     guideOn = next;
@@ -14007,7 +14007,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (const b of document.querySelectorAll('#tutPicks .pick')) b.classList.toggle('guide', b.dataset.tut === next);
     tutNewPaint();
   }
-  // NEW on each practice in the list not yet played (the basics and ランクレース), and on the title's way to the list while any is
+  // NEW on each practice in the list not yet played (the basics and レース), and on the title's way to the list while any is
   function tutNewPaint() {
     const sn = tutSeen(), done = { first1: () => basicsDone(1), first2: () => basicsDone(2), first3: () => basicsDone(3), first4: () => basicsDone(4), rk_all: () => !!(sn.rk_all || sn.rk) };
     let any = false;
@@ -15504,7 +15504,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       for (const q of seals) { q.on = false; q.was = null; } for (const q of carves) q.on = false;
       flowKey = -1; shadeKey = ''; resize(); renderMapCache();
     }
-    // (ランクレース's key: on the road from when it fell till picked up, in hand till the next map; a replay from before the key: in hand)
+    // (レース's key: on the road from when it fell till picked up, in hand till the next map; a replay from before the key: in hand)
     { const ev = repHead.ev || []; if (repHead.keyEv == null) repHead.keyEv = ev.some(e => e[1] === 'K' || e[1] === 'k');
       let kp = null, hk = !repHead.keyEv, lk = []; if (repHead.keyEv) for (const e of ev) { if (e[0] / 100 > time) break; if (e[1] === 'K') kp = { x: +e[2], y: +e[3] }; else if (e[1] === 'k') { kp = null; hk = true; } else if (e[1] === 'm') { kp = null; hk = false; lk = []; }
         else if (e[1] === 'o') { lk = []; for (let i = 2; i + 1 < e.length; i += 2) lk.push({ x: +e[i], y: +e[i + 1], open: false }); } else if (e[1] === 'u') { if (lk[+e[2]]) lk[+e[2]].open = true; hk = false; } }
@@ -15737,7 +15737,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const RK_ONI_TXT = { home: '警備鬼', cyber: '瞬間移動鬼', shacc: '影分身鬼', fuse: '自爆鬼', '': '黒い鬼(マップに必ず3体)' };   // (just the oni each map brings: their ways are taught in the tutorial)
     const cols = one ? ['マップの順番は毎回ランダム(宇宙は必ず5マップ目)。5マップ目の次は1マップ目に戻り、同じ順番で回る', ...RK_ORDER.map(c => `<b>${RK_NAME[c]}</b>: ` + RK_ONI_TXT[RK_ROUTE[c]])] : [];
     $('rankInfoBody').innerHTML = `
-      <section><h3>${one ? MODE_NAME : 'ランクレース'}</h3>${li([one ? `タイムアタック。${RK_LAYERS}つのマップを順に進み、最後の宇宙の出口を出るまでのタイムで競う(捕まったら記録なし)` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '出口は最初から見えているが、マップの鍵穴(1マップ目は1個、2〜4マップ目は2個、宇宙は3個)を全部開けるまで通れない。鍵穴は鍵を運ぶと開く。鍵はマップごとの鬼(海底は警備鬼、電脳は瞬間移動鬼、廃都は影分身鬼、火山は自爆鬼、宇宙は黒い鬼)がバリア付きで持っている。倒すと鍵を落とす。マップに入って5秒後に出てくる。鍵穴をひとつ開けると、すぐ次の鍵を持った鬼が出てくる。落とし穴に落ちたり自爆したりすると鍵もなくなり、15秒後に次の鍵を持った鬼が出てくる。その鬼の種類は鍵を持った1体だけで、ほかには出ない' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
+      <section><h3>${one ? MODE_NAME : 'レース'}</h3>${li([one ? `タイムアタック。${RK_LAYERS}つのマップを順に進み、最後の宇宙の出口を出るまでのタイムで競う(捕まったら記録なし)` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '出口は最初から見えているが、マップの鍵穴(1マップ目は1個、2〜4マップ目は2個、宇宙は3個)を全部開けるまで通れない。鍵穴は鍵を運ぶと開く。鍵はマップごとの鬼(海底は警備鬼、電脳は瞬間移動鬼、廃都は影分身鬼、火山は自爆鬼、宇宙は黒い鬼)がバリア付きで持っている。倒すと鍵を落とす。マップに入って5秒後に出てくる。鍵穴をひとつ開けると、すぐ次の鍵を持った鬼が出てくる。落とし穴に落ちたり自爆したりすると鍵もなくなり、15秒後に次の鍵を持った鬼が出てくる。その鬼の種類は鍵を持った1体だけで、ほかには出ない' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
       ${one ? `<section><h3>マップごとの名前と出てくる鬼</h3>${li(cols)}</section>` : ''}
       <section><h3>補給</h3>${li([one ? '' : '2分から毎分届く: 爆弾2個', one ? '爆弾2個を持って始まり、始まってすぐ道にも1個落ちる。そのあと道に18秒ごとに落ちる(時間で届く補給はない)。爆弾はいくつでも持てる' : `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
       <section><h3>拾えるもの</h3>${li([one ? `爆弾: 始まってすぐと、そのあと18秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)` : `爆弾: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
@@ -15799,11 +15799,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   $('briefInfoBtn').addEventListener('click', () => { tap(); stageInfo(1); });
   $('rankInfoClose').addEventListener('click', () => { tap(); $('rankInfoScreen').hidden = true; });
   // the weekly ranking: this week's map, stage 3 with no way out
-  // the ランクレース stand-by: this week's best (on this device) and this week's place on the board, large
+  // the レース stand-by: this week's best (on this device) and this week's place on the board, large
   // (a special's stand-by uses it too: its own best and its place on its own ranking)
   async function rkStat(S) {
     const box = $('spRk'); box.hidden = false;
-    $('spRkBestL').textContent = '自己ベスト'; $('spRkPlaceL').textContent = '順位'; $('spRkPlace').parentElement.hidden = !S;   // (ランクレース: the best alone, no place)
+    $('spRkBestL').textContent = '自己ベスト'; $('spRkPlaceL').textContent = '順位'; $('spRkPlace').parentElement.hidden = !S;   // (レース: the best alone, no place)
     const r = stageBest(S ? S.key : 'wk' + RKW()), bb = $('spRkBest'), pl = $('spRkPlace');
     // (a special with no ranking now: its place as --位, greyed, and that one is held now and then)
     const off = !!S && !S.ranked; pl.classList.toggle('off', off); $('spRkPlaceNote').hidden = !off; $('spRkPlaceNote').textContent = off ? 'ランキングはときどき開催' : '';
@@ -15830,7 +15830,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('spMis').hidden = true; $('spMaps').hidden = true; $('spRk').hidden = true; $('spRankBtn').hidden = !S.ranked; $('spTestBtn').hidden = $('spTest2Btn').hidden = $('spTest3Btn').hidden = $('spTest4Btn').hidden = true; for (let k = 1; k <= 4; k++) $('spTry' + k).hidden = true; $('spMapSel').hidden = true;
     $('spBackBtn').textContent = 'スペシャル一覧へ';
     $('spKicker').textContent = `スペシャル ${S.name} ・ ${MAP_NAMES[S.skin][specialN - 1]}`; bestLine('spBest', 3); rkStat(S);
-    $('spMsg').textContent = S.plain ? `${S.tag}\n・鬼の出方はランクレースと同じ(Lv10から鬼が出るたびに1つずつ上がる)\n・出口は開かない。捕まるまで逃げ続ける\n・マップはマップ1。仕掛けはなし` : `${S.tag}\n・出てくる鬼はすべて、自分より速い黒い鬼(4分からはまれに黒いバリア鬼)\n・出口は開かない。捕まるまで逃げ続ける\n・マップはマップ2。仕掛けは落とし穴、ワープポイント、加速装置${S.pads}か所`;
+    $('spMsg').textContent = S.plain ? `${S.tag}\n・鬼の出方はレースと同じ(Lv10から鬼が出るたびに1つずつ上がる)\n・出口は開かない。捕まるまで逃げ続ける\n・マップはマップ1。仕掛けはなし` : `${S.tag}\n・出てくる鬼はすべて、自分より速い黒い鬼(4分からはまれに黒いバリア鬼)\n・出口は開かない。捕まるまで逃げ続ける\n・マップはマップ2。仕掛けは落とし穴、ワープポイント、加速装置${S.pads}か所`;
     $('startPickScreen').hidden = false;
     mono('spMono', 3, 'standby');
     fitStandby();
@@ -15841,7 +15841,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (S.plain) {
       $('rankInfoBody').innerHTML = `
       <section><h3>スペシャル ${S.name}</h3>${li([S.tag, '出口は開かない。捕まるまでの逃走時間が記録になる', '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる'])}</section>
-      <section><h3>鬼</h3>${li(['鬼の出方と種類はランクレースと同じ', `鬼はLv10から、出るたびに1つずつ速くなる(Lv${WAVE_MAXLV}・速さ${WAVE_TOP}まで)`, '2分から黒い鬼(逃走者より速い)が1体、4分から2体、6分から3体いるように出てくる', '4分から、バリア鬼(爆発に1回耐える)が2体いるように出てくる', '鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない'])}</section>
+      <section><h3>鬼</h3>${li(['鬼の出方と種類はレースと同じ', `鬼はLv10から、出るたびに1つずつ速くなる(Lv${WAVE_MAXLV}・速さ${WAVE_TOP}まで)`, '2分から黒い鬼(逃走者より速い)が1体、4分から2体、6分から3体いるように出てくる', '4分から、バリア鬼(爆発に1回耐える)が2体いるように出てくる', '鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない'])}</section>
       <section><h3>このマップ</h3>${li(['マップはマップ1', '加速装置・落とし穴・ワープポイントはない'])}</section>
       <section><h3>時間で変わること</h3>${li(['なし。街の入れ替えは起きない'])}</section>
       <section><h3>補給</h3>${li(['2分から毎分届く: 爆弾2個', `爆弾は${MINE_MAX}個まで持てる`])}</section>
@@ -15850,7 +15850,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
     $('rankInfoBody').innerHTML = `
       <section><h3>スペシャル ${S.name}</h3>${li([S.tag, '出口は開かない。捕まるまでの逃走時間が記録になる', '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる'])}</section>
-      <section><h3>鬼</h3>${li(['出てくる鬼はすべて黒い鬼(逃走者より速い)', '鬼の出方はランクレースと同じ', '鬼の速さは最初からランクレースの最高速', '4分からは、まれに爆発に1回耐える黒いバリア鬼がまざる(マップに1体まで)', '鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない'])}
+      <section><h3>鬼</h3>${li(['出てくる鬼はすべて黒い鬼(逃走者より速い)', '鬼の出方はレースと同じ', '鬼の速さは最初からレースの最高速', '4分からは、まれに爆発に1回耐える黒いバリア鬼がまざる(マップに1体まで)', '鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない'])}
         <table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table></section>
       <section><h3>このマップ</h3>${li(['マップはマップ2', 'ワープポイントが2つ。触れるともう一方へ飛ぶ。一度使うと1分30秒使えない', `加速装置が${S.pads}か所${S.lane ? `(必ず1本の横の通路に${S.lane}つ並ぶ)` : ''}。踏むとダッシュと同じだけ加速する(ダッシュの待ち時間は減らない)。一度使うと25秒使えない`, '落とし穴が2か所。ふたに乗って離れると開き、通った鬼をまとめて落とす(自分が落ちても確保)。一度使うと40秒使えない'])}</section>
       <section><h3>時間で変わること</h3>${li(['8分から6分ごと: 街がまるごと入れ替わる。紫に光って予告し、直前は真っ暗に。鬼は全部弾けて消え(次の鬼まで7秒あく)。明けるとランチャーが1つ落ちる', '8分の入れ替えのあと、鬼はLv30(速さ7.4)まで速くなる'])}</section>
@@ -15905,7 +15905,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('spListScreen').hidden = false;
   }
   // 脱出チャレンジ: one of the four maps the rank race is run on, from 0:00 or a later time; the rank race's rules, nothing recorded
-  const PR_TIMES = [[0.01, '第1層から', 0], [120, '第2層から', 1], [240, '第3層から', 2], [360, '第4層から', 2], [480, '第5層(宇宙)から', 3]];   // (ランクレース: a layer each, at its time)   // (7:58: the swap's last 2 s and its show, into the turned town; its 4 black oni)   // (and the black oni about by then)
+  const PR_TIMES = [[0.01, '第1層から', 0], [120, '第2層から', 1], [240, '第3層から', 2], [360, '第4層から', 2], [480, '第5層(宇宙)から', 3]];   // (レース: a layer each, at its time)   // (7:58: the swap's last 2 s and its show, into the turned town; its 4 black oni)   // (and the black oni about by then)
   let prSkin = 'd2', prAt = 0.01;
   // each layer's picture for the map cards: the stand-by streets drawn in that layer's look, made once
   let prThumbs = null;
@@ -15980,9 +15980,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const at = PR_TIMES.find(([v]) => v === prAt);
     $('spKicker').textContent = `脱出チャレンジ ${MAP_NAMES[prSkin][2]} ・ ${at ? at[1] : ''} ・ ${PR_DIFF[prDiff][0]}`; $('spHead').textContent = '脱出チャレンジ';
     $('spRk').hidden = true; $('spRankBtn').hidden = true; $('spTestBtn').hidden = $('spTest2Btn').hidden = $('spTest3Btn').hidden = $('spTest4Btn').hidden = true;
-    $('spMsg').textContent = `練習。ランクレースと同じルールで遊べる。\n・記録は残らない。遊べる回数も減らない\n・マップは${MAP_NAMES[prSkin][2]}、${at ? at[1] : ''}始める\n・難易度: ${PR_DIFF[prDiff][0]}${PR_DIFF[prDiff][1] < 99 ? `(鬼はLv${PR_DIFF[prDiff][1]}まで、8分からはLv${PR_DIFF[prDiff][2]}まで)` : ''}`;
+    $('spMsg').textContent = `練習。レースと同じルールで遊べる。\n・記録は残らない。遊べる回数も減らない\n・マップは${MAP_NAMES[prSkin][2]}、${at ? at[1] : ''}始める\n・難易度: ${PR_DIFF[prDiff][0]}${PR_DIFF[prDiff][1] < 99 ? `(鬼はLv${PR_DIFF[prDiff][1]}まで、8分からはLv${PR_DIFF[prDiff][2]}まで)` : ''}`;
     $('spBackBtn').textContent = 'タイトルへ';
-    $('spMsg').textContent = '脱出チャレンジ。ランクレースと同じルールで遊べる。記録は残らない。遊べる回数も減らない。\nマップを選んで、次に始める時間と難易度を選ぶ';
+    $('spMsg').textContent = '脱出チャレンジ。レースと同じルールで遊べる。記録は残らない。遊べる回数も減らない。\nマップを選んで、次に始める時間と難易度を選ぶ';
     $('spKicker').textContent = `脱出チャレンジ ${MAP_NAMES[prSkin][(RANK_N[prSkin] || 3) - 1]}`;
     $('spNextBtn').textContent = '始める時間と難易度へ';
     practiceMaps();
@@ -16009,7 +16009,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (only the map picked: its own oni, and its black oni)
     const ONI = { home: '警備鬼', cyber: '瞬間移動鬼', shacc: '影分身鬼', fuse: '自爆鬼', '': '黒い鬼' }, sp = RK_ROUTE[prLk] === '';
     $('rankInfoBody').innerHTML = `
-      <section><h3>脱出チャレンジ</h3>${li(['ランクレースのマップを1つ選んで遊ぶ', '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', `出口あり: ${mm(HOP_EVERY)}で出口が${HOP_OPEN}秒だけ開く。くぐるとクリア。間に合わないとそこで終わり`, '出口なし: 捕まるまで逃げ続ける'])}</section>
+      <section><h3>脱出チャレンジ</h3>${li(['レースのマップを1つ選んで遊ぶ', '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', `出口あり: ${mm(HOP_EVERY)}で出口が${HOP_OPEN}秒だけ開く。くぐるとクリア。間に合わないとそこで終わり`, '出口なし: 捕まるまで逃げ続ける'])}</section>
       <section><h3>難易度</h3>${li([PR_DIFF.map(([n, v]) => `${n}: 鬼の速さLv${v}まで`).join(' / '), `鬼はLv1から始まり、${mm(PR_LATE)}で最高になる`, '難しいは、そのマップを易しいか普通でクリアすると解放', '出口なしは、その難易度で出口ありをクリアすると解放'])}</section>
       <section><h3>報酬</h3>${li([`初回の出口ありクリア: ★${PR_STAR}`, `難しいの出口ありクリア: ★${PR_STAR}`, '広告を見ると、クリア報酬が2倍'])}</section>
       <section><h3>鬼</h3>${li([sp ? '' : `このマップの鬼: ${ONI[RK_ROUTE[prLk]]}`, '鬼は10秒ごとにまとめて出て、出るたびに1体ずつ増える(10体まで)', sp ? '黒い鬼(逃走者より速い): 最初から1体、1分30秒から2体はいるように出てくる' : '黒い鬼(逃走者より速い): 易しいと普通は2分から、難しいは1分30秒から1体はいるように出てくる'])}</section>`;
@@ -16040,7 +16040,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (const sk of ['d1', 'd2', 'd3', 'd4']) for (const n of [1, 2, 3]) add(sk + ':' + n, `${MAP_NAMES[sk][n - 1]}(テスト・記録なし)`);
     sel.value = ''; sel.hidden = false;
   }
-  $('spMapSel').addEventListener('change', () => { if (state !== 'startpick' || !rankRun) return; const v = $('spMapSel').value; if (v) { const [sk, n] = v.split(':'); mapSkin = sk; testSkin = sk; testN = +n; testLate = 0.01; } else { testSkin = null; testN = null; testLate = 0; mapSkin = weekSkin(); } $('spKicker').textContent = `ランクレース ${v ? MAP_NAMES[testSkin][testN - 1] + '(テスト)' : weekMapName()}`; });
+  $('spMapSel').addEventListener('change', () => { if (state !== 'startpick' || !rankRun) return; const v = $('spMapSel').value; if (v) { const [sk, n] = v.split(':'); mapSkin = sk; testSkin = sk; testN = +n; testLate = 0.01; } else { testSkin = null; testN = null; testLate = 0; mapSkin = weekSkin(); } $('spKicker').textContent = `レース ${v ? MAP_NAMES[testSkin][testN - 1] + '(テスト)' : weekMapName()}`; });
   $('spGoBtn').addEventListener('click', () => { if (state === 'startpick' && practice) { tap(); try { localStorage.setItem(ITEM_LS, spItem); } catch (_) {} $('startPickScreen').hidden = true; openPractice('diff'); return; } if (state === 'startpick') { if (rankRun && testLate && testLate < 1) testRk = true; tap(); spStart(); if (practice) { misLive = false; misRender(); } } });   // (脱出チャレンジ: no missions either)
   for (const [id, at] of [['spTestBtn', 720], ['spTest2Btn', 895], ['spTest3Btn', 295], ['spTest4Btn', 472]]) $(id).addEventListener('click', () => { if (!ART_ONLY || state !== 'startpick' || special || !(rankRun || (id === 'spTest3Btn' && pendingStart === 3))) return; tap(); testLate = at; testRk = rankRun; testSkin = null; spStart(); misLive = false; misRender(); });
   // (for now, on the site as well: the rank race from 7:52 on any of the four maps, as a try-out (nothing recorded))
