@@ -7714,7 +7714,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (w[i]) w[i++].tough = true;
     const amb = enemies.some(e => e.amb && !e.shAcc && !e.dead) || pending.some(p => p.amb && !p.shAcc);
     if (!amb && w[i]) w[i++].amb = true;
-    if (locks.length && exitFree() && w[i]) { Object.assign(w[i], rkKeyOni()); w[i].own = true; i++; }
+    if (locks.length && exitFree() && w[i]) { Object.assign(w[i], rkLook() === 'mag0' ? { black: true } : rkKeyOni()); w[i].own = true; i++; }   // (宇宙's own oni is the black one: its carrier is only a barrier oni holding the key)
   }
   const rkStrip = s => { if (s.own) return; const lk = rkLook();
     if (lk === 'blue') s.search = false; else if (lk === 'mag') s.blink = false; else if (lk === 'red') s.bomber = false;
@@ -9046,7 +9046,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       return false;
     });
     if (rkKeyRun()) { let bl = enemies.filter(e => e.black && !e.keyC && !e.dead).length;   // (and no more black oni than the map's one)
-      for (const s of pending) if (!s.keyC) { rkStrip(s); if (s.black) { if (bl >= kindNeed('black')) s.black = false; else bl++; } } }   // (the time attack: the map's own oni only ever the key's carrier)
+      for (const s of pending) if (!s.keyC) { rkStrip(s); if (s.black && !s.own) { if (bl >= kindNeed('black')) s.black = false; else bl++; } } }   // (the time attack: the map's own oni only ever the key's carrier)
     for (const s of pending) if (!s.hold) s.t -= dt;
     // a wave steps out together, in one frame; an oni the 6:00 rule marked as barrier counts from the start
     let toughWave = pending.some(s => s.t <= 0 && s.tough);
