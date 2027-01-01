@@ -16,7 +16,7 @@ body.ontitle #cv{animation:none!important;transform:none!important}
 #titleScreen #tRankBtn i{color:#ffd04a}#titleScreen #tShopBtn i{color:#ff8ad0}#titleScreen #tEquipIco i{color:#6fe3c8}#titleScreen #tTutIco i{color:#9fb4ff}
 #titleScreen .lri:active i{transform:translateY(2px);box-shadow:0 1px 0 #0a0d14}
 #titleScreen .lplay{position:absolute;right:max(18px,var(--sa-right,0px));bottom:16px;z-index:3;display:flex;flex-direction:column;align-items:stretch;gap:8px;width:280px}
-#titleScreen .tbgm{position:absolute;left:50%;top:17%;transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none}#titleScreen .tbgm>span{font-size:10px;font-weight:800;letter-spacing:.24em;color:#aeb8cc;text-shadow:0 1px 4px rgba(0,0,0,.8)}#titleScreen .tbgm>div{pointer-events:auto;display:flex;align-items:center;gap:2px}#titleScreen .tbgm .lmv{width:30px;height:30px;font-size:12px;background:none;text-shadow:0 1px 4px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.6)}#titleScreen .tbgm .lmv:active{transform:scale(.88)}#titleScreen .tbgm b{min-width:76px;text-align:center;font-family:var(--f-display);font-weight:400;font-size:15px;color:#fff;letter-spacing:.08em;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.7)}#titleScreen .lmode{position:relative;display:flex;align-items:center;gap:6px;padding:6px;border-radius:14px;background:rgba(12,15,24,.78);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#titleScreen .tbgm{position:absolute;top:max(10px,var(--sa-top));right:360px;z-index:4;height:42px;display:flex;align-items:center;gap:6px;padding:0 12px 0 10px;border-radius:21px;background:rgba(16,19,28,.78);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);color:#fff;cursor:pointer}#titleScreen .tbgm i{display:grid;color:#6fe3c8}#titleScreen .tbgm svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#titleScreen .tbgm b{font-weight:800;font-size:13px;white-space:nowrap}#titleScreen .tbgm small{font-size:10px;color:#aeb8cc}#titleScreen .tbgm:active{transform:scale(.96)}#titleScreen .tbgmlist{position:absolute;z-index:6;top:calc(max(10px,var(--sa-top)) + 48px);display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:14px;background:rgba(12,15,24,.94);border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 24px rgba(0,0,0,.5);min-width:120px}#titleScreen .tbgmlist[hidden]{display:none}#titleScreen .tbgmlist button{display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;border:0;border-radius:9px;background:none;color:#dfe6f3;font-weight:700;font-size:13px;text-align:left;cursor:pointer;white-space:nowrap}#titleScreen .tbgmlist button::before{content:'';width:12px;font-size:11px;color:#6fe3c8}#titleScreen .tbgmlist button.on{background:rgba(111,227,200,.14);color:#fff}#titleScreen .tbgmlist button.on::before{content:'♪'}#titleScreen .lmode{position:relative;display:flex;align-items:center;gap:6px;padding:6px;border-radius:14px;background:rgba(12,15,24,.78);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #titleScreen .lbub{position:absolute;right:10px;top:-13px;z-index:2;padding:2px 9px;border-radius:10px;background:#ffd36a;color:#3a2600;font-size:11px;font-weight:800;line-height:1.35;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.45);animation:lbubbob 1.6s ease-in-out infinite}
 #titleScreen .lbub::after{content:'';position:absolute;right:16px;bottom:-5px;border:5px solid transparent;border-bottom:0;border-top-color:#ffd36a}
 #titleScreen .lbub[hidden]{display:none}
@@ -2024,7 +2024,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <button class="lri" id="tEquipIco" type="button"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/></svg></i><span>装備</span></button>
       <button class="lri" id="tTutIco" type="button"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c2.5-1 5-1 8 1 3-2 5.5-2 8-1v13c-2.5-1-5-1-8 1-3-2-5.5-2-8-1z"/><path d="M12 6.5v13"/></svg></i><span>遊び方</span></button>
     </nav>
-    <div class="tbgm" id="tBgm"><span>BGM</span><div><button class="lmv" id="bgmPrev" type="button" aria-label="前の曲">◀</button><b id="bgmName">タイトル</b><button class="lmv" id="bgmNext" type="button" aria-label="次の曲">▶</button></div></div>
+    <button class="tbgm" id="tBgm" type="button" aria-label="BGMを選ぶ" aria-haspopup="true"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></i><b id="bgmName">タイトル</b><small>▾</small></button>
+    <div class="tbgmlist" id="tBgmList" hidden></div>
     <div class="lplay">
       <div class="lmode"><span class="lbub" id="lBub" hidden></span><button class="lmv" id="lPrev" type="button" aria-label="前のモード">◀</button><div class="lmtx"><b id="lModeName">レース</b><small id="lModeSub">全5層 ・ 制限10分</small></div><button class="lmv" id="lNext" type="button" aria-label="次のモード">▶</button></div>
       <button class="lgo" id="lGo" type="button">プレイ</button>
@@ -13957,10 +13958,20 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const TBGM = [['タイトル', () => SONGS.title], ['海底', () => SONGS2[3]], ['電脳', () => SONGS2.title], ['廃都', () => SONGS2[1]], ['火山', () => SONGS2[2]], ['宇宙', () => SONG_CLASH]];
   let tBgmI = (() => { try { const i = +localStorage.getItem('dl_tbgm'); return i >= 0 && i < TBGM.length ? i : 0; } catch (_) { return 0; } })();
   const tBgmSong = () => TBGM[tBgmI][1]();
-  function tBgmPaint() { const n = $('bgmName'); if (n) n.textContent = TBGM[tBgmI][0]; }
-  function tBgmStep(d) { tap(); tBgmI = (tBgmI + d + TBGM.length) % TBGM.length; try { localStorage.setItem('dl_tbgm', tBgmI); } catch (_) {} tBgmPaint();
+  function tBgmPaint() { const n = $('bgmName'); if (n) n.textContent = TBGM[tBgmI][0]; tBgmPlace(); }
+  // (the chip sits just left of the hearts, whose width changes with the refill timer)
+  function tBgmPlace() { const c = $('tBgm'), l = $('lifeBtn'), L = $('tBgmList'); if (!c || !l) return; const r = l.getBoundingClientRect(); if (!r.width) return;
+    const sr = $('titleScreen').getBoundingClientRect(); c.style.right = (sr.right - r.left + 8) + 'px';
+    const cr = c.getBoundingClientRect(); L.style.right = Math.max(8, sr.right - cr.right) + 'px'; }
+  function tBgmPick(i) { tBgmI = i; try { localStorage.setItem('dl_tbgm', tBgmI); } catch (_) {} tBgmPaint();
     if (state === 'title' && !bgmMuted) { try { initAudio(); bgmStart(tBgmSong()); } catch (_) {} } }
-  $('bgmPrev').addEventListener('click', () => tBgmStep(-1)); $('bgmNext').addEventListener('click', () => tBgmStep(1)); tBgmPaint();
+  function tBgmOpen(on) { const L = $('tBgmList'); if (on) { L.textContent = ''; TBGM.forEach(([nm], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = nm; b.classList.toggle('on', i === tBgmI);
+      b.addEventListener('click', e => { e.stopPropagation(); tap(); tBgmPick(i); tBgmOpen(false); }); L.append(b); }); tBgmPlace(); }
+    L.hidden = !on; $('tBgm').setAttribute('aria-expanded', on ? 'true' : 'false'); }
+  $('tBgm').addEventListener('click', e => { e.stopPropagation(); tap(); tBgmOpen($('tBgmList').hidden); });
+  document.addEventListener('click', e => { const L = $('tBgmList'); if (L && !L.hidden && !L.contains(e.target)) tBgmOpen(false); });
+  try { new ResizeObserver(tBgmPlace).observe($('lifeBtn')); } catch (_) {} addEventListener('resize', tBgmPlace);
+  tBgmPaint();
   const menuSong = () => !$('shopScreen').hidden ? SONGS.shop : !$('memoScreen').hidden ? SONGS.memory : !$('rankScreen').hidden ? SONGS.rank : !$('equipScreen').hidden ? SONGS.equip : tBgmSong();
   // opening or closing one of them switches the music (only while on the title)
   { const mo = new MutationObserver(() => { if (state === 'title' && ac && !bgmMuted) bgmStart(menuSong()); });
@@ -15340,7 +15351,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   addEventListener('touchcancel', e => { if (!e.touches || e.touches.length === 0) stickFree(); }, true);
   addEventListener('blur', stickFree); document.addEventListener('visibilitychange', () => { if (document.hidden) stickFree(); });
 
-  const toTitle = () => { prBubPaint(); try { tutNewPaint(); } catch (_) {} misEnd(); tutQuit(); tutFromList = false; $('spNextBtn').textContent = 'アイテム選択へ'; $('spListScreen').hidden = true; $('prScreen').hidden = true; practice = false; $('spBackBtn').textContent = 'タイトルへ'; rankRun = false; special = null; testLate = 0; testSkin = null; testN = null; swapFx = null; town = null; townBase = null; if (mapSkin !== 'd1') { mapSkin = 'd1'; if (grid) { genMap(); resize(); } } state = 'title'; ui.over.hidden = true; ui.clear.hidden = true; ui.pause.hidden = true; $('startPickScreen').hidden = true; $('briefScreen').hidden = true; ui.title.hidden = false; titleScene(); renderRecords(); bgmStart(tBgmSong()); guideShow(); };
+  const toTitle = () => { prBubPaint(); try { tutNewPaint(); } catch (_) {} misEnd(); tutQuit(); tutFromList = false; $('spNextBtn').textContent = 'アイテム選択へ'; $('spListScreen').hidden = true; $('prScreen').hidden = true; practice = false; $('spBackBtn').textContent = 'タイトルへ'; rankRun = false; special = null; testLate = 0; testSkin = null; testN = null; swapFx = null; town = null; townBase = null; if (mapSkin !== 'd1') { mapSkin = 'd1'; if (grid) { genMap(); resize(); } } state = 'title'; ui.over.hidden = true; ui.clear.hidden = true; ui.pause.hidden = true; $('startPickScreen').hidden = true; $('briefScreen').hidden = true; ui.title.hidden = false; titleScene(); renderRecords(); bgmStart(tBgmSong()); tBgmOpen(false); requestAnimationFrame(tBgmPlace); guideShow(); };
   // stage 2 and 3 start with an item pick, like arriving from the previous stage
   // stage 1 from the title: a short how-to first, then the start button
   // how-to rows: when only a few characters spill onto a row of their own, shrink that row's type a touch
