@@ -2172,10 +2172,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // which of two records ranks higher: an escape above any run that was caught; between escapes the quicker one (out
   // sooner once the exit opened); between caught runs, as ever, the longer one
   const better = (x, y) => x.score != null && y.score != null ? y.score - x.score || x.time - y.time : (y.escaped ? 1 : 0) - (x.escaped ? 1 : 0) || (x.escaped ? x.time - y.time : y.time - x.time);   // (the race's: the higher score)
-  // レース's score: the time (10 a second under 10:00), 撃破 100 each, 阻止 50 each (at most 86400, the board's top)
-  const SC_TIME = 600, SC_SEC = 10, SC_KILL = 100, SC_STOMP = 50;
-  const scoreParts = (time, kills, stomps) => [Math.max(0, Math.round((SC_TIME - time) * SC_SEC)), kills * SC_KILL, stomps * SC_STOMP];
-  const scoreOf = (time, kills, stomps) => Math.min(86400, scoreParts(time, kills, stomps).reduce((a, b) => a + b, 0));
+  // レース's score: each oni by its kind (the key's carrier the same), times the chain (oni killed one after another, each
+  // within SC_CHAIN s of the last: the 2nd ×2, the 3rd ×3 …), times the layer (第1層 ×1 … 宇宙 ×5); 阻止 SC_STOMP a time, times
+  // the layer; a clear adds the time bonus by its bracket. Sent to the board as the score / SC_DIV (the board holds up to 86400)
+  const SC_STOMP = 500, SC_CHAIN = 2.5, SC_DIV = 10000;
+  const SC_TIME_BONUS = [[180, 20000000], [240, 10000000], [300, 5000000], [360, 2000000], [420, 1000000]];   // (3:00 以内 +2000万, 4:00 +1000万, 5:00 +500万, 6:00 +200万, 7:00 +100万)
+  const oniPts = e => e.black ? 5000 : e.armored ? 3000 : e.search || e.blink || e.bomber || e.shAcc ? 2000 : e.amb ? 1500 : 1000;
+  const timeBonus = time => (SC_TIME_BONUS.find(([s]) => time <= s) || [0, 0])[1];
+  const scoreBoard = sc => Math.min(86400, Math.round(sc) / SC_DIV), scoreShow = b => Math.round(b * SC_DIV);
   const fmtTime = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
   const mergeTop = (a, b) => {
     const seen = new Set(), out = [];
@@ -2224,7 +2228,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let lastTutPit = false, repTutPit = null;
   // レース as a time attack: its weekly boards new ones (the week's number plus TA_OFF), kept as TA_BASE less the
   // time, so the faster stands higher just as the longer escape did
-  const TA_OFF = 500000, TA_BASE = 86400, RKW = () => 999998,   // (one board for good: no weeks; 999998: the score's board (999999 was the clear time's))
+  const TA_OFF = 500000, TA_BASE = 86400, RKW = () => 999997,   // (one board for good: no weeks; 999997: the score's board (999999 the clear time's, 999998 the first score's))
     isTA = k => /^wk\d+$/.test(k) && +k.slice(2) >= TA_OFF;
   const WEEK = () => Math.floor((Math.floor((Date.now() + 9 * 3600e3) / 86400e3) + 3) / 7);
   const weekSkin = (w = WEEK()) => MAP_CHOICE ? (w >= RK_ONE_WEEK ? 'd2' : ['d1', 'd2', 'd3', 'd4'][w % 4]) : 'd1';
@@ -2400,7 +2404,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
     // the daily nights: one ranking each, the same record shape as stage 3's
     const boardDocs = {};
-    const bestOf = key => { if (key === RK_ALL) return Math.max(0, ...Object.keys(records.stages || {}).filter(k => /^wk\d+$/.test(k) && !isTA(k)).map(bestOf)); const r = stageBest(key); if (isTA(key)) return r && r.escaped && r.score != null ? r.score : 0; return r ? +(+r.time).toFixed(1) : 0; };   // (a time attack's: only a clear, as TA_BASE less its time)   // (歴代: the best of all the weeks)
+    const bestOf = key => { if (key === RK_ALL) return Math.max(0, ...Object.keys(records.stages || {}).filter(k => /^wk\d+$/.test(k) && !isTA(k)).map(bestOf)); const r = stageBest(key); if (isTA(key)) return r && r.escaped && r.score != null ? scoreBoard(r.score) : 0; return r ? +(+r.time).toFixed(1) : 0; };   // (a time attack's: only a clear, as TA_BASE less its time)   // (歴代: the best of all the weeks)
     async function syncDaily() {
       if (!db || !me || !me.name || !canWrite) return;
       for (const d of [...DAILY, ...(MAP_CHOICE ? [{ key: 'n3', board: 'loop' }] : []), { key: 'wk' + RKW(), board: 'wk' + RKW() }, { key: RK_ALL, board: RK_ALL }, ...SPECIALS.filter(S => S.ranked)]) {
@@ -2565,7 +2569,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
     function row(no, p, mine, rp) {
       const li = document.createElement('li'); li.className = [mine ? 'me' : '', no >= 1 && no <= 3 ? 'r' + no : ''].join(' ').trim();
-      for (const [c, v] of [['no', no + '位'], ['nm', p.name || '???'], ['tt', TITLES_ON ? p.title || '' : ''], ['tm', rowTA ? (+p.best).toLocaleString() + '点' : fmt(p.best)]]) { const s = document.createElement('span'); s.className = c; s.textContent = v; li.appendChild(s); }
+      for (const [c, v] of [['no', no + '位'], ['nm', p.name || '???'], ['tt', TITLES_ON ? p.title || '' : ''], ['tm', rowTA ? scoreShow(+p.best).toLocaleString() + '点' : fmt(p.best)]]) { const s = document.createElement('span'); s.className = c; s.textContent = v; li.appendChild(s); }
       // the weekly ranking's top 3: their run can be watched
       if (rp && !rowTA) { const lb = document.createElement('button'); lb.type = 'button'; lb.className = 'likebtn'; lb.textContent = '♡'; lb.setAttribute('aria-label', 'いいね'); li.appendChild(lb); likeWire(lb, rp.w, rp.id); }
       if (rp) { const b = document.createElement('button'); b.type = 'button'; b.className = 'rpbtn'; b.textContent = '▶ リプレイ'; b.addEventListener('click', () => { tap(); playReplay(rp.w, rp.id, p.best, p.name || '???', rp.board); }); li.appendChild(b); }
@@ -2824,6 +2828,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const newRun = () => ({ pads: 0, warps: 0, bombs: 0, dashes: 0, items: 0, stomps: 0, pit: 0, black: 0, amb: 0, tough: 0, saves: 0, maxBlast: 0, maxRocket: 0, maxOni: 0, search: 0, blink: 0, bomber: 0, kage: 0, black5: 0, box1: 0, bombHeld: 0, barHeld: 0, layer: 0, shoot: 0 });
   // an oni went down: how (pit, …) and what kind it was
   function tally(e, how) {
+    if (rkKeyRun() && P && !tut) {   // (レース: the points, the chain and the layer on them; a little sign where it fell)
+      P.chainN = t - (P.chainT ?? -99) <= SC_CHAIN ? (P.chainN || 0) + 1 : 1; P.chainT = t;
+      const pts = oniPts(e) * P.chainN * (hopN + 1); P.score = (P.score || 0) + pts;
+      scorePops.push({ x: e.x, y: e.y, txt: '+' + pts.toLocaleString(), ch: P.chainN, at: performance.now() / 1000 });
+    }
     if (!S3) return;
     if (how) S3[how]++;
     if (e.black) S3.black++;
@@ -7567,6 +7576,19 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     pending.push(Object.assign({ x: q.x, y: q.y, t: SPAWN_WARN, keyC: true, tough: false }, rkKeyOni()));
   }
   let keyLostFx = null;
+  // the points' little signs: rising and fading where they were won (the chain's count beside them from the 2nd on)
+  let scorePops = [];
+  const stompPts = q => { if (!rkKeyRun() || !P) return; const pts = SC_STOMP * (hopN + 1); P.score = (P.score || 0) + pts; scorePops.push({ x: q.x, y: q.y, txt: '+' + pts.toLocaleString(), ch: 0, at: performance.now() / 1000 }); };
+  function drawScorePops(now) {
+    scorePops = scorePops.filter(q => now - q.at < 1.1); if (!scorePops.length) return;
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    for (const q of scorePops) { const u = (now - q.at) / 1.1; ctx.globalAlpha = u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3;
+      const y = q.y - 0.5 - u * 0.8 - ((Math.max(1, q.ch) - 1) % 3) * 0.42, big = q.ch >= 2;   // (a chain's signs stepped up, so close ones don't pile on each other)
+      ctx.font = `900 ${big ? 0.4 : 0.32}px system-ui, sans-serif`; ctx.lineWidth = 0.12; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(q.txt, q.x, y);
+      ctx.fillStyle = big ? '#ffd740' : '#ffffff'; ctx.fillText(q.txt, q.x, y);
+      if (big) { const c = '×' + q.ch, w = ctx.measureText(q.txt).width; ctx.font = '900 0.28px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.strokeText(c, q.x + w / 2 + 0.05, y); ctx.fillStyle = '#ff7a3a'; ctx.fillText(c, q.x + w / 2 + 0.05, y); ctx.textAlign = 'center'; } }
+    ctx.restore();
+  }
   // the key falling to the road: a bright metal clink, twice as it bounces, a shimmer after
   function keyDropSfx() { tone(2093, 0.12, 'triangle', 0.12, 1760); tone(1319, 0.2, 'square', 0.05);
     setTimeout(() => tone(2637, 0.1, 'triangle', 0.1, 2349), 130); setTimeout(() => tone(1760, 0.3, 'sine', 0.08, 2093), 230); }
@@ -8757,7 +8779,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       flash = Math.max(flash, 0.12); tone(1568, 0.09, 'triangle', 0.05, 784);
       if (S3) S3.stomps++;
       // every 10th ! stamped out in a run brings a barrier (not in a practice)
-      if (!tut && !s.tut) { P.stompN = (P.stompN || 0) + 1; if (P.stompN % STOMP_PRIZE === 0 && !stLite()) stompPrize(); }   // (no barrier for stomps on stages 1 and 2)
+      if (!tut && !s.tut) { P.stompN = (P.stompN || 0) + 1; stompPts(s); if (P.stompN % STOMP_PRIZE === 0 && !stLite()) stompPrize(); }   // (no barrier for stomps on stages 1 and 2)
       return false;
     });
     if (rkKeyRun()) { let bl = enemies.filter(e => e.black && !e.keyC && !e.dead).length;   // (and no more black oni than the map's one)
@@ -9088,12 +9110,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('cKills').textContent = kills + '体'; $('cTotal').textContent = (P && P.stompN || 0) + '回';
     records.plays++;
     const key = recKey(3), time = +t.toFixed(1);
-    const kN = kills - stageKillStart, sN = P && P.stompN || 0, sp = scoreParts(time, kN, sN), score = scoreOf(time, kN, sN);
+    const kN = kills - stageKillStart, sN = P && P.stompN || 0, play = Math.round(P && P.score || 0), tb = timeBonus(time), score = Math.min(86400 * SC_DIV, play + tb);
     const crank = addRecord(key, { time, kills: kN, stomps: sN, score, escaped: true, at: new Date().toISOString() });
     $('cMono').hidden = true;
     showTitles('cTitles', awardTitles(time, kills - stageKillStart, false, false, true));
     $('cScoreLabel').textContent = 'スコア'; $('cScore').textContent = score.toLocaleString() + '点';
-    $('clearPicks').hidden = true; $('cMsg').classList.remove('story'); $('cMsg').classList.add('score'); $('cMsg').textContent = `タイム ${fmtTime(time)} … ${sp[0]}点\n撃破 ${kN}体 × ${SC_KILL} … ${sp[1]}点\n阻止 ${sN}回 × ${SC_STOMP} … ${sp[2]}点`;
+    $('clearPicks').hidden = true; $('cMsg').classList.remove('story'); $('cMsg').classList.add('score'); $('cMsg').textContent = `撃破・阻止 … ${play.toLocaleString()}点\nタイムボーナス(${fmtTime(time)}) … ${tb ? '+' + tb.toLocaleString() + '点' : 'なし(7分以内で獲得)'}`;
     $('againBtn').textContent = `もう一度${MODE_NAME}`;
     $('cRank').textContent = crank === 1 ? `${MODE_NAME} ベスト更新!` : crank ? `${MODE_NAME} ${crank}位` : '';
     { const top = stageBest(key); $('cNext').textContent = top ? top.score.toLocaleString() + '点' : '--'; $('cNext').className = crank === 1 ? 'new' : ''; }
@@ -9360,7 +9382,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 3; sparks.push({ x: q.x, y: q.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 0.9, c: Math.random() < 0.5 ? '#ffffff' : '#ff6ad5' }); }
       flash = Math.max(flash, 0.12); tone(1568, 0.09, 'triangle', 0.05, 784);
       if (S3) S3.stomps++;
-      if (!tut && !e.tut) { P.stompN = (P.stompN || 0) + 1; if (P.stompN % STOMP_PRIZE === 0 && !stLite()) stompPrize(); }
+      if (!tut && !e.tut) { P.stompN = (P.stompN || 0) + 1; stompPts(e); if (P.stompN % STOMP_PRIZE === 0 && !stLite()) stompPrize(); }
       if (e.hp > 1) { e.stun = Math.max(e.stun || 0, 1.2); e.bk = t + BLINK_EVERY - BLINK_WARN; return false; }   // (a barrier on it: dazed where it stands, not done for)
       popAt(e.x, e.y, ['#ff6ad5', '#ffffff', '#ff6ad5'], 18, 1.5, 4.5); e.dead = true; kills++; tally(e); enemies = enemies.filter(o => !o.dead);
       return true;
@@ -11977,6 +11999,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // the key (and the keyholes)
     drawLocks(now);
     if (keyPos) keyIcon(keyPos.x, keyPos.y + Math.sin(now * 4) * 0.05, 1, 0.55);
+    drawScorePops(now);
 
     // exit gate on the right edge (locked until the key is picked up)
     if (exitOpen && !exitFree() && hopRun()) {   // (レース, no key yet: the exit shut by bars, a padlock on it)
@@ -12352,7 +12375,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (playing && P) {
       const toB = BARRIER_AT - t, toE = exitAt() - t;
       const soon = hopRun() && !exitOpen && !(prOn() && !prExit) && t >= HOP_EVERY - HOP_SOON && HOP_EVERY - (t % HOP_EVERY) <= HOP_SOON ? Math.ceil(HOP_EVERY - (t % HOP_EVERY)) : 0;
-      if (rkKeyRun()) { ui.goal.textContent = `第${hopN + 1}層 ${RK_NAME[rkLook()] || ''}`; ui.goal.className = 'label goal'; }
+      if (rkKeyRun()) { ui.goal.textContent = `第${hopN + 1}層 ${RK_NAME[rkLook()] || ''} ・ ${(P.score || 0).toLocaleString()}点`; ui.goal.className = 'label goal'; }
       else if (hopRun() && exitOpen) { const n = Math.max(0, Math.ceil(hopAt + HOP_OPEN - t)); ui.goal.textContent = hasKey ? `${SN} ・ 出口へ あと${n}秒` : `${SN} ・ 鍵を拾って出口へ あと${n}秒`; ui.goal.className = 'label goal exit'; }
       else if (soon) { ui.goal.textContent = `${SN} ・ まもなく出口 ${soon}`; ui.goal.className = 'label goal exit'; }
       else if (stageN >= 3 && !storyExit()) { ui.goal.textContent = `${SN} ・ 次の補給まで ${fmt(Math.max(0, (P.nextR ?? BARRIER_AT) - t)).slice(0, 5)}`; ui.goal.className = 'label goal'; }
@@ -15364,7 +15387,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     rec = r; recFrame(true); rec = null;
     const time = +t.toFixed(1), b = stageBest('wk' + RKW());
     if (!b || !b.escaped || +(+b.time).toFixed(1) !== time || state !== 'clear') return;   // (the race: only a clear, its best)
-    Rank.saveReplay(RKW(), b.score, () => repPack(r, time));
+    Rank.saveReplay(RKW(), scoreBoard(b.score), () => repPack(r, time));
   }
   // the notes as one string: gzip and base64 where the browser has them; too long, every other note is dropped
   async function repPack(r, len) {
@@ -15822,7 +15845,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (!(S ? special === S : rankRun) || state !== 'startpick') return;
     pl.textContent = g ? g.rank + '位' : 'まだ載っていない'; pl.classList.toggle('dim', !g);
     // how far to the next place up (the one just above, plus a tenth to pass it)
-    if (g) { gp.hidden = false; gp.textContent = g.rank === 1 ? '1位をキープ中' : (S ? `${g.rank - 1}位まであと${(Math.floor(g.gap * 10) / 10 + 0.1).toFixed(1)}秒` : `${g.rank - 1}位まであと${Math.floor(g.gap) + 1}点`); }
+    if (g) { gp.hidden = false; gp.textContent = g.rank === 1 ? '1位をキープ中' : (S ? `${g.rank - 1}位まであと${(Math.floor(g.gap * 10) / 10 + 0.1).toFixed(1)}秒` : `${g.rank - 1}位まであと${(scoreShow(g.gap) + 1).toLocaleString()}点`); }
   }
   const rankFrom = (from, board) => { tap(); $(from).hidden = true; $('rankScreen').dataset.back = from; Rank.open(board); };
   $('spRankBtn').addEventListener('click', () => { if (state === 'startpick' && (rankRun || special)) rankFrom('startPickScreen', special ? special.board : undefined); });
