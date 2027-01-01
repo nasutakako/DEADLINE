@@ -8377,7 +8377,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   const exitAt = () => stageN === 3 ? STORY_EXIT : stageN === 2 ? EXIT_AT2 : EXIT_AT;
   // stage 3's waves by the clock (stage 2 goes by them too from 4:00: four at once, five at 5:00, ...)
-  const RK_WAVE = 5;   // (the race: always 5 oni a wave, the waves by the clock as ever; the ones not killed pile up)
+  const RK_WAVE = 5, RK_LIMIT = 600;   // (the race: always 5 oni a wave, the waves by the clock as ever; the ones not killed pile up)
   const rankBatch = () => rkLook() ? rkKeyRun() ? RK_WAVE : (practice ? Math.min(10, 3 + prWaves) : Math.min(10, 3 + Math.floor(t / 60)))   // (レース: 3, then one more every minute, the exits or not: 10 (the most) from 7:00)
     : t < 60 ? 3 : t < 120 ? 4 : (lateWave() || Math.min(wave3(), ONI_WAVE_MAX)) + 2;   // (the rank race: 3 a wave, 4 from 1:00, 5 from 2:00, then two more than wave3)
   const wave3 = () => t >= 720 ? 10 : t >= 660 ? 9 : t >= 600 ? 8 : t >= 420 ? 7 : t >= 360 ? 6 : t >= 300 ? 5 : t >= 240 ? 4 : 3;
@@ -8562,6 +8562,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (hopRun() && (rkLook() ? hopN >= RK_LAYERS : t >= 480) && !overSwaps) {   // (レース: once round all five, out of black)
       overSwaps = 1; overBase = waveLvN; swapClimb = climbFrom(); }   // (8:00: the top Lv30, climbed over CLIMB_T s)
     // (the time attack: the locked exit there from the start, on an edge well away from the runner; through it with the key)
+    if (rkKeyRun() && state === 'play' && !prOn() && t >= RK_LIMIT) { caught(); document.querySelector('#overScreen h2').textContent = '時間切れ'; return; }   // (レース: 10:00 and out, no record — no staying on to farm points)
     if (rkKeyRun() && !exitOpen && !hopShow) { const c = exitSpot(); if (c) { exitX = c[0]; exitY = c[1]; exitSide = c[2]; exitOpen = true; hopAt = 1e9; placeLocks(); } }
     if (hopRun() && !rkKeyRun()) {
       const k = Math.floor(t / HOP_EVERY);
@@ -9570,7 +9571,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const top = stageBest(ownKey), isNew = rank === 1;
     bestCell($('rBest'), top);
     $('rBest').className = isNew ? 'new' : '';
-    $('rMsg').textContent = rkLook() ? `${MODE_NAME} ${rkKeyRun() ? `第${rkLayer() + 1}層` : `${rkLayer() + 1}マップ目`}で確保された。最後は鬼の速さ ${lvTxt(oniLvNow(), lvCap())} だった。`
+    $('rMsg').textContent = rkLook() ? `${MODE_NAME} ${rkKeyRun() ? `第${rkLayer() + 1}層` : `${rkLayer() + 1}マップ目`}で${rkKeyRun() && t >= RK_LIMIT ? '時間切れになった' : '確保された'}。最後は鬼の速さ ${lvTxt(oniLvNow(), lvCap())} だった。`
       : isNew
       ? `自己ベスト更新。最後は鬼の速さ ${lvTxt(oniLvNow(), lvCap())} だった。`
       : top && top.escaped ? `${stageLabel(stageN)}で確保された。このステージは ${fmtTime(top.time)} で脱出済み。`
@@ -14008,7 +14009,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (!own0) own.length = 0;
     if (!own.length && !rk.length) return [];
     return [...rk, ...(own.length ? [{ say: `このマップ(${MAP_NAMES[sk][2]})の仕掛けを練習しよう`, info: true }, ...own] : []),
-      { say: (sk === 'd2' || !sk) && basics ? '[宇宙の出口]を出るとクリア。タイム・撃破・阻止で|スコアを競う。捕まったら記録なし' : '[鍵]を拾って[出口]をくぐると次のマップへ。|前のマップの鬼は消える', end: true }];
+      { say: (sk === 'd2' || !sk) && basics ? '[宇宙の出口]を出るとクリア。撃破と|タイムボーナスでスコアを競う。捕まったら記録なし' : '[鍵]を拾って[出口]をくぐると次のマップへ。|前のマップの鬼は消える', end: true }];
   }
   // after the opening: no practice straight away any more, the title with the way to the basics pointed at
   const FIRST_KEY = 'dl_first_v1';
@@ -15771,7 +15772,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const RK_ONI_TXT = { home: '警備鬼', cyber: '瞬間移動鬼', shacc: '影分身鬼', fuse: '自爆鬼', '': '黒い鬼(マップに必ず3体)' };   // (just the oni each map brings: their ways are taught in the tutorial)
     const cols = one ? ['マップの順番は毎回ランダム(宇宙は必ず5マップ目)。5マップ目の次は1マップ目に戻り、同じ順番で回る', ...RK_ORDER.map(c => `<b>${RK_NAME[c]}</b>: ` + RK_ONI_TXT[RK_ROUTE[c]])] : [];
     $('rankInfoBody').innerHTML = `
-      <section><h3>${one ? MODE_NAME : 'レース'}</h3>${li([one ? `${RK_LAYERS}つのマップを順に進み、最後の宇宙の出口を出るとクリア。タイム(10分から速いほど1秒10点)・撃破(1体100点)・阻止(1回50点)のスコアで競う(捕まったら記録なし)` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '出口は最初から見えているが、マップの鍵穴(1マップ目は1個、2〜4マップ目は2個、宇宙は3個)を全部開けるまで通れない。鍵穴は鍵を運ぶと開く。鍵はマップごとの鬼(海底は警備鬼、電脳は瞬間移動鬼、廃都は影分身鬼、火山は自爆鬼、宇宙は黒い鬼)がバリア付きで持っている。倒すと鍵を落とす。マップに入って5秒後に出てくる。鍵穴をひとつ開けると、すぐ次の鍵を持った鬼が出てくる。落とし穴に落ちたり自爆したりすると鍵もなくなり、15秒後に次の鍵を持った鬼が出てくる。その鬼の種類は鍵を持った1体だけで、ほかには出ない' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
+      <section><h3>${one ? MODE_NAME : 'レース'}</h3>${li([one ? `${RK_LAYERS}つのマップを順に進み、最後の宇宙の出口を出るとクリア。撃破・阻止・加速装置・ワープの点(奥の層ほど倍、層ごとに×1・×2・×4・×8・×16)と、速くクリアするほど大きいタイムボーナス(3分以内で+1億〜7分以内で+500万)のスコアで競う。鍵を持った鬼を落とし穴に落としたり自爆させたりすると減点。${RK_LIMIT / 60}分で時間切れ(捕まったり時間切れになったりしたら記録なし)` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '出口は最初から見えているが、マップの壁にある鍵穴2個を全部開けるまで通れない。鍵穴は鍵を運ぶと開く。鍵はマップごとの鬼(電脳は瞬間移動鬼、廃都は影分身鬼、海底は警備鬼、火山は自爆鬼、宇宙はバリア鬼)が持っている。倒すと鍵を落とす。マップに入って5秒後に出てくる。鍵穴をひとつ開けると、すぐ次の鍵を持った鬼が出てくる。落とし穴に落ちたり自爆したりすると鍵もなくなり、15秒後に次の鍵を持った鬼が出てくる。その鬼の種類は鍵を持った1体だけで、ほかには出ない' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
       ${one ? `<section><h3>マップごとの名前と出てくる鬼</h3>${li(cols)}</section>` : ''}
       <section><h3>補給</h3>${li([one ? '' : '2分から毎分届く: 爆弾2個', one ? '爆弾2個を持って始まり、始まってすぐ道にも1個落ちる。そのあと道に18秒ごとに落ちる(時間で届く補給はない)。爆弾はいくつでも持てる' : `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
       <section><h3>拾えるもの</h3>${li([one ? `爆弾: 始まってすぐと、そのあと18秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)` : `爆弾: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
