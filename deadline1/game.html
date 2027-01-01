@@ -7758,6 +7758,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // (the key's carrier: the map's own oni; the barrier on 宇宙's only)
   const RK_OWN_ONI = { blue: { search: true }, mag: { blink: true }, red: { bomber: true }, black: { amb: true, shAcc: true }, mag0: { tough: true } };
   const rkKeyOni = () => RK_OWN_ONI[rkLook()] || {};   // (every map's key with its own oni: 電脳 瞬間移動, 廃都 影分身, 海底 警備, 火山 自爆, 宇宙 バリア)
+  // (レース: a carrier is to come with the wave being sent now — no key in hand, on the road or carried, none on its way: the wave one smaller, so it is RK_WAVE with the carrier in it)
+  const keyDue = () => rkKeyRun() && !tut && P && !hasKey && !keyPos && !(locks.length && exitFree()) && !P.keyOni && !pending.some(w => w.keyC);
   function rkKeyStep() {
     if (state !== 'play' || hasKey || keyPos || (locks.length && exitFree())) return;
     const c = P.keyOni;
@@ -8400,7 +8402,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (rankRun && stageN === 3) { hasKey = false; P.keyOni = null; }   // (レース: no key in hand at the start)
     shift = null; seals = []; carves = []; orbs = []; swaps = []; shadeLen = SHADE_SHORT; hopN = 0; hopAt = -1; hopFx = null; hopT = -1; lvFx = []; hopShow = null; hopWhite = 0; swapFx = null; glassFly = null; overBase = null; overSwaps = 0; bomberWave = false; swapClimb = null; exitOpen = false; exitY = -1; keyPos = null; hasKey = false; beams = []; rockets = []; P.boostT = 0; P.jumpT = 0; P.saveT = 0; zaps = []; perim = null; decoys = []; elems = []; P.flT = 0; P.iceAt = null;
     flow(Math.floor(P.x), Math.floor(P.y));
-    for (let i = 0; i < (rankRun && stageN === 3 && !practice && !special ? RK_WAVE : Math.min(3, stageN)); i++) queueSpawn();  // stage 3 opens with 3 oni (the race: 5, as every wave)
+    for (let i = 0; i < (rankRun && stageN === 3 && !practice && !special ? RK_WAVE - 1 : Math.min(3, stageN)); i++) queueSpawn();   // (the race: 4 and the carrier, who steps out with them — 5 in all)  // stage 3 opens with 3 oni (the race: 5, as every wave)
     if (rankPace()) waveLvN++;   // (the rank race: those three are Lv1, so the first wave after them is already Lv2)
     recStart(); preShape();
     if (testLate) rec = null;   // (a try-out: nothing recorded; one from 0:00 (testLate under 1) starts as a run does)
@@ -8854,6 +8856,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       else if (stageN <= 3 && exitOpen && !rankRun && !special && !tut) { P.exitWaves = (P.exitWaves || 0) + 1; batch = (stLite() && stageN === 2 ? 3 : [0, 3, 4, 6][stageN]) + P.exitWaves; }   // (ステージ2: 4 at 2:00, then one more a wave)
       else if (stageN === 3 && rankRun) { batch = rankBatch(); if (practice) prWaves++; }   // (the rank race: 3 a wave, 4 from 1:00, 5 from 2:00)   // (the rank race opens with 5, not 3: every wave after two more as well — 6 at 4:00 … 10 at 8:00, 11 at 9:00, one more each minute)
       else batch = lateWave() || Math.min(batch, ONI_WAVE_MAX);   // (every stage: at most 6 a wave; stage 3 more from 7:00, one more each minute from 9:00)
+      if (batch > 0 && keyDue()) batch--;   // (the carrier counts as one of the wave's)
       waveSeq++;
       if (bomberWave) { bomberWave = false; bomberPack(batch); } else for (let i = 0; i < batch; i++) queueSpawn();
       if (rkKeyRun() && P) P.keyGo = true;
