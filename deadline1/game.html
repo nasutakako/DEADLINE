@@ -346,9 +346,10 @@ body.rkhud .pi.kill, body.rkhud .pi.oni { display: none !important; }
 .rksc .scPlus.neg { color: #ff5a5a; text-shadow: 0 0 10px rgba(255,60,60,.8), 0 2px 0 #000; }
 .rksc .scPlus.go { opacity: 0; transform: translateY(var(--dy, 16px)) scale(.6); transition: opacity .35s ease-in, transform .35s ease-in; }
 .rksc .scFly, .rksc .scMul { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; white-space: nowrap; font-family: "Share Tech Mono", var(--f-num); font-weight: 700; line-height: 1; z-index: 2; transform-origin: right center; }
+.rksc .scFly { padding: 2px 6px; border-radius: 6px; background: rgba(8,10,18,.75); }
 .rksc .scFly { color: #ffd36a; text-shadow: 0 0 10px rgba(255,190,60,.8), 0 2px 0 #000; }
 .rksc .scFly.neg { color: #ff6a6a; text-shadow: 0 0 12px rgba(255,60,60,.9), 0 2px 0 #000; }
-.rksc .scFly.hot { color: #fff3c0; text-shadow: 0 0 14px rgba(255,200,80,1), 0 2px 0 #000; }
+.rksc .scFly.scHot { color: #fff3c0; text-shadow: 0 0 14px rgba(255,200,80,1), 0 2px 0 #000; }
 .rksc { transition: box-shadow .3s, border-color .3s; }
 .rksc.ceOn { border-color: rgba(255,211,106,.8) !important; box-shadow: 0 0 18px rgba(255,190,60,.45), inset 0 0 14px rgba(255,190,60,.15); }
 .rksc.ceHit { box-shadow: 0 0 30px rgba(93,255,158,.8), inset 0 0 20px rgba(93,255,158,.35); border-color: #5dff9e !important; }
@@ -7880,7 +7881,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the score panel: a gain shows as +N over the total and, a moment after the last one, drops into it, which counts up.
   // A map left: its points pop up over the total, the speed's × flies in beside them and strikes, they count up to the
   // product, which turns into what the speed adds (the map's points are in the total already), and that drops in.
-  const CE_POP = 350, CE_FLY = 1100, CE_MUL = 1800, CE_CALC = 3000, CE_SWAP = 3400, CE_DROP = 4200, CE_END = 4800;
+  const CE_POP = 350, CE_RISE = 1900, CE_DROP = 2150, CE_END = 2700;   // (the bonus pops up at 脱出ボーナス, floats up to the score, sinks into it)
   function layCele(n, got, mul, total) { hud.cele = { t0: performance.now(), got: Math.round(got), mul, total: Math.round(total), pts: Math.round(total) - Math.round(got), ding: 0 }; }
   function scHud() {
     const on = !!P && rkKeyRun() && !tut && state !== 'title';
@@ -7925,34 +7926,22 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     H.plusPop = false;
     let fy = el.querySelector('.scFly'), fm = el.querySelector('.scMul');
     if (!fy) { fy = document.createElement('span'); fy.className = 'scFly'; fm = document.createElement('span'); fm.className = 'scMul'; el.append(fy, fm); }
-    if (!C) { fy.style.opacity = fm.style.opacity = 0; el.classList.remove('ceOn', 'ceHit', 'ceDrop'); sp.parentNode.classList.remove('ceSrc'); return; }
-    const ease = k => 1 - (1 - clamp(k, 0, 1)) ** 3, er = el.getBoundingClientRect(), sr = sp.getBoundingClientRect(), bigY = big.offsetTop;
-    el.classList.add('ceOn'); sp.parentNode.classList.toggle('ceSrc', ce >= CE_FLY - 300 && ce < CE_MUL);
-    const kc = (k => 1 - (1 - k) ** 2)(clamp((ce - CE_MUL - 150) / (CE_CALC - CE_MUL - 150), 0, 1)), kd = ease((ce - CE_DROP) / (CE_END - CE_DROP));
-    const swapped = ce >= CE_SWAP, neg = C.pts < 0;
-    const val = ce < CE_MUL ? C.got : Math.round(C.got + (C.total - C.got) * kc);
-    fm.textContent = '×' + C.mul.toFixed(2);
-    const withMul = ce >= CE_FLY && ce < CE_CALC + 150, mw = withMul ? fm.offsetWidth + 5 : 0;   // (room kept for the × beside it till the product is made)
-    fy.textContent = swapped ? (neg ? '-' : '+') + Math.abs(C.pts).toLocaleString() : val.toLocaleString();
-    fitFont(fy, swapped ? 21 : ce >= CE_CALC ? 20 : 18, mw);
-    const fw = fy.offsetWidth, x1 = el.clientWidth - 6 - fw - mw;
-    fy.style.left = x1 + 'px'; fy.style.top = (bigY * kd) + 'px';
-    const popIn = ce < CE_POP ? 1.8 - 0.8 * ease(ce / CE_POP) : 1, pulse = ce >= CE_SWAP && ce < CE_DROP ? 1 + 0.08 * Math.sin((ce - CE_SWAP) / 90) : 1,
-      hit = (T) => ce >= T && ce < T + 250 ? 1 + 0.35 * (1 - (ce - T) / 250) : 1;
-    fy.style.opacity = ce < CE_DROP ? Math.min(1, ce / 150) : 1 - kd; fy.style.transform = `scale(${(ce < CE_DROP ? 1 : 1 - 0.4 * kd) * popIn * pulse * hit(CE_CALC) * hit(CE_SWAP)})`;
-    fy.classList.toggle('hot', ce >= CE_MUL && ce < CE_DROP); fy.classList.toggle('neg', swapped && neg);
-    // the ×, from 速さ
-    const mx0 = sr.left - er.left, my0 = sr.top - er.top, mx1 = el.clientWidth - 6 - fm.offsetWidth, k2 = ease((ce - CE_FLY) / (CE_MUL - CE_FLY));
-    fm.style.left = (mx0 + (mx1 - mx0) * k2) + 'px'; fm.style.top = (my0 + (2 - my0) * k2) + 'px';
-    fm.style.opacity = ce < CE_FLY ? 0 : ce < CE_CALC ? 1 : Math.max(0, 1 - (ce - CE_CALC) / 250);
-    fm.style.transform = `scale(${ce >= CE_MUL && ce < CE_MUL + 300 ? 1 + 0.6 * (1 - (ce - CE_MUL) / 300) : 1})`;
-    el.classList.toggle('ceHit', ce >= CE_MUL && ce < CE_MUL + 350); el.classList.toggle('ceDrop', ce >= CE_DROP && ce < CE_DROP + 600);
-    if (ce >= CE_MUL + 150 && ce < CE_CALC && ce - (C.lastTick || 0) > 70) { C.lastTick = ce; tone(700 + 700 * kc, 0.03, 'square', 0.03); }
-    if (C.ding < 1) { C.ding = 1; tone(523, 0.12, 'square', 0.05); setTimeout(() => tone(784, 0.14, 'square', 0.05), 110); }
-    if (ce >= CE_MUL && C.ding < 2) { C.ding = 2; tone(196, 0.18, 'sawtooth', 0.06); tone(988, 0.12, 'square', 0.05); }
-    if (ce >= CE_CALC && C.ding < 3) { C.ding = 3; tone(1319, 0.1, 'square', 0.05); }
-    if (ce >= CE_SWAP && C.ding < 4) { C.ding = 4; [[1047, 0], [1319, 90], [1568, 180], [2093, 270]].forEach(([f, d]) => setTimeout(() => tone(f, 0.14, 'square', 0.055), d)); }
-    if (ce >= CE_DROP && C.ding < 5) { C.ding = 5; tone(1568, 0.18, 'triangle', 0.07); }
+    if (!C) { fy.style.opacity = fm.style.opacity = 0; fy.classList.remove('scHot'); el.classList.remove('ceOn', 'ceHit', 'ceDrop'); sp.parentNode.classList.remove('ceSrc'); return; }
+    const ease = k => 1 - (1 - clamp(k, 0, 1)) ** 3, easeIO = k => { k = clamp(k, 0, 1); return k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; };
+    const er = el.getBoundingClientRect(), sr = sp.parentNode.getBoundingClientRect(), bigY = big.offsetTop, neg = C.pts < 0;
+    el.classList.add('ceOn'); sp.parentNode.classList.toggle('ceSrc', ce < CE_POP + 300);
+    fm.style.opacity = 0;
+    fy.textContent = `脱出ボーナス ${neg ? '-' : '+'}${Math.abs(C.pts).toLocaleString()}`; fitFont(fy, 17);
+    const fw = fy.offsetWidth, fh = fy.offsetHeight, y0 = sr.top - er.top - 2, y1 = bigY + (big.offsetHeight - fh) / 2;
+    const kr = easeIO((ce - CE_POP) / (CE_RISE - CE_POP)), ks = ease((ce - CE_RISE) / (CE_END - CE_RISE));
+    fy.style.left = Math.max(4, el.clientWidth - 8 - fw) + 'px'; fy.style.top = (y0 + (y1 - y0) * kr + Math.sin(ce / 260) * 2 * (1 - kr)) + 'px';
+    const popIn = ce < CE_POP ? 0.4 + 0.6 * ease(ce / CE_POP) + 0.08 * Math.sin(Math.PI * clamp(ce / CE_POP, 0, 1)) : 1;
+    fy.style.opacity = ce < CE_RISE ? Math.min(1, ce / 200) : 1 - ks; fy.style.transform = `scale(${popIn * (1 - 0.55 * ks)})`;
+    fy.classList.add('scHot'); fy.classList.toggle('neg', neg);
+    el.classList.remove('ceHit'); el.classList.toggle('ceDrop', ce >= CE_DROP && ce < CE_DROP + 600);
+    if (C.ding < 1) { C.ding = 1; tone(784, 0.12, 'triangle', 0.05); setTimeout(() => tone(1047, 0.14, 'triangle', 0.05), 100); }
+    if (ce >= CE_POP && C.ding < 2) { C.ding = 2; [[523, 0], [659, 160], [784, 320], [1047, 480], [1319, 640]].forEach(([f, d]) => setTimeout(() => tone(f, 0.18, 'sine', 0.045), d)); }   // (a rising shimmer as it floats up)
+    if (ce >= CE_DROP && C.ding < 3) { C.ding = 3; tone(1568, 0.18, 'triangle', 0.07); }
   }
   function layBonus() {
     if (!rkKeyRun() || !P || tut) return;
