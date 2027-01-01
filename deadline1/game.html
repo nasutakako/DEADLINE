@@ -8783,6 +8783,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (s.tut || s.intro) { black = !!s.black; tough = !!s.tough; amb = !!s.amb; bomber = !!s.bomber; search = !!s.search; blink = !!s.blink; }
       if (tough) toughWave = true;
       if (s.shoot) black = tough = amb = bomber = search = blink = false;   // (大砲鬼: its own kind alone)
+      if (rkKeyRun() && !s.keyC) tough = false;   // (the race: the バリア鬼 only ever 宇宙's key carrier, none on the other maps either)
       if (s.keyC) { black = !!s.black; amb = !!s.amb; bomber = !!s.bomber; search = !!s.search; blink = !!s.blink; tough = !!s.tough; }   // (the key's carrier: its kind as asked, a barrier only where asked)
       if (s.lv && rankPace() && !rkKeyRun()) level = Math.max(level || 1, s.lv);
       enemies.push({ x: sx, y: sy, r: R_ENEMY, vx: 0, vy: 0, bias: Math.random(), var: 0.94 + Math.random() * 0.12, born: t, hp: tough ? 2 : 1, tough, armored: tough, amb, black, bomber, search, blink, shoot: !!s.shoot, shAcc: !!s.shAcc && amb, stun: 0, keyC: !!s.keyC });
