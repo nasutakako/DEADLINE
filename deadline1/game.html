@@ -328,6 +328,10 @@ button:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
 .records .empty { font-size: 12px; color: var(--muted); margin: 0; }
 .score { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .score b { font-family: var(--f-num); font-size: 30px; line-height: 1; color: var(--lamp); font-variant-numeric: tabular-nums; }
+.cfin { align-self: center; padding: 3px 10px; border-radius: 999px; background: #ffd36a; color: #3a2600; font-size: 13px; font-weight: 800; white-space: nowrap; animation: cfinPop .4s cubic-bezier(.2,1.6,.4,1); }
+.cfin[hidden] { display: none; }
+@keyframes cfinPop { 0% { transform: scale(2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+#cScore.cnt { color: #fff3c0; }
 .score em { font-style: normal; font-size: 13px; font-weight: 700; color: #5dff9e; }
 .goal { color: var(--ink); line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }  /* break only between words, never inside バリア */
 .goal.barrier { color: var(--runner); }
@@ -2098,7 +2102,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <span class="kicker exitk" id="cKicker">STAGE 1 CLEAR</span>
       <h2 class="clear">脱出成功</h2>
       <p class="mono" id="cMono" hidden></p>
-      <div class="score"><span class="label" id="cScoreLabel">逃走時間</span><b id="cScore">0:00.0</b><em id="cRank"></em></div>
+      <div class="score"><span class="label" id="cScoreLabel">逃走時間</span><b id="cScore">0:00.0</b><span class="cfin" id="cFin" hidden></span><em id="cRank"></em></div>
       <div class="result">
         <div><span class="label" id="cTimeLab">到達</span><b id="cTime">ステージ1</b></div>
         <div><span class="label">撃破</span><b id="cKills">0体</b></div>
@@ -2380,7 +2384,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   //  everything × the finish × by the total time (SC_FIN). No flat time bonus any more: nothing done, nothing gained)
   const SC_LAY_T = 90, SC_LAY_K = 30, SC_LAY_MAX = 3;
   const SC_FIN = [[120, 3], [150, 2.5], [180, 2], [240, 1.7], [300, 1.5], [360, 1.3], [420, 1.2]];
-  const finMul = time => (SC_FIN.find(([s]) => time <= s) || [0, 1])[1];
+  // (by the second: straight lines between those points, ×3 at 2:00 or under, down to ×1 at 10:00 — no step to just make)
+  const FIN_PTS = [...SC_FIN, [600, 1]];
+  const finMul = time => { const T = Math.floor(time); if (T <= FIN_PTS[0][0]) return FIN_PTS[0][1];
+    for (let i = 1; i < FIN_PTS.length; i++) { const [s0, v0] = FIN_PTS[i - 1], [s1, v1] = FIN_PTS[i]; if (T <= s1) return Math.round((v0 + (v1 - v0) * (T - s0) / (s1 - s0)) * 1000) / 1000; }   // (to 0.001: a step every second on every stretch)
+    return 1; };
   const spdMul = sec => sec > SC_LAY_T ? SC_LAY_T / sec : Math.min(SC_LAY_MAX, 1 + (SC_LAY_T - sec) / SC_LAY_K);   // (past SC_LAY_T s it falls below ×1 as SC_LAY_T ÷ seconds: staying on to farm oni gains nothing)
   const SC_TIME_BONUS = [[180, 100000000], [240, 50000000], [300, 25000000], [360, 10000000], [420, 5000000]];   // (3:00 以内 +1億, 4:00 +5000万, 5:00 +2500万, 6:00 +1000万, 7:00 +500万)
   const oniPts = e => e.black ? 5000 : e.armored ? 3000 : e.search || e.blink || e.bomber || e.shAcc ? 2000 : e.amb ? 1500 : 1000;
@@ -9352,6 +9360,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function clearRk(on) {
     const cs = $('clearScreen'), sr = $('cShare').closest('.sharerow'), card = cs.querySelector('.card');
     cs.classList.toggle('rk', on);
+    if (!on) { finRun++; $('cFin').hidden = true; $('cScore').classList.remove('cnt'); }   // (the finish ×'s count-up: レース only)
     if (on) card.insertBefore(sr, $('cMsg')); else if (sr.parentNode === card) card.querySelector('.endrow').append(sr);
   }
   function prClear() {
@@ -9393,7 +9402,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     h += row('小計', '', f(play), 'sum');
     h += '<h4>層ごと</h4>' + RK_ORDER.map((lk, i) => row(`第${i + 1}層 ${RK_NAME ? RK_NAME[lk] || '' : ''}`, '×' + (SC_LAYER[i] || 1), f(Y[i] || 0))).join('');
     { const T = (P && P.layT) || []; h += `<h4>層ごとの速さ(その層の点 × 速さ倍率: ${SC_LAY_T}秒で×1、${SC_LAY_K}秒早いごとに+1、最大×${SC_LAY_MAX}。${SC_LAY_T}秒を過ぎると${SC_LAY_T}÷秒数に下がる)</h4>` + RK_ORDER.map((lk, i) => { const r = T[i]; return row(`第${i + 1}層 ${RK_NAME[lk] || ''}${r && r.open ? '(途中)' : ''}`, r ? `${fmtTime(+r.sec.toFixed(1))} ×${r.mul.toFixed(2)}` : '--', r ? (r.pts ? (r.pts > 0 ? '+' : '-') + Math.abs(r.pts).toLocaleString() : 'なし') : '--', r && r.pts < 0 ? 'neg' : ''); }).join(''); }
-    h += '<h4>完走倍率(合計 × 全体のタイム)</h4>' + SC_FIN.map(([s, v]) => row(`${Math.floor(s / 60)}分${s % 60 ? '半' : ''}以内`, '', '×' + v, tb === v ? 'hit' : '')).join('') + (fin ? row(`あなたのタイム ${fmtTime(time)}`, '', tb > 1 ? '×' + tb : '×1', 'sum') : row(`完走なし(${fmtTime(time)}で終了)`, '', '×1', 'sum'));
+    h += '<h4>完走倍率(合計 × 全体のタイム。1秒ごとに変わる)</h4>' + FIN_PTS.map(([s, v], i) => row(`${Math.floor(s / 60)}分${s % 60 ? '半' : ''}${i ? '' : '以内'}`, '', '×' + v, fin && (i ? time > FIN_PTS[i - 1][0] && time <= s + 0.999 : time < s + 1) ? 'hit' : '')).join('') + (fin ? row(`あなたのタイム ${fmtTime(time)}`, '', tb > 1 ? '×' + tb : '×1', 'sum') : row(`完走なし(${fmtTime(time)}で終了)`, '', '×1', 'sum'));
     h += row('合計', '', score.toLocaleString() + '点', 'total');
     $('scDetBody').innerHTML = h;
   }
@@ -9401,6 +9410,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   $('rMsg').addEventListener('click', () => { if (!$('overScreen').classList.contains('rk') || !$('scDetBody').innerHTML) return; tap(); $('overScreen').append($('scDet')); $('scDet').hidden = false; });
   $('scDetClose').addEventListener('click', () => { tap(); $('scDet').hidden = true; });
   $('scDet').addEventListener('click', e => { if (e.target.id === 'scDet') $('scDet').hidden = true; });
+  let finRun = 0;
   function rkClear() {
     misEnd(); bgmStop(); $('scDet').hidden = true; clearRk(true);
     state = 'clear'; input.stick = null; $('prAdRow').hidden = true; $('cNextLab').textContent = 'ベスト'; $('cShare').closest('.sharerow').hidden = false;
@@ -9412,10 +9422,17 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const crank = addRecord(key, { time, kills: kN, stomps: sN, score, escaped: true, at: new Date().toISOString() });
     $('cMono').hidden = true;
     showTitles('cTitles', awardTitles(time, kills - stageKillStart, false, false, true));
-    $('cScoreLabel').textContent = 'スコア'; $('cScore').textContent = score.toLocaleString() + '点';
+    $('cScoreLabel').textContent = 'スコア'; $('cScore').textContent = Math.max(0, play).toLocaleString() + '点';
+    // (the finish × put on in front of the player: the score as it was, then the ×, then counting up to the total)
+    { const cf = $('cFin'), cs = $('cScore'), rk = $('cRank'), rkT = crank === 1 ? `${MODE_NAME} ベスト更新!` : crank ? `${MODE_NAME} ${crank}位` : '', from = Math.max(0, play), run = ++finRun;
+      cf.hidden = true; rk.textContent = '';
+      setTimeout(() => { if (run !== finRun) return; cf.textContent = `完走ボーナス ×${tb}`; cf.hidden = false; tone(988, 0.08, 'square', 0.06);
+        const t0 = performance.now(), D = 900; cs.classList.add('cnt');
+        const step = () => { if (run !== finRun) return; const k = Math.min(1, (performance.now() - t0) / D), e = 1 - (1 - k) ** 3; cs.textContent = Math.round(from + (score - from) * e).toLocaleString() + '点';
+          if (k < 1) requestAnimationFrame(step); else { cs.classList.remove('cnt'); rk.textContent = rkT; tone(1319, 0.14, 'square', 0.06); fitResultSoon(ui.clear); } };
+        requestAnimationFrame(step); }, 700); }
     $('clearPicks').hidden = true; $('cMsg').classList.remove('story'); $('cMsg').classList.add('score'); $('cMsg').textContent = `中身と速さ … ${play.toLocaleString()}点\n完走倍率(${fmtTime(time)}) … ×${tb}${tb > 1 ? '' : '(7分以内で×1.2〜)'}`; scDetFill(play, tb, time, score);
     $('againBtn').textContent = `もう一度${MODE_NAME}`;
-    $('cRank').textContent = crank === 1 ? `${MODE_NAME} ベスト更新!` : crank ? `${MODE_NAME} ${crank}位` : '';
     { const top = stageBest(key); $('cNext').textContent = top ? top.score.toLocaleString() + '点' : '--'; $('cNext').className = crank === 1 ? 'new' : ''; }
     Rank.sync(); recEnd();
     tone(523, 0.1, 'square', 0.05); setTimeout(() => tone(659, 0.1, 'square', 0.05), 110); setTimeout(() => tone(1047, 0.3, 'square', 0.05), 220);
@@ -16101,7 +16118,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const RK_ONI_TXT = { home: '警備鬼', cyber: '瞬間移動鬼', shacc: '影分身鬼', fuse: '自爆鬼', '': '黒い鬼(マップに必ず3体)' };   // (just the oni each map brings: their ways are taught in the tutorial)
     const cols = one ? ['マップの順番は毎回ランダム(宇宙は必ず5マップ目)。5マップ目の次は1マップ目に戻り、同じ順番で回る', ...RK_ORDER.map(c => `<b>${RK_NAME[c]}</b>: ` + RK_ONI_TXT[RK_ROUTE[c]])] : [];
     $('rankInfoBody').innerHTML = `
-      <section><h3>${one ? MODE_NAME : 'レース'}</h3>${li([one ? `${RK_LAYERS}つのマップを順に進み、最後の宇宙の出口を出るとクリア。スコアは「中身×速さ」。中身は撃破・阻止・加速装置・ワープ・落とし穴の点(阻止は3,000か、出るはずだった鬼の点の2倍の大きいほう。撃破と阻止は続けると連鎖で増える。奥の層ほど倍、層ごとに×1・×2・×4・×8・×16)。各層を出るとき、その層の点に速さ倍率がかかる(${SC_LAY_T}秒で×1、${SC_LAY_K}秒早いごとに+1、最大×${SC_LAY_MAX}。${SC_LAY_T}秒を過ぎると${SC_LAY_T}÷秒数に下がるので、長居しても得にならない)。完走すると合計に完走倍率(2分以内×3、2分半以内×2.5、3分以内×2〜7分以内×1.2)。鍵を持った鬼を落とし穴に落としたり自爆させたりすると減点。タイマーは${RK_LIMIT / 60}分から減っていき、0で時間切れ。捕まったり時間切れになったりしても、その時点のスコアが記録に残る(完走倍率はなし。途中の層は速さ倍率が×1まで)` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '出口は最初から見えているが、マップの壁にある鍵穴2個を全部開けるまで通れない。鍵穴は鍵を運ぶと開く。鍵はマップごとの鬼(電脳は瞬間移動鬼、廃都は影分身鬼、海底は警備鬼、火山は自爆鬼、宇宙はバリア鬼)が持っている。倒すと鍵を落とす。マップに入って5秒後に出てくる。鍵穴をひとつ開けると、すぐ次の鍵を持った鬼が出てくる。落とし穴に落ちたり自爆したりすると鍵もなくなり、次の鬼の排出で必ず鍵を持った鬼が出てくる。その鬼の種類は鍵を持った1体だけで、ほかには出ない' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
+      <section><h3>${one ? MODE_NAME : 'レース'}</h3>${li([one ? `${RK_LAYERS}つのマップを順に進み、最後の宇宙の出口を出るとクリア。スコアは「中身×速さ」。中身は撃破・阻止・加速装置・ワープ・落とし穴の点(阻止は3,000か、出るはずだった鬼の点の2倍の大きいほう。撃破と阻止は続けると連鎖で増える。奥の層ほど倍、層ごとに×1・×2・×4・×8・×16)。各層を出るとき、その層の点に速さ倍率がかかる(${SC_LAY_T}秒で×1、${SC_LAY_K}秒早いごとに+1、最大×${SC_LAY_MAX}。${SC_LAY_T}秒を過ぎると${SC_LAY_T}÷秒数に下がるので、長居しても得にならない)。完走すると合計に完走倍率(1秒ごとに変わる: 2分以内×3、2分半×2.5、3分×2、4分×1.7、5分×1.5、6分×1.3、7分×1.2、10分×1)。鍵を持った鬼を落とし穴に落としたり自爆させたりすると減点。タイマーは${RK_LIMIT / 60}分から減っていき、0で時間切れ。捕まったり時間切れになったりしても、その時点のスコアが記録に残る(完走倍率はなし。途中の層は速さ倍率が×1まで)` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '出口は最初から見えているが、マップの壁にある鍵穴2個を全部開けるまで通れない。鍵穴は鍵を運ぶと開く。鍵はマップごとの鬼(電脳は瞬間移動鬼、廃都は影分身鬼、海底は警備鬼、火山は自爆鬼、宇宙はバリア鬼)が持っている。倒すと鍵を落とす。マップに入って5秒後に出てくる。鍵穴をひとつ開けると、すぐ次の鍵を持った鬼が出てくる。落とし穴に落ちたり自爆したりすると鍵もなくなり、次の鬼の排出で必ず鍵を持った鬼が出てくる。その鬼の種類は鍵を持った1体だけで、ほかには出ない' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
       ${one ? `<section><h3>マップごとの名前と出てくる鬼</h3>${li(cols)}</section>` : ''}
       <section><h3>補給</h3>${li([one ? '' : '2分から毎分届く: 爆弾2個', one ? '爆弾2個を持って始まり、始まってすぐ道にも1個落ちる。そのあと道に18秒ごとに落ちる(時間で届く補給はない)。爆弾はいくつでも持てる' : `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
       <section><h3>拾えるもの</h3>${li([one ? `爆弾: 始まってすぐと、そのあと18秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)` : `爆弾: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
