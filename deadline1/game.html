@@ -361,7 +361,7 @@ body.rkhud .pi.kill, body.rkhud .pi.oni { display: none !important; }
 @keyframes ceSrc { from { filter: brightness(1); } to { filter: brightness(1.9) drop-shadow(0 0 6px rgba(255,211,106,.9)); } }
 .rksc .scMul { font-size: 15px; color: #5dff9e; text-shadow: 0 0 10px rgba(93,255,158,.8), 0 2px 0 #000; }
 @keyframes scIn { 0% { transform: scale(1.7); } 100% { transform: scale(1); } }
-#goFx { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0,0,0,.55), rgba(0,0,0,0) 70%); opacity: 0; }
+#goFx { position: fixed; inset: 0; z-index: 9000; transform: translateZ(0); display: flex; align-items: center; justify-content: center; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0,0,0,.55), rgba(0,0,0,0) 70%); opacity: 0; }
 #goFx[hidden] { display: none; }
 #goFx.on { animation: goBg 1.9s ease forwards; }
 #goFx b { font-family: var(--f-display); font-weight: 400; font-size: clamp(34px, 11vh, 64px); letter-spacing: .06em; color: #ff3b4e; text-shadow: 0 0 18px rgba(255,40,60,.85), 0 4px 0 #3a0008, 0 0 2px #fff; white-space: nowrap; }
@@ -9955,7 +9955,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   // caught: GAME OVER over the map a moment before the result
   const GO_T = 1.9;
-  function goFx() { if (tut) return; const st = $('stage'); let el = $('goFx'); if (!el) { el = document.createElement('div'); el.id = 'goFx'; el.innerHTML = '<b>GAME OVER</b>'; st.append(el); }
+  function goFx() { if (tut) return; let el = $('goFx'); if (!el) { el = document.createElement('div'); el.id = 'goFx'; el.innerHTML = '<b>GAME OVER</b>'; document.body.append(el); }   // (on the page itself, over everything: inside the tilted map Safari can draw it under the map)
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); el.hidden = false;
     setTimeout(() => { tone(147, 0.5, 'square', 0.06, 98); }, 250); setTimeout(() => { tone(110, 0.8, 'square', 0.06, 73); }, 700); }
   const goFxOff = () => { const el = $('goFx'); if (el) { el.classList.remove('on'); el.hidden = true; } };
