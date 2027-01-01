@@ -336,12 +336,13 @@ body.rkhud .pi.kill, body.rkhud .pi.oni { display: none !important; }
 .rksc .label { font-size: 11px; color: #8fd8e8; letter-spacing: .1em; }
 .rksc .scBig { font-family: "Share Tech Mono", var(--f-num); font-weight: 700; font-size: var(--scf, 26px) !important; line-height: 1; color: #fff; white-space: nowrap; text-align: left; font-variant-numeric: tabular-nums; text-shadow: 0 0 8px rgba(255,255,255,.35); transition: color .2s; }
 .rksc.cnt .scBig { color: #ffe9a8; text-shadow: 0 0 12px rgba(255,200,80,.8); }
-.rksc .scLay { display: flex; align-items: baseline; gap: 6px; align-self: stretch; white-space: nowrap; font-size: 11px; color: #ffd36a; }
+.rksc .scLay { display: flex; align-items: baseline; gap: 6px; align-self: flex-start; max-width: none; white-space: nowrap; font-size: 11px; color: #ffd36a; }
 .rksc .scLay:not(.spd) { margin-top: 5px; padding-top: 5px; border-top: 1px solid rgba(143,216,232,.25); }
-.rksc .scLay em, .rksc .scLay i { font-style: normal; font-family: "Share Tech Mono", var(--f-num); font-size: 14px; font-weight: 700; }
+.rksc .scLay em, .rksc .scLay i { font-style: normal; font-family: "Share Tech Mono", var(--f-num); font-size: var(--slf, 14px); font-weight: 700; }
 .rksc .scLay em { color: #ffd36a; } .rksc .scLay i { color: #5dff9e; }
 .rksc .scLay.eq i { color: #ffd36a; text-shadow: 0 0 10px rgba(255,211,106,.9); }
-.rksc .scLay.eq em { font-size: 12px; color: #fff; text-shadow: 0 0 10px rgba(255,211,106,.9); }
+.rksc .scLay.eq > span { display: none; }
+.rksc .scLay.eq em { color: #fff; text-shadow: 0 0 10px rgba(255,211,106,.9); }
 .rksc .scPlus { position: absolute; right: 6px; top: 1px; font-family: "Share Tech Mono", var(--f-num); font-weight: 700; font-size: 17px; line-height: 1; color: #ffd36a; text-shadow: 0 0 12px rgba(255,190,60,.9), 0 2px 0 #000; white-space: nowrap; opacity: 0; pointer-events: none; }
 .rksc .scPlus.on { opacity: 1; animation: scIn .25s cubic-bezier(.2,1.6,.4,1); }
 .rksc .scPlus.big { font-size: 21px; }
@@ -7867,16 +7868,23 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     H.scAt = now;
     const lay = Math.max(0, Math.round(((P.scY || [])[hopN]) || 0)), mul = spdMul(Math.max(0, t - (hopT >= 0 ? hopT : 0)));
     const eq = H.eqT && now - H.eqT < 2000;
-    const txt = Math.round(H.scD).toLocaleString(), f = txt.length > 11 ? 20 : txt.length > 9 ? 23 : 26;
+    const txt = Math.round(H.scD).toLocaleString();
     for (const el of [$('pSc')]) { if (!el) continue;
-      const big = el.querySelector('.scBig'); if (big.textContent !== txt) big.textContent = txt; el.style.setProperty('--scf', f + 'px');
+      const big = el.querySelector('.scBig'); if (big.textContent !== txt) big.textContent = txt;
+      // (fit the number to the panel: measured once per digit count, the font stepped down till it fits)
+      if (el.dataset.fitN !== String(txt.length) + '/' + el.clientWidth) { el.dataset.fitN = String(txt.length) + '/' + el.clientWidth; let f = 26; el.style.setProperty('--scf', f + 'px');
+        const room = el.clientWidth - 16; while (f > 11 && big.scrollWidth > room) el.style.setProperty('--scf', --f + 'px'); }
       el.classList.toggle('cnt', H.scD < H.scT);
       const ln = el.querySelector('.scLayN'), lt = eq ? H.eqTxt : lay.toLocaleString(); if (ln.textContent !== lt) ln.textContent = lt;
       ln.parentNode.classList.toggle('eq', !!eq); const sr = el.querySelector('.scLay.spd'); sr.classList.toggle('eq', !!eq);
       const sl = sr.querySelector('span'), slt = eq ? '合計' : '速さ'; if (sl.textContent !== slt) sl.textContent = slt;
       const sp = el.querySelector('.scSpd'), st = eq ? '= ' + H.eqSum : '×' + mul.toFixed(2); if (sp.textContent !== st) sp.textContent = st;
+      { const rows = el.querySelectorAll('.scLay'), key2 = [...rows].map(r => r.textContent).join('|').replace(/\d/g, '0') + el.clientWidth;   // (the two rows too: stepped down to fit)
+        if (el.dataset.fitL !== key2) { el.dataset.fitL = key2; let f = 14; el.style.setProperty('--slf', f + 'px');
+          const room = el.clientWidth - 16; while (f > 8 && [...rows].some(r => r.scrollWidth > room)) el.style.setProperty('--slf', --f + 'px'); } }
       const pl = el.querySelector('.scPlus');
       if (H.plusShow && (H.plus > 0 || H.plusNeg)) { pl.textContent = H.plusNeg ? H.negTxt : '+' + H.plus.toLocaleString(); pl.classList.toggle('neg', !!H.plusNeg); pl.classList.toggle('big', !!H.plusBig); pl.classList.remove('go');
+        { let f = H.plusBig ? 21 : 17; pl.style.fontSize = f + 'px'; const room = el.clientWidth - 12; while (f > 10 && pl.scrollWidth > room) pl.style.fontSize = --f + 'px'; }
         if (H.plusPop) { pl.classList.remove('on'); void pl.offsetWidth; } pl.classList.add('on'); }
       else if (H.plusGo && now - H.plusGo < 400) { pl.classList.add('go'); }
       else if (H.plusGo) { pl.classList.remove('on', 'go', 'big'); }
@@ -9471,9 +9479,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function countUp(cs, cf, label, from, to, done) {
     const run = ++finRun; cf.hidden = true; cs.textContent = from.toLocaleString() + '点';
     setTimeout(() => { if (run !== finRun) return; cf.textContent = label; cf.hidden = false; tone(988, 0.08, 'square', 0.06);
-      const t0 = performance.now(), D = 1800; cs.classList.add('cnt'); let last = -1;
-      const step = () => { if (run !== finRun) return; const k = Math.min(1, (performance.now() - t0) / D), e = 1 - (1 - k) ** 4, v = Math.round(from + (to - from) * e);
-        cs.textContent = v.toLocaleString() + '点'; const tick = Math.floor(e * 14); if (tick !== last && k < 1) { last = tick; tone(1200 + tick * 40, 0.03, 'square', 0.025); }
+      const t0 = performance.now(), D = 3200; cs.classList.add('cnt'); let last = -1;
+      const step = () => { if (run !== finRun) return; const k = Math.min(1, (performance.now() - t0) / D), e = 1 - (1 - k) ** 6, v = Math.round(from + (to - from) * e);
+        cs.textContent = v.toLocaleString() + '点'; const tick = Math.floor(e * 20); if (tick !== last && k < 1) { last = tick; tone(1200 + tick * 40, 0.03, 'square', 0.025); }
         if (k < 1) requestAnimationFrame(step); else { cs.classList.remove('cnt'); tone(1319, 0.14, 'square', 0.06); done && done(); } };
       requestAnimationFrame(step); }, 700);
   }
