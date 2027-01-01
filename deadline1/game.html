@@ -7874,15 +7874,15 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let scorePops = [];
   const bonusPts = (q, base, name) => { if (!rkKeyRun() || !P || tut) return; const pts = base * layMul(); P.score = (P.score || 0) + pts; scLog(name === '加速' ? '加速装置' : name, pts); scorePops.push({ x: q.x, y: q.y, txt: name + ' +' + pts.toLocaleString(), ch: 0, at: performance.now() / 1000 }); };
   const padPts = d => bonusPts(d, SC_PAD, '加速');
-  // a map left (its exit, or 宇宙's at the end): what was done on it × its speed, added on top as 脱出ボーナス (never taken away)
+  // a map left (its exit, or 宇宙's at the end): the whole score × its speed (脱出ボーナス, never below ×1: nothing taken away)
   // レース's score panel, every frame: a gain shows as +N beside the score; a moment after the last one it drops into the
   // score, which then counts up (fast at first, slowing to a crawl). 速さ = this map's × now.
   const SC_HOLD = 0.9;
   // the score panel: a gain shows as +N over the total and, a moment after the last one, drops into it, which counts up.
   // A map left: its points pop up over the total, the speed's × flies in beside them and strikes, they count up to the
   // product, which turns into what the speed adds (the map's points are in the total already), and that drops in.
-  const CE_POP = 350, CE_RISE = 1900, CE_DROP = 2150, CE_END = 2700;   // (the bonus pops up at 脱出ボーナス, floats up to the score, sinks into it)
-  function layCele(n, got, mul, total) { hud.cele = { t0: performance.now(), got: Math.round(got), mul, total: Math.round(total), pts: Math.round(total) - Math.round(got), ding: 0 }; }
+  const CE_POP = 350, CE_RISE = 1700, CE_HANG = 2100, CE_DROP = 2450, CE_END = 3000;   // (the × pops up at 脱出ボーナス, floats up above the score, comes down into it: the score × it)
+  function layCele(n, got, mul, total) { if (hud.plus > 0) { hud.scT += hud.plus; hud.plus = 0; hud.plusGo = performance.now(); } hud.cele = { t0: performance.now(), got: Math.round(got), mul, total: Math.round(total), pts: Math.round(total) - Math.round(got), ding: 0 }; }
   function scHud() {
     const on = !!P && rkKeyRun() && !tut && state !== 'title';
     document.body.classList.toggle('rkhud', on);
@@ -7900,7 +7900,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (H.plusNeg && (now - H.plusAt) / 1000 > SC_HOLD) { H.plusNeg = false; H.plusGo = now; }
     const dt2 = Math.min(0.1, (now - (H.scAt || now)) / 1000); H.scAt = now;
     if (H.scD < H.scT) { H.scD = Math.min(H.scT, H.scD + Math.max(1, (H.scT - H.scD) * (1 - Math.exp(-dt2 * 2.4)))); if (H.scT - H.scD < 1) H.scD = H.scT; }
-    const mul = spdMul(Math.max(0, t - (hopT >= 0 ? hopT : 0)));
+    const mul = Math.max(1, spdMul(Math.max(0, t - (hopT >= 0 ? hopT : 0))));
     const txt = Math.round(H.scD).toLocaleString();
     const big = el.querySelector('.scBig'); if (big.textContent !== txt) big.textContent = txt;
     // (fit the number to the panel: measured once per digit count, the font stepped down till it fits)
@@ -7931,26 +7931,29 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const er = el.getBoundingClientRect(), sr = sp.parentNode.getBoundingClientRect(), bigY = big.offsetTop, neg = C.pts < 0;
     el.classList.add('ceOn'); sp.parentNode.classList.toggle('ceSrc', ce < CE_POP + 300);
     fm.style.opacity = 0;
-    fy.textContent = `脱出ボーナス ${neg ? '-' : '+'}${Math.abs(C.pts).toLocaleString()}`; fitFont(fy, 17);
-    const fw = fy.offsetWidth, fh = fy.offsetHeight, y0 = sr.top - er.top - 2, y1 = bigY + (big.offsetHeight - fh) / 2;
-    const kr = easeIO((ce - CE_POP) / (CE_RISE - CE_POP)), ks = ease((ce - CE_RISE) / (CE_END - CE_RISE));
-    fy.style.left = Math.max(4, el.clientWidth - 8 - fw) + 'px'; fy.style.top = (y0 + (y1 - y0) * kr + Math.sin(ce / 260) * 2 * (1 - kr)) + 'px';
-    const popIn = ce < CE_POP ? 0.4 + 0.6 * ease(ce / CE_POP) + 0.08 * Math.sin(Math.PI * clamp(ce / CE_POP, 0, 1)) : 1;
-    fy.style.opacity = ce < CE_RISE ? Math.min(1, ce / 200) : 1 - ks; fy.style.transform = `scale(${popIn * (1 - 0.55 * ks)})`;
+    fy.textContent = '×' + C.mul.toFixed(2); fitFont(fy, 24);
+    const fw = fy.offsetWidth, fh = fy.offsetHeight, y0 = sr.top - er.top - 2, yT = Math.max(2, bigY - fh - 2), y1 = bigY + (big.offsetHeight - fh) / 2;
+    const kr = easeIO((ce - CE_POP) / (CE_RISE - CE_POP)), kd = (k => k * k)(clamp((ce - CE_HANG) / (CE_DROP - CE_HANG), 0, 1)), ks = ease((ce - CE_DROP) / (CE_END - CE_DROP));
+    const yy = ce < CE_HANG ? y0 + (yT - y0) * kr + Math.sin(ce / 260) * 2 * (1 - kr) : yT + (y1 - yT) * kd;
+    const x0 = Math.max(4, el.clientWidth - 8 - fw), x1 = Math.max(4, (el.clientWidth - fw) / 2);
+    fy.style.left = (x0 + (x1 - x0) * kr) + 'px'; fy.style.top = yy + 'px';
+    const popIn = ce < CE_POP ? 0.4 + 0.6 * ease(ce / CE_POP) + 0.08 * Math.sin(Math.PI * clamp(ce / CE_POP, 0, 1)) : 1, pulse = ce >= CE_RISE && ce < CE_HANG ? 1 + 0.12 * Math.sin(Math.PI * (ce - CE_RISE) / (CE_HANG - CE_RISE)) : 1;
+    fy.style.opacity = ce < CE_DROP ? Math.min(1, ce / 200) : 1 - ks; fy.style.transform = `scale(${popIn * pulse * (1 - 0.6 * ks)})`;
     fy.classList.add('scHot'); fy.classList.toggle('neg', neg);
     el.classList.remove('ceHit'); el.classList.toggle('ceDrop', ce >= CE_DROP && ce < CE_DROP + 600);
     if (C.ding < 1) { C.ding = 1; tone(784, 0.12, 'triangle', 0.05); setTimeout(() => tone(1047, 0.14, 'triangle', 0.05), 100); }
     if (ce >= CE_POP && C.ding < 2) { C.ding = 2; [[523, 0], [659, 160], [784, 320], [1047, 480], [1319, 640]].forEach(([f, d]) => setTimeout(() => tone(f, 0.18, 'sine', 0.045), d)); }   // (a rising shimmer as it floats up)
+    if (ce >= CE_HANG && C.ding < 2.5) { C.ding = 2.5; tone(1319, 0.2, 'sine', 0.04, 660); }   // (a fall as it comes down)
     if (ce >= CE_DROP && C.ding < 3) { C.ding = 3; tone(1568, 0.18, 'triangle', 0.07); }
   }
   function layBonus() {
     if (!rkKeyRun() || !P || tut) return;
-    const sec = t - (hopT >= 0 ? hopT : 0), mul = Math.round(spdMul(sec) * 100) / 100, got = Math.max(0, ((P.scY || [])[hopN] || 0)), pts = Math.round(got * mul);
-    (P.layT = P.layT || [])[hopN] = { sec, mul, got, pts };
-    if (hopN < RK_LAYERS - 1) layCele(hopN + 1, got, mul, got + pts);   // (through a map's exit: its reward shown big; the last map's goes to the result)
+    const sec = t - (hopT >= 0 ? hopT : 0), mul = Math.max(1, Math.round(spdMul(sec) * 100) / 100), base = Math.max(0, Math.round(P.score || 0)), got = Math.max(0, ((P.scY || [])[hopN] || 0)), pts = Math.round(base * (mul - 1));
+    (P.layT = P.layT || [])[hopN] = { sec, mul, got, pts, base };
+    if (hopN < RK_LAYERS - 1) layCele(hopN + 1, base, mul, base + pts);   // (through a map's exit: its reward shown big; the last map's goes to the result)
     if (!pts) return;
     P.score = (P.score || 0) + pts; scLog('脱出ボーナス', pts);
-    scorePops.push({ x: P.x, y: P.y, txt: '脱出ボーナス +' + pts.toLocaleString(), ch: 0, at: performance.now() / 1000 });
+    scorePops.push({ x: P.x, y: P.y, txt: '脱出ボーナス ×' + mul.toFixed(2), ch: 0, at: performance.now() / 1000 });
   }
   // 阻止: the larger of SC_STOMP and twice the points of the oni it stopped (its ! knows its kind), in the kills' chain, × the layer
   const stompPts = q => { if (!rkKeyRun() || !P || tut) return;
@@ -9522,7 +9525,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     h += keys.length ? keys.map(k => row(k, /ボーナス|鍵紛失/.test(k) ? '' : '×' + L[k].n, f(L[k].pts), L[k].pts < 0 ? 'neg' : '')).join('') : row('なし', '', '0');
     h += row('小計', '', f(play), 'sum');
     h += '<h4>層ごと</h4>' + RK_ORDER.map((lk, i) => row(`第${i + 1}層 ${RK_NAME ? RK_NAME[lk] || '' : ''}`, '×' + (SC_LAYER[i] || 1), f(Y[i] || 0))).join('');
-    { const T = (P && P.layT) || []; h += `<h4>層ごとの脱出ボーナス(その層の点 × 倍率をその層の点に足す: ${SC_LAY_T}秒で×1、${SC_LAY_K}秒早いごとに+1、最大×${SC_LAY_MAX}。${SC_LAY_T}秒を過ぎると${SC_LAY_T}÷秒数に下がる。捕まった層はなし)</h4>` + RK_ORDER.map((lk, i) => { const r = T[i]; return row(`第${i + 1}層 ${RK_NAME[lk] || ''}${r && r.open ? '(途中)' : ''}`, r ? (r.open ? fmtTime(+r.sec.toFixed(1)) : `${fmtTime(+r.sec.toFixed(1))} ×${r.mul.toFixed(2)}`) : '--', r ? (r.pts ? '+' + r.pts.toLocaleString() : 'なし') : '--', ''); }).join(''); }
+    { const T = (P && P.layT) || []; h += `<h4>層ごとの脱出ボーナス(層を出るとき、そこまでのスコアに掛かる: ${SC_LAY_T}秒以内で×1〜、${SC_LAY_K}秒早いごとに+1、最大×${SC_LAY_MAX}。${SC_LAY_T}秒を過ぎたら×1。捕まった層はなし)</h4>` + RK_ORDER.map((lk, i) => { const r = T[i]; return row(`第${i + 1}層 ${RK_NAME[lk] || ''}${r && r.open ? '(途中)' : ''}`, r ? (r.open ? fmtTime(+r.sec.toFixed(1)) : `${fmtTime(+r.sec.toFixed(1))} ×${r.mul.toFixed(2)}`) : '--', r ? (r.pts ? '+' + r.pts.toLocaleString() : 'なし') : '--', ''); }).join(''); }
     h += '<h4>完走倍率</h4>' + (fin ? row(`あなたのタイム ${fmtTime(time)}`, '', tb > 1 ? '×' + tb : '×1', 'sum') : row(`完走なし・到達倍率(突破${hopN}層)`, '', '×' + tb, 'sum'));
     h += row('合計', '', score.toLocaleString() + '点', 'total');
     $('scDetBody').innerHTML = h;
@@ -16252,7 +16255,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <section><h3>${MODE_NAME}</h3>${li([`${RK_LAYERS}つのマップを進み、宇宙の出口を出るとクリア。マップの順番は毎回ランダム(宇宙は最後)`, `制限${RK_LIMIT / 60}分。捕まっても時間切れでも、その時点のスコアが残る`, '最初に補給アイテムを1つ選ぶ'])}</section>
       <section><h3>鍵と出口</h3>${li(['鍵穴2つを開けると出口を通れる。鍵は鍵を持った鬼を倒すと落ちる', '鍵を持った鬼: 電脳は瞬間移動鬼、廃都は影分身鬼、海底は警備鬼、火山は自爆鬼、宇宙はバリア鬼', '鍵穴を1つ開けると、すぐ次の鍵を持った鬼が出る', '鍵を持った鬼を落とし穴に落とす・自爆させると減点。次の排出で鍵を持った鬼がまた出る'])}</section>
       <section><h3>鬼</h3>${li([`10秒ごとに${RK_WAVE}体出る。出る2.3秒前の「!」を踏むと阻止`, '先回りの鬼はマップに1体いるように出る', '宇宙: バリア鬼が毎回1体。黒い鬼が1体', '鍵穴を全部開けたあとは、そのマップの鬼(宇宙は黒い鬼)が毎回1体', `奥のマップほど鬼が速い(Lv1〜${RK_LAYERS})`])}</section>
-      <section><h3>スコア</h3>${li(['(中身 + 脱出ボーナス) × 完走倍率', '中身: 撃破・阻止・ジャスト回避・加速装置・ワープ・落とし穴の点。奥の層ほど高い(×1〜×3)。続けて倒すと連鎖で増える', `脱出ボーナス: 層を出るとき、その層の中身×倍率を足す。倍率は${SC_LAY_T}秒で×1、早いほど上がる(最大×${SC_LAY_MAX})。${SC_LAY_T}秒を過ぎると下がる`, '完走倍率: 2分以内×3。1秒ごとに下がり、7分以降は×1.25', '完走できなかったとき: 突破した層の数で到達倍率(×1〜×1.2)'])}</section>
+      <section><h3>スコア</h3>${li(['層を出るたびスコア × 脱出ボーナス、最後に × 完走倍率', '中身: 撃破・阻止・ジャスト回避・加速装置・ワープ・落とし穴の点。奥の層ほど高い(×1〜×3)。続けて倒すと連鎖で増える', `脱出ボーナス: 層を出るとき、そこまでのスコアに掛かる。${SC_LAY_T}秒で×1、早いほど上がる(最大×${SC_LAY_MAX})。${SC_LAY_T}秒を過ぎても×1(減らない)`, '完走倍率: 2分以内×3。1秒ごとに下がり、7分以降は×1.25', '完走できなかったとき: 突破した層の数で到達倍率(×1〜×1.2)'])}</section>
       <section><h3>アイテム</h3>${li([`爆弾: 2個持って始まる。マップに入るとすぐ道に1個、そのあと${itemEveryRk}秒ごとに落ちる`])}</section>
       <section><h3>マップの仕掛け</h3>${li(['落とし穴2か所(40秒使えない)', 'ワープ2つ(1分30秒使えない)', '加速装置3か所(25秒使えない)'])}</section>
       <p class="note">ダッシュは${DASH_CD}秒ごと。爆弾は置いて${FUSE}秒で爆発。</p>`;
@@ -16263,7 +16266,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const RK_ONI_TXT = { home: '警備鬼', cyber: '瞬間移動鬼', shacc: '影分身鬼', fuse: '自爆鬼', '': '黒い鬼(マップに必ず3体)' };   // (just the oni each map brings: their ways are taught in the tutorial)
     const cols = one ? ['マップの順番は毎回ランダム(宇宙は必ず5マップ目)。5マップ目の次は1マップ目に戻り、同じ順番で回る', ...RK_ORDER.map(c => `<b>${RK_NAME[c]}</b>: ` + RK_ONI_TXT[RK_ROUTE[c]])] : [];
     $('rankInfoBody').innerHTML = `
-      <section><h3>${one ? MODE_NAME : 'レース'}</h3>${li([one ? `${RK_LAYERS}つのマップを順に進み、最後の宇宙の出口を出るとクリア。スコアは「中身+脱出ボーナス」。中身は撃破・阻止・ジャスト回避・加速装置・ワープ・落とし穴の点(ジャスト回避は5,000(鬼のすぐそばをかすめて逃げたとき)。阻止は30,000か、出るはずだった鬼の点の2倍の大きいほう。撃破と阻止は続けると連鎖で増える。奥の層ほど高い、層ごとに×1・×1.5・×2・×2.5・×3)。各層を出るとき、その層の点×倍率が脱出ボーナスとして足される(${SC_LAY_T}秒で×1、${SC_LAY_K}秒早いごとに+1、最大×${SC_LAY_MAX}。${SC_LAY_T}秒を過ぎると${SC_LAY_T}÷秒数に下がる。捕まった層にはつかない)。完走すると合計に完走倍率(1秒ごとに変わる: 2分以内×3、2分半×2.5、3分×2、4分×1.7、5分×1.5、6分×1.3、7分以降×1.25)。鍵を持った鬼を落とし穴に落としたり自爆させたりすると減点。タイマーは${RK_LIMIT / 60}分から減っていき、0で時間切れ。捕まったり時間切れになったりしても、その時点のスコアに到達倍率(突破した層の数で×1〜×1.2)をかけて記録に残る(途中の層は脱出ボーナスが×1まで)` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '出口は最初から見えているが、マップの壁にある鍵穴2個を全部開けるまで通れない。鍵穴は鍵を運ぶと開く。鍵はマップごとの鬼(電脳は瞬間移動鬼、廃都は影分身鬼、海底は警備鬼、火山は自爆鬼、宇宙はバリア鬼)が持っている。倒すと鍵を落とす。マップに入って5秒後に出てくる。鍵穴をひとつ開けると、すぐ次の鍵を持った鬼が出てくる。落とし穴に落ちたり自爆したりすると鍵もなくなり、次の鬼の排出で必ず鍵を持った鬼が出てくる。その鬼の種類は鍵を持った1体だけで、ほかには出ない' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
+      <section><h3>${one ? MODE_NAME : 'レース'}</h3>${li([one ? `${RK_LAYERS}つのマップを順に進み、最後の宇宙の出口を出るとクリア。層を出るたび、スコアに脱出ボーナスが掛かる。中身は撃破・阻止・ジャスト回避・加速装置・ワープ・落とし穴の点(ジャスト回避は5,000(鬼のすぐそばをかすめて逃げたとき)。阻止は30,000か、出るはずだった鬼の点の2倍の大きいほう。撃破と阻止は続けると連鎖で増える。奥の層ほど高い、層ごとに×1・×1.5・×2・×2.5・×3)。各層を出るとき、そこまでのスコアに脱出ボーナスの倍率が掛かる(${SC_LAY_T}秒で×1、${SC_LAY_K}秒早いごとに+1、最大×${SC_LAY_MAX}。${SC_LAY_T}秒を過ぎたら×1。捕まった層にはつかない)。完走すると合計に完走倍率(1秒ごとに変わる: 2分以内×3、2分半×2.5、3分×2、4分×1.7、5分×1.5、6分×1.3、7分以降×1.25)。鍵を持った鬼を落とし穴に落としたり自爆させたりすると減点。タイマーは${RK_LIMIT / 60}分から減っていき、0で時間切れ。捕まったり時間切れになったりしても、その時点のスコアに到達倍率(突破した層の数で×1〜×1.2)をかけて記録に残る(途中の層は脱出ボーナスが×1まで)` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '出口は最初から見えているが、マップの壁にある鍵穴2個を全部開けるまで通れない。鍵穴は鍵を運ぶと開く。鍵はマップごとの鬼(電脳は瞬間移動鬼、廃都は影分身鬼、海底は警備鬼、火山は自爆鬼、宇宙はバリア鬼)が持っている。倒すと鍵を落とす。マップに入って5秒後に出てくる。鍵穴をひとつ開けると、すぐ次の鍵を持った鬼が出てくる。落とし穴に落ちたり自爆したりすると鍵もなくなり、次の鬼の排出で必ず鍵を持った鬼が出てくる。その鬼の種類は鍵を持った1体だけで、ほかには出ない' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
       ${one ? `<section><h3>マップごとの名前と出てくる鬼</h3>${li(cols)}</section>` : ''}
       <section><h3>補給</h3>${li([one ? '' : '2分から毎分届く: 爆弾2個', one ? '爆弾2個を持って始まり、始まってすぐ道にも1個落ちる。そのあと道に18秒ごとに落ちる(時間で届く補給はない)。爆弾はいくつでも持てる' : `爆弾は${MINE_MAX}個まで持てる`])}</section>
       <section><h3>拾えるもの</h3>${li([one ? `爆弾: 始まってすぐと、そのあと18秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)` : `爆弾: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
@@ -16391,7 +16394,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ui.title.hidden = true; ui.over.hidden = true; ui.clear.hidden = true; ui.pause.hidden = true;
     $('spMis').hidden = true; $('spMaps').hidden = true;
     $('spKicker').textContent = MODE_NAME; bestLine('spBest', 3); rkStat(); $('spRankBtn').hidden = false; $('spTestBtn').hidden = $('spTest2Btn').hidden = $('spTest3Btn').hidden = $('spTest4Btn').hidden = !ART_ONLY; for (let k = 1; k <= 4; k++) $('spTry' + k).hidden = true; $('spMapSel').hidden = true; testSkin = null; testLate = 0;
-    $('spMsg').textContent = `${MODE_NAME}。${RK_LAYERS}つのマップを進み、宇宙の出口を出るとクリア。\n・撃破・阻止などの点と脱出ボーナスのスコアを世界と競う\n・鍵を持った鬼を倒して鍵を拾い、鍵穴を2つ開けると出口を通れる`;
+    $('spMsg').textContent = `${MODE_NAME}。${RK_LAYERS}つのマップを進み、宇宙の出口を出るとクリア。\n・撃破・阻止などの点に、層を出るたび脱出ボーナスが掛かる\n・鍵を持った鬼を倒して鍵を拾い、鍵穴を2つ開けると出口を通れる`;
     $('startPickScreen').hidden = false;
     mono('spMono', 3, 'standby');
     fitStandby();
