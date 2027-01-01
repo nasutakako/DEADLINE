@@ -105,6 +105,52 @@ html body #pauseScreen.overlay .row>*{width:100%!important;max-width:none!import
 html body #pauseScreen.overlay .row>.go{order:0!important}html body #pauseScreen.overlay .row>.ghost{order:1!important}
 html body #pauseScreen.overlay .row>.ghost{flex:0 0 auto!important;height:42px}
 html body #pauseScreen.overlay .row>.go{flex:0 0 auto!important;height:64px;font-size:28px!important}
+
+/* ===== lobby look for ショップ, 装備, ランキング ===== */
+:is(#shopScreen,#equipScreen,#rankScreen).overlay{background:radial-gradient(ellipse at 50% 55%,rgba(4,6,10,.62) 0,rgba(4,6,10,.86) 75%,rgba(4,6,10,.95) 100%)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+/* the head: the name with a coloured chip, ×-style round close like the title's mail and gear */
+:is(#shopScreen,#equipScreen) .shophead h2,#rankScreen .rankhead h2{display:inline-flex;align-items:center;gap:10px;font-size:clamp(22px,4.4vw,30px)!important;color:#fff!important;letter-spacing:.06em}
+:is(#shopScreen,#equipScreen) .shophead h2::before,#rankScreen .rankhead h2::before{content:'';width:34px;height:34px;border-radius:11px;flex:none;background:var(--hic,#ffd04a) center/20px no-repeat;box-shadow:0 3px 0 rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35);-webkit-mask:none}
+#shopScreen .shophead h2::before{--hic:linear-gradient(180deg,#ff9bd6,#d94a9e);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M5 8h14l-1 12H6z'/%3E%3Cpath d='M9 8V6a3 3 0 0 1 6 0v2'/%3E%3C/svg%3E"),linear-gradient(180deg,#ff9bd6,#d94a9e)}
+#equipScreen .shophead h2::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3l7 3v5c0 4.6-3 8.3-7 10-4-1.7-7-5.4-7-10V6z'/%3E%3C/svg%3E"),linear-gradient(180deg,#6fe3c8,#1f9c84)}
+#rankScreen .rankhead h2::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233a2600' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M4 17l-1-10 5 4 4-6 4 6 5-4-1 10z'/%3E%3Cpath d='M4 20h16'/%3E%3C/svg%3E"),linear-gradient(180deg,#ffe45c,#ffa800)}
+:is(#shopClose,#equipClose,#rankClose,#shopRestore){height:42px;padding:0 16px!important;border-radius:999px!important;background:rgba(12,15,24,.85)!important;border:1px solid rgba(255,255,255,.16)!important;color:#fff!important;font-size:13px!important;font-weight:800;box-shadow:0 3px 0 #05070b}
+#shopScreen .shophead .shopstars{padding:4px 12px;border-radius:999px;background:rgba(12,15,24,.85);border:1px solid rgba(255,211,106,.4)}
+/* the left tabs: the title's rail icons */
+body #shopTabs,body #equipTabs{border-right:0!important;gap:6px!important;padding-right:0!important}
+body #shopTabs button.railtab,body #equipTabs button.railtab{padding:6px 2px!important;color:#cfd6e4!important}
+body .railtab svg{width:40px!important;height:40px!important;padding:9px;box-sizing:border-box;border-radius:12px;background:linear-gradient(180deg,#2a3246,#161b27);border:1px solid rgba(255,255,255,.14);box-shadow:0 3px 0 #0a0d14,0 6px 12px rgba(0,0,0,.45)}
+body .railtab[aria-selected="true"]{background:none!important;color:#ffd36a!important}
+body .railtab[aria-selected="true"]::before{display:none}
+body .railtab[aria-selected="true"] svg{border-color:#ffd36a;box-shadow:0 0 0 2px rgba(255,211,106,.35),0 3px 0 #0a0d14,0 6px 14px rgba(0,0,0,.5);color:#ffd36a}
+/* the tabs over the list and the ranking's tabs: one dark pill bar, the picked one yellow */
+body .subtabs,#rankScreen .ranktabs{gap:4px!important;padding:4px!important;border-radius:14px;background:rgba(12,15,24,.8);border:1px solid rgba(255,255,255,.12)}
+body .subtabs button,#rankScreen .ranktabs button{border:0!important;border-radius:10px!important;background:transparent!important;color:#aeb8cc!important;font-weight:800!important}
+body .subtabs button[aria-selected="true"],#rankScreen .ranktabs button[aria-selected="true"]{background:linear-gradient(180deg,#ffe45c,#ffb300)!important;color:#3a2000!important;box-shadow:0 2px 0 #7a3c00}
+/* the goods: raised tiles */
+body .shoptile{border-radius:16px!important;border:1px solid rgba(255,255,255,.1)!important;background:linear-gradient(180deg,#232b3e,#141925)!important;box-shadow:0 4px 0 #080a10,0 8px 16px rgba(0,0,0,.4)}
+body .shoptile:active{transform:translateY(2px);box-shadow:0 2px 0 #080a10}
+body .shoptile.sel{border-color:#ffd36a!important;box-shadow:0 0 0 2px rgba(255,211,106,.45),0 4px 0 #080a10,0 8px 16px rgba(0,0,0,.4)!important;background:linear-gradient(180deg,#2c3346,#171c28)!important}
+body .shoptile .pr{font-weight:800;color:#ffd36a}
+/* the detail: a glass panel, its main button the lobby's yellow */
+body .shopdetail{border-radius:20px!important;border:1px solid rgba(255,255,255,.12)!important;background:rgba(12,15,24,.88)!important;box-shadow:0 14px 36px rgba(0,0,0,.5)}
+body .shopdetail .shopact{background:linear-gradient(180deg,rgba(12,15,24,0),rgba(12,15,24,.95) 30%)!important}
+body .shopdetail .shopact button.go{border:0!important;border-radius:16px!important;font-family:var(--f-display)!important;font-weight:400!important;font-size:18px!important;letter-spacing:.06em;color:#3a1a00!important;text-shadow:0 1px 0 rgba(255,255,255,.5);background:linear-gradient(180deg,#ffe45c 0%,#ffc21a 55%,#ff9d00 100%)!important;box-shadow:inset 0 -5px 0 rgba(160,70,0,.55),inset 0 2px 0 rgba(255,255,255,.55),0 5px 0 #7a3c00,0 10px 20px rgba(0,0,0,.5)!important}
+body .shopdetail .shopact button.go:active{transform:translateY(3px)}
+body .shopdetail .shopact button.ghost{border-radius:16px!important;background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.16)!important;font-weight:800}
+/* ランキング: the card a glass panel, the rows rounded, the top three as medals */
+#rankScreen .rankcard{border-radius:22px;padding:16px 18px!important;background:rgba(12,15,24,.88);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.55)}
+#rankScreen .ranklist{border:0!important;background:none!important;display:flex;flex-direction:column;gap:5px;padding-right:4px}
+#rankScreen .ranklist li,#rankScreen .rankme{border:1px solid rgba(255,255,255,.08)!important;border-radius:12px;background:rgba(255,255,255,.04);padding:8px 12px!important}
+#rankScreen .ranklist li.r1{background:linear-gradient(90deg,rgba(255,207,90,.28),rgba(255,207,90,.05))!important;border-color:rgba(255,207,90,.5)!important}
+#rankScreen .ranklist li.r2{background:linear-gradient(90deg,rgba(200,210,225,.24),rgba(200,210,225,.04))!important;border-color:rgba(200,210,225,.4)!important}
+#rankScreen .ranklist li.r3{background:linear-gradient(90deg,rgba(214,140,80,.28),rgba(214,140,80,.05))!important;border-color:rgba(214,140,80,.45)!important}
+#rankScreen .rankme{border-color:rgba(143,233,255,.5)!important;box-shadow:0 0 0 1px rgba(143,233,255,.2)}
+#rankScreen .ranklist .msg{border:0!important;background:none!important}
+body #shopTabs,body #equipTabs{flex-direction:column!important;flex-wrap:nowrap!important;overflow-y:auto;overflow-x:hidden;gap:2px!important;scrollbar-width:none}
+body #shopTabs button.railtab,body #equipTabs button.railtab{flex:0 0 auto;padding:3px 0!important;gap:2px!important;font-size:10.5px!important}
+body .railtab svg{width:32px!important;height:32px!important;padding:7px}
+body #shopTabs,body #equipTabs{justify-content:flex-start!important}
 </style>
 <script src="../fb.js" data-game="deadline1"></script>
 <title>DEADLiNE</title>
@@ -3657,7 +3703,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const cyberStory = () => MAP_CHOICE && routeNow() === 'cyber' && stageN <= 3 && !daily && state !== 'title' && !(special && special.plain);
   const SEARCH_LEN = 5, SEARCH_HALF = 0.45, SEARCH_MARK = 10, SEARCH_LV = 5, SEARCH_LEAD = 3, SEARCH_REST = 8;
   const OWN_RATE = 0.1;   // (警備鬼 and 瞬間移動の鬼: 1 ! in 10)
-  const BLINK_EVERY = 2.5, BLINK_FIRST = 1.5, BLINK_WARN = 1, BLINK_FAR = 3, BLINK_MIN = 2, BLINK_MAX = 4;   // (every 5 s, from 4 steps off, onto a side street ahead of the runner)
+  const BLINK_LATE = 0.45, BLINK_EVERY = 2.5, BLINK_FIRST = 1.5, BLINK_WARN = 1, BLINK_FAR = 3, BLINK_MIN = 2, BLINK_MAX = 4;   // (every 5 s, from 4 steps off, onto a side street ahead of the runner)
   const BOMBER_NEAR = 1.7, BOMBER_FUSE = 1, BOMBER_RATE = [0.05, 0.05, 0.05], BOMBER_MAX = [1, 1, 1];   // (never more than one on the map at a time)
   // once lit, a bomber slows to 0.9 of the runner's speed: running straight off gets clear on stages 1-2, hesitating or a
   // dead end doesn't; on 花火の夜 (its bigger blast) it takes a dash
@@ -6308,9 +6354,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // 黄昏: the blocks' shadows, short at first; once half the layer's time is gone the sun is lower and they stretch,
   // growing over a few seconds (the map redrawn a step at a time)
   // (the rank race: past half the time on this map; 脱出チャレンジ: from 1:30)
-  const layerMid = () => { const from = hopT >= 0 ? hopT : 0; return prOn() ? PR_LATE : rkKeyRun() || (rp && repHead && repHead.ta) ? from + HOP_EVERY / 2 : (from + (Math.floor(from / HOP_EVERY) + 1) * HOP_EVERY) / 2; };   // (the time attack: a minute into each map)
+  // (the maps no longer change with time (海底's dive, 火山's quake, 電脳's rings, the long shadows): their second half never comes)
+  const layerMid = () => 1e9, layerMidOld = () => { const from = hopT >= 0 ? hopT : 0; return prOn() ? PR_LATE : rkKeyRun() || (rp && repHead && repHead.ta) ? from + HOP_EVERY / 2 : (from + (Math.floor(from / HOP_EVERY) + 1) * HOP_EVERY) / 2; };   // (the time attack: a minute into each map)
   // (宇宙's flight speeding up: from half the map's time on, the second lap all the time)
-  const fxMany = () => hopN >= RK_LAYERS || (prOn() ? t >= PR_LATE : !!rkLook() && t >= layerMid());
+  const fxMany = () => hopN >= RK_LAYERS || (!!rkLook() && t >= layerMid());
   const SHADE_SHORT = 0.32, SHADE_LONG = 0.9, SHADE_GROW_T = 15;   // (SHADE_GROW_T: s for the shadows to stretch and the light to redden)
   let shadeLen = SHADE_SHORT;
   function shadeGrow(dt) {
@@ -7688,7 +7735,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       P.keyOni = null;
       // (down a pit, or a bomber gone up by itself: the key goes with it; the next one carrying it comes a little later)
       if (c.pitDead || c.selfBlown) { if (!tut) { const pen = Math.min(P.score || 0, SC_KEYLOST * layMul()); P.score = (P.score || 0) - pen; scLog('鍵紛失', -pen); scorePops.push({ x: c.kx ?? c.x, y: c.ky ?? c.y, txt: '鍵紛失 -' + (SC_KEYLOST * layMul()).toLocaleString(), ch: 0, neg: true, at: performance.now() / 1000 }); }   // (減点: the key lost, 5,000 × the layer, never below 0)
-        P.keyWait = t + KEY_LOST_WAIT; recEv(['L']); tone(330, 0.3, 'triangle', 0.05, 110); keyLostFx = { x: c.kx ?? c.x, y: c.ky ?? c.y, at: performance.now() / 1000 }; return; }
+        P.keyWait = 0; P.keyGo = false; recEv(['L']); tone(330, 0.3, 'triangle', 0.05, 110); keyLostFx = { x: c.kx ?? c.x, y: c.ky ?? c.y, at: performance.now() / 1000 }; return; }   // (keyGo off: the next carrier comes with the very next wave, always)
       // (knocked out: the key falls where it was, on an open tile, never in a pit)
       let q = nearOpen(c.kx ?? c.x, c.ky ?? c.y); const pit = (x, y) => holes.some(h => h.i === idx(Math.floor(x), Math.floor(y)));
       if (pit(q.x, q.y)) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = Math.floor(q.x) + dx, Y = Math.floor(q.y) + dy; if (walk(X, Y) && !pit(X + 0.5, Y + 0.5)) { q = { x: X + 0.5, y: Y + 0.5 }; break; } }
@@ -7772,8 +7819,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (const [x, yy, col] of olds) popAt(x, yy, [col, '#ffffff', col], 8, 2, 9, 0.55);
     for (const [x, yy, pal] of oldOni) popAt(x, yy, [pal[0], pal[1], pal[0]], 24, 1.5, 6.5);
     noise(0.5, 0.06); tone(70, 0.8, 'sawtooth', 0.08, 30); tone(140, 0.4, 'square', 0.04, 60);
-    // in at the opposite edge, on the same street (or the nearest open tile to it)
-    { const ix = es === 'r' ? 0 : es === 'l' ? COLS - 1 : ex, iy = es === 't' ? ROWS - 1 : es === 'b' ? 0 : y;
+    // in where the exit was (the same tile, or the nearest open one to it): easy to find yourself on the new map
+    { const ix = Math.max(0, Math.min(COLS - 1, ex)), iy = Math.max(0, Math.min(ROWS - 1, y));
       P.x = ix + 0.5; P.y = iy + 0.5; if (!walk(ix, iy)) { const n = nearOpen(ix + 0.5, iy + 0.5); P.x = n.x; P.y = n.y; } }
     P.vx = P.vy = 0; P.inv = Math.max(P.inv, HOP_INV); P.ambT = null; P.warpAway = null; P.bigT = 0;
     preShape();
@@ -9527,9 +9574,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (e.bk == null) e.bk = t + (e.tut ? 1.2 : BLINK_FIRST - BLINK_WARN);   // (the first jump BLINK_FIRST s after it steps out; in practice sooner)
     const at = q => idx(Math.floor(q.x), Math.floor(q.y));
     if (e.tut && !e.blinked) { e.slowT = 0.2; e.slowK = 0.15; }   // (in practice: slow until its first jump, so the jump is seen)
-    if (e.bkTo && !(P.jumpT > 0) && Math.hypot(P.x - e.bkTo.x, P.y - e.bkTo.y) < STOMP_R * reachK()) {
+    // (the runner on its warning before it lands, or on the spot just after it landed (BLINK_LATE s): a 阻止 — a little wider than a !, so a step at the edge counts)
+    const bkR = STOMP_R * 1.3 * reachK(), onMark = e.bkTo && Math.hypot(P.x - e.bkTo.x, P.y - e.bkTo.y) < bkR, late = !e.bkTo && e.landT != null && t - e.landT < BLINK_LATE && Math.hypot(P.x - e.x, P.y - e.y) < bkR;
+    if (!(P.jumpT > 0) && (onMark || late)) {
       // (the runner on its warning, any time before it lands: a 阻止, as stepping on a !, and the oni done for (a kill too))
-      const q = e.bkTo; e.bkTo = null;
+      const q = e.bkTo || { x: e.x, y: e.y }; e.bkTo = null; e.landT = null;
       for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 3; sparks.push({ x: q.x, y: q.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 0.9, c: Math.random() < 0.5 ? '#ffffff' : '#ff6ad5' }); }
       flash = Math.max(flash, 0.12); tone(1568, 0.09, 'triangle', 0.05, 784);
       if (S3) S3.stomps++;
@@ -9543,7 +9592,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const q = e.bkTo, dq = dist[at(q)]; e.bkTo = null;
       if (!walk(Math.floor(q.x), Math.floor(q.y))) { e.bk = t + 1; return; }
       popAt(e.x, e.y, ['#ff6ad5', '#ffffff', '#ff6ad5'], 14, 1.5, 4.5); addRip(e.x, e.y, 1.5, 0.9, 1.5); addRip(q.x, q.y, 1.8, 1.1, 1.6); rips[rips.length - 1].oni = rips[rips.length - 2].oni = 1;
-      e.x = q.x; e.y = q.y; e.vx = e.vy = 0; e.fd = null; e.stun = Math.max(e.stun, 0.25); e.blinked = true; e.jumps = (e.jumps || 0) + 1;
+      e.x = q.x; e.y = q.y; e.vx = e.vy = 0; e.fd = null; e.stun = Math.max(e.stun, BLINK_LATE); e.landT = t; e.blinked = true; e.jumps = (e.jumps || 0) + 1;
       popAt(e.x, e.y, ['#ff6ad5', '#ffffff', '#ff6ad5'], 14, 1.5, 4.5);
       tone(1200, 0.12, 'sine', 0.05, 300); e.bk = t + BLINK_EVERY - BLINK_WARN; return;   // (jump to jump BLINK_EVERY s, its warning included)
     }
@@ -14154,7 +14203,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       { say: '落ちた[鍵]を拾おう', go: () => hasKey },
       { say: '拾った[鍵]を[鍵穴]に運ぶと開く。|鍵穴は1マップ目は1個、2〜4マップ目は2個、宇宙は3個', info: true },
       { say: '鍵を持った鬼が[落とし穴]に落ちたり、|[自爆]したりすると、鍵もなくなる', info: true, set: () => { enemies.length = 0; tut.oni = []; } },
-      { say: '鍵がなくなると、[15秒後]に次の鍵を持った鬼が出る。|[ランチャー]はバリアを割るだけで倒せない', info: true }] : [];
+      { say: '鍵がなくなると、[次の鬼の排出]で鍵を持った鬼が出る。|[ランチャー]はバリアを割るだけで倒せない', info: true }] : [];
     if (!own0) own.length = 0;
     if (!own.length && !rk.length) return [];
     return [...rk, ...(own.length ? [{ say: `このマップ(${MAP_NAMES[sk][2]})の仕掛けを練習しよう`, info: true }, ...own] : []),
@@ -15935,7 +15984,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const RK_ONI_TXT = { home: '警備鬼', cyber: '瞬間移動鬼', shacc: '影分身鬼', fuse: '自爆鬼', '': '黒い鬼(マップに必ず3体)' };   // (just the oni each map brings: their ways are taught in the tutorial)
     const cols = one ? ['マップの順番は毎回ランダム(宇宙は必ず5マップ目)。5マップ目の次は1マップ目に戻り、同じ順番で回る', ...RK_ORDER.map(c => `<b>${RK_NAME[c]}</b>: ` + RK_ONI_TXT[RK_ROUTE[c]])] : [];
     $('rankInfoBody').innerHTML = `
-      <section><h3>${one ? MODE_NAME : 'レース'}</h3>${li([one ? `${RK_LAYERS}つのマップを順に進み、最後の宇宙の出口を出るとクリア。撃破・阻止・加速装置・ワープの点(奥の層ほど倍、層ごとに×1・×2・×4・×8・×16)と、速くクリアするほど大きいタイムボーナス(3分以内で+1億〜7分以内で+500万)のスコアで競う。鍵を持った鬼を落とし穴に落としたり自爆させたりすると減点。${RK_LIMIT / 60}分で時間切れ(捕まったり時間切れになったりしたら記録なし)` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '出口は最初から見えているが、マップの壁にある鍵穴2個を全部開けるまで通れない。鍵穴は鍵を運ぶと開く。鍵はマップごとの鬼(電脳は瞬間移動鬼、廃都は影分身鬼、海底は警備鬼、火山は自爆鬼、宇宙はバリア鬼)が持っている。倒すと鍵を落とす。マップに入って5秒後に出てくる。鍵穴をひとつ開けると、すぐ次の鍵を持った鬼が出てくる。落とし穴に落ちたり自爆したりすると鍵もなくなり、15秒後に次の鍵を持った鬼が出てくる。その鬼の種類は鍵を持った1体だけで、ほかには出ない' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
+      <section><h3>${one ? MODE_NAME : 'レース'}</h3>${li([one ? `${RK_LAYERS}つのマップを順に進み、最後の宇宙の出口を出るとクリア。撃破・阻止・加速装置・ワープの点(奥の層ほど倍、層ごとに×1・×2・×4・×8・×16)と、速くクリアするほど大きいタイムボーナス(3分以内で+1億〜7分以内で+500万)のスコアで競う。鍵を持った鬼を落とし穴に落としたり自爆させたりすると減点。${RK_LIMIT / 60}分で時間切れ(捕まったり時間切れになったりしたら記録なし)` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '出口は最初から見えているが、マップの壁にある鍵穴2個を全部開けるまで通れない。鍵穴は鍵を運ぶと開く。鍵はマップごとの鬼(電脳は瞬間移動鬼、廃都は影分身鬼、海底は警備鬼、火山は自爆鬼、宇宙はバリア鬼)が持っている。倒すと鍵を落とす。マップに入って5秒後に出てくる。鍵穴をひとつ開けると、すぐ次の鍵を持った鬼が出てくる。落とし穴に落ちたり自爆したりすると鍵もなくなり、次の鬼の排出で必ず鍵を持った鬼が出てくる。その鬼の種類は鍵を持った1体だけで、ほかには出ない' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
       ${one ? `<section><h3>マップごとの名前と出てくる鬼</h3>${li(cols)}</section>` : ''}
       <section><h3>補給</h3>${li([one ? '' : '2分から毎分届く: 爆弾2個', one ? '爆弾2個を持って始まり、始まってすぐ道にも1個落ちる。そのあと道に18秒ごとに落ちる(時間で届く補給はない)。爆弾はいくつでも持てる' : `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
       <section><h3>拾えるもの</h3>${li([one ? `爆弾: 始まってすぐと、そのあと18秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)` : `爆弾: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
@@ -16363,7 +16412,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     resize();
   }).observe(stage);
 
-  stageN = 2; pickDims(); genMap(); resize();
+  titleScene();   // (the title's 海底 map from the very first open, not only after coming back to it)
   renderRecords();
   requestAnimationFrame(frame);
 })();
