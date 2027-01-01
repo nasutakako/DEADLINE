@@ -680,7 +680,7 @@ h2 { font-size: clamp(40px, 10vw, 68px); color: var(--oni); }
 .rkstat[hidden] { display: none; }
 .rkstat > div { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: min(10px, 2.2vh) 12px; border-radius: 12px; border: 1px solid rgba(255, 207, 90, .4); background: linear-gradient(180deg, rgba(255, 207, 90, .12), rgba(255, 207, 90, .03)); }
 .rkstat small { font-size: clamp(11px, 3.1vh, 13px); color: var(--muted); letter-spacing: .08em; }
-.rkstat b { font-family: var(--f-num); font-size: clamp(24px, 9vh, 44px); line-height: 1.1; color: var(--lamp); font-variant-numeric: tabular-nums; }
+.rkstat b { white-space: nowrap; max-width: 100%; overflow: hidden; font-family: var(--f-num); font-size: clamp(24px, 9vh, 44px); line-height: 1.1; color: var(--lamp); font-variant-numeric: tabular-nums; }
 .rkstat b.dim { font-size: clamp(14px, 4.4vh, 20px); color: var(--muted); }
 .rkstat em { font-style: normal; font-size: clamp(11px, 3.3vh, 14px); font-weight: 700; color: #5dff9e; }
 .rkstat em[hidden] { display: none; }
@@ -4462,7 +4462,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         const next = () => { if (run !== live) return; setTimeout(roll, 650); setTimeout(() => { if (run !== live) return; el.classList.add('out'); setTimeout(done, 380); }, 650 + 1150 + 650); };
         if (a) a.onfinish = () => setTimeout(next, 150); else { Object.assign(iris.style, at(r1)); setTimeout(next, 150); }
       };
-      el.addEventListener('pointerdown', e => { e.preventDefault(); if (closing) return; if (!atEnd) { el.classList.add('skip'); toEnd(); return; } try { initAudio(); tone(1320, 0.05, 'square', 0.045); setTimeout(() => tone(1980, 0.07, 'square', 0.035), 45); } catch (_) {} close(); });   // (タップしてスタート: a short two-note tap, ピコッ)
+      el.addEventListener('pointerdown', e => { e.preventDefault(); if (closing) return; if (!atEnd) { el.classList.add('skip'); toEnd(); return; } try { initAudio(); noise(0.03, 0.12); tone(1320, 0.06, 'square', 0.12); setTimeout(() => tone(1980, 0.09, 'square', 0.1), 45); } catch (_) {} close(); });   // (タップしてスタート: a short two-note tap, ピコッ)
       let shown = !('IntersectionObserver' in window), ready = false, started = false;
       const go = () => {
         if (started || run !== live || !shown || !ready || document.visibilityState === 'hidden' || !innerWidth || !innerHeight) return;
@@ -16155,6 +16155,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (a special with no ranking now: its place as --位, greyed, and that one is held now and then)
     const off = !!S && !S.ranked; pl.classList.toggle('off', off); $('spRkPlaceNote').hidden = !off; $('spRkPlaceNote').textContent = off ? 'ランキングはときどき開催' : '';
     bb.textContent = r ? (S ? fmtTime(r.time) : (r.score || 0).toLocaleString() + '点') : 'まだ記録なし'; bb.classList.toggle('dim', !r);
+    { bb.style.fontSize = ''; const fit = () => { if (!bb.clientWidth) return; let f = parseFloat(getComputedStyle(bb).fontSize); while (bb.scrollWidth > bb.clientWidth + 1 && f > 12) { f -= 1; bb.style.fontSize = f + 'px'; } }; requestAnimationFrame(() => requestAnimationFrame(fit)); }   // (the best on one line, the 点 too: smaller till it fits)
     const gp = $('spRkGap'); gp.hidden = true;
     pl.textContent = !r ? '--' : Rank.named() ? '確認中…' : '名前を登録すると載る'; pl.classList.toggle('dim', !r || !Rank.named());
     if (!r || !Rank.named()) return;
@@ -16211,7 +16212,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ui.title.hidden = true; ui.over.hidden = true; ui.clear.hidden = true; ui.pause.hidden = true;
     $('spMis').hidden = true; $('spMaps').hidden = true;
     $('spKicker').textContent = MODE_NAME; bestLine('spBest', 3); rkStat(); $('spRankBtn').hidden = false; $('spTestBtn').hidden = $('spTest2Btn').hidden = $('spTest3Btn').hidden = $('spTest4Btn').hidden = !ART_ONLY; for (let k = 1; k <= 4; k++) $('spTry' + k).hidden = true; $('spMapSel').hidden = true; testSkin = null; testLate = 0;
-    $('spMsg').textContent = `${MODE_NAME}。${RK_LAYERS}つのマップを進み、宇宙の出口を出るとクリア。\n・タイム・撃破・阻止のスコアを世界と競う\n・鍵を持った鬼を倒して鍵を拾い、鍵穴を2つ開けると出口を通れる`;
+    $('spMsg').textContent = `${MODE_NAME}。${RK_LAYERS}つのマップを進み、宇宙の出口を出るとクリア。\n・撃破・阻止などの点×速さのスコアを世界と競う\n・鍵を持った鬼を倒して鍵を拾い、鍵穴を2つ開けると出口を通れる`;
     $('startPickScreen').hidden = false;
     mono('spMono', 3, 'standby');
     fitStandby();
