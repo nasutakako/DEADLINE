@@ -77,9 +77,10 @@ html body #startPickScreen.overlay>.card{min-height:0!important;height:auto!impo
 :is(#overScreen,#clearScreen) .sharerow .label{white-space:nowrap}@media (max-width:760px){:is(#overScreen,#clearScreen) .sharerow .label{display:none}}
 
 /* the score detail: the score lines on the clear screen open it */
-#clearScreen #cMsg.score{position:relative;cursor:pointer;padding:8px 12px;padding-right:74px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
-#clearScreen #cMsg.score::after{content:'詳しく ▶';position:absolute;right:10px;top:50%;transform:translateY(-50%);padding:3px 8px;border-radius:999px;background:#ffd36a;color:#3a2600;font-size:10px;font-weight:800}
-#clearScreen #cMsg.score:active{filter:brightness(1.2)}
+#clearScreen #cMsg.score,#overScreen #rMsg.score{position:relative;cursor:pointer;padding:8px 12px;padding-right:74px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+#clearScreen #cMsg.score::after,#overScreen #rMsg.score::after{content:'詳しく ▶';position:absolute;right:10px;top:50%;transform:translateY(-50%);padding:3px 8px;border-radius:999px;background:#ffd36a;color:#3a2600;font-size:10px;font-weight:800}
+#overScreen.rk #rMsg{display:block!important}
+#clearScreen #cMsg.score:active,#overScreen #rMsg.score:active{filter:brightness(1.2)}
 .scdet{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:12px;background:rgba(0,0,0,.6)}
 .scdet[hidden]{display:none}
 .scbox{width:min(480px,100%);max-height:100%;display:flex;flex-direction:column;border-radius:18px;background:#121724;border:1px solid rgba(255,255,255,.14);box-shadow:0 16px 40px rgba(0,0,0,.6);overflow:hidden}
@@ -172,14 +173,14 @@ html body #prScreen.overlay>.card{border-radius:22px;padding:14px 18px!important
 #prScreen #prTimes .pick small{white-space:nowrap}
 @media (max-width:760px){#prScreen #prTimes .pick .prstars{font-size:10.5px}#prScreen #prTimes .pick .prst i{font-size:13px}#prScreen #prTimes .pick small{font-size:10px;letter-spacing:-.02em}html body #prScreen.overlay>.card{padding:12px 14px!important}}
 
-#clearScreen.rk .result{display:none!important}
-#clearScreen.rk .card>.sharerow{position:static!important;order:0;display:flex!important;align-items:center;justify-content:flex-start;gap:8px;margin:0!important;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
-#clearScreen.rk .card>.sharerow[hidden]{display:none!important}
-#clearScreen.rk .card>.sharerow .label{display:inline!important;font-size:12px;font-weight:800;color:#aeb8cc;white-space:nowrap}
-#clearScreen.rk .card>.sharerow .share{height:36px;min-width:64px;padding:0 16px!important;border-radius:999px!important;font-size:13px!important;font-weight:800;color:#fff!important;border:0!important;box-shadow:0 3px 0 rgba(0,0,0,.5)}
-#clearScreen.rk .card>.sharerow #cShare{background:#000!important;border:1px solid rgba(255,255,255,.3)!important}
-#clearScreen.rk .card>.sharerow #cLine{background:#06c755!important}
-#clearScreen.rk .card>.sharerow .sharestar{font-size:11px;font-weight:800;color:#ffd36a;white-space:nowrap}
+:is(#clearScreen,#overScreen).rk .result{display:none!important}
+:is(#clearScreen,#overScreen).rk .card>.sharerow{position:static!important;order:0;display:flex!important;align-items:center;justify-content:flex-start;gap:8px;margin:0!important;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+:is(#clearScreen,#overScreen).rk .card>.sharerow[hidden]{display:none!important}
+:is(#clearScreen,#overScreen).rk .card>.sharerow .label{display:inline!important;font-size:12px;font-weight:800;color:#aeb8cc;white-space:nowrap}
+:is(#clearScreen,#overScreen).rk .card>.sharerow .share{height:36px;min-width:64px;padding:0 16px!important;border-radius:999px!important;font-size:13px!important;font-weight:800;color:#fff!important;border:0!important;box-shadow:0 3px 0 rgba(0,0,0,.5)}
+#clearScreen.rk .card>.sharerow #cShare,#overScreen.rk .card>.sharerow #rShare{background:#000!important;border:1px solid rgba(255,255,255,.3)!important}
+#clearScreen.rk .card>.sharerow #cLine,#overScreen.rk .card>.sharerow #rLine{background:#06c755!important}
+:is(#clearScreen,#overScreen).rk .card>.sharerow .sharestar{font-size:11px;font-weight:800;color:#ffd36a;white-space:nowrap}
 </style>
 <script src="../fb.js" data-game="deadline1"></script>
 <title>DEADLiNE</title>
@@ -810,7 +811,7 @@ body.ontitle .padinfo, body.ontitle .padbase { display: none; }
 .card p.rotate { display: none; color: var(--lamp); font-size: 13px; }
 @media (orientation: portrait) { .card p.rotate { display: block; } }
 /* a story's end: what it gave, shown even on a short screen (there are no item picks under it) */
-#cMsg.score { white-space: pre-line; }
+#cMsg.score, #rMsg.score { white-space: pre-line; }
 #cMsg.story { display: block !important; margin: 0; font-size: 14px; font-weight: 700; line-height: 1.5; color: #5dff9e; }
 @media (max-height: 460px) { #cMsg { display: none; } .card { gap: 8px; } h2 { font-size: 34px; } .card p { font-size: 13px; line-height: 1.5; } .result b { font-size: 15px; } }
 h2.clear { color: #5dff9e; }
@@ -9319,6 +9320,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // 脱出チャレンジ: out through the exit at 2:00 — the layer cleared. Its first clear pays ★100 at once, and an ad once more as much
   let prAdOk = false;
   // レース's clear screen: no time/kills/stops/best tiles (the score and its breakdown say it); the X / LINE share in their place
+  function overRk(on) {   // (レース caught / out of time: as its clear — no tiles, the share in their place, the score lines opening the breakdown)
+    const os = $('overScreen'), sr = $('rShare').closest('.sharerow'), card = os.querySelector('.card');
+    os.classList.toggle('rk', on); $('rMsg').classList.toggle('score', on);
+    if (on) card.insertBefore(sr, $('rMsg')); else if (sr.parentNode === card) card.querySelector('.endrow').append(sr);
+  }
   function clearRk(on) {
     const cs = $('clearScreen'), sr = $('cShare').closest('.sharerow'), card = cs.querySelector('.card');
     cs.classList.toggle('rk', on);
@@ -9353,7 +9359,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   $('prAdBtn').addEventListener('click', () => { if (state !== 'clear' || !prAdOk) return; tap(); adRun = { n: 0, of: 1, k: 0, prx: true }; adPlay(); });
   // レース cleared: through 宇宙's exit, its time the record (the faster, the higher on the board)
   // the clear screen's score lines: tap them for every part of the score
-  function scDetFill(play, tb, time, score) {
+  function scDetFill(play, tb, time, score, fin = true) {
     const L = (P && P.scL) || {}, Y = (P && P.scY) || [], f = v => (v < 0 ? '-' : '') + Math.abs(Math.round(v)).toLocaleString();
     const order = ['ふつうの鬼', '先回りの鬼', '瞬間移動の鬼', '影分身の鬼', '警備の鬼', '自爆の鬼', '固い鬼', '黒い鬼', '連鎖ボーナス', '落とし穴ボーナス', '阻止', '加速装置', 'ワープ', '鍵紛失', '速さボーナス'];
     const row = (k, n, v, cls = '') => `<div class="scr ${cls}"><span>${k}</span><i>${n}</i><b>${v}</b></div>`;
@@ -9362,12 +9368,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     h += keys.length ? keys.map(k => row(k, /ボーナス|鍵紛失/.test(k) ? '' : '×' + L[k].n, f(L[k].pts), L[k].pts < 0 ? 'neg' : '')).join('') : row('なし', '', '0');
     h += row('小計', '', f(play), 'sum');
     h += '<h4>層ごと</h4>' + RK_ORDER.map((lk, i) => row(`第${i + 1}層 ${RK_NAME ? RK_NAME[lk] || '' : ''}`, '×' + (SC_LAYER[i] || 1), f(Y[i] || 0))).join('');
-    { const T = (P && P.layT) || []; h += `<h4>層ごとの速さ(その層の点 × 速さ倍率: ${SC_LAY_T}秒で×1、${SC_LAY_K}秒早いごとに+1、最大×${SC_LAY_MAX}。${SC_LAY_T}秒を過ぎると${SC_LAY_T}÷秒数に下がる)</h4>` + RK_ORDER.map((lk, i) => { const r = T[i]; return row(`第${i + 1}層 ${RK_NAME[lk] || ''}`, r ? `${fmtTime(+r.sec.toFixed(1))} ×${r.mul.toFixed(2)}` : '--', r ? (r.pts ? (r.pts > 0 ? '+' : '-') + Math.abs(r.pts).toLocaleString() : 'なし') : '--', r && r.pts < 0 ? 'neg' : ''); }).join(''); }
-    h += '<h4>完走倍率(合計 × 全体のタイム)</h4>' + SC_FIN.map(([s, v]) => row(`${s / 60}分以内`, '', '×' + v, tb === v ? 'hit' : '')).join('') + row(`あなたのタイム ${fmtTime(time)}`, '', tb > 1 ? '×' + tb : '×1', 'sum');
+    { const T = (P && P.layT) || []; h += `<h4>層ごとの速さ(その層の点 × 速さ倍率: ${SC_LAY_T}秒で×1、${SC_LAY_K}秒早いごとに+1、最大×${SC_LAY_MAX}。${SC_LAY_T}秒を過ぎると${SC_LAY_T}÷秒数に下がる)</h4>` + RK_ORDER.map((lk, i) => { const r = T[i]; return row(`第${i + 1}層 ${RK_NAME[lk] || ''}${r && r.open ? '(途中)' : ''}`, r ? `${fmtTime(+r.sec.toFixed(1))} ×${r.mul.toFixed(2)}` : '--', r ? (r.pts ? (r.pts > 0 ? '+' : '-') + Math.abs(r.pts).toLocaleString() : 'なし') : '--', r && r.pts < 0 ? 'neg' : ''); }).join(''); }
+    h += '<h4>完走倍率(合計 × 全体のタイム)</h4>' + SC_FIN.map(([s, v]) => row(`${s / 60}分以内`, '', '×' + v, tb === v ? 'hit' : '')).join('') + (fin ? row(`あなたのタイム ${fmtTime(time)}`, '', tb > 1 ? '×' + tb : '×1', 'sum') : row(`完走なし(${fmtTime(time)}で終了)`, '', '×1', 'sum'));
     h += row('合計', '', score.toLocaleString() + '点', 'total');
     $('scDetBody').innerHTML = h;
   }
-  $('cMsg').addEventListener('click', () => { if (!$('cMsg').classList.contains('score') || $('cKicker').textContent !== 'RACE CLEAR' || !$('scDetBody').innerHTML) return; tap(); $('scDet').hidden = false; });
+  $('cMsg').addEventListener('click', () => { if (!$('cMsg').classList.contains('score') || $('cKicker').textContent !== 'RACE CLEAR' || !$('scDetBody').innerHTML) return; tap(); $('clearScreen').append($('scDet')); $('scDet').hidden = false; });
+  $('rMsg').addEventListener('click', () => { if (!$('overScreen').classList.contains('rk') || !$('scDetBody').innerHTML) return; tap(); $('overScreen').append($('scDet')); $('scDet').hidden = false; });
   $('scDetClose').addEventListener('click', () => { tap(); $('scDet').hidden = true; });
   $('scDet').addEventListener('click', e => { if (e.target.id === 'scDet') $('scDet').hidden = true; });
   function rkClear() {
@@ -9780,7 +9787,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     setTimeout(() => { try { const q = R.requestReview(); if (q && q.catch) q.catch(() => {}); } catch (_) {} }, 1800);   // (once the result is up)
   }
   function caught(quiet) {
-    ui.time.classList.remove('exitT', 'pop');
+    ui.time.classList.remove('exitT', 'pop'); overRk(false); $('scDet').hidden = true;
     if (prWalk() && quiet !== 'esc') return;   // (脱出チャレンジ 散歩: nothing ends the walk but 停止)
     if (quiet !== 'esc' && state === 'play') reviewTick();
     if (testLate && !(practice && !quiet && contCan())) {
@@ -9849,6 +9856,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       ? `自己ベスト更新。最後は鬼の速さ ${lvTxt(oniLvNow(), lvCap())} だった。`
       : top && top.escaped ? `${stageLabel(stageN)}で確保された。このステージは ${fmtTime(top.time)} で脱出済み。`
       : `${stageLabel(stageN)}で確保された。ベストまであと ${Math.max(0, (top ? top.time : 0) - t).toFixed(1)} 秒。`;
+    if (rkScore != null) {   // (レース: the clear's look — the score lines, tap for every part of it)
+      overRk(true);
+      $('rMsg').textContent = `${t >= RK_LIMIT ? '時間切れ' : '確保'} 第${rkLayer() + 1}層・${fmtTime(+t.toFixed(1))}\n中身と速さ … ${rkScore.toLocaleString()}点(完走倍率なし)`;
+      scDetFill(rkScore, 1, +t.toFixed(1), rkScore, false);
+    }
     tip('rMono', stageN);
     showTitles('rTitles', awardTitles(+t.toFixed(1), kills - stageKillStart, !!P.pit, true));
   }
