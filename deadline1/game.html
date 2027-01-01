@@ -9402,7 +9402,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     h += row('小計', '', f(play), 'sum');
     h += '<h4>層ごと</h4>' + RK_ORDER.map((lk, i) => row(`第${i + 1}層 ${RK_NAME ? RK_NAME[lk] || '' : ''}`, '×' + (SC_LAYER[i] || 1), f(Y[i] || 0))).join('');
     { const T = (P && P.layT) || []; h += `<h4>層ごとの速さ(その層の点 × 速さ倍率: ${SC_LAY_T}秒で×1、${SC_LAY_K}秒早いごとに+1、最大×${SC_LAY_MAX}。${SC_LAY_T}秒を過ぎると${SC_LAY_T}÷秒数に下がる)</h4>` + RK_ORDER.map((lk, i) => { const r = T[i]; return row(`第${i + 1}層 ${RK_NAME[lk] || ''}${r && r.open ? '(途中)' : ''}`, r ? `${fmtTime(+r.sec.toFixed(1))} ×${r.mul.toFixed(2)}` : '--', r ? (r.pts ? (r.pts > 0 ? '+' : '-') + Math.abs(r.pts).toLocaleString() : 'なし') : '--', r && r.pts < 0 ? 'neg' : ''); }).join(''); }
-    h += '<h4>完走倍率(合計 × 全体のタイム。1秒ごとに変わる)</h4>' + FIN_PTS.map(([s, v], i) => row(`${Math.floor(s / 60)}分${s % 60 ? '半' : ''}${i ? '' : '以内'}`, '', '×' + v, fin && (i ? time > FIN_PTS[i - 1][0] && time <= s + 0.999 : time < s + 1) ? 'hit' : '')).join('') + (fin ? row(`あなたのタイム ${fmtTime(time)}`, '', tb > 1 ? '×' + tb : '×1', 'sum') : row(`完走なし(${fmtTime(time)}で終了)`, '', '×1', 'sum'));
+    h += '<h4>完走倍率</h4>' + (fin ? row(`あなたのタイム ${fmtTime(time)}`, '', tb > 1 ? '×' + tb : '×1', 'sum') : row(`完走なし(${fmtTime(time)}で終了)`, '', '×1', 'sum'));
     h += row('合計', '', score.toLocaleString() + '点', 'total');
     $('scDetBody').innerHTML = h;
   }
