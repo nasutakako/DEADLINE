@@ -2333,7 +2333,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const DASH_MULT = 2.0, DASH_TIME = 0.38, DASH_CD = 5;
   // the skill 九死に一生: one dash in ten runs 1.5 times as far
   const LUCK_P = 0.1, LUCK_MULT = 1.5;
-  const R_PLAYER = 0.27, R_ENEMY = 0.27, CATCH = 0.40, NEAR_MISS = 0.66;   // (the catch only once the balls overlap well: room to slip by; within NEAR_MISS and away again: ギリギリ!)   // (the balls a tenth smaller than before, and the catch a tenth closer: 0.55 x 0.9)
+  const R_PLAYER = 0.27, R_ENEMY = 0.27, CATCH = 0.40;   // (the catch only once the balls overlap well: room to slip by)   // (the balls a tenth smaller than before, and the catch a tenth closer: 0.55 x 0.9)
   // dashing the moment the cooldown is up, a runner a tile and a half ahead is run down around the
   // 4th dash (about 10.5 sec); worked out by stepping the chase through dash, cooldown and catch distance
   // the black oni (faster than the runner), set by the dash's recharge: a dash buys about as much of the wait for the
@@ -7969,16 +7969,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const base = Math.max(SC_STOMP, 2 * oniPts(q)) * layMul(), pts = base * P.chainN; P.score = (P.score || 0) + pts;
     scLog('阻止', base); if (P.chainN > 1) scLog('連鎖ボーナス', pts - base);
     scorePops.push({ x: q.x, y: q.y, txt: '阻止 +' + pts.toLocaleString(), ch: P.chainN, at: performance.now() / 1000 }); };
-  // ギリギリ!: a word over the runner, a whoosh and a bright ping
-  function nearMiss() { scorePops.push({ x: P.x, y: P.y - 0.2, txt: 'ギリギリ!', ch: 0, near: true, at: performance.now() / 1000 });
-    noise(0.08, 0.05); tone(1760, 0.06, 'square', 0.05); setTimeout(() => tone(2349, 0.09, 'square', 0.045), 60); buzz('tap'); }
   function drawScorePops(now) {
     scorePops = scorePops.filter(q => now - q.at < 1.1); if (!scorePops.length) return;
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     for (const q of scorePops) { const u = (now - q.at) / 1.1; ctx.globalAlpha = u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3;
       const y = q.y - 0.5 - u * 0.8 - ((Math.max(1, q.ch) - 1) % 3) * 0.42, big = q.ch >= 2;   // (a chain's signs stepped up, so close ones don't pile on each other)
       ctx.font = `900 ${big ? 0.4 : 0.32}px system-ui, sans-serif`; ctx.lineWidth = 0.12; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(q.txt, q.x, y);
-      ctx.fillStyle = q.neg ? '#ff4a4a' : q.near ? '#5dffe0' : big ? '#ffd740' : '#ffffff'; ctx.fillText(q.txt, q.x, y);
+      ctx.fillStyle = q.neg ? '#ff4a4a' : big ? '#ffd740' : '#ffffff'; ctx.fillText(q.txt, q.x, y);
       if (big) { const c = '×' + q.ch, w = ctx.measureText(q.txt).width; ctx.font = '900 0.28px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.strokeText(c, q.x + w / 2 + 0.05, y); ctx.fillStyle = '#ffd740'; ctx.fillText(c, q.x + w / 2 + 0.05, y); ctx.textAlign = 'center'; } }
     ctx.restore();
   }
@@ -9462,11 +9459,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (const e of enemies) if (!(e.stun > 0) && !(e.shade && shadeAt(P.x, P.y))) nearestD = Math.min(nearestD, Math.hypot(e.x - P.x, e.y - P.y));
     // (the heartbeat as an oni closed in is gone: it crackled)
     danger = clamp(1 - (nearestD - 0.6) / 3.4, 0, 1);
-    // ギリギリ!: an oni that came within NEAR_MISS of the runner without catching, once it is away again (each oni now and then)
-    if (!air && !tut && state === 'play' && P.inv <= 0) for (const e of enemies) { if (e.dead || e.stun > 0) { e.nm = null; continue; }
-      const d = Math.hypot(e.x - P.x, e.y - P.y);
-      if (d < NEAR_MISS) e.nm = Math.min(e.nm ?? 9, d);
-      else if (e.nm != null && d > NEAR_MISS + 0.35) { if (t - (e.nmT ?? -9) > 2.5 && t - (P.nmT ?? -9) > 0.6) { e.nmT = P.nmT = t; nearMiss(); } e.nm = null; } }
     // in the tutorial a catch sends the runner back to the start of that practice step
     if (!air && nearestD < CATCH * bigK() && P.inv <= 0 && tut) tutCaught();
     else if (!air && nearestD < CATCH * bigK() && P.inv <= 0 && !tut) {
