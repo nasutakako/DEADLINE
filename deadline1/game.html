@@ -628,7 +628,7 @@ body.ontitle .padinfo, body.ontitle .padbase { display: none; }
   .pad { grid-area: pad; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 30px; min-height: 0; touch-action: none; border-radius: 8px; background: rgba(255,255,255,.025); }
 }
 .card p.rotate { display: none; color: var(--lamp); font-size: 13px; }
-@media (orientation: portrait) { .card p.rotate { display: block; } }
+/* (縦画面でも遊べるようになった: the 横向きがおすすめ note is not shown) */
 /* a story's end: what it gave, shown even on a short screen (there are no item picks under it) */
 #cMsg.score { white-space: pre-line; }
 #cMsg.story { display: block !important; margin: 0; font-size: 14px; font-weight: 700; line-height: 1.5; color: #5dff9e; }
@@ -1205,6 +1205,18 @@ body.swap:not(.ontitle) { grid-template-columns: minmax(0, 1fr) auto; grid-templ
 #titleScreen .go.tshop { background: linear-gradient(135deg, #b8326e, #7a2a8a); }
 #titleScreen .go.tequip { background: linear-gradient(135deg, #1f7a72, #2a5a8a); }
 #titleScreen .row .go.wide { grid-column: 1 / -1; }
+.vtop { display: none; }
+body.vport:not(.ontitle) .vtop { display: flex; grid-area: hud; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0 6px; }
+body.vport:not(.ontitle) .hud { display: none; }
+body.vport .misbox { display: none !important; }
+body.vport #overScreen .row:has(#overRankBtn:not([hidden])), body.vport .endrow .row { flex-wrap: wrap; }
+body.vport:not(.ontitle):not(.picking) .stage { align-self: start; width: 100%; height: auto; max-height: 100%; aspect-ratio: 17 / 25; }
+body.vport:not(.ontitle) .vtop { align-self: end; }
+.vtop .vrow { display: flex; gap: 14px; align-items: baseline; font-size: 14px; color: var(--muted); letter-spacing: .08em; }
+.vtop .vrow b { font: 700 18px var(--f-num, ui-monospace, monospace); color: var(--ink); }
+.vtop .vscore { font: 900 clamp(40px, 13vw, 58px)/1 var(--f-num, ui-monospace, monospace); color: #ffd740; text-shadow: 0 0 18px rgba(255,200,40,.45), 0 3px 0 #7a4a00; letter-spacing: .02em; transition: transform .08s; }
+.vtop .vscore.bump { transform: scale(1.08); }
+.vtop .vchain { height: 20px; font: 900 16px system-ui, sans-serif; color: #ff7a3a; letter-spacing: .1em; }
 /* (the side menu's buttons gone: ショップ and 装備 are on the title's own buttons, 自己ベスト on the race's stand-by) */
 .who .menu { display: none !important; }
 /* the tutorial list: one heading per story */
@@ -1716,6 +1728,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
 </style>
 <!--/THEME-C-->
 
+<div class="vtop" id="vTop"><div class="vrow"><span id="vLayer">第1層</span><b id="vTime">0:00.0</b></div><div class="vscore" id="vScore">0</div><div class="vchain" id="vChain"></div></div>
 <header class="hud">
   <div class="clock">
     <span class="label goal" id="goal">ステージ1</span>
@@ -2119,6 +2132,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // ---------- dom ----------
   const $ = id => document.getElementById(id);
   const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
+  // 縦画面: an upright screen turns the map a quarter round to stand tall (the canvas' words and signs turned back upright,
+  // the stick and the keys turned with it); the score big above it, counting up
+  let vpUpright = false;   // (set while drawing a whole sign already turned upright)
+  const vpMQ = matchMedia('(orientation: portrait)'); const VP = () => vpMQ.matches;
+  document.body.classList.toggle('vport', VP()); vpMQ.addEventListener('change', () => { document.body.classList.toggle('vport', VP()); try { resize(); } catch (_) {} });
+  for (const fn of ['fillText', 'strokeText']) { const o = ctx[fn].bind(ctx); ctx[fn] = (txt, x, y, ...r) => { if (!VP() || vpUpright) return o(txt, x, y, ...r); ctx.save(); ctx.translate(x, y); ctx.rotate(-Math.PI / 2); o(txt, 0, 0, ...r); ctx.restore(); }; }
   const ui = {
     time: $('time'), count: $('count'), lv: $('lv'), best: $('best'), kills: $('kills'),
     meter: $('meter'), nextLabel: $('nextLabel'),
@@ -2175,7 +2194,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // レース's score: each oni by its kind (the key's carrier the same), times the chain (oni killed one after another, each
   // within SC_CHAIN s of the last: the 2nd ×2, the 3rd ×3 …), times the layer (第1層 ×1 … 宇宙 ×5); 阻止 SC_STOMP a time, times
   // the layer; a clear adds the time bonus by its bracket. Sent to the board as the score / SC_DIV (the board holds up to 86400)
-  const SC_STOMP = 500, SC_CHAIN = 2.5, SC_DIV = 10000;
+  const SC_PAD = 300, SC_PIT = 2, SC_STOMP = 500, SC_CHAIN = 2.5, SC_DIV = 10000;
   const SC_TIME_BONUS = [[180, 20000000], [240, 10000000], [300, 5000000], [360, 2000000], [420, 1000000]];   // (3:00 以内 +2000万, 4:00 +1000万, 5:00 +500万, 6:00 +200万, 7:00 +100万)
   const oniPts = e => e.black ? 5000 : e.armored ? 3000 : e.search || e.blink || e.bomber || e.shAcc ? 2000 : e.amb ? 1500 : 1000;
   const timeBonus = time => (SC_TIME_BONUS.find(([s]) => time <= s) || [0, 0])[1];
@@ -2830,8 +2849,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function tally(e, how) {
     if (rkKeyRun() && P && !tut) {   // (レース: the points, the chain and the layer on them; a little sign where it fell)
       P.chainN = t - (P.chainT ?? -99) <= SC_CHAIN ? (P.chainN || 0) + 1 : 1; P.chainT = t;
-      const pts = oniPts(e) * P.chainN * (hopN + 1); P.score = (P.score || 0) + pts;
-      scorePops.push({ x: e.x, y: e.y, txt: '+' + pts.toLocaleString(), ch: P.chainN, at: performance.now() / 1000 });
+      const pts = oniPts(e) * P.chainN * (hopN + 1) * (how === 'pit' ? SC_PIT : 1); P.score = (P.score || 0) + pts;   // (落とし穴で倒すと2倍)
+      scorePops.push({ x: e.x, y: e.y, txt: (how === 'pit' ? '落とし穴 +' : '+') + pts.toLocaleString(), ch: P.chainN, at: performance.now() / 1000 });
     }
     if (!S3) return;
     if (how) S3[how]++;
@@ -4805,7 +4824,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the town lies flat (no buildings standing up off the map); the screen's layout over the whole map kept
   const FLAT_TOWN = true;
   const TILT_TH = 0, TILT_KP = 2.3, TILT = { on: false, P: 1, Ox: 0, Oy: 0, top: 0 };
-  const tiltWant = () => { const c = document.body.classList; return !c.contains('ontitle') && !c.contains('picking') && !c.contains('replaying'); };
+  const tiltWant = () => { const c = document.body.classList; return !c.contains('vport') && !c.contains('ontitle') && !c.contains('picking') && !c.contains('replaying'); };
   const tiltFit = () => Math.cos(TILT_TH) * TILT_KP / (TILT_KP + Math.sin(TILT_TH));   // (how much shorter it shows)
   // a point on the canvas (CSS px) to where it shows on the stage, and back
   function tiltTo(x, y) { if (!TILT.on) return { x, y }; const X = x - TILT.Ox, Y = y - TILT.Oy, c = Math.cos(TILT_TH), sn = Math.sin(TILT_TH), f = TILT.P / (TILT.P - Y * sn); return { x: TILT.Ox + X * f, y: TILT.top + TILT.Oy + Y * c * f }; }
@@ -4857,7 +4876,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function resize() {
     document.body.classList.toggle('fullmap', tiltWant());   // (before measuring: the map's room is the whole screen then)
     const r = stage.getBoundingClientRect();
-    W = r.width; H = r.height;
+    W = r.width; H = r.height; if (VP()) { W = r.height; H = r.width; }
     const tl = tiltWant(); TILT.on = tl; TILT.pk = document.body.classList.contains('picking');
     T = Math.min(W / COLS, H / ROWS);
     if (tl) T = Math.min(W / COLS, (H - 8) / (ROWS * tiltFit()));   // (leaning away the map shows shorter: it is drawn taller to fill the same height)
@@ -4877,7 +4896,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // near edge, the map's middle the point it is seen from)
     let CH = H, top = 0;
     if (tl) { const h = ROWS * TY, gap = Math.max(0, (H - h * tiltFit()) / 2); CH = h + 4 + gap; top = H - CH; TILT.P = TILT_KP * h; TILT.Ox = W / 2; TILT.Oy = 4 + h; TILT.top = top; }
-    { const w = $('tiltw'); Object.assign(w.style, { top: top + 'px', height: CH + 'px', transformOrigin: tl ? `${W / 2}px ${TILT.Oy}px` : '', transform: tl ? introTilt() : '' }); }
+    { const w = $('tiltw'); Object.assign(w.style, { top: top + 'px', height: CH + 'px', transformOrigin: tl ? `${W / 2}px ${TILT.Oy}px` : '', transform: tl ? introTilt() : '' });
+      if (VP()) Object.assign(w.style, { top: '0px', left: '0px', width: W + 'px', height: H + 'px', transformOrigin: '0 0', transform: `translate(${H}px, 0) rotate(90deg)` }); else w.style.width = w.style.left = ''; }
     cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(CH * dpr));
     cv.style.imageRendering = dot ? 'pixelated' : ''; if (dot && !cv.style.imageRendering) cv.style.imageRendering = 'crisp-edges';
     ctx.imageSmoothingEnabled = !dot; try { sprites.clear(); } catch (_) {}
@@ -7578,15 +7598,26 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let keyLostFx = null;
   // the points' little signs: rising and fading where they were won (the chain's count beside them from the 2nd on)
   let scorePops = [];
+  { let shown = 0, last = performance.now(), prevT = 0;
+    const loop = now => { const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      if (document.body.classList.contains('vport') && P) { const target = P.score || 0; if (target < shown) shown = target;
+        const was = shown; shown += Math.max(Math.min(target - shown, 1 + (target - shown) * dt * 6), 0); if (target - shown < 1) shown = target;
+        $('vScore').textContent = Math.floor(shown).toLocaleString(); if (shown > was + 0.5) { $('vScore').classList.add('bump'); } else $('vScore').classList.remove('bump');
+        $('vLayer').textContent = rkLook() ? `第${hopN + 1}層 ${RK_NAME[rkLook()] || ''}` : '';
+        $('vTime').textContent = fmtTime(Math.max(0, t));
+        const ch = P.chainN || 0, live = t - (P.chainT ?? -99) <= SC_CHAIN; $('vChain').textContent = ch >= 2 && live ? `×${ch} CHAIN!` : ''; }
+      requestAnimationFrame(loop); };
+    requestAnimationFrame(loop); }
+  const padPts = d => { if (!rkKeyRun() || !P || tut) return; const pts = SC_PAD * (hopN + 1); P.score = (P.score || 0) + pts; scorePops.push({ x: d.x, y: d.y, txt: '加速 +' + pts.toLocaleString(), ch: 0, at: performance.now() / 1000 }); };
   const stompPts = q => { if (!rkKeyRun() || !P) return; const pts = SC_STOMP * (hopN + 1); P.score = (P.score || 0) + pts; scorePops.push({ x: q.x, y: q.y, txt: '+' + pts.toLocaleString(), ch: 0, at: performance.now() / 1000 }); };
   function drawScorePops(now) {
     scorePops = scorePops.filter(q => now - q.at < 1.1); if (!scorePops.length) return;
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     for (const q of scorePops) { const u = (now - q.at) / 1.1; ctx.globalAlpha = u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3;
-      const y = q.y - 0.5 - u * 0.8 - ((Math.max(1, q.ch) - 1) % 3) * 0.42, big = q.ch >= 2;   // (a chain's signs stepped up, so close ones don't pile on each other)
-      ctx.font = `900 ${big ? 0.4 : 0.32}px system-ui, sans-serif`; ctx.lineWidth = 0.12; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(q.txt, q.x, y);
-      ctx.fillStyle = big ? '#ffd740' : '#ffffff'; ctx.fillText(q.txt, q.x, y);
-      if (big) { const c = '×' + q.ch, w = ctx.measureText(q.txt).width; ctx.font = '900 0.28px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.strokeText(c, q.x + w / 2 + 0.05, y); ctx.fillStyle = '#ff7a3a'; ctx.fillText(c, q.x + w / 2 + 0.05, y); ctx.textAlign = 'center'; } }
+      const lift = 0.5 + u * 0.8 + ((Math.max(1, q.ch) - 1) % 3) * 0.42, big = q.ch >= 2; ctx.save(); let X = q.x, y = q.y - lift; if (VP()) { ctx.translate(q.x - lift, q.y); ctx.rotate(-Math.PI / 2); X = 0; y = 0; vpUpright = true; }   // (a chain's signs stepped up, so close ones don't pile on each other)
+      ctx.font = `900 ${big ? 0.4 : 0.32}px system-ui, sans-serif`; ctx.lineWidth = 0.12; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(q.txt, X, y);
+      ctx.fillStyle = big ? '#ffd740' : '#ffffff'; ctx.fillText(q.txt, X, y);
+      if (big) { const c = '×' + q.ch, w = ctx.measureText(q.txt).width; ctx.font = '900 0.28px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.strokeText(c, X + w / 2 + 0.05, y); ctx.fillStyle = '#ff7a3a'; ctx.fillText(c, X + w / 2 + 0.05, y); ctx.textAlign = 'center'; } ctx.restore(); vpUpright = false; }
     ctx.restore();
   }
   // the key falling to the road: a bright metal clink, twice as it bounces, a shimmer after
@@ -8135,15 +8166,15 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (const g of nameTags) {
       const u = t - g.at, p = g.pos(); if (!p) continue;
       if ((u >= NAME_T && u < NAME_T + NAME_OFF) || (u >= NAME_T + NAME_OFF * 2 && u < NAME_T + NAME_OFF * 3)) continue;   // (the two blinks)
-      const a = Math.min(1, u * 6, (NAME_ALL - u) * 6), pop = u < 0.15 ? 0.7 + 2 * u : 1, y = p.y - 0.85 - Math.min(0.15, u * 0.6);
-      ctx.save(); ctx.globalAlpha = a; ctx.translate(p.x, y); ctx.scale(pop / 40, pop / 40);
+      const a = Math.min(1, u * 6, (NAME_ALL - u) * 6), pop = u < 0.15 ? 0.7 + 2 * u : 1, lift = 0.85 + Math.min(0.15, u * 0.6), y = p.y - lift;
+      ctx.save(); ctx.globalAlpha = a; if (VP()) { ctx.translate(p.x - lift, p.y); ctx.rotate(-Math.PI / 2); vpUpright = true; } else ctx.translate(p.x, y); ctx.scale(pop / 40, pop / 40);
       ctx.font = '900 17px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const w = ctx.measureText(g.name).width + 18;
       ctx.fillStyle = 'rgba(6,8,16,0.88)'; ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.roundRect(-w / 2, -13, w, 26, 8); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-6, 12); ctx.lineTo(0, 20); ctx.lineTo(6, 12); ctx.closePath(); ctx.fillStyle = '#ffd84a'; ctx.fill();
       ctx.fillStyle = '#fff'; ctx.fillText(g.name, 0, 1);
-      ctx.restore();
+      ctx.restore(); vpUpright = false;
     }
   }
   // 加速装置: two plates on straight streets (from 1-2 on), far apart; stepping on one runs the runner as a dash would
@@ -8487,6 +8518,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
     const im = Math.hypot(ix, iy);
     if (im > 1) { ix /= im; iy /= im; }
+    if (VP() && input.hover == null || VP() && s) return [iy, -ix];   // (the map turned: screen down is its +x, screen left its +y)
     return [ix, iy];
   }
 
@@ -8705,7 +8737,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (d.cool > 0) { d.cool -= dt; if (d.cool <= 0) { d.flash = PIT_FLASH; tone(1175, 0.1, 'triangle', 0.035); } }
       const near = Math.hypot(P.x - d.x, P.y - d.y) < BOOSTPAD_R + P.r - P.r * 2 / 3;
       if (near && !d.on && !(d.cool > 0) && !(P.jumpT > 0)) {
-        d.cool = PAD_COOL; P.dashT = DASH_TIME; P.dashStart = t; P.dashFrom = { x: P.x, y: P.y }; recEv(['d', P.x, P.y]); P.lucky = false; if (tut) tut.padUsed = true; if (S3) S3.pads++;
+        d.cool = PAD_COOL; P.dashT = DASH_TIME; P.dashStart = t; P.dashFrom = { x: P.x, y: P.y }; recEv(['d', P.x, P.y]); P.lucky = false; if (tut) tut.padUsed = true; if (S3) S3.pads++; padPts(d);
         flash = Math.max(flash, 0.12);
         for (let k = 0; k < 32; k++) { const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 5; sparks.push({ x: d.x, y: d.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1 + Math.random() * 0.4, c: k % 3 ? '#b6fdff' : '#ffffff' }); }
         tone(660, 0.08, 'square', 0.04, 1320); setTimeout(() => tone(1320, 0.14, 'triangle', 0.045, 2200), 50);
@@ -16167,7 +16199,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ui.fs.addEventListener('click', () => {
       if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
       root.requestFullscreen().then(() => {
-        try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (_) {}
+        try { if (!VP()) screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (_) {}
       }).catch(() => {});
     });
     document.addEventListener('fullscreenchange', () => { ui.fs.textContent = document.fullscreenElement ? '戻す' : '全画面'; });
@@ -16178,7 +16210,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const lockOnce = () => {
       removeEventListener('pointerup', lockOnce, true);
       if (!(document.fullscreenEnabled && root.requestFullscreen) || document.fullscreenElement) return;
-      root.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (_) {} }).catch(() => {});
+      root.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { if (!VP()) screen.orientation.lock('landscape').catch(() => {}); } catch (_) {} }).catch(() => {});
     };
     addEventListener('pointerup', lockOnce, true);
   }
