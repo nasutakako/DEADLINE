@@ -337,7 +337,7 @@ body.rkhud .pi.kill, body.rkhud .pi.oni { display: none !important; }
 .rksc .scBig { font-family: "Share Tech Mono", var(--f-num); font-weight: 700; font-size: var(--scf, 26px) !important; line-height: 1; color: #fff; white-space: nowrap; text-align: left; font-variant-numeric: tabular-nums; text-shadow: 0 0 8px rgba(255,255,255,.35); transition: color .2s; }
 .rksc.cnt .scBig { color: #ffe9a8; text-shadow: 0 0 12px rgba(255,200,80,.8); }
 .rksc .scLay { display: flex; align-items: baseline; gap: 6px; align-self: flex-start; max-width: none; white-space: nowrap; font-size: 11px; color: #ffd36a; }
-.rksc .scLay:not(.spd) { margin-top: 5px; padding-top: 5px; border-top: 1px solid rgba(143,216,232,.25); }
+.rksc .scLay.spd { margin-top: 5px; padding-top: 5px; border-top: 1px solid rgba(143,216,232,.25); }
 .rksc .scLay em, .rksc .scLay i { font-style: normal; font-family: "Share Tech Mono", var(--f-num); font-size: var(--slf, 14px); font-weight: 700; }
 .rksc .scLay em { color: #ffd36a; } .rksc .scLay i { color: #5dff9e; }
 .rksc .scPlus { position: absolute; right: 6px; top: 1px; font-family: "Share Tech Mono", var(--f-num); font-weight: 700; font-size: 17px; line-height: 1; color: #ffd36a; text-shadow: 0 0 12px rgba(255,190,60,.9), 0 2px 0 #000; white-space: nowrap; opacity: 0; pointer-events: none; }
@@ -345,9 +345,9 @@ body.rkhud .pi.kill, body.rkhud .pi.oni { display: none !important; }
 .rksc .scPlus.big { font-size: 21px; }
 .rksc .scPlus.neg { color: #ff5a5a; text-shadow: 0 0 10px rgba(255,60,60,.8), 0 2px 0 #000; }
 .rksc .scPlus.go { opacity: 0; transform: translateY(var(--dy, 16px)) scale(.6); transition: opacity .35s ease-in, transform .35s ease-in; }
-.rksc .scLay.cnt em { color: #fff3c0; text-shadow: 0 0 8px rgba(255,200,80,.8); }
 .rksc .scFly, .rksc .scMul { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; white-space: nowrap; font-family: "Share Tech Mono", var(--f-num); font-weight: 700; line-height: 1; z-index: 2; transform-origin: right center; }
 .rksc .scFly { color: #ffd36a; text-shadow: 0 0 10px rgba(255,190,60,.8), 0 2px 0 #000; }
+.rksc .scFly.neg { color: #ff6a6a; text-shadow: 0 0 12px rgba(255,60,60,.9), 0 2px 0 #000; }
 .rksc .scFly.hot { color: #fff3c0; text-shadow: 0 0 14px rgba(255,200,80,1), 0 2px 0 #000; }
 .rksc { transition: box-shadow .3s, border-color .3s; }
 .rksc.ceOn { border-color: rgba(255,211,106,.8) !important; box-shadow: 0 0 18px rgba(255,190,60,.45), inset 0 0 14px rgba(255,190,60,.15); }
@@ -1977,7 +1977,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     <span class="whonote" id="whoNote" hidden></span>
   </div>
   <div class="padinfo" id="padInfo">
-    <div class="pi rksc" id="pSc"><span class="scPlus"></span><span class="label">SCORE</span><b class="scBig">0</b><div class="scLay"><span>この層</span><em class="scLayN">0</em></div><div class="scLay spd"><span>速さ</span><i class="scSpd">×1.00</i></div></div>
+    <div class="pi rksc" id="pSc"><span class="scPlus"></span><span class="label">SCORE</span><b class="scBig">0</b><div class="scLay spd"><span>速さ</span><i class="scSpd">×1.00</i></div></div>
     <div class="pi" id="pSpd"><span class="label">次の鬼</span><b id="pNext">--</b><div class="pirow"><div class="meter"><i id="pMeter"></i></div><span class="pilv" id="pLv" title="鬼の速さ">Lv1</span></div></div>
     <div class="pi kill"><span class="label">撃破</span><b id="pKills">0</b></div>
     <div class="pi oni"><span class="label">阻止</span><b id="pCount">0</b></div>
@@ -7864,34 +7864,30 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const padPts = d => bonusPts(d, SC_PAD, '加速');
   // a map left (its exit, or 宇宙's at the end): what was done on it × its speed — the extra over ×1 added as 速さボーナス
   // レース's score panel, every frame: a gain shows as +N beside the score; a moment after the last one it drops into the
-  // score, which then counts up (fast at first, slowing to a crawl). この層 = the points got on this map, 速さ = its × now.
+  // score, which then counts up (fast at first, slowing to a crawl). 速さ = this map's × now.
   const SC_HOLD = 0.9;
-  // a map left: この層's points fly up over the total, the speed's × flies in beside them, they multiply there, and the
-  // product drops into the total, which counts up (the points got on a map go to この層 first, the total takes them here)
-  const CE_LIFT = 350, CE_FLY = 1100, CE_MUL = 1800, CE_CALC = 3000, CE_DROP = 3900, CE_END = 4500;   // (この層 glows, flies up; the × flies in and strikes; counted up to the product; held; dropped in)
-  function layCele(n, got, mul, total) { hud.cele = { t0: performance.now(), got: Math.round(got), mul, total: Math.round(total), bank: hud.scT ?? 0, ding: 0 };
-    tone(659, 0.1, 'square', 0.05); }
+  // the score panel: a gain shows as +N over the total and, a moment after the last one, drops into it, which counts up.
+  // A map left: its points pop up over the total, the speed's × flies in beside them and strikes, they count up to the
+  // product, which turns into what the speed adds (the map's points are in the total already), and that drops in.
+  const CE_POP = 350, CE_FLY = 1100, CE_MUL = 1800, CE_CALC = 3000, CE_SWAP = 3400, CE_DROP = 4200, CE_END = 4800;
+  function layCele(n, got, mul, total) { hud.cele = { t0: performance.now(), got: Math.round(got), mul, total: Math.round(total), pts: Math.round(total) - Math.round(got), ding: 0 }; }
   function scHud() {
     const on = !!P && rkKeyRun() && !tut && state !== 'title';
     document.body.classList.toggle('rkhud', on);
     const H = hud, now = performance.now();
-    if (!on) { H.scT = H.scD = H.lK = null; H.plus = 0; H.cele = null; return; }
+    if (!on) { H.scK = H.scT = H.scD = null; H.plus = 0; H.cele = null; return; }
     const el = $('pSc'); if (!el) return;
-    const lay = Math.round(((P.scY || [])[hopN]) || 0), bank = Math.max(0, Math.round(P.score || 0) - lay);
-    if (H.scT == null || H.lHop !== hopN && state !== 'play' || (bank < H.scT && state !== 'play' && !H.cele)) { H.scT = H.scD = bank; H.lK = H.lT = H.lD = lay; H.plus = 0; H.lHop = hopN; H.cele = null; }
-    // この層: a gain shows as +N up top, a moment after the last one it drops into この層, which counts up
-    if (H.lHop !== hopN) { H.lHop = hopN; H.lK = H.lT = H.lD = lay; H.plus = 0; H.plusShow = false; }
-    if (lay > H.lK) { H.plus = (H.plus || 0) + (lay - H.lK); H.plusAt = now; H.lK = lay; H.plusNeg = false; H.plusShow = true; H.plusPop = true; }
-    else if (lay < H.lK) { const d = H.lK - lay; H.lK = lay; H.plus = 0; H.lT = lay; H.lD = Math.min(H.lD, lay); H.negTxt = '-' + d.toLocaleString(); H.plusAt = now; H.plusNeg = true; H.plusShow = true; H.plusPop = true; }
-    if (H.plus > 0 && (now - H.plusAt) / 1000 > SC_HOLD) { H.lT += H.plus; H.plus = 0; H.plusGo = now; }
+    const C = H.cele, ce = C ? now - C.t0 : 0;
+    if (C && ce >= CE_DROP && !C.rel) { C.rel = true; H.scT += C.pts; H.scK += C.pts; }   // (the speed's share lands)
+    if (C && ce >= CE_END) H.cele = null;
+    const eff = Math.max(0, Math.round(P.score || 0) - (C && !C.rel ? C.pts : 0));   // (held back while on its way)
+    if (H.scK == null || (eff < H.scK && state !== 'play')) { H.scK = H.scT = H.scD = eff; H.plus = 0; }
+    if (eff > H.scK) { H.plus = (H.plus || 0) + (eff - H.scK); H.plusAt = now; H.scK = eff; H.plusNeg = false; H.plusShow = true; H.plusPop = true; }
+    else if (eff < H.scK) { const d = H.scK - eff; H.scK = eff; H.scT = Math.min(H.scT, eff); H.scD = Math.min(H.scD, H.scT); H.plus = 0; H.negTxt = '-' + d.toLocaleString(); H.plusAt = now; H.plusNeg = true; H.plusShow = true; H.plusPop = true; }
+    if (H.plus > 0 && (now - H.plusAt) / 1000 > SC_HOLD && !C) { H.scT += H.plus; H.plus = 0; H.plusGo = now; }
     if (H.plusNeg && (now - H.plusAt) / 1000 > SC_HOLD) { H.plusNeg = false; H.plusGo = now; }
     const dt2 = Math.min(0.1, (now - (H.scAt || now)) / 1000); H.scAt = now;
-    if (H.lD < H.lT) { H.lD = Math.min(H.lT, H.lD + Math.max(1, (H.lT - H.lD) * (1 - Math.exp(-dt2 * 4)))); if (H.lT - H.lD < 1) H.lD = H.lT; }
-    // the total: the maps already left; held while a map's product is still on its way
-    const C = H.cele, ce = C ? now - C.t0 : 0;
-    if (!C) H.scT = bank; else if (ce >= CE_DROP) { H.scT = bank; if (ce >= CE_END) H.cele = null; }
-    if (H.scD > H.scT) H.scD = H.scT;
-    if (H.scD < H.scT) { H.scD = Math.min(H.scT, H.scD + Math.max(1, (H.scT - H.scD) * (1 - Math.exp(-dt2 * 2)))); if (H.scT - H.scD < 1) H.scD = H.scT; }
+    if (H.scD < H.scT) { H.scD = Math.min(H.scT, H.scD + Math.max(1, (H.scT - H.scD) * (1 - Math.exp(-dt2 * 2.4)))); if (H.scT - H.scD < 1) H.scD = H.scT; }
     const mul = spdMul(Math.max(0, t - (hopT >= 0 ? hopT : 0)));
     const txt = Math.round(H.scD).toLocaleString();
     const big = el.querySelector('.scBig'); if (big.textContent !== txt) big.textContent = txt;
@@ -7899,15 +7895,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (el.dataset.fitN !== String(txt.length) + '/' + el.clientWidth) { el.dataset.fitN = String(txt.length) + '/' + el.clientWidth; let f = 26; el.style.setProperty('--scf', f + 'px');
       const room = el.clientWidth - 16; while (f > 11 && big.scrollWidth > room) el.style.setProperty('--scf', --f + 'px'); }
     el.classList.toggle('cnt', H.scD < H.scT);
-    const ln = el.querySelector('.scLayN'), lt = (C && ce < CE_LIFT ? C.got : Math.round(H.lD)).toLocaleString(); if (ln.textContent !== lt) ln.textContent = lt;
-    ln.parentNode.classList.toggle('cnt', H.lD < H.lT);
     const sp = el.querySelector('.scSpd'), st = '×' + mul.toFixed(2); if (sp.textContent !== st) sp.textContent = st;
-    { const rows = el.querySelectorAll('.scLay'), key2 = [...rows].map(r => r.textContent).join('|').replace(/\d/g, '0') + el.clientWidth;   // (the two rows too: stepped down to fit)
-      if (el.dataset.fitL !== key2) { el.dataset.fitL = key2; let f = 14; el.style.setProperty('--slf', f + 'px');
-        const room = el.clientWidth - 16; while (f > 8 && [...rows].some(r => r.scrollWidth > room)) el.style.setProperty('--slf', --f + 'px'); } }
-    const fitFont = (e2, f) => { e2.style.fontSize = f + 'px'; const room = el.clientWidth - 12; while (f > 10 && e2.scrollWidth > room) e2.style.fontSize = --f + 'px'; };
+    const fitFont = (e2, f, less = 0) => { e2.style.fontSize = f + 'px'; const room = el.clientWidth - 12 - less; while (f > 9 && e2.scrollWidth > room) e2.style.fontSize = --f + 'px'; };
     const pl = el.querySelector('.scPlus');
-    pl.style.setProperty('--dy', (ln.offsetTop - pl.offsetTop) + 'px');   // (it drops into この層)
+    pl.style.setProperty('--dy', (big.offsetTop - pl.offsetTop) + 'px');   // (it drops into the total)
     if (C) pl.classList.remove('on', 'go');
     else if (H.plusShow && (H.plus > 0 || H.plusNeg)) { pl.textContent = H.plusNeg ? H.negTxt : '+' + H.plus.toLocaleString(); pl.classList.toggle('neg', !!H.plusNeg); pl.classList.remove('go'); fitFont(pl, 17);
       if (H.plusPop) { pl.classList.remove('on'); void pl.offsetWidth; } pl.classList.add('on'); }
@@ -7915,37 +7906,36 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     else if (H.plusGo) pl.classList.remove('on', 'go');
     if (H.plusGo && now - H.plusGo >= 400) { H.plusGo = 0; H.plusShow = false; }
     H.plusPop = false;
-    // the map's product on its way: the number from この層 up over the total, the × from 速さ beside it, then multiplied, then dropped
     let fy = el.querySelector('.scFly'), fm = el.querySelector('.scMul');
     if (!fy) { fy = document.createElement('span'); fy.className = 'scFly'; fm = document.createElement('span'); fm.className = 'scMul'; el.append(fy, fm); }
-    if (!C) { fy.style.opacity = fm.style.opacity = 0; el.classList.remove('ceOn', 'ceHit', 'ceDrop'); el.querySelectorAll('.ceSrc').forEach(r => r.classList.remove('ceSrc')); return; }
-    const ease = k => 1 - (1 - clamp(k, 0, 1)) ** 3, er = el.getBoundingClientRect(), lr = ln.getBoundingClientRect(), sr = sp.getBoundingClientRect(), br = big.getBoundingClientRect();
-    const topY = 0, bigY = br.top - er.top;
-    // the number
-    const k1 = ease((ce - CE_LIFT) / (CE_FLY - CE_LIFT)), kc = (k => 1 - (1 - k) ** 2)(clamp((ce - CE_MUL - 150) / (CE_CALC - CE_MUL - 150), 0, 1)), kd = ease((ce - CE_DROP) / (CE_END - CE_DROP));
+    if (!C) { fy.style.opacity = fm.style.opacity = 0; el.classList.remove('ceOn', 'ceHit', 'ceDrop'); sp.parentNode.classList.remove('ceSrc'); return; }
+    const ease = k => 1 - (1 - clamp(k, 0, 1)) ** 3, er = el.getBoundingClientRect(), sr = sp.getBoundingClientRect(), bigY = big.offsetTop;
+    el.classList.add('ceOn'); sp.parentNode.classList.toggle('ceSrc', ce >= CE_FLY - 300 && ce < CE_MUL);
+    const kc = (k => 1 - (1 - k) ** 2)(clamp((ce - CE_MUL - 150) / (CE_CALC - CE_MUL - 150), 0, 1)), kd = ease((ce - CE_DROP) / (CE_END - CE_DROP));
+    const swapped = ce >= CE_SWAP, neg = C.pts < 0;
     const val = ce < CE_MUL ? C.got : Math.round(C.got + (C.total - C.got) * kc);
-    el.classList.toggle('ceOn', true); ln.parentNode.classList.toggle('ceSrc', ce < CE_FLY); sp.parentNode.classList.toggle('ceSrc', ce >= CE_FLY - 200 && ce < CE_MUL);
     fm.textContent = '×' + C.mul.toFixed(2);
     const withMul = ce >= CE_FLY && ce < CE_CALC + 150, mw = withMul ? fm.offsetWidth + 5 : 0;   // (room kept for the × beside it till the product is made)
-    fy.textContent = (ce >= CE_MUL ? '+' : '') + val.toLocaleString();
-    { let f = ce >= CE_CALC ? 21 : ce >= CE_MUL ? 18 : 17; fy.style.fontSize = f + 'px'; const room = el.clientWidth - 12 - mw; while (f > 9 && fy.scrollWidth > room) fy.style.fontSize = --f + 'px'; }
-    const fw = fy.offsetWidth, x0 = lr.left - er.left, x1 = el.clientWidth - 6 - fw - mw;
-    const y0 = lr.top - er.top, y1 = topY;
-    fy.style.left = (x0 + (x1 - x0) * k1) + 'px'; fy.style.top = (y0 + (y1 - y0) * k1 + (bigY - y1) * kd) + 'px';
-    const pulse = ce >= CE_CALC && ce < CE_DROP ? 1 + 0.08 * Math.sin((ce - CE_CALC) / 90) : 1, pop = ce >= CE_CALC && ce < CE_CALC + 250 ? 1 + 0.35 * (1 - (ce - CE_CALC) / 250) : 1;
-    fy.style.opacity = ce < CE_LIFT ? 0 : ce < CE_DROP ? 1 : 1 - kd; fy.style.transform = `scale(${(ce < CE_DROP ? 1 : 1 - 0.4 * kd) * pulse * pop})`;
-    fy.classList.toggle('hot', ce >= CE_MUL && ce < CE_DROP);
-    // the ×
+    fy.textContent = swapped ? (neg ? '-' : '+') + Math.abs(C.pts).toLocaleString() : val.toLocaleString();
+    fitFont(fy, swapped ? 21 : ce >= CE_CALC ? 20 : 18, mw);
+    const fw = fy.offsetWidth, x1 = el.clientWidth - 6 - fw - mw;
+    fy.style.left = x1 + 'px'; fy.style.top = (bigY * kd) + 'px';
+    const popIn = ce < CE_POP ? 1.8 - 0.8 * ease(ce / CE_POP) : 1, pulse = ce >= CE_SWAP && ce < CE_DROP ? 1 + 0.08 * Math.sin((ce - CE_SWAP) / 90) : 1,
+      hit = (T) => ce >= T && ce < T + 250 ? 1 + 0.35 * (1 - (ce - T) / 250) : 1;
+    fy.style.opacity = ce < CE_DROP ? Math.min(1, ce / 150) : 1 - kd; fy.style.transform = `scale(${(ce < CE_DROP ? 1 : 1 - 0.4 * kd) * popIn * pulse * hit(CE_CALC) * hit(CE_SWAP)})`;
+    fy.classList.toggle('hot', ce >= CE_MUL && ce < CE_DROP); fy.classList.toggle('neg', swapped && neg);
+    // the ×, from 速さ
     const mx0 = sr.left - er.left, my0 = sr.top - er.top, mx1 = el.clientWidth - 6 - fm.offsetWidth, k2 = ease((ce - CE_FLY) / (CE_MUL - CE_FLY));
-    fm.style.left = (mx0 + (mx1 - mx0) * k2) + 'px'; fm.style.top = (my0 + (topY + 2 - my0) * k2) + 'px';
+    fm.style.left = (mx0 + (mx1 - mx0) * k2) + 'px'; fm.style.top = (my0 + (2 - my0) * k2) + 'px';
     fm.style.opacity = ce < CE_FLY ? 0 : ce < CE_CALC ? 1 : Math.max(0, 1 - (ce - CE_CALC) / 250);
-    { const hit = ce >= CE_MUL && ce < CE_MUL + 300 ? 1 + 0.6 * (1 - (ce - CE_MUL) / 300) : 1; fm.style.transform = `scale(${hit})`; }
+    fm.style.transform = `scale(${ce >= CE_MUL && ce < CE_MUL + 300 ? 1 + 0.6 * (1 - (ce - CE_MUL) / 300) : 1})`;
     el.classList.toggle('ceHit', ce >= CE_MUL && ce < CE_MUL + 350); el.classList.toggle('ceDrop', ce >= CE_DROP && ce < CE_DROP + 600);
     if (ce >= CE_MUL + 150 && ce < CE_CALC && ce - (C.lastTick || 0) > 70) { C.lastTick = ce; tone(700 + 700 * kc, 0.03, 'square', 0.03); }
-    if (ce >= CE_LIFT && C.ding < 1) { C.ding = 1; tone(523, 0.12, 'square', 0.05); setTimeout(() => tone(784, 0.14, 'square', 0.05), 110); }
+    if (C.ding < 1) { C.ding = 1; tone(523, 0.12, 'square', 0.05); setTimeout(() => tone(784, 0.14, 'square', 0.05), 110); }
     if (ce >= CE_MUL && C.ding < 2) { C.ding = 2; tone(196, 0.18, 'sawtooth', 0.06); tone(988, 0.12, 'square', 0.05); }
-    if (ce >= CE_CALC && C.ding < 3) { C.ding = 3; [[1047, 0], [1319, 90], [1568, 180], [2093, 270]].forEach(([f, d]) => setTimeout(() => tone(f, 0.14, 'square', 0.055), d)); }
-    if (ce >= CE_DROP && C.ding < 4) { C.ding = 4; tone(1568, 0.18, 'triangle', 0.07); }
+    if (ce >= CE_CALC && C.ding < 3) { C.ding = 3; tone(1319, 0.1, 'square', 0.05); }
+    if (ce >= CE_SWAP && C.ding < 4) { C.ding = 4; [[1047, 0], [1319, 90], [1568, 180], [2093, 270]].forEach(([f, d]) => setTimeout(() => tone(f, 0.14, 'square', 0.055), d)); }
+    if (ce >= CE_DROP && C.ding < 5) { C.ding = 5; tone(1568, 0.18, 'triangle', 0.07); }
   }
   function layBonus() {
     if (!rkKeyRun() || !P || tut) return;
