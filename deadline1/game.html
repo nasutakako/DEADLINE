@@ -707,7 +707,7 @@ h2 { font-size: clamp(40px, 10vw, 68px); color: var(--oni); }
 .sprow .toright { margin-left: auto; }
 #spItemMsg { margin: 0; color: var(--muted); }
 .result b .besc { font-size: .55em; margin-left: .35em; letter-spacing: .05em; opacity: .85; vertical-align: .15em; }
-#spItemMsg .spnote { display: block; margin-top: 2px; font-size: .8em; opacity: .85; }
+#spItemMsg .spnote { display: none; margin-top: 2px; font-size: .8em; opacity: .85; }
 #spRankBtn[hidden], #overRankBtn[hidden] { display: none !important; }
 #overScreen .row:has(#overRankBtn:not([hidden])) { flex-wrap: nowrap; }
 /* the result screens never squeeze their card shorter than what is in it (it spilled out of its frame): the screen scrolls instead, and on a short screen the parts sit a little closer */
@@ -716,6 +716,10 @@ h2 { font-size: clamp(40px, 10vw, 68px); color: var(--oni); }
 #overScreen .row:has(#overRankBtn:not([hidden])) > * { white-space: nowrap; padding-left: 12px; padding-right: 12px; }
 .rkstat { display: flex; gap: 12px; }
 .rkstat[hidden] { display: none; }
+#spRk > div { min-width: 0; }   /* (the best shrinks its number to fit; the place keeps room round its own) */
+#spRk > div:first-child { flex: 1 1 0; }
+#spRk > div:last-child { flex: 0 0 auto; max-width: 42%; padding-left: 20px; padding-right: 20px; }
+#spRk > div:last-child b.dim { white-space: normal; text-align: center; line-height: 1.25; }
 .rkstat > div { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: min(10px, 2.2vh) 12px; border-radius: 12px; border: 1px solid rgba(255, 207, 90, .4); background: linear-gradient(180deg, rgba(255, 207, 90, .12), rgba(255, 207, 90, .03)); }
 .rkstat small { font-size: clamp(11px, 3.1vh, 13px); color: var(--muted); letter-spacing: .08em; }
 .rkstat b { white-space: nowrap; max-width: 100%; overflow: hidden; font-family: var(--f-num); font-size: clamp(24px, 9vh, 44px); line-height: 1.1; color: var(--lamp); font-variant-numeric: tabular-nums; }
@@ -2230,7 +2234,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         <span class="or" aria-hidden="true">or</span>
         <button class="pick launcher" data-item="launcher" type="button"><em class="pic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19l3-1 8-8a4.2 4.2 0 0 0 1-5 4.2 4.2 0 0 0-5 1l-8 8-1 3z"/><path d="M13.5 7.5l3 3"/><path d="M6 14l4 4"/><path d="M4.5 21.5l2.5-2.5"/></svg></em><b>2 ・ ランチャー</b><span><i>前方の通路の</i><i>鬼を全部倒す</i></span></button>
       </div>
-      <p class="stepitem" id="spItemMsg">補給アイテムを1つ選んで、スタート。<small class="spnote">バリアは手持ち1個まで(装着中の1個とは別)</small></p>
+      <p class="stepitem" id="spItemMsg">補給アイテムを1つ選んで、スタート。</p>
       <div class="row sprow"><button class="go stepmap" id="spNextBtn" type="button">アイテム選択へ</button><button class="go stepitem" id="spGoBtn" type="button">スタート</button><button class="ghost stepmap" id="spInfoBtn" type="button">ステージ詳細</button><button class="ghost stepmap" id="spRankBtn" type="button" hidden>ランキング</button><button class="ghost stepmap" id="spTestBtn" type="button" hidden>テスト: 12分から</button><button class="ghost stepmap" id="spTest2Btn" type="button" hidden>テスト: 14分55秒から</button><button class="ghost stepmap" id="spTest3Btn" type="button" hidden>テスト: 4分55秒から</button><button class="ghost stepmap" id="spTest4Btn" type="button" hidden>テスト: 7分52秒から</button><button class="ghost stepmap sptry" id="spTry1" type="button" hidden>7:52〜 3-1</button><button class="ghost stepmap sptry" id="spTry2" type="button" hidden>7:52〜 3-2</button><button class="ghost stepmap sptry" id="spTry3" type="button" hidden>7:52〜 3-3</button><button class="ghost stepmap sptry" id="spTry4" type="button" hidden>7:52〜 3-4</button><select class="ghost stepmap sptry" id="spMapSel" hidden aria-label="マップ"></select><button class="ghost stepitem" id="spPrevBtn" type="button">戻る</button><button class="ghost toright" id="spBackBtn" type="button">タイトルへ</button></div>
     </div>
   </div>
@@ -16318,14 +16322,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (a special with no ranking now: its place as --位, greyed, and that one is held now and then)
     const off = !!S && !S.ranked; pl.classList.toggle('off', off); $('spRkPlaceNote').hidden = !off; $('spRkPlaceNote').textContent = off ? 'ランキングはときどき開催' : '';
     bb.textContent = r ? (S ? fmtTime(r.time) : (r.score || 0).toLocaleString() + '点') : 'まだ記録なし'; bb.classList.toggle('dim', !r);
-    { bb.style.fontSize = ''; const fit = () => { if (!bb.clientWidth) return; let f = parseFloat(getComputedStyle(bb).fontSize); while (bb.scrollWidth > bb.clientWidth + 1 && f > 12) { f -= 1; bb.style.fontSize = f + 'px'; } }; requestAnimationFrame(() => requestAnimationFrame(fit)); }   // (the best on one line, the 点 too: smaller till it fits)
+    const fitBest = () => { bb.style.fontSize = ''; const fit = () => { if (!bb.clientWidth) return; bb.style.fontSize = ''; let f = parseFloat(getComputedStyle(bb).fontSize); while (bb.scrollWidth > bb.clientWidth + 1 && f > 12) { f -= 1; bb.style.fontSize = f + 'px'; } }; requestAnimationFrame(() => requestAnimationFrame(fit)); setTimeout(fit, 450); }; fitBest();   // (the best on one line, the 点 too: smaller till it fits)
     const gp = $('spRkGap'); gp.hidden = true;
     pl.textContent = !r ? '--' : Rank.named() ? '確認中…' : '名前を登録すると載る'; pl.classList.toggle('dim', !r || !Rank.named());
     if (!r || !Rank.named()) return;
     if (off) { pl.textContent = '--位'; pl.classList.remove('dim'); return; }
     const g = await Rank.weekGap(S ? S.board : undefined);
     if (!(S ? special === S : rankRun) || state !== 'startpick') return;
-    pl.textContent = g ? g.rank + '位' : 'まだ載っていない'; pl.classList.toggle('dim', !g);
+    pl.textContent = g ? g.rank + '位' : 'まだ載っていない'; pl.classList.toggle('dim', !g); fitBest();
     // how far to the next place up (the one just above, plus a tenth to pass it)
     if (g) { gp.hidden = false; gp.textContent = g.rank === 1 ? '1位をキープ中' : (S ? `${g.rank - 1}位まであと${(Math.floor(g.gap * 10) / 10 + 0.1).toFixed(1)}秒` : `${g.rank - 1}位まであと${(scoreShow(g.gap) + 1).toLocaleString()}点`); }
   }
