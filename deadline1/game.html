@@ -16,7 +16,11 @@ body.ontitle #cv{animation:none!important;transform:none!important}
 #titleScreen #tRankBtn i{color:#ffd04a}#titleScreen #tShopBtn i{color:#ff8ad0}#titleScreen #tEquipIco i{color:#6fe3c8}#titleScreen #tTutIco i{color:#9fb4ff}
 #titleScreen .lri:active i{transform:translateY(2px);box-shadow:0 1px 0 #0a0d14}
 #titleScreen .lplay{position:absolute;right:max(18px,var(--sa-right,0px));bottom:16px;z-index:3;display:flex;flex-direction:column;align-items:stretch;gap:8px;width:280px}
-#titleScreen .lmode{display:flex;align-items:center;gap:6px;padding:6px;border-radius:14px;background:rgba(12,15,24,.78);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#titleScreen .lmode{position:relative;display:flex;align-items:center;gap:6px;padding:6px;border-radius:14px;background:rgba(12,15,24,.78);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#titleScreen .lbub{position:absolute;right:10px;top:-13px;z-index:2;padding:2px 9px;border-radius:10px;background:#ffd36a;color:#3a2600;font-size:11px;font-weight:800;line-height:1.35;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.45);animation:lbubbob 1.6s ease-in-out infinite}
+#titleScreen .lbub::after{content:'';position:absolute;right:16px;bottom:-5px;border:5px solid transparent;border-bottom:0;border-top-color:#ffd36a}
+#titleScreen .lbub[hidden]{display:none}
+@keyframes lbubbob{50%{transform:translateY(-2px)}}
 #titleScreen .lmv{width:34px;height:40px;border:0;border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font-size:14px;cursor:pointer}
 #titleScreen .lmtx{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
 #titleScreen .lmtx b{font-family:var(--f-display);font-weight:400;font-size:22px;color:#fff;letter-spacing:.06em}
@@ -33,6 +37,63 @@ body.ontitle #cv{animation:none!important;transform:none!important}
   #titleScreen .lifepill small{font-size:10px!important;min-width:0!important}
 }
 @media (max-width: 760px){#titleScreen .lrail{gap:6px}#titleScreen .lri i{width:42px;height:42px}#titleScreen .lplay{width:230px}#titleScreen .lgo{height:62px;font-size:30px}}
+
+/* ===== lobby skin for the other screens: the map shows through, the info on a glass panel at the left, the big button bottom-right ===== */
+#startPickScreen,#overScreen,#clearScreen,#pauseScreen{background:linear-gradient(90deg,rgba(4,6,10,.88) 0%,rgba(4,6,10,.62) 48%,rgba(4,6,10,.18) 78%,rgba(4,6,10,.35) 100%)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:max(14px,var(--sa-top)) max(18px,var(--sa-right,0px)) 14px max(18px,var(--sa-left,0px))!important}
+html body :is(#startPickScreen,#overScreen,#clearScreen,#pauseScreen).overlay>.card{position:static!important;margin:0 auto 0 0!important;max-width:min(560px,calc(100% - 310px))!important;align-self:center;gap:9px!important;padding:16px 18px!important;border-radius:20px;background:rgba(12,15,24,.84);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.5);-webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;transform:none!important}
+:is(#startPickScreen,#overScreen,#clearScreen,#pauseScreen) h2{font-size:clamp(30px,6vw,46px)!important}
+:is(#startPickScreen,#overScreen,#clearScreen,#pauseScreen) .kicker{display:inline-block;align-self:flex-start;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.08);font-size:11px!important}
+/* the buttons: out of the panel, a column at the bottom-right; the main one is the lobby's yellow */
+:is(#startPickScreen .sprow,#overScreen .endrow,#clearScreen .endrow,#pauseScreen .row){position:absolute;right:max(18px,var(--sa-right,0px));bottom:16px;width:280px;z-index:5;display:flex!important;flex-direction:column;gap:8px;margin:0!important}
+#overScreen .endrow>.row,#clearScreen .endrow>.row{display:flex!important;flex-wrap:wrap;gap:8px;margin:0!important;justify-content:flex-end}
+:is(#startPickScreen .sprow,#overScreen .endrow .row,#clearScreen .endrow .row,#pauseScreen .row)>.ghost{flex:1 1 30%;height:40px;min-width:0;padding:0 8px!important;border-radius:12px!important;background:rgba(12,15,24,.82)!important;border:1px solid rgba(255,255,255,.16)!important;color:#fff!important;font-size:12px!important;font-weight:800;box-shadow:0 3px 0 #05070b}
+#startPickScreen .sprow{flex-direction:row!important;flex-wrap:wrap;justify-content:flex-end}
+:is(#startPickScreen .sprow,#overScreen .endrow .row,#clearScreen .endrow .row,#pauseScreen .row)>.go{order:9;flex:1 1 100%;height:72px;border:0!important;border-radius:18px!important;font-family:var(--f-display)!important;font-size:30px!important;font-weight:400!important;letter-spacing:.1em;color:#3a1a00!important;text-shadow:0 2px 0 rgba(255,255,255,.5);background:linear-gradient(180deg,#ffe45c 0%,#ffc21a 55%,#ff9d00 100%)!important;box-shadow:inset 0 -6px 0 rgba(160,70,0,.55),inset 0 3px 0 rgba(255,255,255,.55),0 6px 0 #7a3c00,0 12px 24px rgba(0,0,0,.55)!important;animation:lgopulse 1.6s ease-in-out infinite}
+:is(#startPickScreen .sprow,#overScreen .endrow .row,#clearScreen .endrow .row,#pauseScreen .row)>.go:active{transform:translateY(4px)}
+#overScreen .sharerow,#clearScreen .sharerow{order:-1;display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:0!important}
+#overScreen .sharerow .share,#clearScreen .sharerow .share{height:30px;padding:0 12px!important;border-radius:999px!important;background:rgba(12,15,24,.82)!important;font-size:11px!important}
+/* the result numbers: tiles like the lobby's mode box */
+:is(#overScreen,#clearScreen) .score{display:flex;align-items:baseline;gap:10px;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+:is(#overScreen,#clearScreen) .score b{font-size:clamp(30px,5.4vw,42px)!important}
+:is(#overScreen,#clearScreen) .result{gap:6px!important}
+:is(#overScreen,#clearScreen) .result>div{border-radius:12px!important;background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.1)!important}
+:is(#overScreen,#clearScreen) #rMsg,:is(#overScreen,#clearScreen) p{font-size:12px!important}
+/* the start screen: the two items as big tiles */
+#startPickScreen .picks{gap:10px!important}
+#startPickScreen .pick{border-radius:18px!important;background:linear-gradient(180deg,#232b3e,#141925)!important;box-shadow:0 4px 0 #080a10,0 10px 20px rgba(0,0,0,.45)!important}
+#startPickScreen .pick.on,#startPickScreen .pick[aria-pressed="true"]{outline:3px solid #ffd04a;outline-offset:2px}
+#startPickScreen .rkstat>div{border-radius:14px!important;background:rgba(255,255,255,.05)!important}
+@media (max-width:760px){:is(#startPickScreen .sprow,#overScreen .endrow,#clearScreen .endrow,#pauseScreen .row){width:230px}html body :is(#startPickScreen,#overScreen,#clearScreen,#pauseScreen).overlay>.card{max-width:calc(100% - 256px)!important}:is(#startPickScreen .sprow,#overScreen .endrow .row,#clearScreen .endrow .row,#pauseScreen .row)>.go{height:60px;font-size:24px!important}}
+
+#overScreen .endrow,#clearScreen .endrow{align-items:stretch!important}
+#overScreen .endrow>.row,#clearScreen .endrow>.row{flex-wrap:wrap!important;width:100%!important}
+:is(#overScreen,#clearScreen) .endrow .row>:is(.go,#againBtn){order:9;flex:0 0 100%!important;width:100%!important}
+#clearScreen #againBtn{height:72px;border:0!important;border-radius:18px!important;font-family:var(--f-display)!important;font-size:30px!important;font-weight:400!important;letter-spacing:.1em;color:#3a1a00!important;text-shadow:0 2px 0 rgba(255,255,255,.5);background:linear-gradient(180deg,#ffe45c 0%,#ffc21a 55%,#ff9d00 100%)!important;box-shadow:inset 0 -6px 0 rgba(160,70,0,.55),inset 0 3px 0 rgba(255,255,255,.55),0 6px 0 #7a3c00,0 12px 24px rgba(0,0,0,.55)!important}
+html body #startPickScreen.overlay #spMsg{flex:0 0 auto!important;justify-content:flex-start!important}
+html body #startPickScreen.overlay>.card{min-height:0!important;height:auto!important}
+#overScreen,#clearScreen{background:linear-gradient(90deg,rgba(4,6,10,.9) 0%,rgba(4,6,10,.7) 55%,rgba(4,6,10,.55) 100%)!important}
+
+:is(#startPickScreen .sprow,#overScreen .endrow .row,#clearScreen .endrow .row)>.ghost{white-space:nowrap;font-size:11px!important}
+:is(#overScreen,#clearScreen) .sharerow .label{white-space:nowrap}@media (max-width:760px){:is(#overScreen,#clearScreen) .sharerow .label{display:none}}
+
+/* the score detail: the score lines on the clear screen open it */
+#clearScreen #cMsg.score{position:relative;cursor:pointer;padding:8px 12px;padding-right:74px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+#clearScreen #cMsg.score::after{content:'詳しく ▶';position:absolute;right:10px;top:50%;transform:translateY(-50%);padding:3px 8px;border-radius:999px;background:#ffd36a;color:#3a2600;font-size:10px;font-weight:800}
+#clearScreen #cMsg.score:active{filter:brightness(1.2)}
+.scdet{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:12px;background:rgba(0,0,0,.6)}
+.scdet[hidden]{display:none}
+.scbox{width:min(480px,100%);max-height:100%;display:flex;flex-direction:column;border-radius:18px;background:#121724;border:1px solid rgba(255,255,255,.14);box-shadow:0 16px 40px rgba(0,0,0,.6);overflow:hidden}
+.schead{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.1)}
+.schead b{font-size:15px;color:#ffd36a}
+.schead .ghost{padding:5px 14px;font-size:12px}
+.scbody{overflow-y:auto;padding:6px 14px 12px}
+.scbody h4{margin:10px 0 4px;font-size:11px;letter-spacing:.12em;color:#8e9ab3}
+.scr{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:baseline;padding:4px 0;border-bottom:1px dashed rgba(255,255,255,.08);font-size:13px}
+.scr i{font-style:normal;color:#8e9ab3;font-size:12px}
+.scr b{min-width:96px;text-align:right;font-variant-numeric:tabular-nums}
+.scr.neg b{color:#ff5a4a}.scr.hit{color:#ffd36a}.scr.hit b{color:#ffd36a}
+.scr.sum{border-bottom:0;font-weight:800}
+.scr.total{margin-top:8px;padding:8px 10px;border:0;border-radius:10px;background:rgba(255,211,106,.12);font-size:15px}.scr.total b{color:#ffd36a;font-size:17px}
 </style>
 <script src="../fb.js" data-game="deadline1"></script>
 <title>DEADLiNE</title>
@@ -1826,7 +1887,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <button class="lri" id="tTutIco" type="button"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c2.5-1 5-1 8 1 3-2 5.5-2 8-1v13c-2.5-1-5-1-8 1-3-2-5.5-2-8-1z"/><path d="M12 6.5v13"/></svg></i><span>遊び方</span></button>
     </nav>
     <div class="lplay">
-      <div class="lmode"><button class="lmv" id="lPrev" type="button" aria-label="前のモード">◀</button><div class="lmtx"><b id="lModeName">レース</b><small id="lModeSub">全5層 ・ 制限10分</small></div><button class="lmv" id="lNext" type="button" aria-label="次のモード">▶</button></div>
+      <div class="lmode"><span class="lbub" id="lBub" hidden></span><button class="lmv" id="lPrev" type="button" aria-label="前のモード">◀</button><div class="lmtx"><b id="lModeName">レース</b><small id="lModeSub">全5層 ・ 制限10分</small></div><button class="lmv" id="lNext" type="button" aria-label="次のモード">▶</button></div>
       <button class="lgo" id="lGo" type="button">プレイ</button>
     </div>
     <div class="card">
@@ -1961,6 +2022,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <div class="sharerow"><span class="label">シェア</span><button class="ghost share" id="cShare" type="button">X</button><button class="ghost share" id="cLine" type="button">LINE</button><span class="sharestar" id="cShareStar"></span></div></div>
       <div class="row nextrow" id="clearPicks"><button class="go" id="nextStageBtn" type="button">次のステージへ</button></div>
     </div>
+    <div class="scdet" id="scDet" hidden><div class="scbox"><div class="schead"><b>スコアの内訳</b><button class="ghost" id="scDetClose" type="button">閉じる</button></div><div class="scbody" id="scDetBody"></div></div></div>
   </div>
 
   <div class="overlay" id="briefScreen" hidden>
@@ -2875,10 +2937,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let S3 = null;
   const newRun = () => ({ pads: 0, warps: 0, bombs: 0, dashes: 0, items: 0, stomps: 0, pit: 0, black: 0, amb: 0, tough: 0, saves: 0, maxBlast: 0, maxRocket: 0, maxOni: 0, search: 0, blink: 0, bomber: 0, kage: 0, black5: 0, box1: 0, bombHeld: 0, barHeld: 0, layer: 0, shoot: 0 });
   // an oni went down: how (pit, …) and what kind it was
+  // レース: each point kept by kind and by layer, for the detail on the clear screen
+  const ONI_NAME = e => e.black ? '黒い鬼' : e.armored ? '固い鬼' : e.search ? '警備の鬼' : e.blink ? '瞬間移動の鬼' : e.bomber ? '自爆の鬼' : e.shAcc ? '影分身の鬼' : e.amb ? '先回りの鬼' : 'ふつうの鬼';
+  function scLog(cat, pts, n = 1) { if (!P) return; const L = P.scL = P.scL || {}, r = L[cat] = L[cat] || { n: 0, pts: 0 }; r.n += n; r.pts += pts; const Y = P.scY = P.scY || []; Y[hopN] = (Y[hopN] || 0) + pts; }
   function tally(e, how) {
     if (rkKeyRun() && P && !tut && !(how === 'pit' && e === P.keyOni)) {   // (the key's carrier down a pit: no points, the key lost instead — see rkKeyStep) (レース: the points, the chain and the layer on them; a little sign where it fell)
       P.chainN = t - (P.chainT ?? -99) <= SC_CHAIN ? (P.chainN || 0) + 1 : 1; P.chainT = t;
       const pts = oniPts(e) * P.chainN * layMul() * (how === 'pit' ? SC_PIT : 1); P.score = (P.score || 0) + pts;   // (落とし穴で倒すと2倍)
+      { const base = oniPts(e) * layMul(), pit = how === 'pit' ? SC_PIT : 1; scLog(ONI_NAME(e), base); if (pit > 1) scLog('落とし穴ボーナス', base * (pit - 1)); if (P.chainN > 1) scLog('連鎖ボーナス', base * pit * (P.chainN - 1)); }
       scorePops.push({ x: e.x, y: e.y, txt: (how === 'pit' ? '落とし穴 +' : '+') + pts.toLocaleString(), ch: P.chainN, at: performance.now() / 1000 });
     }
     if (!S3) return;
@@ -7609,7 +7675,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (c) {
       P.keyOni = null;
       // (down a pit, or a bomber gone up by itself: the key goes with it; the next one carrying it comes a little later)
-      if (c.pitDead || c.selfBlown) { if (!tut) { const pen = Math.min(P.score || 0, SC_KEYLOST * layMul()); P.score = (P.score || 0) - pen; scorePops.push({ x: c.kx ?? c.x, y: c.ky ?? c.y, txt: '鍵紛失 -' + (SC_KEYLOST * layMul()).toLocaleString(), ch: 0, neg: true, at: performance.now() / 1000 }); }   // (減点: the key lost, 5,000 × the layer, never below 0)
+      if (c.pitDead || c.selfBlown) { if (!tut) { const pen = Math.min(P.score || 0, SC_KEYLOST * layMul()); P.score = (P.score || 0) - pen; scLog('鍵紛失', -pen); scorePops.push({ x: c.kx ?? c.x, y: c.ky ?? c.y, txt: '鍵紛失 -' + (SC_KEYLOST * layMul()).toLocaleString(), ch: 0, neg: true, at: performance.now() / 1000 }); }   // (減点: the key lost, 5,000 × the layer, never below 0)
         P.keyWait = t + KEY_LOST_WAIT; recEv(['L']); tone(330, 0.3, 'triangle', 0.05, 110); keyLostFx = { x: c.kx ?? c.x, y: c.ky ?? c.y, at: performance.now() / 1000 }; return; }
       // (knocked out: the key falls where it was, on an open tile, never in a pit)
       let q = nearOpen(c.kx ?? c.x, c.ky ?? c.y); const pit = (x, y) => holes.some(h => h.i === idx(Math.floor(x), Math.floor(y)));
@@ -7628,9 +7694,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let keyLostFx = null;
   // the points' little signs: rising and fading where they were won (the chain's count beside them from the 2nd on)
   let scorePops = [];
-  const bonusPts = (q, base, name) => { if (!rkKeyRun() || !P || tut) return; const pts = base * layMul(); P.score = (P.score || 0) + pts; scorePops.push({ x: q.x, y: q.y, txt: name + ' +' + pts.toLocaleString(), ch: 0, at: performance.now() / 1000 }); };
+  const bonusPts = (q, base, name) => { if (!rkKeyRun() || !P || tut) return; const pts = base * layMul(); P.score = (P.score || 0) + pts; scLog(name === '加速' ? '加速装置' : name, pts); scorePops.push({ x: q.x, y: q.y, txt: name + ' +' + pts.toLocaleString(), ch: 0, at: performance.now() / 1000 }); };
   const padPts = d => bonusPts(d, SC_PAD, '加速');
-  const stompPts = q => { if (!rkKeyRun() || !P) return; const pts = SC_STOMP * layMul(); P.score = (P.score || 0) + pts; scorePops.push({ x: q.x, y: q.y, txt: '+' + pts.toLocaleString(), ch: 0, at: performance.now() / 1000 }); };
+  const stompPts = q => { if (!rkKeyRun() || !P) return; const pts = SC_STOMP * layMul(); P.score = (P.score || 0) + pts; scLog('阻止', pts); scorePops.push({ x: q.x, y: q.y, txt: '+' + pts.toLocaleString(), ch: 0, at: performance.now() / 1000 }); };
   function drawScorePops(now) {
     scorePops = scorePops.filter(q => now - q.at < 1.1); if (!scorePops.length) return;
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
@@ -9159,8 +9225,25 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   $('prAdBtn').addEventListener('click', () => { if (state !== 'clear' || !prAdOk) return; tap(); adRun = { n: 0, of: 1, k: 0, prx: true }; adPlay(); });
   // レース cleared: through 宇宙's exit, its time the record (the faster, the higher on the board)
+  // the clear screen's score lines: tap them for every part of the score
+  function scDetFill(play, tb, time, score) {
+    const L = (P && P.scL) || {}, Y = (P && P.scY) || [], f = v => (v < 0 ? '-' : '') + Math.abs(Math.round(v)).toLocaleString();
+    const order = ['ふつうの鬼', '先回りの鬼', '瞬間移動の鬼', '影分身の鬼', '警備の鬼', '自爆の鬼', '固い鬼', '黒い鬼', '連鎖ボーナス', '落とし穴ボーナス', '阻止', '加速装置', 'ワープ', '鍵紛失'];
+    const row = (k, n, v, cls = '') => `<div class="scr ${cls}"><span>${k}</span><i>${n}</i><b>${v}</b></div>`;
+    let h = '<h4>撃破・阻止など</h4>';
+    const keys = order.filter(k => L[k]).concat(Object.keys(L).filter(k => !order.includes(k)));
+    h += keys.length ? keys.map(k => row(k, /ボーナス|鍵紛失/.test(k) ? '' : '×' + L[k].n, f(L[k].pts), L[k].pts < 0 ? 'neg' : '')).join('') : row('なし', '', '0');
+    h += row('小計', '', f(play), 'sum');
+    h += '<h4>層ごと</h4>' + RK_ORDER.map((lk, i) => row(`第${i + 1}層 ${RK_NAME ? RK_NAME[lk] || '' : ''}`, '×' + (SC_LAYER[i] || 1), f(Y[i] || 0))).join('');
+    h += '<h4>タイムボーナス</h4>' + SC_TIME_BONUS.map(([s, v]) => row(`${s / 60}分以内`, '', '+' + v.toLocaleString(), tb === v ? 'hit' : '')).join('') + row(`あなたのタイム ${fmtTime(time)}`, '', tb ? '+' + tb.toLocaleString() : 'なし', 'sum');
+    h += row('合計', '', score.toLocaleString() + '点', 'total');
+    $('scDetBody').innerHTML = h;
+  }
+  $('cMsg').addEventListener('click', () => { if (!$('cMsg').classList.contains('score') || $('cKicker').textContent !== 'RACE CLEAR' || !$('scDetBody').innerHTML) return; tap(); $('scDet').hidden = false; });
+  $('scDetClose').addEventListener('click', () => { tap(); $('scDet').hidden = true; });
+  $('scDet').addEventListener('click', e => { if (e.target.id === 'scDet') $('scDet').hidden = true; });
   function rkClear() {
-    misEnd(); bgmStop();
+    misEnd(); bgmStop(); $('scDet').hidden = true;
     state = 'clear'; input.stick = null; $('prAdRow').hidden = true; $('cNextLab').textContent = 'ベスト'; $('cShare').closest('.sharerow').hidden = false;
     $('cKicker').textContent = 'RACE CLEAR'; $('cTimeLab').textContent = 'タイム'; $('cTime').textContent = fmtTime(+t.toFixed(1));
     $('cKills').textContent = kills + '体'; $('cTotal').textContent = (P && P.stompN || 0) + '回';
@@ -9171,7 +9254,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('cMono').hidden = true;
     showTitles('cTitles', awardTitles(time, kills - stageKillStart, false, false, true));
     $('cScoreLabel').textContent = 'スコア'; $('cScore').textContent = score.toLocaleString() + '点';
-    $('clearPicks').hidden = true; $('cMsg').classList.remove('story'); $('cMsg').classList.add('score'); $('cMsg').textContent = `撃破・阻止 … ${play.toLocaleString()}点\nタイムボーナス(${fmtTime(time)}) … ${tb ? '+' + tb.toLocaleString() + '点' : 'なし(7分以内で獲得)'}`;
+    $('clearPicks').hidden = true; $('cMsg').classList.remove('story'); $('cMsg').classList.add('score'); $('cMsg').textContent = `撃破・阻止 … ${play.toLocaleString()}点\nタイムボーナス(${fmtTime(time)}) … ${tb ? '+' + tb.toLocaleString() + '点' : 'なし(7分以内で獲得)'}`; scDetFill(play, tb, time, score);
     $('againBtn').textContent = `もう一度${MODE_NAME}`;
     $('cRank').textContent = crank === 1 ? `${MODE_NAME} ベスト更新!` : crank ? `${MODE_NAME} ${crank}位` : '';
     { const top = stageBest(key); $('cNext').textContent = top ? top.score.toLocaleString() + '点' : '--'; $('cNext').className = crank === 1 ? 'new' : ''; }
@@ -14246,11 +14329,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   $('tTutIco').addEventListener('click', () => $('tutListBtn').click());
   { const MODES = [['rankPlayBtn', 'レース', () => { const r = stageBest('wk' + RKW()); return r && r.score ? `自己ベスト ${Math.round(r.score).toLocaleString()}点` : '全5層 ・ 制限10分'; }],
                    ['practiceBtn', '脱出チャレンジ', () => '広告視聴でクリア報酬★2倍']];
-    let mi = 0; const show = () => { $('lModeName').textContent = MODES[mi][1]; $('lModeSub').textContent = MODES[mi][2](); $('lGo').classList.toggle('blue', mi === 1); };
+    let mi = 0; const show = () => { $('lModeName').textContent = MODES[mi][1]; $('lModeSub').textContent = MODES[mi][2](); $('lGo').classList.toggle('blue', mi === 1);
+      { const src = $('prBub'), bb = $('lBub'); bb.hidden = !src || src.hidden || !src.textContent.trim(); if (!bb.hidden) { bb.textContent = mi === 1 ? src.textContent : '▶ 脱出チャレンジ ' + src.textContent.replace(/\(.*?\)/, ''); bb.classList.toggle('side', mi !== 1); } } };   // (脱出チャレンジ's 最大★ bubble: on it when picked, pointing at ▶ otherwise)
     $('lPrev').addEventListener('click', () => { tap(); mi = (mi + MODES.length - 1) % MODES.length; show(); });
     $('lNext').addEventListener('click', () => { tap(); mi = (mi + 1) % MODES.length; show(); });
     $('lGo').addEventListener('click', () => $(MODES[mi][0]).click());
-    setTimeout(show, 0); new MutationObserver(show).observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
+    setTimeout(show, 0); new MutationObserver(show).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    { const src = $('prBub'); if (src) new MutationObserver(show).observe(src, { attributes: true, childList: true, characterData: true, subtree: true }); } }
   $('tRankBtn').addEventListener('click', () => $('rankBtn').click());
   $('tEquipBtn').addEventListener('click', () => $('equipBtn').click());
   $('tutListBtn').addEventListener('click', () => { tap(); openTutList(); });
