@@ -340,14 +340,16 @@ body.rkhud .pi.kill, body.rkhud .pi.oni { display: none !important; }
 .rksc .scLay:not(.spd) { margin-top: 5px; padding-top: 5px; border-top: 1px solid rgba(143,216,232,.25); }
 .rksc .scLay em, .rksc .scLay i { font-style: normal; font-family: "Share Tech Mono", var(--f-num); font-size: var(--slf, 14px); font-weight: 700; }
 .rksc .scLay em { color: #ffd36a; } .rksc .scLay i { color: #5dff9e; }
-.rksc .scLay.eq i { color: #ffd36a; text-shadow: 0 0 10px rgba(255,211,106,.9); }
-.rksc .scLay.eq > span { display: none; }
-.rksc .scLay.eq em { color: #fff; text-shadow: 0 0 10px rgba(255,211,106,.9); }
 .rksc .scPlus { position: absolute; right: 6px; top: 1px; font-family: "Share Tech Mono", var(--f-num); font-weight: 700; font-size: 17px; line-height: 1; color: #ffd36a; text-shadow: 0 0 12px rgba(255,190,60,.9), 0 2px 0 #000; white-space: nowrap; opacity: 0; pointer-events: none; }
 .rksc .scPlus.on { opacity: 1; animation: scIn .25s cubic-bezier(.2,1.6,.4,1); }
 .rksc .scPlus.big { font-size: 21px; }
 .rksc .scPlus.neg { color: #ff5a5a; text-shadow: 0 0 10px rgba(255,60,60,.8), 0 2px 0 #000; }
-.rksc .scPlus.go { opacity: 0; transform: translateY(16px) scale(.7); transition: opacity .35s ease-in, transform .35s ease-in; }
+.rksc .scPlus.go { opacity: 0; transform: translateY(var(--dy, 16px)) scale(.6); transition: opacity .35s ease-in, transform .35s ease-in; }
+.rksc .scLay.cnt em { color: #fff3c0; text-shadow: 0 0 8px rgba(255,200,80,.8); }
+.rksc .scFly, .rksc .scMul { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; white-space: nowrap; font-family: "Share Tech Mono", var(--f-num); font-weight: 700; line-height: 1; z-index: 2; transform-origin: right center; }
+.rksc .scFly { color: #ffd36a; text-shadow: 0 0 10px rgba(255,190,60,.8), 0 2px 0 #000; }
+.rksc .scFly.hot { color: #fff3c0; text-shadow: 0 0 14px rgba(255,200,80,1), 0 2px 0 #000; }
+.rksc .scMul { font-size: 14px; color: #5dff9e; text-shadow: 0 0 10px rgba(93,255,158,.8), 0 2px 0 #000; }
 @keyframes scIn { 0% { transform: scale(1.7); } 100% { transform: scale(1); } }
 .goal.scup { color: #ffd36a !important; text-shadow: 0 0 8px rgba(255,200,80,.7); }
 .cfin { align-self: center; padding: 3px 10px; border-radius: 999px; background: #ffd36a; color: #3a2600; font-size: 13px; font-weight: 800; white-space: nowrap; animation: cfinPop .4s cubic-bezier(.2,1.6,.4,1); }
@@ -7855,46 +7857,80 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // レース's score panel, every frame: a gain shows as +N beside the score; a moment after the last one it drops into the
   // score, which then counts up (fast at first, slowing to a crawl). この層 = the points got on this map, 速さ = its × now.
   const SC_HOLD = 0.9;
-  function layCele(n, got, mul, total) { hud.eqT = performance.now(); hud.eqTxt = `${Math.round(got).toLocaleString()}×${mul.toFixed(2)}`; hud.eqSum = Math.round(total).toLocaleString(); hud.plusBig = true;
-    [[523, 0], [659, 80], [784, 160], [1047, 240]].forEach(([f, d]) => setTimeout(() => tone(f, 0.12, 'square', 0.06), d)); }
+  // a map left: この層's points fly up over the total, the speed's × flies in beside them, they multiply there, and the
+  // product drops into the total, which counts up (the points got on a map go to この層 first, the total takes them here)
+  const CE_FLY = 450, CE_MUL = 800, CE_CALC = 1450, CE_DROP = 1900, CE_END = 2300;
+  function layCele(n, got, mul, total) { hud.cele = { t0: performance.now(), got: Math.round(got), mul, total: Math.round(total), bank: hud.scT ?? 0, ding: 0 };
+    tone(659, 0.1, 'square', 0.05); }
   function scHud() {
     const on = !!P && rkKeyRun() && !tut && state !== 'title';
     document.body.classList.toggle('rkhud', on);
     const H = hud, now = performance.now();
-    if (!on) { H.scK = H.scT = H.scD = null; H.plus = 0; return; }
-    const sc = Math.max(0, Math.round(P.score || 0));
-    if (H.scK == null || sc < (H.scK ?? 0) && state !== 'play') { H.scK = H.scT = H.scD = sc; H.plus = 0; }
-    if (sc > H.scK) { H.plus = (H.plus || 0) + (sc - H.scK); H.plusAt = now; H.scK = sc; H.plusNeg = false; H.plusShow = true; H.plusPop = true; }
-    else if (sc < H.scK) { const d = H.scK - sc; H.scK = sc; H.scT = Math.max(0, H.scT - d + Math.min(0, (H.plus || 0))); H.plus = 0; H.scT = Math.min(H.scT, sc); H.scD = Math.min(H.scD, H.scT); H.negTxt = '-' + d.toLocaleString(); H.plusAt = now; H.plusNeg = true; H.plusShow = true; H.plusPop = true; }
-    if (H.plus > 0 && (now - H.plusAt) / 1000 > SC_HOLD) { H.scT += H.plus; H.plus = 0; H.plusGo = now; H.plusBig = false; }
+    if (!on) { H.scT = H.scD = H.lK = null; H.plus = 0; H.cele = null; return; }
+    const el = $('pSc'); if (!el) return;
+    const lay = Math.round(((P.scY || [])[hopN]) || 0), bank = Math.max(0, Math.round(P.score || 0) - lay);
+    if (H.scT == null || H.lHop !== hopN && state !== 'play' || (bank < H.scT && state !== 'play' && !H.cele)) { H.scT = H.scD = bank; H.lK = H.lT = H.lD = lay; H.plus = 0; H.lHop = hopN; H.cele = null; }
+    // この層: a gain shows as +N up top, a moment after the last one it drops into この層, which counts up
+    if (H.lHop !== hopN) { H.lHop = hopN; H.lK = H.lT = H.lD = lay; H.plus = 0; H.plusShow = false; }
+    if (lay > H.lK) { H.plus = (H.plus || 0) + (lay - H.lK); H.plusAt = now; H.lK = lay; H.plusNeg = false; H.plusShow = true; H.plusPop = true; }
+    else if (lay < H.lK) { const d = H.lK - lay; H.lK = lay; H.plus = 0; H.lT = lay; H.lD = Math.min(H.lD, lay); H.negTxt = '-' + d.toLocaleString(); H.plusAt = now; H.plusNeg = true; H.plusShow = true; H.plusPop = true; }
+    if (H.plus > 0 && (now - H.plusAt) / 1000 > SC_HOLD) { H.lT += H.plus; H.plus = 0; H.plusGo = now; }
     if (H.plusNeg && (now - H.plusAt) / 1000 > SC_HOLD) { H.plusNeg = false; H.plusGo = now; }
-    if (H.scD < H.scT) { const dt2 = Math.min(0.1, (now - (H.scAt || now)) / 1000); H.scD = Math.min(H.scT, H.scD + Math.max(1, (H.scT - H.scD) * (1 - Math.exp(-dt2 * 3.2)))); if (H.scT - H.scD < 1) H.scD = H.scT; }
-    H.scAt = now;
-    const lay = Math.max(0, Math.round(((P.scY || [])[hopN]) || 0)), mul = spdMul(Math.max(0, t - (hopT >= 0 ? hopT : 0)));
-    const eq = H.eqT && now - H.eqT < 2000;
+    const dt2 = Math.min(0.1, (now - (H.scAt || now)) / 1000); H.scAt = now;
+    if (H.lD < H.lT) { H.lD = Math.min(H.lT, H.lD + Math.max(1, (H.lT - H.lD) * (1 - Math.exp(-dt2 * 4)))); if (H.lT - H.lD < 1) H.lD = H.lT; }
+    // the total: the maps already left; held while a map's product is still on its way
+    const C = H.cele, ce = C ? now - C.t0 : 0;
+    if (!C) H.scT = bank; else if (ce >= CE_DROP) { H.scT = bank; if (ce >= CE_END) H.cele = null; }
+    if (H.scD > H.scT) H.scD = H.scT;
+    if (H.scD < H.scT) { H.scD = Math.min(H.scT, H.scD + Math.max(1, (H.scT - H.scD) * (1 - Math.exp(-dt2 * 3.2)))); if (H.scT - H.scD < 1) H.scD = H.scT; }
+    const mul = spdMul(Math.max(0, t - (hopT >= 0 ? hopT : 0)));
     const txt = Math.round(H.scD).toLocaleString();
-    for (const el of [$('pSc')]) { if (!el) continue;
-      const big = el.querySelector('.scBig'); if (big.textContent !== txt) big.textContent = txt;
-      // (fit the number to the panel: measured once per digit count, the font stepped down till it fits)
-      if (el.dataset.fitN !== String(txt.length) + '/' + el.clientWidth) { el.dataset.fitN = String(txt.length) + '/' + el.clientWidth; let f = 26; el.style.setProperty('--scf', f + 'px');
-        const room = el.clientWidth - 16; while (f > 11 && big.scrollWidth > room) el.style.setProperty('--scf', --f + 'px'); }
-      el.classList.toggle('cnt', H.scD < H.scT);
-      const ln = el.querySelector('.scLayN'), lt = eq ? H.eqTxt : lay.toLocaleString(); if (ln.textContent !== lt) ln.textContent = lt;
-      ln.parentNode.classList.toggle('eq', !!eq); const sr = el.querySelector('.scLay.spd'); sr.classList.toggle('eq', !!eq);
-      const sl = sr.querySelector('span'), slt = eq ? '合計' : '速さ'; if (sl.textContent !== slt) sl.textContent = slt;
-      const sp = el.querySelector('.scSpd'), st = eq ? '= ' + H.eqSum : '×' + mul.toFixed(2); if (sp.textContent !== st) sp.textContent = st;
-      { const rows = el.querySelectorAll('.scLay'), key2 = [...rows].map(r => r.textContent).join('|').replace(/\d/g, '0') + el.clientWidth;   // (the two rows too: stepped down to fit)
-        if (el.dataset.fitL !== key2) { el.dataset.fitL = key2; let f = 14; el.style.setProperty('--slf', f + 'px');
-          const room = el.clientWidth - 16; while (f > 8 && [...rows].some(r => r.scrollWidth > room)) el.style.setProperty('--slf', --f + 'px'); } }
-      const pl = el.querySelector('.scPlus');
-      if (H.plusShow && (H.plus > 0 || H.plusNeg)) { pl.textContent = H.plusNeg ? H.negTxt : '+' + H.plus.toLocaleString(); pl.classList.toggle('neg', !!H.plusNeg); pl.classList.toggle('big', !!H.plusBig); pl.classList.remove('go');
-        { let f = H.plusBig ? 21 : 17; pl.style.fontSize = f + 'px'; const room = el.clientWidth - 12; while (f > 10 && pl.scrollWidth > room) pl.style.fontSize = --f + 'px'; }
-        if (H.plusPop) { pl.classList.remove('on'); void pl.offsetWidth; } pl.classList.add('on'); }
-      else if (H.plusGo && now - H.plusGo < 400) { pl.classList.add('go'); }
-      else if (H.plusGo) { pl.classList.remove('on', 'go', 'big'); }
-    }
+    const big = el.querySelector('.scBig'); if (big.textContent !== txt) big.textContent = txt;
+    // (fit the number to the panel: measured once per digit count, the font stepped down till it fits)
+    if (el.dataset.fitN !== String(txt.length) + '/' + el.clientWidth) { el.dataset.fitN = String(txt.length) + '/' + el.clientWidth; let f = 26; el.style.setProperty('--scf', f + 'px');
+      const room = el.clientWidth - 16; while (f > 11 && big.scrollWidth > room) el.style.setProperty('--scf', --f + 'px'); }
+    el.classList.toggle('cnt', H.scD < H.scT);
+    const ln = el.querySelector('.scLayN'), lt = Math.round(H.lD).toLocaleString(); if (ln.textContent !== lt) ln.textContent = lt;
+    ln.parentNode.classList.toggle('cnt', H.lD < H.lT);
+    const sp = el.querySelector('.scSpd'), st = '×' + mul.toFixed(2); if (sp.textContent !== st) sp.textContent = st;
+    { const rows = el.querySelectorAll('.scLay'), key2 = [...rows].map(r => r.textContent).join('|').replace(/\d/g, '0') + el.clientWidth;   // (the two rows too: stepped down to fit)
+      if (el.dataset.fitL !== key2) { el.dataset.fitL = key2; let f = 14; el.style.setProperty('--slf', f + 'px');
+        const room = el.clientWidth - 16; while (f > 8 && [...rows].some(r => r.scrollWidth > room)) el.style.setProperty('--slf', --f + 'px'); } }
+    const fitFont = (e2, f) => { e2.style.fontSize = f + 'px'; const room = el.clientWidth - 12; while (f > 10 && e2.scrollWidth > room) e2.style.fontSize = --f + 'px'; };
+    const pl = el.querySelector('.scPlus');
+    pl.style.setProperty('--dy', (ln.offsetTop - pl.offsetTop) + 'px');   // (it drops into この層)
+    if (C) pl.classList.remove('on', 'go');
+    else if (H.plusShow && (H.plus > 0 || H.plusNeg)) { pl.textContent = H.plusNeg ? H.negTxt : '+' + H.plus.toLocaleString(); pl.classList.toggle('neg', !!H.plusNeg); pl.classList.remove('go'); fitFont(pl, 17);
+      if (H.plusPop) { pl.classList.remove('on'); void pl.offsetWidth; } pl.classList.add('on'); }
+    else if (H.plusGo && now - H.plusGo < 400) pl.classList.add('go');
+    else if (H.plusGo) pl.classList.remove('on', 'go');
     if (H.plusGo && now - H.plusGo >= 400) { H.plusGo = 0; H.plusShow = false; }
     H.plusPop = false;
+    // the map's product on its way: the number from この層 up over the total, the × from 速さ beside it, then multiplied, then dropped
+    let fy = el.querySelector('.scFly'), fm = el.querySelector('.scMul');
+    if (!fy) { fy = document.createElement('span'); fy.className = 'scFly'; fm = document.createElement('span'); fm.className = 'scMul'; el.append(fy, fm); }
+    if (!C) { fy.style.opacity = fm.style.opacity = 0; return; }
+    const ease = k => 1 - (1 - clamp(k, 0, 1)) ** 3, er = el.getBoundingClientRect(), lr = ln.getBoundingClientRect(), sr = sp.getBoundingClientRect(), br = big.getBoundingClientRect();
+    const topY = 2, bigY = br.top - er.top;
+    // the number
+    const k1 = ease(ce / CE_FLY), kc = ease((ce - CE_MUL) / (CE_CALC - CE_MUL)), kd = ease((ce - CE_DROP) / (CE_END - CE_DROP));
+    const val = ce < CE_MUL ? C.got : Math.round(C.got + (C.total - C.got) * kc);
+    fm.textContent = '×' + C.mul.toFixed(2);
+    const withMul = ce >= CE_FLY && ce < CE_CALC + 150, mw = withMul ? fm.offsetWidth + 5 : 0;   // (room kept for the × beside it till the product is made)
+    fy.textContent = (ce >= CE_MUL ? '+' : '') + val.toLocaleString();
+    { let f = ce >= CE_CALC ? 20 : 16; fy.style.fontSize = f + 'px'; const room = el.clientWidth - 12 - mw; while (f > 9 && fy.scrollWidth > room) fy.style.fontSize = --f + 'px'; }
+    const fw = fy.offsetWidth, x0 = lr.left - er.left, x1 = el.clientWidth - 6 - fw - mw;
+    const y0 = lr.top - er.top, y1 = topY;
+    fy.style.left = (x0 + (x1 - x0) * k1) + 'px'; fy.style.top = (y0 + (y1 - y0) * k1 + (bigY - y1) * kd) + 'px';
+    fy.style.opacity = ce < CE_DROP ? 1 : 1 - kd; fy.style.transform = `scale(${ce < CE_DROP ? 1 : 1 - 0.3 * kd})`;
+    fy.classList.toggle('hot', ce >= CE_MUL && ce < CE_DROP);
+    // the ×
+    const mx0 = sr.left - er.left, my0 = sr.top - er.top, mx1 = el.clientWidth - 6 - fm.offsetWidth, k2 = ease((ce - CE_FLY) / (CE_MUL - CE_FLY));
+    fm.style.left = (mx0 + (mx1 - mx0) * k2) + 'px'; fm.style.top = (my0 + (topY + 2 - my0) * k2) + 'px';
+    fm.style.opacity = ce < CE_FLY ? 0 : ce < CE_CALC ? 1 : Math.max(0, 1 - (ce - CE_CALC) / 200);
+    if (ce >= CE_FLY && C.ding < 1) { C.ding = 1; tone(880, 0.08, 'square', 0.05); }
+    if (ce >= CE_MUL && C.ding < 2) { C.ding = 2; [[784, 0], [988, 70], [1175, 140]].forEach(([f, d]) => setTimeout(() => tone(f, 0.1, 'square', 0.055), d)); }
+    if (ce >= CE_DROP && C.ding < 3) { C.ding = 3; tone(1568, 0.16, 'triangle', 0.06); }
   }
   function layBonus() {
     if (!rkKeyRun() || !P || tut) return;
