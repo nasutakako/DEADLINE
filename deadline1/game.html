@@ -7705,7 +7705,18 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const dd = c => Math.hypot(c[0] + 0.5 - P.x, c[1] + 0.5 - P.y), far = Math.max(0, ...cs.map(dd)), rows = cs.filter(c => dd(c) >= far * 0.6);
     return rows.length ? rows[Math.floor(Math.random() * rows.length)] : null;
   }
-  const rkStrip = s => { const lk = rkLook();
+  // レース: what a wave is made of (the carrier aside) — one バリア鬼 every wave; a 先回り鬼 when there is none on the map;
+  // the map's own oni one a wave once its keyholes are all open; the rest plain (宇宙's black one as ever)
+  function rkCompose() {
+    const w = pending.filter(p => !p.keyC && !p.rk).sort(() => Math.random() - 0.5);
+    for (const p of w) { p.rk = true; p.tough = p.amb = p.search = p.blink = p.bomber = p.shAcc = p.black = false; }
+    let i = 0;
+    if (w[i]) w[i++].tough = true;
+    const amb = enemies.some(e => e.amb && !e.shAcc && !e.dead) || pending.some(p => p.amb && !p.shAcc);
+    if (!amb && w[i]) w[i++].amb = true;
+    if (locks.length && exitFree() && w[i]) { Object.assign(w[i], rkKeyOni()); w[i].own = true; i++; }
+  }
+  const rkStrip = s => { if (s.own) return; const lk = rkLook();
     if (lk === 'blue') s.search = false; else if (lk === 'mag') s.blink = false; else if (lk === 'red') s.bomber = false;
     else if (lk === 'black' && s.shAcc) { s.shAcc = false; s.amb = false; } };
   // the keyholes: 2 on each map, each on a road's wall (set on the edge of a road tile next to a block, facing the road)
@@ -7889,6 +7900,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     P.vx = P.vy = 0; P.inv = Math.max(P.inv, HOP_INV); P.ambT = null; P.warpAway = null; P.bigT = 0;
     preShape();
     flow(Math.floor(P.x), Math.floor(P.y));
+    if (rkKeyRun() && !tut) { const q = itemRoad(); items.push({ x: q.x, y: q.y, born: t }); dropChime(); nextItem = t + itemEvery(); }   // (レース: a new map, a bomb on its road at once; the drops go on from there as ever)
     shake = reduceMotion ? 0 : Math.max(shake, 0.6);
   }
   function doSwap(q) {
@@ -8424,7 +8436,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     shift = null; seals = []; carves = []; orbs = []; swaps = []; shadeLen = SHADE_SHORT; hopN = 0; hopAt = -1; hopFx = null; hopT = -1; lvFx = []; hopShow = null; hopWhite = 0; swapFx = null; glassFly = null; overBase = null; overSwaps = 0; bomberWave = false; swapClimb = null; exitOpen = false; exitY = -1; keyPos = null; hasKey = false; beams = []; rockets = []; P.boostT = 0; P.jumpT = 0; P.saveT = 0; zaps = []; perim = null; decoys = []; elems = []; P.flT = 0; P.iceAt = null;
     flow(Math.floor(P.x), Math.floor(P.y));
     for (let i = 0; i < (rankRun && stageN === 3 && !practice && !special ? RK_WAVE - 1 : Math.min(3, stageN)); i++) queueSpawn();
-    if (rkKeyRun() && !tut) { P.keyGo = true; P.keyWait = 0; P.keyNow = false; rkKeyStep(true); }   // (レース: the carrier's ! (with its key) shown with the others' from the count-in)   // (the race: 4 and the carrier, who steps out with them — 5 in all)  // stage 3 opens with 3 oni (the race: 5, as every wave)
+    if (rkKeyRun() && !tut) { rkCompose(); P.keyGo = true; P.keyWait = 0; P.keyNow = false; rkKeyStep(true); }   // (レース: the carrier's ! (with its key) shown with the others' from the count-in)   // (the race: 4 and the carrier, who steps out with them — 5 in all)  // stage 3 opens with 3 oni (the race: 5, as every wave)
     if (rankPace()) waveLvN++;   // (the rank race: those three are Lv1, so the first wave after them is already Lv2)
     recStart(); preShape();
     if (testLate) rec = null;   // (a try-out: nothing recorded; one from 0:00 (testLate under 1) starts as a run does)
@@ -8593,7 +8605,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   const ONI_LIGHT = a => `rgba(255,59,48,${a})`;
   function kindNeed(k) {
-    if (k === 'tough') return t >= 240 ? 2 : 0;
+    if (k === 'tough') return rkKeyRun() ? 0 : t >= 240 ? 2 : 0;   // (レース: one a wave, made up with the wave)
     if (k === 'bomber') return 0;   // (no bomber is ever made to be about: they come by chance)
     // (black: 1 from 4:00, 2 from 6:00 on; the rank race: 1 from 2:00, 2 from 4:00)
     // (the rank race (ノーギミック too): 1 from 2:00, 2 from 4:00, 3 from 6:00; past a town swap one more for each
@@ -8614,7 +8626,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   const exitAt = () => stageN === 3 ? STORY_EXIT : stageN === 2 ? EXIT_AT2 : EXIT_AT;
   // stage 3's waves by the clock (stage 2 goes by them too from 4:00: four at once, five at 5:00, ...)
-  const RK_WAVE = 5, RK_LIMIT = 600;   // (the race: always 5 oni a wave, the waves by the clock as ever; the ones not killed pile up)
+  const RK_WAVE = 4, RK_LIMIT = 600;   // (the race: always 5 oni a wave, the waves by the clock as ever; the ones not killed pile up)
   const rankBatch = () => rkLook() ? rkKeyRun() ? RK_WAVE : (practice ? Math.min(10, 3 + prWaves) : Math.min(10, 3 + Math.floor(t / 60)))   // (レース: 3, then one more every minute, the exits or not: 10 (the most) from 7:00)
     : t < 60 ? 3 : t < 120 ? 4 : (lateWave() || Math.min(wave3(), ONI_WAVE_MAX)) + 2;   // (the rank race: 3 a wave, 4 from 1:00, 5 from 2:00, then two more than wave3)
   const wave3 = () => t >= 720 ? 10 : t >= 660 ? 9 : t >= 600 ? 8 : t >= 420 ? 7 : t >= 360 ? 6 : t >= 300 ? 5 : t >= 240 ? 4 : 3;
@@ -8884,7 +8896,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       else batch = lateWave() || Math.min(batch, ONI_WAVE_MAX);   // (every stage: at most 6 a wave; stage 3 more from 7:00, one more each minute from 9:00)
       if (batch > 0 && keyDue()) batch--;   // (the carrier counts as one of the wave's)
       waveSeq++;
-      if (bomberWave) { bomberWave = false; bomberPack(batch); } else for (let i = 0; i < batch; i++) queueSpawn();
+      if (bomberWave && !rkKeyRun()) { bomberWave = false; bomberPack(batch); } else for (let i = 0; i < batch; i++) queueSpawn();
+      if (rkKeyRun()) { bomberWave = false; rkCompose(); }
       if (rkKeyRun() && P) P.keyGo = true;
       if (rankPace()) waveLvN++;
       nextSpawn = t + spawnGap;
@@ -9063,7 +9076,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (tough) toughWave = true;
       if (s.shoot) black = tough = amb = bomber = search = blink = false;   // (大砲鬼: its own kind alone)
       if (rkKeyRun() && !s.keyC) tough = false;   // (the race: the バリア鬼 only ever 宇宙's key carrier, none on the other maps either)
-      if (s.keyC) { black = !!s.black; amb = !!s.amb; bomber = !!s.bomber; search = !!s.search; blink = !!s.blink; tough = !!s.tough; }   // (the key's carrier: its kind as asked, a barrier only where asked)
+      if (s.keyC) { black = !!s.black; amb = !!s.amb; bomber = !!s.bomber; search = !!s.search; blink = !!s.blink; tough = !!s.tough; }
+      else if (s.rk && rkKeyRun()) { black = !!s.black; tough = !!s.tough && !black; amb = !!s.amb && !black; bomber = !!s.bomber; search = !!s.search; blink = !!s.blink; }   // (レース: each oni as its wave was made up)   // (the key's carrier: its kind as asked, a barrier only where asked)
       if (s.lv && rankPace() && !rkKeyRun()) level = Math.max(level || 1, s.lv);
       enemies.push({ x: sx, y: sy, r: R_ENEMY, vx: 0, vy: 0, bias: Math.random(), var: 0.94 + Math.random() * 0.12, born: t, hp: tough ? 2 : 1, tough, armored: tough, amb, black, bomber, search, blink, shoot: !!s.shoot, shAcc: !!s.shAcc && amb, stun: 0, keyC: !!s.keyC });
       if (s.tut && tut) { enemies[enemies.length - 1].tut = true; tut.oni.push(enemies[enemies.length - 1]); }
