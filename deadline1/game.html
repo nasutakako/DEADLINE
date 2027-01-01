@@ -2426,7 +2426,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const finMul = time => { const T = Math.floor(time); if (T <= FIN_PTS[0][0]) return FIN_PTS[0][1];
     for (let i = 1; i < FIN_PTS.length; i++) { const [s0, v0] = FIN_PTS[i - 1], [s1, v1] = FIN_PTS[i]; if (T <= s1) return Math.round((v0 + (v1 - v0) * (T - s0) / (s1 - s0)) * 1000) / 1000; }   // (to 0.001: a step every second on every stretch)
     return 1; };
-  const spdMul = sec => sec > SC_LAY_T ? SC_LAY_T / sec : Math.min(SC_LAY_MAX, 1 + (SC_LAY_T - sec) / SC_LAY_K);   // (past SC_LAY_T s it falls below ×1 as SC_LAY_T ÷ seconds: staying on to farm oni gains nothing)
+  const spdMul = sec0 => { const sec = Math.floor(sec0); return spdMulF(sec); }, spdMulF = sec => sec > SC_LAY_T ? SC_LAY_T / sec : Math.min(SC_LAY_MAX, 1 + (SC_LAY_T - sec) / SC_LAY_K);   // (past SC_LAY_T s it falls below ×1 as SC_LAY_T ÷ seconds: staying on to farm oni gains nothing)
   const SC_TIME_BONUS = [[180, 100000000], [240, 50000000], [300, 25000000], [360, 10000000], [420, 5000000]];   // (3:00 以内 +1億, 4:00 +5000万, 5:00 +2500万, 6:00 +1000万, 7:00 +500万)
   const oniPts = e => e.black ? 50000 : e.armored ? 30000 : e.search || e.blink || e.bomber || e.shAcc ? 20000 : e.amb ? 15000 : 10000;   // (ten times the first numbers: the same game, bigger sums)
   const timeBonus = time => (SC_TIME_BONUS.find(([s]) => time <= s) || [0, 0])[1];
