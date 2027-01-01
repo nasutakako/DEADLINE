@@ -151,6 +151,26 @@ body #shopTabs,body #equipTabs{flex-direction:column!important;flex-wrap:nowrap!
 body #shopTabs button.railtab,body #equipTabs button.railtab{flex:0 0 auto;padding:3px 0!important;gap:2px!important;font-size:10.5px!important}
 body .railtab svg{width:32px!important;height:32px!important;padding:7px}
 body #shopTabs,body #equipTabs{justify-content:flex-start!important}
+
+/* ===== lobby look for 脱出チャレンジ ===== */
+#prScreen.overlay{background:radial-gradient(ellipse at 50% 55%,rgba(4,6,10,.55) 0,rgba(4,6,10,.84) 75%,rgba(4,6,10,.94) 100%)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body #prScreen.overlay>.card{border-radius:22px;padding:14px 18px!important;background:rgba(12,15,24,.86);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.55)}
+#prScreen .kicker{display:inline-block;align-self:flex-start;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.08);font-size:11px!important}
+#prScreen h2{display:inline-flex;align-items:center;gap:10px;font-size:clamp(22px,4.4vw,30px)!important;color:#fff!important;letter-spacing:.06em}
+#prScreen h2::before{content:'';width:34px;height:34px;border-radius:11px;flex:none;box-shadow:0 3px 0 rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M5 21V4h9l1 2h5v9h-6l-1-2H5'/%3E%3C/svg%3E") center/20px no-repeat,linear-gradient(180deg,#6cc8ff,#1c5fd0)}
+#prScreen .prlab{font-weight:800;color:#aeb8cc!important}
+#prScreen .prpicks .pick{border-radius:16px!important;border:1px solid rgba(255,255,255,.1)!important;background:linear-gradient(180deg,#232b3e,#141925)!important;box-shadow:0 4px 0 #080a10,0 8px 16px rgba(0,0,0,.4)!important}
+#prScreen .prpicks .pick[aria-pressed="true"],#prScreen .prpicks .pick.on{border-color:#ffd36a!important;box-shadow:0 0 0 2px rgba(255,211,106,.45),0 4px 0 #080a10,0 8px 16px rgba(0,0,0,.4)!important}
+#prScreen .prpicks .pick:active{transform:translateY(2px)}
+#prScreen #prTimes .pick .prthumb{border-radius:10px!important}
+#prScreen .card>.row{display:flex!important;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;margin-top:4px}
+#prScreen .card>.row>.ghost{height:42px;padding:0 16px!important;border-radius:12px!important;background:rgba(12,15,24,.82)!important;border:1px solid rgba(255,255,255,.16)!important;color:#fff!important;font-size:12px!important;font-weight:800;box-shadow:0 3px 0 #05070b;white-space:nowrap}
+#prScreen .card>.row>.go{order:9;min-width:240px;height:60px;border:0!important;border-radius:18px!important;font-family:var(--f-display)!important;font-size:22px!important;font-weight:400!important;letter-spacing:.08em;color:#fff!important;text-shadow:0 2px 0 rgba(0,0,0,.25);background:linear-gradient(180deg,#6cc8ff 0%,#2a8ef0 55%,#1c5fd0 100%)!important;box-shadow:inset 0 -6px 0 rgba(10,40,120,.55),inset 0 3px 0 rgba(255,255,255,.45),0 6px 0 #0e2f7a,0 12px 24px rgba(0,0,0,.55)!important;animation:lgopulse 1.6s ease-in-out infinite}
+#prScreen .card>.row>.go:active{transform:translateY(4px)}
+@media (max-width:760px){#prScreen .card>.row>.go{min-width:190px;height:52px;font-size:18px!important}}
+#prScreen #prTimes .pick .prstars{white-space:nowrap;gap:6px}
+#prScreen #prTimes .pick small{white-space:nowrap}
+@media (max-width:760px){#prScreen #prTimes .pick .prstars{font-size:10.5px}#prScreen #prTimes .pick .prst i{font-size:13px}#prScreen #prTimes .pick small{font-size:10px;letter-spacing:-.02em}html body #prScreen.overlay>.card{padding:12px 14px!important}}
 </style>
 <script src="../fb.js" data-game="deadline1"></script>
 <title>DEADLiNE</title>
