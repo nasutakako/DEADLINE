@@ -630,6 +630,7 @@ body.ontitle .padinfo, body.ontitle .padbase { display: none; }
 .card p.rotate { display: none; color: var(--lamp); font-size: 13px; }
 @media (orientation: portrait) { .card p.rotate { display: block; } }
 /* a story's end: what it gave, shown even on a short screen (there are no item picks under it) */
+#cMsg.score { white-space: pre-line; }
 #cMsg.story { display: block !important; margin: 0; font-size: 14px; font-weight: 700; line-height: 1.5; color: #5dff9e; }
 @media (max-height: 460px) { #cMsg { display: none; } .card { gap: 8px; } h2 { font-size: 34px; } .card p { font-size: 13px; line-height: 1.5; } .result b { font-size: 15px; } }
 h2.clear { color: #5dff9e; }
@@ -1200,6 +1201,7 @@ body.swap:not(.ontitle) { grid-template-columns: minmax(0, 1fr) auto; grid-templ
 #titleScreen #rankPlayBtn { padding-left: 10px; padding-right: 10px; }
 #titleScreen .go.special { background: linear-gradient(135deg, #7a3cd8, #c43a8a); }
 #titleScreen .go.tutl { background: #3b4458; }
+#titleScreen .go.trank { background: linear-gradient(135deg, #c98a12, #a0521a); }
 #titleScreen .go.tshop { background: linear-gradient(135deg, #b8326e, #7a2a8a); }
 #titleScreen .go.tequip { background: linear-gradient(135deg, #1f7a72, #2a5a8a); }
 #titleScreen .row .go.wide { grid-column: 1 / -1; }
@@ -1787,7 +1789,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <div class="records" id="records" role="button" tabindex="0" aria-label="各ステージの記録を見る"></div>
       <p class="rotate">横向きがおすすめ。スマホを横にすると画面いっぱいで遊べます。</p>
       <span class="label bgmhint" id="bgmHint">♪ 画面をタップするとBGMが流れます</span>
-      <div class="row"><button class="go" id="startBtn" type="button" hidden>ステージ1</button><button class="go alt" id="start2Btn" type="button" hidden>ステージ2</button><button class="go" id="rankPlayBtn" type="button">レース</button><button class="go alt prac" id="practiceBtn" type="button">脱出チャレンジ<small class="prsub" id="prSub">広告視聴でクリア報酬(★)2倍</small><span class="prbub" id="prBub" hidden>最大★2000(広告込み)</span></button><button class="go alt special" id="specialBtn" type="button" hidden>スペシャル</button><button class="go alt tshop" id="tShopBtn" type="button">ショップ</button><button class="go alt tequip" id="tEquipBtn" type="button">装備</button><button class="go alt tutl wide" id="tutListBtn" type="button">チュートリアル一覧</button><button class="go alt" id="start3Btn" type="button" hidden>ステージ3</button></div>
+      <div class="row"><button class="go" id="startBtn" type="button" hidden>ステージ1</button><button class="go alt" id="start2Btn" type="button" hidden>ステージ2</button><button class="go" id="rankPlayBtn" type="button">レース</button><button class="go alt prac" id="practiceBtn" type="button">脱出チャレンジ<small class="prsub" id="prSub">広告視聴でクリア報酬(★)2倍</small><span class="prbub" id="prBub" hidden>最大★2000(広告込み)</span></button><button class="go alt special" id="specialBtn" type="button" hidden>スペシャル</button><button class="go alt tshop" id="tShopBtn" type="button">ショップ</button><button class="go alt tequip" id="tEquipBtn" type="button">装備</button><button class="go alt trank" id="tRankBtn" type="button">ランキング</button><button class="go alt tutl" id="tutListBtn" type="button">チュートリアル一覧</button><button class="go alt" id="start3Btn" type="button" hidden>ステージ3</button></div>
     </div>
   </div>
 
@@ -1866,7 +1868,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
 
   <div class="overlay" id="rankScreen" hidden>
     <div class="card rankcard">
-      <div class="rankhead"><h2>記録</h2><div class="ranktabs" id="rankTabs" role="tablist"></div><button class="ghost" id="rankClose" type="button">閉じる</button></div>
+      <div class="rankhead"><h2>ランキング</h2><div class="ranktabs" id="rankTabs" role="tablist"></div><button class="ghost" id="rankClose" type="button">閉じる</button></div>
       <div class="rankmodes" role="tablist" hidden><button type="button" id="rankModeW" role="tab" aria-selected="true">世界ランキング</button><button type="button" id="rankModeA" role="tab" aria-selected="false">歴代ランキング</button></div>
       <div class="ranksub"><span class="label" id="rankLabel">3-1 ・ 逃走時間 上位100</span></div>
       <ol class="ranklist" id="rankList"></ol>
@@ -1901,7 +1903,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <p class="mono" id="cMono" hidden></p>
       <div class="score"><span class="label" id="cScoreLabel">逃走時間</span><b id="cScore">0:00.0</b><em id="cRank"></em></div>
       <div class="result">
-        <div><span class="label">到達</span><b id="cTime">ステージ1</b></div>
+        <div><span class="label" id="cTimeLab">到達</span><b id="cTime">ステージ1</b></div>
         <div><span class="label">撃破</span><b id="cKills">0体</b></div>
         <div><span class="label">阻止</span><b id="cTotal">0回</b></div>
         <div><span class="label" id="cNextLab">ベスト</span><b id="cNext">--</b></div>
@@ -1992,7 +1994,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         <button class="pick launcher" data-item="launcher" type="button"><em class="pic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19l3-1 8-8a4.2 4.2 0 0 0 1-5 4.2 4.2 0 0 0-5 1l-8 8-1 3z"/><path d="M13.5 7.5l3 3"/><path d="M6 14l4 4"/><path d="M4.5 21.5l2.5-2.5"/></svg></em><b>2 ・ ランチャー</b><span><i>前方の通路の</i><i>鬼を全部倒す</i></span></button>
       </div>
       <p class="stepitem" id="spItemMsg">補給アイテムを1つ選んで、スタート。<small class="spnote">バリアは手持ち1個まで(装着中の1個とは別)</small></p>
-      <div class="row sprow"><button class="go stepmap" id="spNextBtn" type="button">アイテム選択へ</button><button class="go stepitem" id="spGoBtn" type="button">スタート</button><button class="ghost stepmap" id="spInfoBtn" type="button">ステージ詳細</button><button class="ghost stepmap" id="spRankBtn" type="button" hidden>自己ベスト</button><button class="ghost stepmap" id="spTestBtn" type="button" hidden>テスト: 12分から</button><button class="ghost stepmap" id="spTest2Btn" type="button" hidden>テスト: 14分55秒から</button><button class="ghost stepmap" id="spTest3Btn" type="button" hidden>テスト: 4分55秒から</button><button class="ghost stepmap" id="spTest4Btn" type="button" hidden>テスト: 7分52秒から</button><button class="ghost stepmap sptry" id="spTry1" type="button" hidden>7:52〜 3-1</button><button class="ghost stepmap sptry" id="spTry2" type="button" hidden>7:52〜 3-2</button><button class="ghost stepmap sptry" id="spTry3" type="button" hidden>7:52〜 3-3</button><button class="ghost stepmap sptry" id="spTry4" type="button" hidden>7:52〜 3-4</button><select class="ghost stepmap sptry" id="spMapSel" hidden aria-label="マップ"></select><button class="ghost stepitem" id="spPrevBtn" type="button">戻る</button><button class="ghost toright" id="spBackBtn" type="button">タイトルへ</button></div>
+      <div class="row sprow"><button class="go stepmap" id="spNextBtn" type="button">アイテム選択へ</button><button class="go stepitem" id="spGoBtn" type="button">スタート</button><button class="ghost stepmap" id="spInfoBtn" type="button">ステージ詳細</button><button class="ghost stepmap" id="spRankBtn" type="button" hidden>ランキング</button><button class="ghost stepmap" id="spTestBtn" type="button" hidden>テスト: 12分から</button><button class="ghost stepmap" id="spTest2Btn" type="button" hidden>テスト: 14分55秒から</button><button class="ghost stepmap" id="spTest3Btn" type="button" hidden>テスト: 4分55秒から</button><button class="ghost stepmap" id="spTest4Btn" type="button" hidden>テスト: 7分52秒から</button><button class="ghost stepmap sptry" id="spTry1" type="button" hidden>7:52〜 3-1</button><button class="ghost stepmap sptry" id="spTry2" type="button" hidden>7:52〜 3-2</button><button class="ghost stepmap sptry" id="spTry3" type="button" hidden>7:52〜 3-3</button><button class="ghost stepmap sptry" id="spTry4" type="button" hidden>7:52〜 3-4</button><select class="ghost stepmap sptry" id="spMapSel" hidden aria-label="マップ"></select><button class="ghost stepitem" id="spPrevBtn" type="button">戻る</button><button class="ghost toright" id="spBackBtn" type="button">タイトルへ</button></div>
     </div>
   </div>
 
@@ -2169,7 +2171,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the score is the time you stayed free: longer is better, escaped or caught alike
   // which of two records ranks higher: an escape above any run that was caught; between escapes the quicker one (out
   // sooner once the exit opened); between caught runs, as ever, the longer one
-  const better = (x, y) => (y.escaped ? 1 : 0) - (x.escaped ? 1 : 0) || (x.escaped ? x.time - y.time : y.time - x.time);
+  const better = (x, y) => x.score != null && y.score != null ? y.score - x.score || x.time - y.time : (y.escaped ? 1 : 0) - (x.escaped ? 1 : 0) || (x.escaped ? x.time - y.time : y.time - x.time);   // (the race's: the higher score)
+  // レース's score: the time (10 a second under 10:00), 撃破 100 each, 阻止 50 each (at most 86400, the board's top)
+  const SC_TIME = 600, SC_SEC = 10, SC_KILL = 100, SC_STOMP = 50;
+  const scoreParts = (time, kills, stomps) => [Math.max(0, Math.round((SC_TIME - time) * SC_SEC)), kills * SC_KILL, stomps * SC_STOMP];
+  const scoreOf = (time, kills, stomps) => Math.min(86400, scoreParts(time, kills, stomps).reduce((a, b) => a + b, 0));
   const fmtTime = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
   const mergeTop = (a, b) => {
     const seen = new Set(), out = [];
@@ -2218,7 +2224,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let lastTutPit = false, repTutPit = null;
   // レース as a time attack: its weekly boards new ones (the week's number plus TA_OFF), kept as TA_BASE less the
   // time, so the faster stands higher just as the longer escape did
-  const TA_OFF = 500000, TA_BASE = 86400, RKW = () => 999999,   // (one board for good: no weeks)
+  const TA_OFF = 500000, TA_BASE = 86400, RKW = () => 999998,   // (one board for good: no weeks; 999998: the score's board (999999 was the clear time's))
     isTA = k => /^wk\d+$/.test(k) && +k.slice(2) >= TA_OFF;
   const WEEK = () => Math.floor((Math.floor((Date.now() + 9 * 3600e3) / 86400e3) + 3) / 7);
   const weekSkin = (w = WEEK()) => MAP_CHOICE ? (w >= RK_ONE_WEEK ? 'd2' : ['d1', 'd2', 'd3', 'd4'][w % 4]) : 'd1';
@@ -2394,7 +2400,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
     // the daily nights: one ranking each, the same record shape as stage 3's
     const boardDocs = {};
-    const bestOf = key => { if (key === RK_ALL) return Math.max(0, ...Object.keys(records.stages || {}).filter(k => /^wk\d+$/.test(k) && !isTA(k)).map(bestOf)); const r = stageBest(key); if (isTA(key)) return r && r.escaped ? +(TA_BASE - r.time).toFixed(1) : 0; return r ? +(+r.time).toFixed(1) : 0; };   // (a time attack's: only a clear, as TA_BASE less its time)   // (歴代: the best of all the weeks)
+    const bestOf = key => { if (key === RK_ALL) return Math.max(0, ...Object.keys(records.stages || {}).filter(k => /^wk\d+$/.test(k) && !isTA(k)).map(bestOf)); const r = stageBest(key); if (isTA(key)) return r && r.escaped && r.score != null ? r.score : 0; return r ? +(+r.time).toFixed(1) : 0; };   // (a time attack's: only a clear, as TA_BASE less its time)   // (歴代: the best of all the weeks)
     async function syncDaily() {
       if (!db || !me || !me.name || !canWrite) return;
       for (const d of [...DAILY, ...(MAP_CHOICE ? [{ key: 'n3', board: 'loop' }] : []), { key: 'wk' + RKW(), board: 'wk' + RKW() }, { key: RK_ALL, board: RK_ALL }, ...SPECIALS.filter(S => S.ranked)]) {
@@ -2559,7 +2565,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
     function row(no, p, mine, rp) {
       const li = document.createElement('li'); li.className = [mine ? 'me' : '', no >= 1 && no <= 3 ? 'r' + no : ''].join(' ').trim();
-      for (const [c, v] of [['no', no + '位'], ['nm', p.name || '???'], ['tt', TITLES_ON ? p.title || '' : ''], ['tm', fmt(rowTA ? TA_BASE - p.best : p.best)]]) { const s = document.createElement('span'); s.className = c; s.textContent = v; li.appendChild(s); }
+      for (const [c, v] of [['no', no + '位'], ['nm', p.name || '???'], ['tt', TITLES_ON ? p.title || '' : ''], ['tm', rowTA ? (+p.best).toLocaleString() + '点' : fmt(p.best)]]) { const s = document.createElement('span'); s.className = c; s.textContent = v; li.appendChild(s); }
       // the weekly ranking's top 3: their run can be watched
       if (rp && !rowTA) { const lb = document.createElement('button'); lb.type = 'button'; lb.className = 'likebtn'; lb.textContent = '♡'; lb.setAttribute('aria-label', 'いいね'); li.appendChild(lb); likeWire(lb, rp.w, rp.id); }
       if (rp) { const b = document.createElement('button'); b.type = 'button'; b.className = 'rpbtn'; b.textContent = '▶ リプレイ'; b.addEventListener('click', () => { tap(); playReplay(rp.w, rp.id, p.best, p.name || '???', rp.board); }); li.appendChild(b); }
@@ -2571,7 +2577,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // the endless stage by its name alone (it needs no "ステージ3")
     const endless = () => STAGE_LABELS[2][1].replace(/^ステージ3 /, '');
     // this week's map (by its name) and the three survival nights
-    const boards = () => [['self', '自己ベスト', '自己ベスト'], ['wk' + RKW(), '他のプレイヤー', '他のプレイヤー']];   // (no specials any more) (レース this week and last, and the specials)
+    const boards = () => [['wk' + RKW(), MODE_NAME, MODE_NAME]];   // (one board: レース's score, kept for good)   // (no specials any more) (レース this week and last, and the specials)
     const allBoards = () => [[RK_ALL, '歴代 ' + MODE_NAME, MODE_NAME]];   // (歴代: レース's best of every week)
     const isAll = b => b === RK_ALL;
     function paintTabs(cur) {
@@ -2584,9 +2590,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       }
       for (const [id, , short] of boards()) tab(id, short, id === cur, () => openRank(id));
     }
-    async function openRank(board = 'self') {
+    async function openRank(board = 'wk' + RKW()) {
       const list = $('rankList'), mine = $('rankMe'), info = [...boards(), ...allBoards()].find(x => x[0] === board) || boards()[0];
-      paintTabs(board); rowTA = isTA(board); $('rankLabel').textContent = board === 'self' ? `${MODE_NAME}のクリアタイム` : `${info[1]} ・ ${rowTA ? 'クリアタイム' : '逃走時間'} 上位100`;
+      paintTabs(board); rowTA = isTA(board); $('rankLabel').textContent = `${info[1]} ・ ${rowTA ? 'スコア' : '逃走時間'} 上位100`; $('rankTabs').hidden = boards().length < 2;
       list.textContent = ''; mine.hidden = true;
       if (board === 'self') { ui.title.hidden = true; $('rankScreen').hidden = false; selfBest(list); return; }
       const msg = t => { list.textContent = ''; const s = document.createElement('span'); s.className = 'msg'; s.textContent = t; list.appendChild(s); };
@@ -2610,8 +2616,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         });
         const meRow = list.querySelector('li.me'); if (meRow) meRow.scrollIntoView({ block: 'nearest' });
         const mineDoc = board === 'players' ? me : boardDocs[board] || (/^(wk|sp)\d+$/.test(board) && uid ? await db.doc(board + '/' + uid).get().then(x => x.exists ? x.data() : null).catch(() => null) : null);
-        if (rowTA) {}   // (他のプレイヤー: your own place not shown; in the top 100 your row is coloured)
-        else if (!inTop && mineDoc && mineDoc.best > 0) {
+        if (!inTop && mineDoc && mineDoc.best > 0) {
           const a = await db.collection(board).where('best', '>', mineDoc.best).limit(1000).get();
           const li = row(a.size >= 1000 ? '1000+' : a.size + 1, mineDoc, true);
           mine.textContent = ''; for (const c of [...li.childNodes]) mine.appendChild(c);
@@ -3487,7 +3492,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // レース's oni come as the rank race's did (3 a wave, 4 from 1:00, 5 from 2:00 …; Lv1 → 25 by 2:00). The first layer drops bombs and
   // launchers twice as often (stock up there), the rest as ever. No cap on the bombs or the barriers held
   // each run's order of the layers: all but the space magenta shuffled, that one always the 5th; round and round in that order
-  let rkSeq = ['blue', 'mag', 'black', 'red', 'mag0'];
+  let rkSeq = ['mag', 'black', 'blue', 'red', 'mag0'];
   const rkShuffle = () => { rkSeq = ['mag', 'black', 'blue', 'red', 'mag0']; };   // (the order fixed: 電脳, 廃都, 海底, 火山, 宇宙)   // (the four shuffled; the earlier magenta (space, the black oni's layer) always the 5th)
   const rkLayer = () => { const c = rkLook(); return c ? rkSeq.indexOf(c) : -1; };
   const noCap = () => false;   // (the caps are back on the レース too: bombs 3, barriers 1 worn and 1 spare)
@@ -8156,7 +8161,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (rankRun && stageN === 3) { hasKey = false; P.keyOni = null; }   // (レース: no key in hand at the start)
     shift = null; seals = []; carves = []; orbs = []; swaps = []; shadeLen = SHADE_SHORT; hopN = 0; hopAt = -1; hopFx = null; hopT = -1; lvFx = []; hopShow = null; hopWhite = 0; swapFx = null; glassFly = null; overBase = null; overSwaps = 0; bomberWave = false; swapClimb = null; exitOpen = false; exitY = -1; keyPos = null; hasKey = false; beams = []; rockets = []; P.boostT = 0; P.jumpT = 0; P.saveT = 0; zaps = []; perim = null; decoys = []; elems = []; P.flT = 0; P.iceAt = null;
     flow(Math.floor(P.x), Math.floor(P.y));
-    for (let i = 0; i < Math.min(3, stageN); i++) queueSpawn();  // stage 3 opens with 3 oni (the rank race too)
+    for (let i = 0; i < (rankRun && stageN === 3 && !practice && !special ? RK_WAVE : Math.min(3, stageN)); i++) queueSpawn();  // stage 3 opens with 3 oni (the race: 6, as every wave)
     if (rankPace()) waveLvN++;   // (the rank race: those three are Lv1, so the first wave after them is already Lv2)
     recStart(); preShape();
     if (testLate) rec = null;   // (a try-out: nothing recorded; one from 0:00 (testLate under 1) starts as a run does)
@@ -9066,7 +9071,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('cScoreLabel').textContent = `脱出チャレンジ ${RK_NAME[lk]} 逃走時間`; $('cScore').textContent = fmtTime(t); $('cRank').textContent = '';
     $('cTime').textContent = RK_NAME[lk]; $('cNextLab').textContent = '難易度'; $('cKills').textContent = kills + '体'; $('cTotal').textContent = (P && P.stompN || 0) + '回'; $('cNext').textContent = PR_DIFF[prDiff][0]; $('cNext').className = '';
     $('cMono').hidden = true; showTitles('cTitles', awardTitles(+t.toFixed(1), kills - stageKillStart, false, false)); $('clearPicks').hidden = true; $('cShare').closest('.sharerow').hidden = true;
-    $('cMsg').classList.add('story');
+    $('cMsg').classList.add('story'); $('cMsg').classList.remove('score'); $('cTimeLab').textContent = '到達';
     const what = [first && '初回クリア', hard && '難しいクリア'].filter(Boolean).join('と');
     $('cMsg').textContent = prGain ? `${what}の報酬 ★${prGain}(✉️メールで受け取れる)` : 'このマップの報酬は獲得済み';
     prAdOk = prAdGain > 0; $('prAdRow').hidden = !prAdOk; $('prAdBtn').textContent = `広告を見て★2倍(+${prAdGain})`;
@@ -9079,18 +9084,19 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function rkClear() {
     misEnd(); bgmStop();
     state = 'clear'; input.stick = null; $('prAdRow').hidden = true; $('cNextLab').textContent = 'ベスト'; $('cShare').closest('.sharerow').hidden = false;
-    $('cKicker').textContent = 'RACE CLEAR'; $('cTime').textContent = '宇宙';
+    $('cKicker').textContent = 'RACE CLEAR'; $('cTimeLab').textContent = 'タイム'; $('cTime').textContent = fmtTime(+t.toFixed(1));
     $('cKills').textContent = kills + '体'; $('cTotal').textContent = (P && P.stompN || 0) + '回';
     records.plays++;
     const key = recKey(3), time = +t.toFixed(1);
-    const crank = addRecord(key, { time, kills: kills - stageKillStart, stomps: P && P.stompN || 0, escaped: true, at: new Date().toISOString() });
+    const kN = kills - stageKillStart, sN = P && P.stompN || 0, sp = scoreParts(time, kN, sN), score = scoreOf(time, kN, sN);
+    const crank = addRecord(key, { time, kills: kN, stomps: sN, score, escaped: true, at: new Date().toISOString() });
     $('cMono').hidden = true;
     showTitles('cTitles', awardTitles(time, kills - stageKillStart, false, false, true));
-    $('cScoreLabel').textContent = `${MODE_NAME} タイム`; $('cScore').textContent = fmtTime(t);
-    $('clearPicks').hidden = true; $('cMsg').classList.remove('story'); $('cMsg').textContent = '宇宙の出口を突破。タイムが速いほどランキングの上位になる。';
+    $('cScoreLabel').textContent = 'スコア'; $('cScore').textContent = score.toLocaleString() + '点';
+    $('clearPicks').hidden = true; $('cMsg').classList.remove('story'); $('cMsg').classList.add('score'); $('cMsg').textContent = `タイム ${fmtTime(time)} … ${sp[0]}点\n撃破 ${kN}体 × ${SC_KILL} … ${sp[1]}点\n阻止 ${sN}回 × ${SC_STOMP} … ${sp[2]}点`;
     $('againBtn').textContent = `もう一度${MODE_NAME}`;
     $('cRank').textContent = crank === 1 ? `${MODE_NAME} ベスト更新!` : crank ? `${MODE_NAME} ${crank}位` : '';
-    { const top = stageBest(key); bestCell($('cNext'), top); $('cNext').className = crank === 1 ? 'new' : ''; }
+    { const top = stageBest(key); $('cNext').textContent = top ? top.score.toLocaleString() + '点' : '--'; $('cNext').className = crank === 1 ? 'new' : ''; }
     Rank.sync(); recEnd();
     tone(523, 0.1, 'square', 0.05); setTimeout(() => tone(659, 0.1, 'square', 0.05), 110); setTimeout(() => tone(1047, 0.3, 'square', 0.05), 220);
     ui.clear.hidden = false; celebrate('clear', crank === 1); titleChime('cTitles'); prepShare('clear'); fitResultSoon(ui.clear);
@@ -9102,7 +9108,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     bgmStop();
     state = 'clear'; input.stick = null; $('prAdRow').hidden = true; $('cNextLab').textContent = 'ベスト'; $('cShare').closest('.sharerow').hidden = false;
     $('cKicker').textContent = `STAGE ${stageN} CLEAR`;
-    $('cTime').textContent = 'ステージ' + stageN;   // (the same four as the caught screen: 到達 撃破 阻止 ベスト)
+    $('cTimeLab').textContent = '到達'; $('cMsg').classList.remove('score'); $('cTime').textContent = 'ステージ' + stageN;   // (the same four as the caught screen: 到達 撃破 阻止 ベスト)
     $('cKills').textContent = kills + '体';
     $('cTotal').textContent = (P && P.stompN || 0) + '回';
     const fcFirst = !mapCleared(stageN, recSkin(stageN));   // (asked before this clear is written down)
@@ -12333,7 +12339,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     hudKey = key;
     ui.time.textContent = fmt(t || 0);
     ui.stageNo.textContent = sN;
-    const SN = tut && tutChain ? 'チュートリアル 基本4' : tut && tutReplay === 'first' ? 'チュートリアル 基本' + (tutPart || '') : tut && String(tut.n).startsWith('rk_') && !rankRun ? 'チュートリアル ' + MAP_NAMES[mapSkin][2] : sN === 4 && daily ? '生存課題 ' + daily.name : sN === 3 && special ? special.name :   /* (the HUD's corner: the special's name alone, so it keeps to two lines) */ sN === 3 && rankRun && practice && rkLook() ? `脱出チャレンジ ${RK_NAME[rkLook()]}(${PR_DIFF[prDiff][0]})` : sN === 3 && rankRun ? `${practice ? '練習' : MODE_NAME} ${rkLook() ? `${rkLayer() + 1}マップ目(${RK_NAME[rkLook()]})` : MAP_NAMES[townBase || mapSkin][(RANK_N[townBase || mapSkin] || 3) - 1]}` : `ステージ${sN} ${mapName(sN)}`;
+    const SN = tut && tutChain ? 'チュートリアル 基本4' : tut && tutReplay === 'first' ? 'チュートリアル 基本' + (tutPart || '') : tut && String(tut.n).startsWith('rk_') && !rankRun ? 'チュートリアル ' + MAP_NAMES[mapSkin][2] : sN === 4 && daily ? '生存課題 ' + daily.name : sN === 3 && special ? special.name :   /* (the HUD's corner: the special's name alone, so it keeps to two lines) */ sN === 3 && rankRun && practice && rkLook() ? `脱出チャレンジ ${RK_NAME[rkLook()]}(${PR_DIFF[prDiff][0]})` : sN === 3 && rankRun && !practice && rkLook() ? `第${hopN + 1}層 ${RK_NAME[rkLook()]}` : sN === 3 && rankRun ? `${practice ? '練習' : MODE_NAME} ${rkLook() ? `${rkLayer() + 1}マップ目(${RK_NAME[rkLook()]})` : MAP_NAMES[townBase || mapSkin][(RANK_N[townBase || mapSkin] || 3) - 1]}` : `ステージ${sN} ${mapName(sN)}`;
     { const k = itemCur(), n = bag.filter(x => x === k).length, kinds = ITEM_KINDS.filter(x => bag.includes(x)).length;
       $('itemLabel').textContent = bag.length ? ITEM_SHORT[k] : 'アイテム'; $('itemLabel').className = bag.length ? k : '';
       ui.itemName.textContent = bag.length ? `×${n}` : 'なし'; ui.itemName.className = bag.length ? k : '';
@@ -13974,7 +13980,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (!own0) own.length = 0;
     if (!own.length && !rk.length) return [];
     return [...rk, ...(own.length ? [{ say: `このマップ(${MAP_NAMES[sk][2]})の仕掛けを練習しよう`, info: true }, ...own] : []),
-      { say: (sk === 'd2' || !sk) && basics ? '[宇宙の出口]を出るまでのタイムを競う。|捕まったら記録なし' : '[鍵]を拾って[出口]をくぐると次のマップへ。|前のマップの鬼は消える', end: true }];
+      { say: (sk === 'd2' || !sk) && basics ? '[宇宙の出口]を出るとクリア。タイム・撃破・阻止で|スコアを競う。捕まったら記録なし' : '[鍵]を拾って[出口]をくぐると次のマップへ。|前のマップの鬼は消える', end: true }];
   }
   // after the opening: no practice straight away any more, the title with the way to the basics pointed at
   const FIRST_KEY = 'dl_first_v1';
@@ -14151,6 +14157,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     guideShow();
   }
   $('tShopBtn').addEventListener('click', () => $('shopBtn').click());
+  $('tRankBtn').addEventListener('click', () => $('rankBtn').click());
   $('tEquipBtn').addEventListener('click', () => $('equipBtn').click());
   $('tutListBtn').addEventListener('click', () => { tap(); openTutList(); });
   $('tutBackBtn').addEventListener('click', () => { tap(); toTitle(); });
@@ -14886,7 +14893,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const r = stageBest(key);
     el.textContent = '';
     if (!r) el.textContent = '自己ベスト まだ記録なし';
-    else { const b = document.createElement('b'); b.textContent = fmtTime(r.time); el.append('自己ベスト', b, `撃破${r.kills || 0} ・ 阻止${r.stomps || 0}` + (n <= 3 && !rankRun && r.escaped ? ' ・ 脱出' : '')); }
+    else { const b = document.createElement('b'); b.textContent = n === 3 && rankRun && r.score != null ? r.score.toLocaleString() + '点' : fmtTime(r.time); el.append('自己ベスト', b, `撃破${r.kills || 0} ・ 阻止${r.stomps || 0}` + (n <= 3 && !rankRun && r.escaped ? ' ・ 脱出' : '')); }
     el.hidden = false;
   }
   function showBrief() {
@@ -15356,8 +15363,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (!r || !(stageN === 3 && rankRun)) return;
     rec = r; recFrame(true); rec = null;
     const time = +t.toFixed(1), b = stageBest('wk' + RKW());
-    if (!b || !b.escaped || +(+b.time).toFixed(1) !== time || state !== 'clear') return;   // (the time attack: only a clear, its best)
-    Rank.saveReplay(RKW(), +(TA_BASE - time).toFixed(1), () => repPack(r, time));
+    if (!b || !b.escaped || +(+b.time).toFixed(1) !== time || state !== 'clear') return;   // (the race: only a clear, its best)
+    Rank.saveReplay(RKW(), b.score, () => repPack(r, time));
   }
   // the notes as one string: gzip and base64 where the browser has them; too long, every other note is dropped
   async function repPack(r, len) {
@@ -15736,7 +15743,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const RK_ONI_TXT = { home: '警備鬼', cyber: '瞬間移動鬼', shacc: '影分身鬼', fuse: '自爆鬼', '': '黒い鬼(マップに必ず3体)' };   // (just the oni each map brings: their ways are taught in the tutorial)
     const cols = one ? ['マップの順番は毎回ランダム(宇宙は必ず5マップ目)。5マップ目の次は1マップ目に戻り、同じ順番で回る', ...RK_ORDER.map(c => `<b>${RK_NAME[c]}</b>: ` + RK_ONI_TXT[RK_ROUTE[c]])] : [];
     $('rankInfoBody').innerHTML = `
-      <section><h3>${one ? MODE_NAME : 'レース'}</h3>${li([one ? `タイムアタック。${RK_LAYERS}つのマップを順に進み、最後の宇宙の出口を出るまでのタイムで競う(捕まったら記録なし)` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '出口は最初から見えているが、マップの鍵穴(1マップ目は1個、2〜4マップ目は2個、宇宙は3個)を全部開けるまで通れない。鍵穴は鍵を運ぶと開く。鍵はマップごとの鬼(海底は警備鬼、電脳は瞬間移動鬼、廃都は影分身鬼、火山は自爆鬼、宇宙は黒い鬼)がバリア付きで持っている。倒すと鍵を落とす。マップに入って5秒後に出てくる。鍵穴をひとつ開けると、すぐ次の鍵を持った鬼が出てくる。落とし穴に落ちたり自爆したりすると鍵もなくなり、15秒後に次の鍵を持った鬼が出てくる。その鬼の種類は鍵を持った1体だけで、ほかには出ない' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
+      <section><h3>${one ? MODE_NAME : 'レース'}</h3>${li([one ? `${RK_LAYERS}つのマップを順に進み、最後の宇宙の出口を出るとクリア。タイム(10分から速いほど1秒10点)・撃破(1体100点)・阻止(1回50点)のスコアで競う(捕まったら記録なし)` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '出口は最初から見えているが、マップの鍵穴(1マップ目は1個、2〜4マップ目は2個、宇宙は3個)を全部開けるまで通れない。鍵穴は鍵を運ぶと開く。鍵はマップごとの鬼(海底は警備鬼、電脳は瞬間移動鬼、廃都は影分身鬼、火山は自爆鬼、宇宙は黒い鬼)がバリア付きで持っている。倒すと鍵を落とす。マップに入って5秒後に出てくる。鍵穴をひとつ開けると、すぐ次の鍵を持った鬼が出てくる。落とし穴に落ちたり自爆したりすると鍵もなくなり、15秒後に次の鍵を持った鬼が出てくる。その鬼の種類は鍵を持った1体だけで、ほかには出ない' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
       ${one ? `<section><h3>マップごとの名前と出てくる鬼</h3>${li(cols)}</section>` : ''}
       <section><h3>補給</h3>${li([one ? '' : '2分から毎分届く: 爆弾2個', one ? '爆弾2個を持って始まり、始まってすぐ道にも1個落ちる。そのあと道に18秒ごとに落ちる(時間で届く補給はない)。爆弾はいくつでも持てる' : `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
       <section><h3>拾えるもの</h3>${li([one ? `爆弾: 始まってすぐと、そのあと18秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)` : `爆弾: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
@@ -15802,20 +15809,20 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // (a special's stand-by uses it too: its own best and its place on its own ranking)
   async function rkStat(S) {
     const box = $('spRk'); box.hidden = false;
-    $('spRkBestL').textContent = '自己ベスト'; $('spRkPlaceL').textContent = '順位'; $('spRkPlace').parentElement.hidden = !S;   // (レース: the best alone, no place)
+    $('spRkBestL').textContent = '自己ベスト'; $('spRkPlaceL').textContent = '順位'; $('spRkPlace').parentElement.hidden = false;
     const r = stageBest(S ? S.key : 'wk' + RKW()), bb = $('spRkBest'), pl = $('spRkPlace');
     // (a special with no ranking now: its place as --位, greyed, and that one is held now and then)
     const off = !!S && !S.ranked; pl.classList.toggle('off', off); $('spRkPlaceNote').hidden = !off; $('spRkPlaceNote').textContent = off ? 'ランキングはときどき開催' : '';
-    bb.textContent = r ? fmtTime(r.time) : 'まだ記録なし'; bb.classList.toggle('dim', !r);
+    bb.textContent = r ? (S ? fmtTime(r.time) : (r.score || 0).toLocaleString() + '点') : 'まだ記録なし'; bb.classList.toggle('dim', !r);
     const gp = $('spRkGap'); gp.hidden = true;
     pl.textContent = !r ? '--' : Rank.named() ? '確認中…' : '名前を登録すると載る'; pl.classList.toggle('dim', !r || !Rank.named());
-    if (!r || !Rank.named() || !S) return;
+    if (!r || !Rank.named()) return;
     if (off) { pl.textContent = '--位'; pl.classList.remove('dim'); return; }
     const g = await Rank.weekGap(S ? S.board : undefined);
     if (!(S ? special === S : rankRun) || state !== 'startpick') return;
     pl.textContent = g ? g.rank + '位' : 'まだ載っていない'; pl.classList.toggle('dim', !g);
     // how far to the next place up (the one just above, plus a tenth to pass it)
-    if (g) { gp.hidden = false; gp.textContent = g.rank === 1 ? '1位をキープ中' : `${g.rank - 1}位まであと${(Math.floor(g.gap * 10) / 10 + 0.1).toFixed(1)}秒${S ? '' : '縮める'}`; }
+    if (g) { gp.hidden = false; gp.textContent = g.rank === 1 ? '1位をキープ中' : (S ? `${g.rank - 1}位まであと${(Math.floor(g.gap * 10) / 10 + 0.1).toFixed(1)}秒` : `${g.rank - 1}位まであと${Math.floor(g.gap) + 1}点`); }
   }
   const rankFrom = (from, board) => { tap(); $(from).hidden = true; $('rankScreen').dataset.back = from; Rank.open(board); };
   $('spRankBtn').addEventListener('click', () => { if (state === 'startpick' && (rankRun || special)) rankFrom('startPickScreen', special ? special.board : undefined); });
@@ -15863,7 +15870,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ui.title.hidden = true; ui.over.hidden = true; ui.clear.hidden = true; ui.pause.hidden = true;
     $('spMis').hidden = true; $('spMaps').hidden = true;
     $('spKicker').textContent = MODE_NAME; bestLine('spBest', 3); rkStat(); $('spRankBtn').hidden = false; $('spTestBtn').hidden = $('spTest2Btn').hidden = $('spTest3Btn').hidden = $('spTest4Btn').hidden = !ART_ONLY; for (let k = 1; k <= 4; k++) $('spTry' + k).hidden = true; $('spMapSel').hidden = true; testSkin = null; testLate = 0;
-    $('spMsg').textContent = `${MODE_NAME}。${RK_LAYERS}つのマップを進むタイムアタック。\n・宇宙の出口を出るまでのタイムを世界と競う\n・鍵を持った鬼を倒して鍵を拾うと、出口を通れる`;
+    $('spMsg').textContent = `${MODE_NAME}。${RK_LAYERS}つのマップを進み、宇宙の出口を出るとクリア。\n・タイム・撃破・阻止のスコアを世界と競う\n・鍵を持った鬼を倒して鍵を拾い、鍵穴を2つ開けると出口を通れる`;
     $('startPickScreen').hidden = false;
     mono('spMono', 3, 'standby');
     fitStandby();
