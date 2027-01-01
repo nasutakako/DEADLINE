@@ -328,10 +328,17 @@ button:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
 .records .empty { font-size: 12px; color: var(--muted); margin: 0; }
 .score { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .score b { font-family: var(--f-num); font-size: 30px; line-height: 1; color: var(--lamp); font-variant-numeric: tabular-nums; }
+ #layCele { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 30; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 26px; border-radius: 18px; background: rgba(8,10,18,.72); border: 1px solid rgba(255,211,106,.5); box-shadow: 0 0 30px rgba(255,190,60,.35); opacity: 0; visibility: hidden; }
+#layCele.on { visibility: visible; animation: lcIn 2.4s ease forwards; }
+#layCele .lc1 { font-family: var(--f-num); font-size: 26px; color: #5dff9e; text-shadow: 0 0 12px rgba(93,255,158,.7); letter-spacing: .04em; }
+#layCele .lc2 { font-size: 13px; font-weight: 800; color: #cfd8ea; }
+#layCele .lc3 { font-family: var(--f-num); font-size: 38px; line-height: 1.05; color: #ffd36a; text-shadow: 0 0 14px rgba(255,190,60,.8); font-variant-numeric: tabular-nums; }
+@keyframes lcIn { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); } 10% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 85% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -62%) scale(.96); } }
+.goal.scup { color: #ffd36a !important; text-shadow: 0 0 8px rgba(255,200,80,.7); }
 .cfin { align-self: center; padding: 3px 10px; border-radius: 999px; background: #ffd36a; color: #3a2600; font-size: 13px; font-weight: 800; white-space: nowrap; animation: cfinPop .4s cubic-bezier(.2,1.6,.4,1); }
 .cfin[hidden] { display: none; }
 @keyframes cfinPop { 0% { transform: scale(2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-#cScore.cnt { color: #fff3c0; }
+#cScore.cnt, #rScore.cnt { color: #fff3c0; }
 .score em { font-style: normal; font-size: 13px; font-weight: 700; color: #5dff9e; }
 .goal { color: var(--ink); line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }  /* break only between words, never inside バリア */
 .goal.barrier { color: var(--runner); }
@@ -2083,7 +2090,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <h2>確保</h2>
       <div class="stargain" id="rStars" hidden><div class="sgrow" id="rStarRow"></div><span class="sgtxt" id="rStarTxt"></span></div>
       <p class="mono" id="rMono" hidden></p>
-      <div class="score"><span class="label" id="rScoreLabel">逃走時間</span><b id="rScore">0:00.0</b><em id="rRank"></em></div>
+      <div class="score"><span class="label" id="rScoreLabel">逃走時間</span><b id="rScore">0:00.0</b><span class="cfin" id="rFin" hidden></span><em id="rRank"></em></div>
       <div class="result">
         <div><span class="label" id="rCountLab">到達</span><b id="rCount">1</b></div>
         <div><span class="label">撃破</span><b id="rKills">0体</b></div>
@@ -2383,9 +2390,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   //  the quicker it is left — 1 + (SC_LAY_T - seconds) / SC_LAY_K, ×1 at SC_LAY_T s or more, at most ×SC_LAY_MAX; the whole run, cleared:
   //  everything × the finish × by the total time (SC_FIN). No flat time bonus any more: nothing done, nothing gained)
   const SC_LAY_T = 90, SC_LAY_K = 30, SC_LAY_MAX = 3;
-  const SC_FIN = [[120, 3], [150, 2.5], [180, 2], [240, 1.7], [300, 1.5], [360, 1.3], [420, 1.2]];
+  const SC_FIN = [[120, 3], [150, 2.5], [180, 2], [240, 1.7], [300, 1.5], [360, 1.3], [420, 1.25]];
+  // (not through 宇宙: 到達倍率 by the maps got through, ×1 … ×1.2 — always under a clear's, which never drops below ×1.25)
+  const SC_REACH = [1, 1.05, 1.1, 1.15, 1.2];
   // (by the second: straight lines between those points, ×3 at 2:00 or under, down to ×1 at 10:00 — no step to just make)
-  const FIN_PTS = [...SC_FIN, [600, 1]];
+  const FIN_PTS = [...SC_FIN, [600, 1.25]];
   const finMul = time => { const T = Math.floor(time); if (T <= FIN_PTS[0][0]) return FIN_PTS[0][1];
     for (let i = 1; i < FIN_PTS.length; i++) { const [s0, v0] = FIN_PTS[i - 1], [s1, v1] = FIN_PTS[i]; if (T <= s1) return Math.round((v0 + (v1 - v0) * (T - s0) / (s1 - s0)) * 1000) / 1000; }   // (to 0.001: a step every second on every stretch)
     return 1; };
@@ -7823,10 +7832,25 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const bonusPts = (q, base, name) => { if (!rkKeyRun() || !P || tut) return; const pts = base * layMul(); P.score = (P.score || 0) + pts; scLog(name === '加速' ? '加速装置' : name, pts); scorePops.push({ x: q.x, y: q.y, txt: name + ' +' + pts.toLocaleString(), ch: 0, at: performance.now() / 1000 }); };
   const padPts = d => bonusPts(d, SC_PAD, '加速');
   // a map left (its exit, or 宇宙's at the end): what was done on it × its speed — the extra over ×1 added as 速さボーナス
+  // a map left: 「第n層 突破!」 over the map, its points × its speed, then the layer's total counting up (slowing at the end)
+  let celeRun = 0;
+  function layCele(n, got, mul, total) {
+    const st = $('stage'); let el = $('layCele'); if (!el) { el = document.createElement('div'); el.id = 'layCele'; st.append(el); }
+    const run = ++celeRun;
+    el.innerHTML = `<b class="lc1">第${n}層 突破!</b><span class="lc2">${Math.round(got).toLocaleString()} × 速さ${mul.toFixed(2)}</span><b class="lc3">+0</b>`;
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    [[523, 0], [659, 90], [784, 180], [1047, 270]].forEach(([f, d]) => setTimeout(() => tone(f, 0.14, 'square', 0.07), d));
+    const n3 = el.querySelector('.lc3'), t0 = performance.now() + 350, D = 1100;
+    const step = () => { if (run !== celeRun) return; const k = clamp((performance.now() - t0) / D, 0, 1), e = 1 - (1 - k) ** 4;
+      n3.textContent = '+' + Math.round(total * e).toLocaleString(); if (k < 1) requestAnimationFrame(step); else tone(1568, 0.2, 'triangle', 0.07); };
+    requestAnimationFrame(step);
+    setTimeout(() => { if (run === celeRun) el.classList.remove('on'); }, 2400);
+  }
   function layBonus() {
     if (!rkKeyRun() || !P || tut) return;
     const sec = t - (hopT >= 0 ? hopT : 0), mul = Math.round(spdMul(sec) * 100) / 100, got = Math.max(0, ((P.scY || [])[hopN] || 0)), pts = Math.round(got * (mul - 1));
     (P.layT = P.layT || [])[hopN] = { sec, mul, got, pts };
+    if (hopN < RK_LAYERS - 1) layCele(hopN + 1, got, mul, got + pts);   // (through a map's exit: its reward shown big; the last map's goes to the result)
     if (!pts) return;
     P.score = (P.score || 0) + pts; scLog('速さボーナス', pts);
     scorePops.push({ x: P.x, y: P.y, txt: '速さ ×' + mul.toFixed(2) + ' ' + (pts > 0 ? '+' : '-') + Math.abs(pts).toLocaleString(), ch: 0, neg: pts < 0, at: performance.now() / 1000 });
@@ -9347,12 +9371,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // レース's clear screen: no time/kills/stops/best tiles (the score and its breakdown say it); the X / LINE share in their place
   function overRk(on) {   // (レース caught / out of time: as its clear — no tiles, the share in their place, the score lines opening the breakdown)
     const os = $('overScreen'), sr = $('rShare').closest('.sharerow'), card = os.querySelector('.card');
-    os.classList.toggle('rk', on); $('rMsg').classList.toggle('score', on);
+    os.classList.toggle('rk', on); $('rMsg').classList.toggle('score', on); celeRun++; $('layCele') && $('layCele').classList.remove('on');
+    if (!on) { finRun++; $('rFin').hidden = true; $('rScore').classList.remove('cnt'); }
     if (on) card.insertBefore(sr, $('rMsg')); else if (sr.parentNode === card) card.querySelector('.endrow').append(sr);
   }
   function clearRk(on) {
     const cs = $('clearScreen'), sr = $('cShare').closest('.sharerow'), card = cs.querySelector('.card');
-    cs.classList.toggle('rk', on);
+    cs.classList.toggle('rk', on); celeRun++; $('layCele') && $('layCele').classList.remove('on');
     if (!on) { finRun++; $('cFin').hidden = true; $('cScore').classList.remove('cnt'); }   // (the finish ×'s count-up: レース only)
     if (on) card.insertBefore(sr, $('cMsg')); else if (sr.parentNode === card) card.querySelector('.endrow').append(sr);
   }
@@ -9395,7 +9420,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     h += row('小計', '', f(play), 'sum');
     h += '<h4>層ごと</h4>' + RK_ORDER.map((lk, i) => row(`第${i + 1}層 ${RK_NAME ? RK_NAME[lk] || '' : ''}`, '×' + (SC_LAYER[i] || 1), f(Y[i] || 0))).join('');
     { const T = (P && P.layT) || []; h += `<h4>層ごとの速さ(その層の点 × 速さ倍率: ${SC_LAY_T}秒で×1、${SC_LAY_K}秒早いごとに+1、最大×${SC_LAY_MAX}。${SC_LAY_T}秒を過ぎると${SC_LAY_T}÷秒数に下がる)</h4>` + RK_ORDER.map((lk, i) => { const r = T[i]; return row(`第${i + 1}層 ${RK_NAME[lk] || ''}${r && r.open ? '(途中)' : ''}`, r ? `${fmtTime(+r.sec.toFixed(1))} ×${r.mul.toFixed(2)}` : '--', r ? (r.pts ? (r.pts > 0 ? '+' : '-') + Math.abs(r.pts).toLocaleString() : 'なし') : '--', r && r.pts < 0 ? 'neg' : ''); }).join(''); }
-    h += '<h4>完走倍率</h4>' + (fin ? row(`あなたのタイム ${fmtTime(time)}`, '', tb > 1 ? '×' + tb : '×1', 'sum') : row(`完走なし(${fmtTime(time)}で終了)`, '', '×1', 'sum'));
+    h += '<h4>完走倍率</h4>' + (fin ? row(`あなたのタイム ${fmtTime(time)}`, '', tb > 1 ? '×' + tb : '×1', 'sum') : row(`完走なし・到達倍率(突破${hopN}層)`, '', '×' + tb, 'sum'));
     h += row('合計', '', score.toLocaleString() + '点', 'total');
     $('scDetBody').innerHTML = h;
   }
@@ -9404,6 +9429,16 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   $('scDetClose').addEventListener('click', () => { tap(); $('scDet').hidden = true; });
   $('scDet').addEventListener('click', e => { if (e.target.id === 'scDet') $('scDet').hidden = true; });
   let finRun = 0;
+  // the result's score: as it was, then the × put on, then counting up — fast at first, slowing to a crawl at the end
+  function countUp(cs, cf, label, from, to, done) {
+    const run = ++finRun; cf.hidden = true; cs.textContent = from.toLocaleString() + '点';
+    setTimeout(() => { if (run !== finRun) return; cf.textContent = label; cf.hidden = false; tone(988, 0.08, 'square', 0.06);
+      const t0 = performance.now(), D = 1800; cs.classList.add('cnt'); let last = -1;
+      const step = () => { if (run !== finRun) return; const k = Math.min(1, (performance.now() - t0) / D), e = 1 - (1 - k) ** 4, v = Math.round(from + (to - from) * e);
+        cs.textContent = v.toLocaleString() + '点'; const tick = Math.floor(e * 14); if (tick !== last && k < 1) { last = tick; tone(1200 + tick * 40, 0.03, 'square', 0.025); }
+        if (k < 1) requestAnimationFrame(step); else { cs.classList.remove('cnt'); tone(1319, 0.14, 'square', 0.06); done && done(); } };
+      requestAnimationFrame(step); }, 700);
+  }
   function rkClear() {
     misEnd(); bgmStop(); $('scDet').hidden = true; clearRk(true);
     state = 'clear'; input.stick = null; $('prAdRow').hidden = true; $('cNextLab').textContent = 'ベスト'; $('cShare').closest('.sharerow').hidden = false;
@@ -9417,13 +9452,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     showTitles('cTitles', awardTitles(time, kills - stageKillStart, false, false, true));
     $('cScoreLabel').textContent = 'スコア'; $('cScore').textContent = Math.max(0, play).toLocaleString() + '点';
     // (the finish × put on in front of the player: the score as it was, then the ×, then counting up to the total)
-    { const cf = $('cFin'), cs = $('cScore'), rk = $('cRank'), rkT = crank === 1 ? `${MODE_NAME} ベスト更新!` : crank ? `${MODE_NAME} ${crank}位` : '', from = Math.max(0, play), run = ++finRun;
-      cf.hidden = true; rk.textContent = '';
-      setTimeout(() => { if (run !== finRun) return; cf.textContent = `完走ボーナス ×${tb}`; cf.hidden = false; tone(988, 0.08, 'square', 0.06);
-        const t0 = performance.now(), D = 900; cs.classList.add('cnt');
-        const step = () => { if (run !== finRun) return; const k = Math.min(1, (performance.now() - t0) / D), e = 1 - (1 - k) ** 3; cs.textContent = Math.round(from + (score - from) * e).toLocaleString() + '点';
-          if (k < 1) requestAnimationFrame(step); else { cs.classList.remove('cnt'); rk.textContent = rkT; tone(1319, 0.14, 'square', 0.06); fitResultSoon(ui.clear); } };
-        requestAnimationFrame(step); }, 700); }
+    { const rk = $('cRank'), rkT = crank === 1 ? `${MODE_NAME} ベスト更新!` : crank ? `${MODE_NAME} ${crank}位` : ''; rk.textContent = '';
+      countUp($('cScore'), $('cFin'), `完走ボーナス ×${tb}`, Math.max(0, play), score, () => { rk.textContent = rkT; fitResultSoon(ui.clear); }); }
     $('clearPicks').hidden = true; $('cMsg').classList.remove('story'); $('cMsg').classList.add('score'); $('cMsg').textContent = `中身と速さ … ${play.toLocaleString()}点\n完走倍率(${fmtTime(time)}) … ×${tb}${tb > 1 ? '' : '(7分以内で×1.2〜)'}`; scDetFill(play, tb, time, score);
     $('againBtn').textContent = `もう一度${MODE_NAME}`;
     { const top = stageBest(key); $('cNext').textContent = top ? top.score.toLocaleString() + '点' : '--'; $('cNext').className = crank === 1 ? 'new' : ''; }
@@ -9850,12 +9880,13 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const ownKey = ownRecKey(stageN);
     // (レース: caught or out of time, the score as it stands is kept — the map it ended on: its points × its speed, never above ×1
     //  (past 90 s below it, as at an exit), so hanging on in 宇宙 to farm gains nothing; no finish ×: that is for a clear only)
-    let rkScore = null;
+    let rkScore = null, rkBase = 0, rkReach = 1;
     if (rkKeyRun() && P && !tut) {
       const sec = t - (hopT >= 0 ? hopT : 0), mul = Math.round(Math.min(1, spdMul(sec)) * 100) / 100, got = Math.max(0, (P.scY || [])[hopN] || 0), pts = Math.round(got * (mul - 1));
       (P.layT = P.layT || [])[hopN] = { sec, mul, got, pts, open: true };
       if (pts) { P.score = (P.score || 0) + pts; scLog('速さボーナス', pts); }
-      rkScore = Math.min(86400 * SC_DIV, Math.max(0, Math.round(P.score || 0)));
+      rkBase = Math.max(0, Math.round(P.score || 0)); rkReach = SC_REACH[Math.min(hopN, SC_REACH.length - 1)];
+      rkScore = Math.min(86400 * SC_DIV, Math.round(rkBase * rkReach));
     }
     let rank = rkKeyRun() ? (rkScore != null ? addRecord(recKey(stageN), { time: +t.toFixed(1), kills: kills - stageKillStart, stomps: P && P.stompN || 0, score: rkScore, layer: hopN + 1, escaped: false, at: new Date().toISOString() }) : 0) : addRecord(recKey(stageN), { time: +t.toFixed(1), kills: kills - stageKillStart, stomps: P && P.stompN || 0, escaped: false, at: new Date().toISOString() });
     if (stageN <= 2) { const mr = addRecord(mapRecKey(stageN, recSkin(stageN)), { time: +t.toFixed(1), kills: kills - stageKillStart, stomps: P && P.stompN || 0, escaped: false, at: new Date().toISOString() }); if (ownKey !== recKey(stageN)) rank = mr; }
@@ -9874,7 +9905,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       const left = MIS_POOL.length - misState().done.length;
       tx.textContent = (got ? `ミッション達成 ★ +${got}` : left ? 'ミッションを達成すると★1' : '今日のミッションはすべて達成') + ` ・ 所持 ★${starHave()}` + (got && left ? ` ・ 残り${left}個` : ''); }
     $('rScoreLabel').textContent = rkScore != null ? 'スコア' : `${stageLabel(stageN)} 逃走時間`;
-    $('rScore').textContent = rkScore != null ? rkScore.toLocaleString() + '点' : fmtTime(t);
+    $('rScore').textContent = rkScore != null ? rkBase.toLocaleString() + '点' : fmtTime(t); $('rFin').hidden = true;
     $('retryBtn').textContent = stageN === 3 && special ? 'もう一度' : `もう一度${stageLabel(stageN)}`;   // (a special's name is too long for the button)
     $('rRank').textContent = rankText(stageN, rank);
     $('rTime').textContent = (P && P.stompN || 0) + '回';   // (阻止: the ! stamped out this run; the old 合計時間 matched the score above)
@@ -9892,8 +9923,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       : `${stageLabel(stageN)}で確保された。ベストまであと ${Math.max(0, (top ? top.time : 0) - t).toFixed(1)} 秒。`;
     if (rkScore != null) {   // (レース: the clear's look — the score lines, tap for every part of it)
       overRk(true);
-      $('rMsg').textContent = `${t >= RK_LIMIT ? '時間切れ' : '確保'} 第${rkLayer() + 1}層・${fmtTime(+t.toFixed(1))}\n中身と速さ … ${rkScore.toLocaleString()}点(完走倍率なし)`;
-      scDetFill(rkScore, 1, +t.toFixed(1), rkScore, false);
+      $('rMsg').textContent = `${t >= RK_LIMIT ? '時間切れ' : '確保'} 第${rkLayer() + 1}層・${fmtTime(+t.toFixed(1))}\n中身と速さ … ${rkBase.toLocaleString()}点 × 到達倍率${rkReach}`;
+      scDetFill(rkBase, rkReach, +t.toFixed(1), rkScore, false);
+      { const rk = $('rRank'), rkT = rk.textContent; rk.textContent = '';
+        countUp($('rScore'), $('rFin'), `到達ボーナス ×${rkReach}`, rkBase, rkScore, () => { rk.textContent = rkT; fitResultSoon(ui.over); }); }
     }
     tip('rMono', stageN);
     showTitles('rTitles', awardTitles(+t.toFixed(1), kills - stageKillStart, !!P.pit, true));
@@ -12686,7 +12719,12 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // counts down to the moment the oni actually step out (after the ! warning), not to the warning
     const warnLeft = pending && pending.length ? Math.min(...pending.map(p => p.t)) : null;
     const left = playing ? Math.max(0, warnLeft != null ? warnLeft : nextSpawn - t + SPAWN_WARN) : 0;
-    const key = [JSON.stringify(stageBest(recKey(sN))), state, !!tut, mapSkin, sN, exitOpen, hasKey, bag.join(), itemSel, P && P.barrier, (t || 0).toFixed(1), enemies ? enemies.length : 0, P && P.stompN || 0, level || 1, kills || 0, best, playing ? left.toFixed(1) : '-', P ? P.stock : 1, P ? P.cd.toFixed(2) : 0, P ? P.dashN : 0, P ? (P.chargeT || 0).toFixed(2) : 0].join('|');
+    // (レース: the score up top counts up to the real one, quick at first and slowing as it gets there)
+    { const tg = P && rkKeyRun() ? Math.max(0, Math.round(P.score || 0)) : 0, nowS = performance.now();
+      if (hud.scD == null || !P || tg < hud.scD) hud.scD = tg;
+      else if (tg > hud.scD) { const dt2 = Math.min(0.1, (nowS - (hud.scAt || nowS)) / 1000); hud.scD = Math.min(tg, hud.scD + Math.max(1, (tg - hud.scD) * (1 - Math.exp(-dt2 * 5)))); if (tg - hud.scD < 1) hud.scD = tg; }
+      hud.scAt = nowS; }
+    const key = [Math.round(hud.scD || 0), JSON.stringify(stageBest(recKey(sN))), state, !!tut, mapSkin, sN, exitOpen, hasKey, bag.join(), itemSel, P && P.barrier, (t || 0).toFixed(1), enemies ? enemies.length : 0, P && P.stompN || 0, level || 1, kills || 0, best, playing ? left.toFixed(1) : '-', P ? P.stock : 1, P ? P.cd.toFixed(2) : 0, P ? P.dashN : 0, P ? (P.chargeT || 0).toFixed(2) : 0].join('|');
     if (key === hudKey) return;
     hudKey = key;
     { const cd = rkKeyRun() && !tut && state !== 'clear', rem = Math.max(0, RK_LIMIT - (t || 0));   // (レース: the clock counts down from 10:00; red in the last minute, blinking in the last 10 s)
@@ -12706,7 +12744,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (playing && P) {
       const toB = BARRIER_AT - t, toE = exitAt() - t;
       const soon = hopRun() && !exitOpen && !(prOn() && !prExit) && t >= HOP_EVERY - HOP_SOON && HOP_EVERY - (t % HOP_EVERY) <= HOP_SOON ? Math.ceil(HOP_EVERY - (t % HOP_EVERY)) : 0;
-      if (rkKeyRun()) { ui.goal.textContent = `第${hopN + 1}層 ${RK_NAME[rkLook()] || ''} ・ ${(P.score || 0).toLocaleString()}点`; ui.goal.className = 'label goal'; }
+      if (rkKeyRun()) { ui.goal.textContent = `第${hopN + 1}層 ${RK_NAME[rkLook()] || ''} ・ ${Math.round(hud.scD ?? P.score ?? 0).toLocaleString()}点`; ui.goal.className = 'label goal' + (hud.scD < Math.round(P.score || 0) ? ' scup' : ''); }
       else if (hopRun() && exitOpen) { const n = Math.max(0, Math.ceil(hopAt + HOP_OPEN - t)); ui.goal.textContent = hasKey ? `${SN} ・ 出口へ あと${n}秒` : `${SN} ・ 鍵を拾って出口へ あと${n}秒`; ui.goal.className = 'label goal exit'; }
       else if (soon) { ui.goal.textContent = `${SN} ・ まもなく出口 ${soon}`; ui.goal.className = 'label goal exit'; }
       else if (stageN >= 3 && !storyExit()) { ui.goal.textContent = `${SN} ・ 次の補給まで ${fmt(Math.max(0, (P.nextR ?? BARRIER_AT) - t)).slice(0, 5)}`; ui.goal.className = 'label goal'; }
@@ -16107,7 +16145,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <section><h3>${MODE_NAME}</h3>${li([`${RK_LAYERS}つのマップを進み、宇宙の出口を出るとクリア。マップの順番は毎回ランダム(宇宙は最後)`, `制限${RK_LIMIT / 60}分。捕まっても時間切れでも、その時点のスコアが残る`, '最初に補給アイテムを1つ選ぶ'])}</section>
       <section><h3>鍵と出口</h3>${li(['鍵穴2つを開けると出口を通れる。鍵は鍵を持った鬼を倒すと落ちる', '鍵を持った鬼: 電脳は瞬間移動鬼、廃都は影分身鬼、海底は警備鬼、火山は自爆鬼、宇宙はバリア鬼', '鍵穴を1つ開けると、すぐ次の鍵を持った鬼が出る', '鍵を持った鬼を落とし穴に落とす・自爆させると減点。次の排出で鍵を持った鬼がまた出る'])}</section>
       <section><h3>鬼</h3>${li([`10秒ごとに${RK_WAVE}体出る。出る2.3秒前の「!」を踏むと阻止`, '先回りの鬼はマップに1体いるように出る', '宇宙: バリア鬼が毎回1体。黒い鬼が1体', '鍵穴を全部開けたあとは、そのマップの鬼(宇宙は黒い鬼)が毎回1体', `奥のマップほど鬼が速い(Lv1〜${RK_LAYERS})`])}</section>
-      <section><h3>スコア</h3>${li(['中身 × 層の速さ倍率 × 完走倍率', '中身: 撃破・阻止・加速装置・ワープ・落とし穴の点。奥の層ほど高い(×1〜×3)。続けて倒すと連鎖で増える', `層の速さ倍率: ${SC_LAY_T}秒で×1、早いほど上がる(最大×${SC_LAY_MAX})。${SC_LAY_T}秒を過ぎると下がる`, '完走倍率: 2分以内×3。1秒ごとに下がり、10分で×1'])}</section>
+      <section><h3>スコア</h3>${li(['中身 × 層の速さ倍率 × 完走倍率', '中身: 撃破・阻止・加速装置・ワープ・落とし穴の点。奥の層ほど高い(×1〜×3)。続けて倒すと連鎖で増える', `層の速さ倍率: ${SC_LAY_T}秒で×1、早いほど上がる(最大×${SC_LAY_MAX})。${SC_LAY_T}秒を過ぎると下がる`, '完走倍率: 2分以内×3。1秒ごとに下がり、7分以降は×1.25', '完走できなかったとき: 突破した層の数で到達倍率(×1〜×1.2)'])}</section>
       <section><h3>アイテム</h3>${li([`爆弾: 2個持って始まる。マップに入るとすぐ道に1個、そのあと${itemEveryRk}秒ごとに落ちる`])}</section>
       <section><h3>マップの仕掛け</h3>${li(['落とし穴2か所(40秒使えない)', 'ワープ2つ(1分30秒使えない)', '加速装置3か所(25秒使えない)'])}</section>
       <p class="note">ダッシュは${DASH_CD}秒ごと。爆弾は置いて${FUSE}秒で爆発。</p>`;
@@ -16118,7 +16156,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const RK_ONI_TXT = { home: '警備鬼', cyber: '瞬間移動鬼', shacc: '影分身鬼', fuse: '自爆鬼', '': '黒い鬼(マップに必ず3体)' };   // (just the oni each map brings: their ways are taught in the tutorial)
     const cols = one ? ['マップの順番は毎回ランダム(宇宙は必ず5マップ目)。5マップ目の次は1マップ目に戻り、同じ順番で回る', ...RK_ORDER.map(c => `<b>${RK_NAME[c]}</b>: ` + RK_ONI_TXT[RK_ROUTE[c]])] : [];
     $('rankInfoBody').innerHTML = `
-      <section><h3>${one ? MODE_NAME : 'レース'}</h3>${li([one ? `${RK_LAYERS}つのマップを順に進み、最後の宇宙の出口を出るとクリア。スコアは「中身×速さ」。中身は撃破・阻止・加速装置・ワープ・落とし穴の点(阻止は30,000か、出るはずだった鬼の点の2倍の大きいほう。撃破と阻止は続けると連鎖で増える。奥の層ほど高い、層ごとに×1・×1.5・×2・×2.5・×3)。各層を出るとき、その層の点に速さ倍率がかかる(${SC_LAY_T}秒で×1、${SC_LAY_K}秒早いごとに+1、最大×${SC_LAY_MAX}。${SC_LAY_T}秒を過ぎると${SC_LAY_T}÷秒数に下がるので、長居しても得にならない)。完走すると合計に完走倍率(1秒ごとに変わる: 2分以内×3、2分半×2.5、3分×2、4分×1.7、5分×1.5、6分×1.3、7分×1.2、10分×1)。鍵を持った鬼を落とし穴に落としたり自爆させたりすると減点。タイマーは${RK_LIMIT / 60}分から減っていき、0で時間切れ。捕まったり時間切れになったりしても、その時点のスコアが記録に残る(完走倍率はなし。途中の層は速さ倍率が×1まで)` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '出口は最初から見えているが、マップの壁にある鍵穴2個を全部開けるまで通れない。鍵穴は鍵を運ぶと開く。鍵はマップごとの鬼(電脳は瞬間移動鬼、廃都は影分身鬼、海底は警備鬼、火山は自爆鬼、宇宙はバリア鬼)が持っている。倒すと鍵を落とす。マップに入って5秒後に出てくる。鍵穴をひとつ開けると、すぐ次の鍵を持った鬼が出てくる。落とし穴に落ちたり自爆したりすると鍵もなくなり、次の鬼の排出で必ず鍵を持った鬼が出てくる。その鬼の種類は鍵を持った1体だけで、ほかには出ない' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
+      <section><h3>${one ? MODE_NAME : 'レース'}</h3>${li([one ? `${RK_LAYERS}つのマップを順に進み、最後の宇宙の出口を出るとクリア。スコアは「中身×速さ」。中身は撃破・阻止・加速装置・ワープ・落とし穴の点(阻止は30,000か、出るはずだった鬼の点の2倍の大きいほう。撃破と阻止は続けると連鎖で増える。奥の層ほど高い、層ごとに×1・×1.5・×2・×2.5・×3)。各層を出るとき、その層の点に速さ倍率がかかる(${SC_LAY_T}秒で×1、${SC_LAY_K}秒早いごとに+1、最大×${SC_LAY_MAX}。${SC_LAY_T}秒を過ぎると${SC_LAY_T}÷秒数に下がるので、長居しても得にならない)。完走すると合計に完走倍率(1秒ごとに変わる: 2分以内×3、2分半×2.5、3分×2、4分×1.7、5分×1.5、6分×1.3、7分以降×1.25)。鍵を持った鬼を落とし穴に落としたり自爆させたりすると減点。タイマーは${RK_LIMIT / 60}分から減っていき、0で時間切れ。捕まったり時間切れになったりしても、その時点のスコアに到達倍率(突破した層の数で×1〜×1.2)をかけて記録に残る(途中の層は速さ倍率が×1まで)` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '出口は最初から見えているが、マップの壁にある鍵穴2個を全部開けるまで通れない。鍵穴は鍵を運ぶと開く。鍵はマップごとの鬼(電脳は瞬間移動鬼、廃都は影分身鬼、海底は警備鬼、火山は自爆鬼、宇宙はバリア鬼)が持っている。倒すと鍵を落とす。マップに入って5秒後に出てくる。鍵穴をひとつ開けると、すぐ次の鍵を持った鬼が出てくる。落とし穴に落ちたり自爆したりすると鍵もなくなり、次の鬼の排出で必ず鍵を持った鬼が出てくる。その鬼の種類は鍵を持った1体だけで、ほかには出ない' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
       ${one ? `<section><h3>マップごとの名前と出てくる鬼</h3>${li(cols)}</section>` : ''}
       <section><h3>補給</h3>${li([one ? '' : '2分から毎分届く: 爆弾2個', one ? '爆弾2個を持って始まり、始まってすぐ道にも1個落ちる。そのあと道に18秒ごとに落ちる(時間で届く補給はない)。爆弾はいくつでも持てる' : `爆弾は${MINE_MAX}個まで持てる`])}</section>
       <section><h3>拾えるもの</h3>${li([one ? `爆弾: 始まってすぐと、そのあと18秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)` : `爆弾: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
