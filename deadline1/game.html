@@ -2175,8 +2175,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // レース's score: each oni by its kind (the key's carrier the same), times the chain (oni killed one after another, each
   // within SC_CHAIN s of the last: the 2nd ×2, the 3rd ×3 …), times the layer (第1層 ×1 … 宇宙 ×5); 阻止 SC_STOMP a time, times
   // the layer; a clear adds the time bonus by its bracket. Sent to the board as the score / SC_DIV (the board holds up to 86400)
+  const SC_LAYER = [1, 2, 4, 8, 16], layMul = () => SC_LAYER[Math.min(hopN, SC_LAYER.length - 1)] || 1;   // (層の倍率: doubling layer by layer)
   const SC_KEYLOST = 5000, SC_PAD = 300, SC_WARP = 500, SC_PIT = 2, SC_STOMP = 500, SC_CHAIN = 2.5, SC_DIV = 10000;
-  const SC_TIME_BONUS = [[180, 20000000], [240, 10000000], [300, 5000000], [360, 2000000], [420, 1000000]];   // (3:00 以内 +2000万, 4:00 +1000万, 5:00 +500万, 6:00 +200万, 7:00 +100万)
+  const SC_TIME_BONUS = [[180, 100000000], [240, 50000000], [300, 25000000], [360, 10000000], [420, 5000000]];   // (3:00 以内 +1億, 4:00 +5000万, 5:00 +2500万, 6:00 +1000万, 7:00 +500万)
   const oniPts = e => e.black ? 5000 : e.armored ? 3000 : e.search || e.blink || e.bomber || e.shAcc ? 2000 : e.amb ? 1500 : 1000;
   const timeBonus = time => (SC_TIME_BONUS.find(([s]) => time <= s) || [0, 0])[1];
   const scoreBoard = sc => Math.min(86400, Math.round(sc) / SC_DIV), scoreShow = b => Math.round(b * SC_DIV);
@@ -2830,7 +2831,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function tally(e, how) {
     if (rkKeyRun() && P && !tut && !(how === 'pit' && e === P.keyOni)) {   // (the key's carrier down a pit: no points, the key lost instead — see rkKeyStep) (レース: the points, the chain and the layer on them; a little sign where it fell)
       P.chainN = t - (P.chainT ?? -99) <= SC_CHAIN ? (P.chainN || 0) + 1 : 1; P.chainT = t;
-      const pts = oniPts(e) * P.chainN * (hopN + 1) * (how === 'pit' ? SC_PIT : 1); P.score = (P.score || 0) + pts;   // (落とし穴で倒すと2倍)
+      const pts = oniPts(e) * P.chainN * layMul() * (how === 'pit' ? SC_PIT : 1); P.score = (P.score || 0) + pts;   // (落とし穴で倒すと2倍)
       scorePops.push({ x: e.x, y: e.y, txt: (how === 'pit' ? '落とし穴 +' : '+') + pts.toLocaleString(), ch: P.chainN, at: performance.now() / 1000 });
     }
     if (!S3) return;
@@ -7560,7 +7561,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (c) {
       P.keyOni = null;
       // (down a pit, or a bomber gone up by itself: the key goes with it; the next one carrying it comes a little later)
-      if (c.pitDead || c.selfBlown) { if (!tut) { const pen = Math.min(P.score || 0, SC_KEYLOST * (hopN + 1)); P.score = (P.score || 0) - pen; scorePops.push({ x: c.kx ?? c.x, y: c.ky ?? c.y, txt: '鍵紛失 -' + (SC_KEYLOST * (hopN + 1)).toLocaleString(), ch: 0, neg: true, at: performance.now() / 1000 }); }   // (減点: the key lost, 5,000 × the layer, never below 0)
+      if (c.pitDead || c.selfBlown) { if (!tut) { const pen = Math.min(P.score || 0, SC_KEYLOST * layMul()); P.score = (P.score || 0) - pen; scorePops.push({ x: c.kx ?? c.x, y: c.ky ?? c.y, txt: '鍵紛失 -' + (SC_KEYLOST * layMul()).toLocaleString(), ch: 0, neg: true, at: performance.now() / 1000 }); }   // (減点: the key lost, 5,000 × the layer, never below 0)
         P.keyWait = t + KEY_LOST_WAIT; recEv(['L']); tone(330, 0.3, 'triangle', 0.05, 110); keyLostFx = { x: c.kx ?? c.x, y: c.ky ?? c.y, at: performance.now() / 1000 }; return; }
       // (knocked out: the key falls where it was, on an open tile, never in a pit)
       let q = nearOpen(c.kx ?? c.x, c.ky ?? c.y); const pit = (x, y) => holes.some(h => h.i === idx(Math.floor(x), Math.floor(y)));
@@ -7579,9 +7580,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let keyLostFx = null;
   // the points' little signs: rising and fading where they were won (the chain's count beside them from the 2nd on)
   let scorePops = [];
-  const bonusPts = (q, base, name) => { if (!rkKeyRun() || !P || tut) return; const pts = base * (hopN + 1); P.score = (P.score || 0) + pts; scorePops.push({ x: q.x, y: q.y, txt: name + ' +' + pts.toLocaleString(), ch: 0, at: performance.now() / 1000 }); };
+  const bonusPts = (q, base, name) => { if (!rkKeyRun() || !P || tut) return; const pts = base * layMul(); P.score = (P.score || 0) + pts; scorePops.push({ x: q.x, y: q.y, txt: name + ' +' + pts.toLocaleString(), ch: 0, at: performance.now() / 1000 }); };
   const padPts = d => bonusPts(d, SC_PAD, '加速');
-  const stompPts = q => { if (!rkKeyRun() || !P) return; const pts = SC_STOMP * (hopN + 1); P.score = (P.score || 0) + pts; scorePops.push({ x: q.x, y: q.y, txt: '+' + pts.toLocaleString(), ch: 0, at: performance.now() / 1000 }); };
+  const stompPts = q => { if (!rkKeyRun() || !P) return; const pts = SC_STOMP * layMul(); P.score = (P.score || 0) + pts; scorePops.push({ x: q.x, y: q.y, txt: '+' + pts.toLocaleString(), ch: 0, at: performance.now() / 1000 }); };
   function drawScorePops(now) {
     scorePops = scorePops.filter(q => now - q.at < 1.1); if (!scorePops.length) return;
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
@@ -8186,7 +8187,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (rankRun && stageN === 3) { hasKey = false; P.keyOni = null; }   // (レース: no key in hand at the start)
     shift = null; seals = []; carves = []; orbs = []; swaps = []; shadeLen = SHADE_SHORT; hopN = 0; hopAt = -1; hopFx = null; hopT = -1; lvFx = []; hopShow = null; hopWhite = 0; swapFx = null; glassFly = null; overBase = null; overSwaps = 0; bomberWave = false; swapClimb = null; exitOpen = false; exitY = -1; keyPos = null; hasKey = false; beams = []; rockets = []; P.boostT = 0; P.jumpT = 0; P.saveT = 0; zaps = []; perim = null; decoys = []; elems = []; P.flT = 0; P.iceAt = null;
     flow(Math.floor(P.x), Math.floor(P.y));
-    for (let i = 0; i < (rankRun && stageN === 3 && !practice && !special ? RK_WAVE : Math.min(3, stageN)); i++) queueSpawn();  // stage 3 opens with 3 oni (the race: 6, as every wave)
+    for (let i = 0; i < (rankRun && stageN === 3 && !practice && !special ? RK_WAVE : Math.min(3, stageN)); i++) queueSpawn();  // stage 3 opens with 3 oni (the race: 5, as every wave)
     if (rankPace()) waveLvN++;   // (the rank race: those three are Lv1, so the first wave after them is already Lv2)
     recStart(); preShape();
     if (testLate) rec = null;   // (a try-out: nothing recorded; one from 0:00 (testLate under 1) starts as a run does)
@@ -8376,7 +8377,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   }
   const exitAt = () => stageN === 3 ? STORY_EXIT : stageN === 2 ? EXIT_AT2 : EXIT_AT;
   // stage 3's waves by the clock (stage 2 goes by them too from 4:00: four at once, five at 5:00, ...)
-  const RK_WAVE = 6;   // (the race: always 6 oni a wave, the waves by the clock as ever; the ones not killed pile up)
+  const RK_WAVE = 5;   // (the race: always 5 oni a wave, the waves by the clock as ever; the ones not killed pile up)
   const rankBatch = () => rkLook() ? rkKeyRun() ? RK_WAVE : (practice ? Math.min(10, 3 + prWaves) : Math.min(10, 3 + Math.floor(t / 60)))   // (レース: 3, then one more every minute, the exits or not: 10 (the most) from 7:00)
     : t < 60 ? 3 : t < 120 ? 4 : (lateWave() || Math.min(wave3(), ONI_WAVE_MAX)) + 2;   // (the rank race: 3 a wave, 4 from 1:00, 5 from 2:00, then two more than wave3)
   const wave3 = () => t >= 720 ? 10 : t >= 660 ? 9 : t >= 600 ? 8 : t >= 420 ? 7 : t >= 360 ? 6 : t >= 300 ? 5 : t >= 240 ? 4 : 3;
