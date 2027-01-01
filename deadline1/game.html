@@ -585,7 +585,7 @@ body.leaning .hud, body.leaning .pad, body.leaning .sys, body.leaning .controls 
 @keyframes introPop { 0% { scale: 0; } 70% { scale: 1.12; } 100% { scale: 1; } }
 @keyframes introFade { from { opacity: 0; } }   /* (the stick: its base leans about the map's middle, so it fades in instead) */
 /* a number at a milestone (撃破 every 100, 阻止 every 10, the clock every minute) or 次の鬼 while the ! are up: brighter, a touch bigger */
-.hotnum { display: inline-block; transform: scale(1.4); filter: brightness(1.35) saturate(1.2); text-shadow: 0 0 8px currentColor; transition: transform .18s, filter .18s; }
+.hotnum { display: inline-block; transform: scale(1.75); filter: brightness(1.4) saturate(1.25); text-shadow: 0 0 10px currentColor, 0 0 20px currentColor; transition: transform .18s, filter .18s; }
 #pKills, #pCount, #pNext, #kills, #count, #time { display: inline-block; transition: transform .25s, filter .25s; transform-origin: right center; }
 #time { transform-origin: center; }
 body.leaning .stage :is(#overScreen, #clearScreen) { -webkit-mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent), linear-gradient(to bottom, transparent, #000 6px, #000 calc(100% - 6px), transparent); mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent), linear-gradient(to bottom, transparent, #000 6px, #000 calc(100% - 6px), transparent); }   /* (a result: only its very edge faded, so none of it is lost at the top) */
@@ -789,13 +789,13 @@ body.ontitle .padinfo, body.ontitle .padbase { display: none; }
 .pi .pilv { flex: none; font-family: var(--f-num); font-size: 10px; font-weight: 700; line-height: 1; letter-spacing: 0; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pi.max .pilv { color: #ff3b30 !important; }
 /* (a lap of the rank race done: the speed climbing to Lv30, the Lv drawn big and gold, each step popping) */
-.pi.climb .pilv { font-size: 19px; color: #ffd23a !important; text-shadow: 0 0 8px rgba(255,190,40,.85), 0 0 18px rgba(255,120,20,.55); transform-origin: right center; }
+.pi.climb .pilv { font-size: 30px; color: #ffd23a !important; text-shadow: 0 0 8px rgba(255,190,40,.85), 0 0 18px rgba(255,120,20,.55); transform-origin: right center; }
 .pi.climb .pilv.pop { animation: lvPop .45s cubic-bezier(.2,1.6,.4,1); }
 #lvStat.climb { border-color: rgba(255,200,50,.85); box-shadow: 0 0 14px rgba(255,170,30,.45), inset 0 0 10px rgba(255,170,30,.2); }
-#lvStat.climb b { color: #ffd23a; text-shadow: 0 0 8px rgba(255,190,40,.85), 0 0 18px rgba(255,120,20,.55); font-size: 1.3em; transform-origin: left center; display: inline-block; }
+#lvStat.climb b { color: #ffd23a; text-shadow: 0 0 10px rgba(255,190,40,.9), 0 0 22px rgba(255,120,20,.6); font-size: 1.8em; transform-origin: left center; display: inline-block; }
 #lvStat.climb b.pop { animation: lvPopB .45s cubic-bezier(.2,1.6,.4,1); }
-@keyframes lvPopB { 0% { transform: scale(1.5); color: #fff; } 100% { transform: scale(1); } }
-@keyframes lvPop { 0% { transform: scale(1.7); color: #fff; } 100% { transform: scale(1); } }
+@keyframes lvPopB { 0% { transform: scale(1.9); color: #fff; } 100% { transform: scale(1); } }
+@keyframes lvPop { 0% { transform: scale(2.1); color: #fff; } 100% { transform: scale(1); } }
 /* the oni's level no longer shown anywhere (they start at the top; a faster oni shows for itself). The tick at 8:00 stays */
 @media (min-aspect-ratio: 5/4) and (pointer: coarse) {
   body {
@@ -7711,7 +7711,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const w = pending.filter(p => !p.keyC && !p.rk).sort(() => Math.random() - 0.5);
     for (const p of w) { p.rk = true; p.tough = p.amb = p.search = p.blink = p.bomber = p.shAcc = p.black = false; }
     let i = 0;
-    if (w[i]) w[i++].tough = true;
+    if (w[i] && rkLook() === 'mag0') w[i++].tough = true;   // (バリア鬼: from 宇宙 on only)
     const amb = enemies.some(e => e.amb && !e.shAcc && !e.dead) || pending.some(p => p.amb && !p.shAcc);
     if (!amb && w[i]) w[i++].amb = true;
     if (locks.length && exitFree() && w[i]) { Object.assign(w[i], rkLook() === 'mag0' ? { black: true } : rkKeyOni()); w[i].own = true; i++; }   // (宇宙's own oni is the black one: its carrier is only a barrier oni holding the key)
@@ -7803,7 +7803,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (!P.keyGo || t < (P.keyWait || 0) - SPAWN_WARN) return;   // (a map's first carrier: with that map's first wave, its ! with theirs)   // (its ! that much before, so it steps out on the dot)
     // (a new one: its ! on a road away from the runner, as any oni's)
     const onThing = q => warps.some(w => Math.hypot(w.x - q.x, w.y - q.y) < 1.2) || holes.some(h => Math.hypot(h.x - q.x, h.y - q.y) < 0.8) || nearItem(q);
+    // (and well away from the bombs lying on the road: everyone goes for the new map's first one)
+    const bombD = q => Math.min(99, ...items.filter(it => !it.taken).map(it => Math.hypot(it.x - q.x, it.y - q.y)));
     let q = randomRoad(8, true, true); for (let k = 0; k < 60 && onThing(q); k++) q = randomRoad(k < 40 ? 6 : 0);
+    for (let k = 0; k < 80 && bombD(q) < 9; k++) { const c = randomRoad(k < 50 ? 8 : 5, true, true); if (!onThing(c) && bombD(c) > bombD(q)) q = c; }
     pending.push(Object.assign({ x: q.x, y: q.y, t: P.keyNow ? 0.01 : SPAWN_WARN, keyC: true, tough: false }, rkKeyOni())); P.keyNow = false;   // (the start: out at once, as the opening oni)
   }
   let keyLostFx = null;
@@ -12720,7 +12723,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (!!rkLook() && rankRun && !special && !prOn() && !tut && !!P && state === 'play') {
         if (hud.hopWas != null && hopN > hud.hopWas) {
           const cap = lvCap(), up = hopN === RK_LATE_HOP || hopN === RK_LAYERS;
-          if (rkKeyRun()) { lvFx.push({ top: '', big: 'レベルUP', col: '#ff9a2e', snd: 'up' }); hud.climbT = t; }
+          if (rkKeyRun()) { hud.climbT = t; tone(880, 0.1, 'sawtooth', 0.05); setTimeout(() => tone(1175, 0.18, 'sawtooth', 0.05), 140); }   // (no band across the map: the level on the left drawn big a moment)
           else if (up) { lvFx.push({ top: '鬼の速さ 上限解放', big: `Lv${lv}/${cap}`, col: '#ff9a2e', snd: 'up' }); hud.climbT = t; }
           else if (hopN === 1) { hud.climbT = t; tone(880, 0.1, 'sawtooth', 0.04); setTimeout(() => tone(880, 0.18, 'sawtooth', 0.04), 140); }   // (Lv20/20: no banner on the map, only the level up top drawn big a moment)
         }
