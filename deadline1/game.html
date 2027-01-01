@@ -7639,8 +7639,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     { const q = itemRoad(); items.push({ x: q.x, y: q.y, born: t }); dropChime(); }   // (a keyhole opened: a bomb drops on the road)
     for (let q = 0; q < 24; q++) { const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 3.5; sparks.push({ x: l.x, y: l.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1, c: q % 2 ? '#ffd740' : '#5dff9e' }); }
     flash = Math.max(flash, 0.25);
-    tone(180, 0.12, 'square', 0.1, 90); setTimeout(() => tone(1319, 0.12, 'triangle', 0.1), 110); setTimeout(() => tone(1760, 0.25, 'triangle', 0.1, 2093), 200);
-    if (exitFree()) { setTimeout(() => { [[523, 0], [659, 110], [784, 220], [1047, 330]].forEach(([f, d]) => setTimeout(() => tone(f, 0.16, 'square', 0.09), d)); setTimeout(() => tone(1568, 0.5, 'triangle', 0.1, 2093), 450); }, 350); }
+    tone(180, 0.12, 'square', 0.1, 90); setTimeout(() => tone(1319, 0.12, 'square', 0.07), 110);   // (no whistling slide)
+    if (exitFree()) { setTimeout(() => { [[523, 0], [659, 110], [784, 220], [1047, 330]].forEach(([f, d]) => setTimeout(() => tone(f, 0.16, 'square', 0.09), d)); }, 350); }
     else P.keyWait = t + SPAWN_WARN;
   }
   // a keyhole on a road's wall: a plate set in the wall (a key slot in it), glowing out over the road; gold while shut (pulsing with a
@@ -7708,11 +7708,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     ctx.restore();
   }
   // the key falling to the road: a bright metal clink, twice as it bounces, a shimmer after
-  function keyDropSfx() { tone(2093, 0.12, 'triangle', 0.12, 1760); tone(1319, 0.2, 'square', 0.05);
-    setTimeout(() => tone(2637, 0.1, 'triangle', 0.1, 2349), 130); setTimeout(() => tone(1760, 0.3, 'sine', 0.08, 2093), 230); }
+  function keyDropSfx() { tone(1319, 0.12, 'square', 0.06); setTimeout(() => tone(1760, 0.12, 'square', 0.06), 110); }   // (no whistling slides)
   // picked up: a rising fanfare, loud and clear
   function keyGetSfx() { [[784, 0], [1047, 70], [1319, 140], [1568, 210]].forEach(([f, d]) => setTimeout(() => tone(f, 0.12, 'square', 0.09), d));
-    setTimeout(() => { tone(2093, 0.4, 'triangle', 0.11, 2637); tone(1047, 0.4, 'sine', 0.07); }, 290); }
+  }   // (the whistle-like slide at the end taken out)
   const KEY_LOST_WAIT = 15, KEY_FIRST = 5;   // (KEY_FIRST: a map's carrier steps out this long after the map starts)   // (the key lost down a pit or in a bomber's own blast: the next carrier's ! 15 s later)
   const HOP_BGM = 1.2, HOP_EVERY = 120, HOP_OPEN = 15, HOP_SOON = 5, HOP_QUIET = 5, HOP_INV = 2, HOP_SHOW = 0.9;
   // (the exit's way out of the map, and whether the runner is in it: past the middle of its edge tile, going out)
