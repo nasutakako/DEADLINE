@@ -92,7 +92,7 @@ html body #startPickScreen.overlay>.card{min-height:0!important;height:auto!impo
 .scr{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:baseline;padding:4px 0;border-bottom:1px dashed rgba(255,255,255,.08);font-size:13px}
 .scr i{font-style:normal;color:#8e9ab3;font-size:12px}
 .scr b{min-width:96px;text-align:right;font-variant-numeric:tabular-nums}
-.scr.neg b{color:#ff5a4a}.scr.hit{color:#ffd36a}.scr.hit b{color:#ffd36a}
+.scr.hit{color:#ffd36a}.scr.hit b{color:#ffd36a}
 .scr.sum{border-bottom:0;font-weight:800}
 .scr.total{margin-top:8px;padding:8px 10px;border:0;border-radius:10px;background:rgba(255,211,106,.12);font-size:15px}.scr.total b{color:#ffd36a;font-size:17px}
 
@@ -343,11 +343,9 @@ body.rkhud .pi.kill, body.rkhud .pi.oni { display: none !important; }
 .rksc .scPlus { position: absolute; right: 6px; top: 1px; font-family: "Share Tech Mono", var(--f-num); font-weight: 700; font-size: 17px; line-height: 1; color: #ffd36a; text-shadow: 0 0 12px rgba(255,190,60,.9), 0 2px 0 #000; white-space: nowrap; opacity: 0; pointer-events: none; }
 .rksc .scPlus.on { opacity: 1; animation: scIn .25s cubic-bezier(.2,1.6,.4,1); }
 .rksc .scPlus.big { font-size: 21px; }
-.rksc .scPlus.neg { color: #ff5a5a; text-shadow: 0 0 10px rgba(255,60,60,.8), 0 2px 0 #000; }
 .rksc .scPlus.go { opacity: 0; transform: translateY(var(--dy, 16px)) scale(.6); transition: opacity .35s ease-in, transform .35s ease-in; }
 .rksc .scFly, .rksc .scMul { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; white-space: nowrap; font-family: "Share Tech Mono", var(--f-num); font-weight: 700; line-height: 1; z-index: 2; transform-origin: right center; }
 .rksc .scFly { color: #ffd36a; text-shadow: 0 0 10px rgba(255,190,60,.8), 0 2px 0 #000; }
-.rksc .scFly.neg { color: #ff6a6a; text-shadow: 0 0 12px rgba(255,60,60,.9), 0 2px 0 #000; }
 .rksc .scFly.scHot { color: #fff3c0; text-shadow: 0 0 14px rgba(255,200,80,1), 0 2px 0 #000; }
 .rksc { transition: box-shadow .3s, border-color .3s; }
 .rksc.ceOn { border-color: rgba(255,211,106,.8) !important; box-shadow: 0 0 18px rgba(255,190,60,.45), inset 0 0 14px rgba(255,190,60,.15); }
@@ -1621,15 +1619,15 @@ body.ontitle .who .mrow.daily { background: linear-gradient(135deg, rgba(36, 60,
 body.ontitle .who .mrow:is(.rank, .shop, .equip, .titles) { border-color: color-mix(in srgb, var(--c) 45%, var(--line)); background: linear-gradient(135deg, color-mix(in srgb, var(--c) 16%, rgba(16, 19, 28, .8)), rgba(16, 19, 28, .78) 70%); }
 body.ontitle .who .whonote { text-shadow: 0 1px 4px rgba(0,0,0,.8); }
 /* the title's name card: a capsule like the life pill and the gear, top left level with them (a person mark, the name, a ›) */
-body.ontitle .who.float { width: auto; max-width: calc(50% - 130px); top: max(10px, var(--sa-top)) !important; left: 10px !important; }
+body.ontitle .who.float { width: auto; max-width: min(46%, 360px); top: max(10px, var(--sa-top)) !important; left: 10px !important; }
 body.ontitle .who.float .whonote, body.ontitle .pad .who .whonote { display: none; }
 #titleScreen > .card > h1 { text-align: center; }   /* (the logo centred over the menu) */
 /* (a landscape phone: the card in the side column, as small as its name, the title centred on the whole screen) */
-body.ontitle .pad .who { flex: 0 0 auto; width: max-content; max-width: min(300px, calc(50vw - 150px)); margin-top: max(2px, calc(var(--sa-top) - 8px)); }
+body.ontitle .pad .who { flex: 0 0 auto; width: max-content; max-width: min(360px, calc(100vw - 420px)); margin-top: max(2px, calc(var(--sa-top) - 8px)); }
 body.ontitle .who .idcard { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px 0 6px; border-radius: 21px; border: 1px solid var(--line); background: rgba(16, 19, 28, .78); min-width: 0; }
 body.ontitle .who .idcard::before { content: ''; flex: 0 0 30px; height: 30px; border-radius: 50%; background: #2a3142 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238a93a8'%3E%3Ccircle cx='12' cy='9' r='4'/%3E%3Cpath d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z'/%3E%3C/svg%3E") center/20px no-repeat; }
 body.ontitle .who .idcard .label, body.ontitle .who .idcard .whotitle { display: none !important; }
-body.ontitle .who .idcard .whoname { font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.ontitle .who .idcard .whoname { font-size: 14px; min-width: 0; overflow: visible; white-space: nowrap; }
 body.ontitle .who .idcard .whoname::after { content: " ›"; color: var(--muted); }
 body.ontitle .who .idcard .whoname.unset::after { color: var(--muted); }
 /* a landscape phone: the stand-by screens fit without scrolling */
@@ -7966,7 +7964,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (const q of scorePops) { const u = (now - q.at) / 1.1; ctx.globalAlpha = u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3;
       const y = q.y - 0.5 - u * 0.8 - ((Math.max(1, q.ch) - 1) % 3) * 0.42, big = q.ch >= 2;   // (a chain's signs stepped up, so close ones don't pile on each other)
       ctx.font = `900 ${big ? 0.4 : 0.32}px system-ui, sans-serif`; ctx.lineWidth = 0.12; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(q.txt, q.x, y);
-      ctx.fillStyle = q.neg ? '#ff4a4a' : big ? '#ffd740' : '#ffffff'; ctx.fillText(q.txt, q.x, y);
+      ctx.fillStyle = big ? '#ffd740' : '#ffffff'; ctx.fillText(q.txt, q.x, y);
       if (big) { const c = '×' + q.ch, w = ctx.measureText(q.txt).width; ctx.font = '900 0.28px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.strokeText(c, q.x + w / 2 + 0.05, y); ctx.fillStyle = '#ffd740'; ctx.fillText(c, q.x + w / 2 + 0.05, y); ctx.textAlign = 'center'; } }
     ctx.restore();
   }
@@ -9535,14 +9533,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   $('scDet').addEventListener('click', e => { if (e.target.id === 'scDet') $('scDet').hidden = true; });
   let finRun = 0;
   // the result's score: as it was, then the × put on, then counting up — fast at first, slowing to a crawl at the end
-  function countUp(cs, cf, label, from, to, done) {
+  function countUp(cs, cf, label, from, to, done, wait = 0) {
     const run = ++finRun; cf.hidden = true; cs.textContent = from.toLocaleString() + '点';
     setTimeout(() => { if (run !== finRun) return; cf.textContent = label; cf.classList.remove('out'); cf.hidden = false; tone(988, 0.08, 'square', 0.06);
       const t0 = performance.now(), D = 6500; cs.classList.add('cnt'); let last = -1;
       const step = () => { if (run !== finRun) return; const k = Math.min(1, (performance.now() - t0) / D), e = 1 - (1 - k) ** 4, v = Math.round(from + (to - from) * e);
         cs.textContent = v.toLocaleString() + '点'; const tick = Math.floor(e * 30); if (tick !== last && k < 1) { last = tick; tone(1200 + tick * 40, 0.03, 'square', 0.025); }
         if (k < 1) requestAnimationFrame(step); else { cs.classList.remove('cnt'); tone(1319, 0.14, 'square', 0.06); cf.classList.add('out'); setTimeout(() => { if (run === finRun) { cf.hidden = true; cf.classList.remove('out'); } }, 450); done && done(); } };
-      requestAnimationFrame(step); }, 700);
+      requestAnimationFrame(step); }, 700 + wait);   // (wait: the GAME OVER still over the map, the result not up yet)
   }
   function rkClear() {
     misEnd(); bgmStop(); $('scDet').hidden = true; clearRk(true);
@@ -10037,7 +10035,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       $('rMsg').textContent = `${t >= RK_LIMIT ? '時間切れ' : '確保'} 第${rkLayer() + 1}層・${fmtTime(+t.toFixed(1))}\nボーナスの倍率は詳しくで見られる`;
       scDetFill(rkBase, rkReach, +t.toFixed(1), rkScore, false);
       { const rk = $('rRank'), rkT = rk.textContent; rk.textContent = '';
-        countUp($('rScore'), $('rFin'), `到達ボーナス ×${rkReach}`, rkBase, rkScore, () => { rk.textContent = rkT; fitResultSoon(ui.over); }); }
+        countUp($('rScore'), $('rFin'), `到達ボーナス ×${rkReach}`, rkBase, rkScore, () => { rk.textContent = rkT; fitResultSoon(ui.over); }, Math.max(0, caughtTimer) * 1000); }
     }
     tip('rMono', stageN);
     showTitles('rTitles', awardTitles(+t.toFixed(1), kills - stageKillStart, !!P.pit, true));
