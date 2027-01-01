@@ -8781,14 +8781,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       // (and the wave after them as well, so it does not come straight on the heels of the held-back ones)
       for (const p of pending) p.t += delay; nextSpawn += delay;
       P.killSeen = kills; P.rocketSeen = rocketKills;
-      // from stage 3 (the rank race, the specials): every 100 oni taken down (by any means) earns a launcher, into the bag
-      if (stageN >= 2 && !stLite()) {
-        if (P.killPrize == null) P.killPrize = 100;
-        while (kills - stageKillStart >= P.killPrize) {
-          bag.push('launcher'); P.killPrize += 100; flash = Math.max(flash, 0.2);
-          tone(880, 0.1, 'triangle', 0.05); setTimeout(() => tone(1175, 0.1, 'triangle', 0.05), 90); setTimeout(() => tone(1760, 0.18, 'triangle', 0.05), 180);
-        }
-      }
+      // (no launcher for every 100 oni any more)
     }
     if (!rankPace()) level = 1 + Math.floor(t / LV_EVERY);
     else if (rankRamp() && !overOn() && !swapClimb) level = Math.max(level || 1, rampLv(t));
@@ -9053,7 +9046,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       flash = Math.max(flash, 0.12); tone(1568, 0.09, 'triangle', 0.05, 784);
       if (S3) S3.stomps++;
       // every 10th ! stamped out in a run brings a barrier (not in a practice)
-      if (!tut && !s.tut) { P.stompN = (P.stompN || 0) + 1; stompPts(s); if (P.stompN % STOMP_PRIZE === 0 && !stLite()) stompPrize(); }   // (no barrier for stomps on stages 1 and 2)
+      if (!tut && !s.tut) { P.stompN = (P.stompN || 0) + 1; stompPts(s); }   // (no barrier for every 10 stomps any more)
       return false;
     });
     if (rkKeyRun()) { let bl = enemies.filter(e => e.black && !e.keyC && !e.dead).length;   // (and no more black oni than the map's one)
@@ -9701,7 +9694,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 3; sparks.push({ x: q.x, y: q.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 0.9, c: Math.random() < 0.5 ? '#ffffff' : '#ff6ad5' }); }
       flash = Math.max(flash, 0.12); tone(1568, 0.09, 'triangle', 0.05, 784);
       if (S3) S3.stomps++;
-      if (!tut && !e.tut) { P.stompN = (P.stompN || 0) + 1; stompPts(e); if (P.stompN % STOMP_PRIZE === 0 && !stLite()) stompPrize(); }
+      if (!tut && !e.tut) { P.stompN = (P.stompN || 0) + 1; stompPts(e); }
       if (e.hp > 1) { e.stun = Math.max(e.stun || 0, 1.2); e.bk = t + BLINK_EVERY - BLINK_WARN; return false; }   // (a barrier on it: dazed where it stands, not done for)
       popAt(e.x, e.y, ['#ff6ad5', '#ffffff', '#ff6ad5'], 18, 1.5, 4.5); e.dead = true; kills++; tally(e); enemies = enemies.filter(o => !o.dead);
       return true;
@@ -14217,9 +14210,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         go: () => P.stock > tut.s0 && bag.filter(x => x === 'launcher').length > tut.l0 },
       { btn: 'mine', easy: true, say: '[爆弾]は0.9秒後に爆発し、円の中の鬼を倒す。|鬼を引きつけて倒そう', set: () => { tut.refill = true; tutOni({}); }, go: tutDown },
       { say: '鬼は[!]から出てくる。|出る前に踏むと鬼は出ない。踏んでみよう', set: () => tutWarn(tutSpot(3, 5), { t: SPAWN_WARN * 0.45, hold: true }), go: () => S3.stomps > tut.b.s },
-      { say: '[!]を踏んで鬼を[10回阻止]するごとに、|[バリア]が1個届く', info: true },
       { btn: 'item', say: '[ランチャー]はボタンに触れて、|撃ちたい方向へ[はじく]と撃てる。|撃ってみよう', set: () => { if (!bag.includes('launcher')) bag.push('launcher'); itemSel = 'launcher'; }, go: () => S3.items > tut.b.it },
-      { btn: 'item', say: '鬼を[100体]撃破するごとに、|[ランチャー]が1個届く', info: true },
       { btn: 'arr', say: '[◀ ▶]で使うアイテムを切り替えられる。|押してみよう', set: () => { for (const k of ['launcher', 'barrier']) if (!bag.includes(k)) bag.push(k); itemSel = 'launcher'; tut.sel0 = itemSel; }, go: () => itemSel !== tut.sel0 },
       { sl: true, say: '[警備鬼]は海中ライトのような光で|ゆっくり見回りしている', info: true, set: () => { enemies.length = 0; tut.oni = []; } },
       { sl: true, say: '光に入ると[10秒間ターゲット]され、|速く追いかけてくる。光に入ってみよう', set: () => { if (!tut.oni.some(e => !e.dead)) tutOni({ search: true, at: tutSpot(4, 7) }); }, go: () => tut.oni.some(e => e.alert > 0) },
@@ -14585,8 +14576,6 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       'バリア鬼は爆発に1回耐える。バリアが割れた鬼はしばらく怯む',
       '怯んでいる鬼に触れても確保されない',
       '黒い鬼は自分より速い。爆弾は通り道に先に置いて、待ち伏せで倒そう',
-      '! を10回踏むごとに、バリアが1個届く。持っていたら自動で装着される。バリアがいっぱいなら爆弾2個',
-      '鬼を[100体]倒すごとに[ランチャー]が届く',
       'バリアは鬼に触れられても1回だけ守ってくれて、触れた鬼を倒す',
       'ランチャーは向いている方向に弾を撃ち、着弾した場所の鬼を倒す',
     ],
@@ -16119,7 +16108,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <section><h3>鍵と出口</h3>${li(['鍵穴2つを開けると出口を通れる。鍵は鍵を持った鬼を倒すと落ちる', '鍵を持った鬼: 電脳は瞬間移動鬼、廃都は影分身鬼、海底は警備鬼、火山は自爆鬼、宇宙はバリア鬼', '鍵穴を1つ開けると、すぐ次の鍵を持った鬼が出る', '鍵を持った鬼を落とし穴に落とす・自爆させると減点。次の排出で鍵を持った鬼がまた出る'])}</section>
       <section><h3>鬼</h3>${li([`10秒ごとに${RK_WAVE}体出る。出る2.3秒前の「!」を踏むと阻止`, '先回りの鬼はマップに1体いるように出る', '宇宙: バリア鬼が毎回1体。黒い鬼が1体', '鍵穴を全部開けたあとは、そのマップの鬼(宇宙は黒い鬼)が毎回1体', `奥のマップほど鬼が速い(Lv1〜${RK_LAYERS})`])}</section>
       <section><h3>スコア</h3>${li(['中身 × 層の速さ倍率 × 完走倍率', '中身: 撃破・阻止・加速装置・ワープ・落とし穴の点。奥の層ほど高い(×1〜×16)。続けて倒すと連鎖で増える', `層の速さ倍率: ${SC_LAY_T}秒で×1、早いほど上がる(最大×${SC_LAY_MAX})。${SC_LAY_T}秒を過ぎると下がる`, '完走倍率: 2分以内×3。1秒ごとに下がり、10分で×1'])}</section>
-      <section><h3>アイテム</h3>${li([`爆弾: 2個持って始まる。マップに入るとすぐ道に1個、そのあと${itemEveryRk}秒ごとに落ちる`, '鬼100体ごとにランチャー、「!」10回ごとにバリア'])}</section>
+      <section><h3>アイテム</h3>${li([`爆弾: 2個持って始まる。マップに入るとすぐ道に1個、そのあと${itemEveryRk}秒ごとに落ちる`])}</section>
       <section><h3>マップの仕掛け</h3>${li(['落とし穴2か所(40秒使えない)', 'ワープ2つ(1分30秒使えない)', '加速装置3か所(25秒使えない)'])}</section>
       <p class="note">ダッシュは${DASH_CD}秒ごと。爆弾は置いて${FUSE}秒で爆発。</p>`;
       $('rankInfoTitle').textContent = 'ステージ詳細'; $('rankInfoScreen').hidden = false; return;
@@ -16131,7 +16120,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     $('rankInfoBody').innerHTML = `
       <section><h3>${one ? MODE_NAME : 'レース'}</h3>${li([one ? `${RK_LAYERS}つのマップを順に進み、最後の宇宙の出口を出るとクリア。スコアは「中身×速さ」。中身は撃破・阻止・加速装置・ワープ・落とし穴の点(阻止は3,000か、出るはずだった鬼の点の2倍の大きいほう。撃破と阻止は続けると連鎖で増える。奥の層ほど倍、層ごとに×1・×2・×4・×8・×16)。各層を出るとき、その層の点に速さ倍率がかかる(${SC_LAY_T}秒で×1、${SC_LAY_K}秒早いごとに+1、最大×${SC_LAY_MAX}。${SC_LAY_T}秒を過ぎると${SC_LAY_T}÷秒数に下がるので、長居しても得にならない)。完走すると合計に完走倍率(1秒ごとに変わる: 2分以内×3、2分半×2.5、3分×2、4分×1.7、5分×1.5、6分×1.3、7分×1.2、10分×1)。鍵を持った鬼を落とし穴に落としたり自爆させたりすると減点。タイマーは${RK_LIMIT / 60}分から減っていき、0で時間切れ。捕まったり時間切れになったりしても、その時点のスコアが記録に残る(完走倍率はなし。途中の層は速さ倍率が×1まで)` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '出口は最初から見えているが、マップの壁にある鍵穴2個を全部開けるまで通れない。鍵穴は鍵を運ぶと開く。鍵はマップごとの鬼(電脳は瞬間移動鬼、廃都は影分身鬼、海底は警備鬼、火山は自爆鬼、宇宙はバリア鬼)が持っている。倒すと鍵を落とす。マップに入って5秒後に出てくる。鍵穴をひとつ開けると、すぐ次の鍵を持った鬼が出てくる。落とし穴に落ちたり自爆したりすると鍵もなくなり、次の鬼の排出で必ず鍵を持った鬼が出てくる。その鬼の種類は鍵を持った1体だけで、ほかには出ない' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
       ${one ? `<section><h3>マップごとの名前と出てくる鬼</h3>${li(cols)}</section>` : ''}
-      <section><h3>補給</h3>${li([one ? '' : '2分から毎分届く: 爆弾2個', one ? '爆弾2個を持って始まり、始まってすぐ道にも1個落ちる。そのあと道に18秒ごとに落ちる(時間で届く補給はない)。爆弾はいくつでも持てる' : `爆弾は${MINE_MAX}個まで持てる`, '鬼を[100体]倒すごとに[ランチャー]が届く', '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)'])}</section>
+      <section><h3>補給</h3>${li([one ? '' : '2分から毎分届く: 爆弾2個', one ? '爆弾2個を持って始まり、始まってすぐ道にも1個落ちる。そのあと道に18秒ごとに落ちる(時間で届く補給はない)。爆弾はいくつでも持てる' : `爆弾は${MINE_MAX}個まで持てる`])}</section>
       <section><h3>拾えるもの</h3>${li([one ? `爆弾: 始まってすぐと、そのあと18秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)` : `爆弾: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
       ${`<section><h3>鬼の出方</h3><table><tr><th>経過時間</th><th>一度に出る鬼</th></tr>${waves.map(([a, n]) => `<tr><td>${a}〜</td><td>${n}</td></tr>`).join('')}</table>
         ${li(['鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(true, one || route === 'fuse'), one ? '鬼の速さはマップごとに決まっている: 1マップ目Lv13、2マップ目Lv16、3マップ目Lv19、4マップ目Lv22、5マップ目Lv25' : '鬼はLv1から始まり、1分でLv15、2分で最高速のLv25(速さ6.4)になる。逃走者も鬼に合わせて速くなる'])}</section>`}
@@ -16178,7 +16167,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (n <= 3 && route === 'fuse') own.push(`自爆鬼(橙色)が出る(一度に${BOMBER_MAX[n - 1]}体まで)。近づくと点滅して${BOMBER_FUSE}秒後に爆発する(点滅中は逃走者の${BOMBER_LIT}倍の速さ)。範囲は爆弾の1.5倍`, '自爆鬼の「!」は輪がオレンジ色で、逃走者からいちばん遠い場所に出る(「!」が出ている間に近づくと、近くで出てくる)', '自爆鬼を爆弾で倒すと誘爆して、まわりの鬼も倒せる', '爆発は花火になる');
     $('rankInfoBody').innerHTML = `
       ${sec(head, goal)}
-      ${sec('補給', [...supply, `爆弾は${MINE_MAX}個まで持てる`, n >= 3 ? '鬼を[100体]倒すごとに[ランチャー]が届く' : '', n >= 3 ? '「!」を10回踏むごとに、バリアが1個届く(バリアは1個まで持てて、持っていたら自動で装着される。どちらも埋まっていたら、かわりに爆弾が2個届く)' : '', n >= 2 ? 'ステージが始まるときに、補給アイテムを1つ選べる' : ''])}
+      ${sec('補給', [...supply, `爆弾は${MINE_MAX}個まで持てる`, n >= 2 ? 'ステージが始まるときに、補給アイテムを1つ選べる' : ''])}
       ${sec('拾えるもの', [`爆弾: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}
       <section><h3>鬼の出方</h3>${tbl(waves)}${li([n === 4 ? `一度に出る鬼は${ONI_WAVE_MAX}体まで。マップにいる鬼は最大${ONI_MAP_MAX}体` : `一度に出る鬼は${ONI_WAVE_MAX}体まで`, n <= 3 ? ('出口が開いたあとは、鬼が出るたびに1体ずつ増えて1レベルずつ速くなる(Lv25まで)。早めに脱出しよう') : '', '鬼は10秒ごとにまとめて出る。出る2.3秒前に赤い「!」が出て、先に踏むとその鬼は出ない', ringLine(n === 4 ? !!(daily && daily.key === 'd1') : n >= 2, n <= 3 && route === 'fuse'), '鬼は20秒ごとに速くなる。逃走者も鬼に合わせて速くなる'])}</section>
       ${sec('鬼の種類', kinds)}
