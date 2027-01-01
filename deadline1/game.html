@@ -2377,8 +2377,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // レース's score: each oni by its kind (the key's carrier the same), times the chain (oni killed one after another, each
   // within SC_CHAIN s of the last: the 2nd ×2, the 3rd ×3 …), times the layer (第1層 ×1 … 宇宙 ×5); 阻止 SC_STOMP a time, times
   // the layer; a clear adds the time bonus by its bracket. Sent to the board as the score / SC_DIV (the board holds up to 86400)
-  const SC_LAYER = [1, 2, 4, 8, 16], layMul = () => SC_LAYER[Math.min(hopN, SC_LAYER.length - 1)] || 1;   // (層の倍率: doubling layer by layer)
-  const SC_KEYLOST = 5000, SC_PAD = 300, SC_WARP = 500, SC_PIT = 2, SC_STOMP = 3000, SC_CHAIN = 2.5, SC_DIV = 10000;
+  const SC_LAYER = [1, 1.5, 2, 2.5, 3], layMul = () => SC_LAYER[Math.min(hopN, SC_LAYER.length - 1)] || 1;   // (層の倍率: half as much again each layer, so the first maps count too)
+  const SC_KEYLOST = 50000, SC_PAD = 3000, SC_WARP = 5000, SC_PIT = 2, SC_STOMP = 30000, SC_CHAIN = 2.5, SC_DIV = 10000;
   // (レース: the score is what was done × how fast. Each map: its points (kills, stops, pads, warps, pits…) × a speed × that grows
   //  the quicker it is left — 1 + (SC_LAY_T - seconds) / SC_LAY_K, ×1 at SC_LAY_T s or more, at most ×SC_LAY_MAX; the whole run, cleared:
   //  everything × the finish × by the total time (SC_FIN). No flat time bonus any more: nothing done, nothing gained)
@@ -2391,7 +2391,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     return 1; };
   const spdMul = sec => sec > SC_LAY_T ? SC_LAY_T / sec : Math.min(SC_LAY_MAX, 1 + (SC_LAY_T - sec) / SC_LAY_K);   // (past SC_LAY_T s it falls below ×1 as SC_LAY_T ÷ seconds: staying on to farm oni gains nothing)
   const SC_TIME_BONUS = [[180, 100000000], [240, 50000000], [300, 25000000], [360, 10000000], [420, 5000000]];   // (3:00 以内 +1億, 4:00 +5000万, 5:00 +2500万, 6:00 +1000万, 7:00 +500万)
-  const oniPts = e => e.black ? 5000 : e.armored ? 3000 : e.search || e.blink || e.bomber || e.shAcc ? 2000 : e.amb ? 1500 : 1000;
+  const oniPts = e => e.black ? 50000 : e.armored ? 30000 : e.search || e.blink || e.bomber || e.shAcc ? 20000 : e.amb ? 15000 : 10000;   // (ten times the first numbers: the same game, bigger sums)
   const timeBonus = time => (SC_TIME_BONUS.find(([s]) => time <= s) || [0, 0])[1];
   const scoreBoard = sc => Math.min(86400, Math.round(sc) / SC_DIV), scoreShow = b => Math.round(b * SC_DIV);
   const fmtTime = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
@@ -2442,7 +2442,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   let lastTutPit = false, repTutPit = null;
   // レース as a time attack: its weekly boards new ones (the week's number plus TA_OFF), kept as TA_BASE less the
   // time, so the faster stands higher just as the longer escape did
-  const TA_OFF = 500000, TA_BASE = 86400, RKW = () => 999996,   // (one board for good: no weeks; 999996: the score's board since 中身×速さ (999997 the flat time bonus's) (999999 the clear time's, 999998 the first score's))
+  const TA_OFF = 500000, TA_BASE = 86400, RKW = () => 999995,   // (one board for good: no weeks; 999996: the score's board since 中身×速さ (999997 the flat time bonus's) (999999 the clear time's, 999998 the first score's))
     isTA = k => /^wk\d+$/.test(k) && +k.slice(2) >= TA_OFF;
   const WEEK = () => Math.floor((Math.floor((Date.now() + 9 * 3600e3) / 86400e3) + 3) / 7);
   const weekSkin = (w = WEEK()) => MAP_CHOICE ? (w >= RK_ONE_WEEK ? 'd2' : ['d1', 'd2', 'd3', 'd4'][w % 4]) : 'd1';
@@ -16107,7 +16107,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       <section><h3>${MODE_NAME}</h3>${li([`${RK_LAYERS}つのマップを進み、宇宙の出口を出るとクリア。マップの順番は毎回ランダム(宇宙は最後)`, `制限${RK_LIMIT / 60}分。捕まっても時間切れでも、その時点のスコアが残る`, '最初に補給アイテムを1つ選ぶ'])}</section>
       <section><h3>鍵と出口</h3>${li(['鍵穴2つを開けると出口を通れる。鍵は鍵を持った鬼を倒すと落ちる', '鍵を持った鬼: 電脳は瞬間移動鬼、廃都は影分身鬼、海底は警備鬼、火山は自爆鬼、宇宙はバリア鬼', '鍵穴を1つ開けると、すぐ次の鍵を持った鬼が出る', '鍵を持った鬼を落とし穴に落とす・自爆させると減点。次の排出で鍵を持った鬼がまた出る'])}</section>
       <section><h3>鬼</h3>${li([`10秒ごとに${RK_WAVE}体出る。出る2.3秒前の「!」を踏むと阻止`, '先回りの鬼はマップに1体いるように出る', '宇宙: バリア鬼が毎回1体。黒い鬼が1体', '鍵穴を全部開けたあとは、そのマップの鬼(宇宙は黒い鬼)が毎回1体', `奥のマップほど鬼が速い(Lv1〜${RK_LAYERS})`])}</section>
-      <section><h3>スコア</h3>${li(['中身 × 層の速さ倍率 × 完走倍率', '中身: 撃破・阻止・加速装置・ワープ・落とし穴の点。奥の層ほど高い(×1〜×16)。続けて倒すと連鎖で増える', `層の速さ倍率: ${SC_LAY_T}秒で×1、早いほど上がる(最大×${SC_LAY_MAX})。${SC_LAY_T}秒を過ぎると下がる`, '完走倍率: 2分以内×3。1秒ごとに下がり、10分で×1'])}</section>
+      <section><h3>スコア</h3>${li(['中身 × 層の速さ倍率 × 完走倍率', '中身: 撃破・阻止・加速装置・ワープ・落とし穴の点。奥の層ほど高い(×1〜×3)。続けて倒すと連鎖で増える', `層の速さ倍率: ${SC_LAY_T}秒で×1、早いほど上がる(最大×${SC_LAY_MAX})。${SC_LAY_T}秒を過ぎると下がる`, '完走倍率: 2分以内×3。1秒ごとに下がり、10分で×1'])}</section>
       <section><h3>アイテム</h3>${li([`爆弾: 2個持って始まる。マップに入るとすぐ道に1個、そのあと${itemEveryRk}秒ごとに落ちる`])}</section>
       <section><h3>マップの仕掛け</h3>${li(['落とし穴2か所(40秒使えない)', 'ワープ2つ(1分30秒使えない)', '加速装置3か所(25秒使えない)'])}</section>
       <p class="note">ダッシュは${DASH_CD}秒ごと。爆弾は置いて${FUSE}秒で爆発。</p>`;
@@ -16118,7 +16118,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const RK_ONI_TXT = { home: '警備鬼', cyber: '瞬間移動鬼', shacc: '影分身鬼', fuse: '自爆鬼', '': '黒い鬼(マップに必ず3体)' };   // (just the oni each map brings: their ways are taught in the tutorial)
     const cols = one ? ['マップの順番は毎回ランダム(宇宙は必ず5マップ目)。5マップ目の次は1マップ目に戻り、同じ順番で回る', ...RK_ORDER.map(c => `<b>${RK_NAME[c]}</b>: ` + RK_ONI_TXT[RK_ROUTE[c]])] : [];
     $('rankInfoBody').innerHTML = `
-      <section><h3>${one ? MODE_NAME : 'レース'}</h3>${li([one ? `${RK_LAYERS}つのマップを順に進み、最後の宇宙の出口を出るとクリア。スコアは「中身×速さ」。中身は撃破・阻止・加速装置・ワープ・落とし穴の点(阻止は3,000か、出るはずだった鬼の点の2倍の大きいほう。撃破と阻止は続けると連鎖で増える。奥の層ほど倍、層ごとに×1・×2・×4・×8・×16)。各層を出るとき、その層の点に速さ倍率がかかる(${SC_LAY_T}秒で×1、${SC_LAY_K}秒早いごとに+1、最大×${SC_LAY_MAX}。${SC_LAY_T}秒を過ぎると${SC_LAY_T}÷秒数に下がるので、長居しても得にならない)。完走すると合計に完走倍率(1秒ごとに変わる: 2分以内×3、2分半×2.5、3分×2、4分×1.7、5分×1.5、6分×1.3、7分×1.2、10分×1)。鍵を持った鬼を落とし穴に落としたり自爆させたりすると減点。タイマーは${RK_LIMIT / 60}分から減っていき、0で時間切れ。捕まったり時間切れになったりしても、その時点のスコアが記録に残る(完走倍率はなし。途中の層は速さ倍率が×1まで)` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '出口は最初から見えているが、マップの壁にある鍵穴2個を全部開けるまで通れない。鍵穴は鍵を運ぶと開く。鍵はマップごとの鬼(電脳は瞬間移動鬼、廃都は影分身鬼、海底は警備鬼、火山は自爆鬼、宇宙はバリア鬼)が持っている。倒すと鍵を落とす。マップに入って5秒後に出てくる。鍵穴をひとつ開けると、すぐ次の鍵を持った鬼が出てくる。落とし穴に落ちたり自爆したりすると鍵もなくなり、次の鬼の排出で必ず鍵を持った鬼が出てくる。その鬼の種類は鍵を持った1体だけで、ほかには出ない' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
+      <section><h3>${one ? MODE_NAME : 'レース'}</h3>${li([one ? `${RK_LAYERS}つのマップを順に進み、最後の宇宙の出口を出るとクリア。スコアは「中身×速さ」。中身は撃破・阻止・加速装置・ワープ・落とし穴の点(阻止は30,000か、出るはずだった鬼の点の2倍の大きいほう。撃破と阻止は続けると連鎖で増える。奥の層ほど高い、層ごとに×1・×1.5・×2・×2.5・×3)。各層を出るとき、その層の点に速さ倍率がかかる(${SC_LAY_T}秒で×1、${SC_LAY_K}秒早いごとに+1、最大×${SC_LAY_MAX}。${SC_LAY_T}秒を過ぎると${SC_LAY_T}÷秒数に下がるので、長居しても得にならない)。完走すると合計に完走倍率(1秒ごとに変わる: 2分以内×3、2分半×2.5、3分×2、4分×1.7、5分×1.5、6分×1.3、7分×1.2、10分×1)。鍵を持った鬼を落とし穴に落としたり自爆させたりすると減点。タイマーは${RK_LIMIT / 60}分から減っていき、0で時間切れ。捕まったり時間切れになったりしても、その時点のスコアが記録に残る(完走倍率はなし。途中の層は速さ倍率が×1まで)` : '捕まるまでの逃走時間で競う', one ? '' : `今週のマップ: ${weekMapName()}(最後までこのマップ)`, '最初に補給アイテム(バリア・ランチャー)を1つ選んで始まる', one ? '出口は最初から見えているが、マップの壁にある鍵穴2個を全部開けるまで通れない。鍵穴は鍵を運ぶと開く。鍵はマップごとの鬼(電脳は瞬間移動鬼、廃都は影分身鬼、海底は警備鬼、火山は自爆鬼、宇宙はバリア鬼)が持っている。倒すと鍵を落とす。マップに入って5秒後に出てくる。鍵穴をひとつ開けると、すぐ次の鍵を持った鬼が出てくる。落とし穴に落ちたり自爆したりすると鍵もなくなり、次の鬼の排出で必ず鍵を持った鬼が出てくる。その鬼の種類は鍵を持った1体だけで、ほかには出ない' : '2分ごとに出口が15秒だけ開く。くぐると同じマップの別の見た目・別の道へ。鬼は全部いなくなり、次の鬼は5秒後'])}</section>
       ${one ? `<section><h3>マップごとの名前と出てくる鬼</h3>${li(cols)}</section>` : ''}
       <section><h3>補給</h3>${li([one ? '' : '2分から毎分届く: 爆弾2個', one ? '爆弾2個を持って始まり、始まってすぐ道にも1個落ちる。そのあと道に18秒ごとに落ちる(時間で届く補給はない)。爆弾はいくつでも持てる' : `爆弾は${MINE_MAX}個まで持てる`])}</section>
       <section><h3>拾えるもの</h3>${li([one ? `爆弾: 始まってすぐと、そのあと18秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)` : `爆弾: ${ITEM_FIRST}秒から${ITEM_EVERY}秒ごとに道に落ちる(${ITEM_LIFE}秒で消える)`, RK_TXT()])}</section>
