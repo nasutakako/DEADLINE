@@ -352,6 +352,7 @@ body.rkhud .pi.kill, body.rkhud .pi.oni { display: none !important; }
 .goal.scup { color: #ffd36a !important; text-shadow: 0 0 8px rgba(255,200,80,.7); }
 .cfin { align-self: center; padding: 3px 10px; border-radius: 999px; background: #ffd36a; color: #3a2600; font-size: 13px; font-weight: 800; white-space: nowrap; animation: cfinPop .4s cubic-bezier(.2,1.6,.4,1); }
 .cfin[hidden] { display: none; }
+.cfin.out { opacity: 0; transform: scale(.85); transition: opacity .4s, transform .4s; }
 @keyframes cfinPop { 0% { transform: scale(2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 #cScore.cnt, #rScore.cnt { color: #fff3c0; }
 .score em { font-style: normal; font-size: 13px; font-weight: 700; color: #5dff9e; }
@@ -9482,11 +9483,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // the result's score: as it was, then the × put on, then counting up — fast at first, slowing to a crawl at the end
   function countUp(cs, cf, label, from, to, done) {
     const run = ++finRun; cf.hidden = true; cs.textContent = from.toLocaleString() + '点';
-    setTimeout(() => { if (run !== finRun) return; cf.hidden = true; tone(988, 0.08, 'square', 0.06);
+    setTimeout(() => { if (run !== finRun) return; cf.textContent = label; cf.classList.remove('out'); cf.hidden = false; tone(988, 0.08, 'square', 0.06);
       const t0 = performance.now(), D = 6500; cs.classList.add('cnt'); let last = -1;
       const step = () => { if (run !== finRun) return; const k = Math.min(1, (performance.now() - t0) / D), e = 1 - (1 - k) ** 4, v = Math.round(from + (to - from) * e);
         cs.textContent = v.toLocaleString() + '点'; const tick = Math.floor(e * 30); if (tick !== last && k < 1) { last = tick; tone(1200 + tick * 40, 0.03, 'square', 0.025); }
-        if (k < 1) requestAnimationFrame(step); else { cs.classList.remove('cnt'); tone(1319, 0.14, 'square', 0.06); done && done(); } };
+        if (k < 1) requestAnimationFrame(step); else { cs.classList.remove('cnt'); tone(1319, 0.14, 'square', 0.06); cf.classList.add('out'); setTimeout(() => { if (run === finRun) { cf.hidden = true; cf.classList.remove('out'); } }, 450); done && done(); } };
       requestAnimationFrame(step); }, 700);
   }
   function rkClear() {
