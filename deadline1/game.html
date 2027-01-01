@@ -3,7 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<style>html, body { margin: 0; }</style>
+<style>html, body { margin: 0; }
+/* ロビー: the chase close up behind; the player top left, a rail of icons under it; the mode and a big プレイ bottom right */
+#titleScreen{background:radial-gradient(ellipse at 44% 56%,transparent 0 22%,rgba(0,0,0,.45) 60%,rgba(0,0,0,.8) 100%)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.ontitle #cv{animation:none!important;transform:none!important}
+#titleScreen>.card{display:none!important}
+#titleScreen .lrail{position:absolute;left:max(14px,var(--sa-left,0px));top:calc(max(10px,var(--sa-top)) + 60px);bottom:12px;display:flex;flex-direction:column;justify-content:space-evenly;gap:4px;z-index:3}
+#titleScreen .lri{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:0;color:#fff;cursor:pointer;width:64px}
+#titleScreen .lri i{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(180deg,#2a3246,#161b27);border:1px solid rgba(255,255,255,.14);box-shadow:0 3px 0 #0a0d14,0 6px 14px rgba(0,0,0,.5)}
+#titleScreen .lri svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#titleScreen .lri span{font-size:11px;font-weight:800;letter-spacing:.04em;text-shadow:0 1px 4px #000}
+#titleScreen #tRankBtn i{color:#ffd04a}#titleScreen #tShopBtn i{color:#ff8ad0}#titleScreen #tEquipIco i{color:#6fe3c8}#titleScreen #tTutIco i{color:#9fb4ff}
+#titleScreen .lri:active i{transform:translateY(2px);box-shadow:0 1px 0 #0a0d14}
+#titleScreen .lplay{position:absolute;right:max(18px,var(--sa-right,0px));bottom:16px;z-index:3;display:flex;flex-direction:column;align-items:stretch;gap:8px;width:280px}
+#titleScreen .lmode{display:flex;align-items:center;gap:6px;padding:6px;border-radius:14px;background:rgba(12,15,24,.78);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#titleScreen .lmv{width:34px;height:40px;border:0;border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font-size:14px;cursor:pointer}
+#titleScreen .lmtx{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
+#titleScreen .lmtx b{font-family:var(--f-display);font-weight:400;font-size:22px;color:#fff;letter-spacing:.06em}
+#titleScreen .lmtx small{font-size:11px;font-weight:700;color:#aeb8cc;white-space:nowrap}
+#titleScreen .lgo{height:76px;border:0;border-radius:18px;cursor:pointer;font-family:var(--f-display);font-size:38px;letter-spacing:.14em;color:#3a1a00;
+  background:linear-gradient(180deg,#ffe45c 0%,#ffc21a 55%,#ff9d00 100%);box-shadow:inset 0 -6px 0 rgba(160,70,0,.55),inset 0 3px 0 rgba(255,255,255,.55),0 6px 0 #7a3c00,0 12px 24px rgba(0,0,0,.55);text-shadow:0 2px 0 rgba(255,255,255,.5);animation:lgopulse 1.6s ease-in-out infinite}
+#titleScreen .lgo.blue{color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);background:linear-gradient(180deg,#6cc8ff 0%,#2a8ef0 55%,#1c5fd0 100%);box-shadow:inset 0 -6px 0 rgba(10,40,120,.55),inset 0 3px 0 rgba(255,255,255,.45),0 6px 0 #0e2f7a,0 12px 24px rgba(0,0,0,.55)}
+#titleScreen .lgo:active{transform:translateY(4px);box-shadow:inset 0 -3px 0 rgba(160,70,0,.55),0 2px 0 #7a3c00}
+@keyframes lgopulse{50%{filter:brightness(1.12)}}
+@media (max-width: 760px){
+  #titleScreen .mailbtn{top:max(10px,var(--sa-top))!important;right:60px!important}
+  #titleScreen .lifepill{top:max(10px,var(--sa-top))!important;right:110px!important;width:auto!important;height:42px!important;flex-direction:row!important;gap:6px!important;padding:0 6px 0 10px!important}
+  #titleScreen .lifepill .hearts{flex-direction:row!important;font-size:14px!important}
+  #titleScreen .lifepill small{font-size:10px!important;min-width:0!important}
+}
+@media (max-width: 760px){#titleScreen .lrail{gap:6px}#titleScreen .lri i{width:42px;height:42px}#titleScreen .lplay{width:230px}#titleScreen .lgo{height:62px;font-size:30px}}
+</style>
 <script src="../fb.js" data-game="deadline1"></script>
 <title>DEADLiNE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1137,6 +1167,12 @@ body.ontitle .pad .who .records { flex: 1 1 auto; }
   #titleScreen .mailbtn { top: calc(max(10px, var(--sa-top)) + 50px); right: 10px; }
   #titleScreen .lifepill { top: calc(max(10px, var(--sa-top)) + 100px); right: 10px; }
 }
+/* the race: the one big button, its best under it; 脱出チャレンジ across under it; 装備 and the tutorials small, side by side */
+#titleScreen .row .go.hero { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding-top: 14px; padding-bottom: 12px; font-size: 30px; letter-spacing: .12em;
+  background: linear-gradient(180deg, #ff5a3a, #e0281e); box-shadow: 0 0 0 2px rgba(255, 90, 60, .35), 0 8px 26px rgba(255, 50, 30, .35); }
+#titleScreen .row .go.hero .rbsub { font-family: var(--f-body); font-size: 12.5px; font-weight: 700; letter-spacing: .04em; color: #ffe1d6; }
+#titleScreen .row .go.prac { grid-column: 1 / -1; }
+#titleScreen .row .go.tequip, #titleScreen .row .go.tutl { padding-top: 8px !important; padding-bottom: 8px !important; font-size: 14px !important; background: rgba(40, 46, 62, .9); border: 1px solid var(--line); }
 .memoprize { font-size: 11px; font-weight: 700; color: var(--lamp); padding: 2px 8px; border: 1px solid color-mix(in srgb, var(--lamp) 45%, transparent); border-radius: 10px; white-space: nowrap; }
 .memoprize.done { color: var(--muted); border-color: var(--line); }
 .memoprize.wait { color: #1a1408; background: var(--lamp); }
@@ -1783,13 +1819,23 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     <button class="lifepill" id="lifeBtn" type="button" aria-label="遊べる回数"><span class="hearts" id="lifeHearts"></span><small id="lifeNext"></small><b>＋</b></button>
     <button class="mailbtn" id="mailBtn" type="button" aria-label="メール"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6.5L20.5 7"/></svg><i class="mailbadge" id="mailBadge" hidden></i></button>
     <button class="gear" id="setBtn" type="button" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.4 7.4 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1 2-3.4z"/></svg></button>
+<nav class="lrail">
+      <button class="lri" id="tRankBtn" type="button"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5l4.2 3.6L12 5.5l3.8 6.6L20 8.5 18.4 17H5.6z"/><path d="M6 20h12"/></svg></i><span>ランキング</span></button>
+      <button class="lri" id="tShopBtn" type="button"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8.5h15l-1.3 11.5H5.8z"/><path d="M9 8.5V6.5a3 3 0 0 1 6 0v2"/></svg></i><span>ショップ</span></button>
+      <button class="lri" id="tEquipIco" type="button"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/></svg></i><span>装備</span></button>
+      <button class="lri" id="tTutIco" type="button"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c2.5-1 5-1 8 1 3-2 5.5-2 8-1v13c-2.5-1-5-1-8 1-3-2-5.5-2-8-1z"/><path d="M12 6.5v13"/></svg></i><span>遊び方</span></button>
+    </nav>
+    <div class="lplay">
+      <div class="lmode"><button class="lmv" id="lPrev" type="button" aria-label="前のモード">◀</button><div class="lmtx"><b id="lModeName">レース</b><small id="lModeSub">全5層 ・ 制限10分</small></div><button class="lmv" id="lNext" type="button" aria-label="次のモード">▶</button></div>
+      <button class="lgo" id="lGo" type="button">プレイ</button>
+    </div>
     <div class="card">
       <h1 aria-label="DEADLiNE">DEAD<span>L<b class="tstem" aria-hidden="true"><i class="tbar"></i><i class="tdot"><i class="teye"></i></i></b>NE</span></h1>
       <p hidden>閉じ込められた地下から鬼をかわして脱出しろ。ステージ1は地下、ステージ2からは地上の夜の街。鬼は時間とともに増え、だんだん速くなる。拾った爆弾で鬼を吹き飛ばせ。</p>
       <div class="records" id="records" role="button" tabindex="0" aria-label="各ステージの記録を見る"></div>
       <p class="rotate">横向きがおすすめ。スマホを横にすると画面いっぱいで遊べます。</p>
       <span class="label bgmhint" id="bgmHint">♪ 画面をタップするとBGMが流れます</span>
-      <div class="row"><button class="go" id="startBtn" type="button" hidden>ステージ1</button><button class="go alt" id="start2Btn" type="button" hidden>ステージ2</button><button class="go" id="rankPlayBtn" type="button">レース</button><button class="go alt prac" id="practiceBtn" type="button">脱出チャレンジ<small class="prsub" id="prSub">広告視聴でクリア報酬(★)2倍</small><span class="prbub" id="prBub" hidden>最大★2000(広告込み)</span></button><button class="go alt special" id="specialBtn" type="button" hidden>スペシャル</button><button class="go alt tshop" id="tShopBtn" type="button">ショップ</button><button class="go alt tequip" id="tEquipBtn" type="button">装備</button><button class="go alt trank" id="tRankBtn" type="button">ランキング</button><button class="go alt tutl" id="tutListBtn" type="button">チュートリアル一覧</button><button class="go alt" id="start3Btn" type="button" hidden>ステージ3</button></div>
+      <div class="row"><button class="go" id="startBtn" type="button" hidden>ステージ1</button><button class="go alt" id="start2Btn" type="button" hidden>ステージ2</button><button class="go hero" id="rankPlayBtn" type="button">レース</button><button class="go alt prac" id="practiceBtn" type="button">脱出チャレンジ<small class="prsub" id="prSub">広告視聴でクリア報酬(★)2倍</small><span class="prbub" id="prBub" hidden>最大★2000(広告込み)</span></button><button class="go alt special" id="specialBtn" type="button" hidden>スペシャル</button><button class="go alt tequip" id="tEquipBtn" type="button">装備</button><button class="go alt tutl" id="tutListBtn" type="button">チュートリアル一覧</button><button class="go alt" id="start3Btn" type="button" hidden>ステージ3</button></div>
     </div>
   </div>
 
@@ -2271,6 +2317,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
         const ok = rankOpen();
         b.classList.toggle('locked', !ok); b.setAttribute('aria-disabled', ok ? 'false' : 'true');
         b.textContent = ok ? b.dataset.label : '🔒 ' + b.dataset.label;
+        if (ok) { const r = stageBest('wk' + RKW()), sm = document.createElement('small'); sm.className = 'rbsub'; sm.textContent = r && r.score ? `自己ベスト ${Math.round(r.score).toLocaleString()}点` : '5つの層を駆け抜けろ'; b.append(sm); }
         // (nothing small underneath: the map and the layers need no line on the title)
         if (!ok) locked.push(`レースは${mapName(2, weekSkin())}をクリアすると解放`);
         continue;
@@ -4866,7 +4913,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (tl && fullOver()) { const wd = q => { const e = document.querySelector(q); return e ? e.offsetWidth : 0; }, half = Math.max(...FULL_L.map(q => wd(q) * (1 - FULL_OV[-1])), ...FULL_R.map(q => wd(q) * (1 - FULL_OV[1])), 80) + 6 + mapFrame(); T = Math.min(T, (W - 2 * half) / COLS); }   // (the map under the whole screen: as wide as leaves the bottom ones room, the stick and the buttons just clear of it)
     // the tiles stay square (buildings and players never look stretched): the map is as big as fits, centred; behind a
     // stand-by screen it is only a backdrop, so there it covers the whole screen instead (its edges cut off, no bands)
-    TX = TY = document.body.classList.contains('picking') ? Math.max(W / COLS, H / ROWS) : T;
+    TX = TY = document.body.classList.contains('picking') || document.body.classList.contains('ontitle') ? Math.max(W / COLS, H / ROWS) : T;
     // (the map over the whole screen: its rows drawn taller, nearly as tall as the screen lets it show — the streets and the
     // blocks stretched, the runner, the oni and the devices on it drawn as before, unstretched: see AY)
     if (tl && fullOver() && TILT_TH > 0.05 && !document.body.classList.contains('picking')) TY = Math.max(TX, 0.9 * (H - 8) / (ROWS * tiltFit()));
@@ -11840,14 +11887,18 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     hudLean();   // (the panels with it, when they have moved)
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     // the title (and its side screens): no map and no chase behind it, only the page's blue
-    if (state === 'title' && document.body.classList.contains('ontitle')) { ctx.clearRect(0, 0, cv.width, cv.height); return; }
     if (playLook()) ctx.clearRect(0, 0, cv.width, cv.height);   // (in a run the page's background shows round the map)
     else { ctx.fillStyle = '#0c0f16'; ctx.fillRect(0, 0, cv.width, cv.height); }
     let sx = 0, sy = 0;
     if (shake > 0 && settings.vibe) { sx = (Math.random() - 0.5) * 14 * shake; sy = (Math.random() - 0.5) * 14 * shake; }
+    let LZ = null;
+    if (state === 'title' && document.body.classList.contains('ontitle') && demo && demo.r) {   // (ロビー: the chase close up, the runner a little left of the middle)
+      const Z = 2.1; if (!lobbyCam) lobbyCam = { x: demo.r.x, y: demo.r.y }; lobbyCam.x += (demo.r.x - lobbyCam.x) * 0.06; lobbyCam.y += (demo.r.y - lobbyCam.y) * 0.06;
+      const px = ox + lobbyCam.x * TX, py = oy + lobbyCam.y * TY; LZ = [Z, (W * 0.44 - Z * px) * dpr, (H * 0.56 - Z * py) * dpr];
+      ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.setTransform(Z, 0, 0, Z, LZ[1], LZ[2]); }
     { const mi = PXM.img(performance.now() / 1000) || mapView(); ripMap = mi; ripAt = [Math.round((ox + sx) * dpr), Math.round((oy + sy) * dpr)]; if (mi) ctx.drawImage(mi, ripAt[0], ripAt[1]); }
     // the title and the stand-by screens: the attract mode instead of the last game's leftovers
-    if (demoOn()) { ctx.setTransform(TX * dpr, 0, 0, TY * dpr, ox * dpr, oy * dpr); demoDraw(performance.now() / 1000); return; }
+    if (demoOn()) { if (LZ) ctx.setTransform(TX * dpr * LZ[0], 0, 0, TY * dpr * LZ[0], LZ[1] + LZ[0] * ox * dpr, LZ[2] + LZ[0] * oy * dpr); else ctx.setTransform(TX * dpr, 0, 0, TY * dpr, ox * dpr, oy * dpr); demoDraw(performance.now() / 1000); return; }
     if (!P) return;
     ctx.setTransform(TX * dpr, 0, 0, TY * dpr, (ox + sx) * dpr, (oy + sy) * dpr);
     PX.cam(ox + sx, oy + sy);
@@ -14041,6 +14092,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     guideOn = next;
     document.body.classList.toggle('guiding', !!next);
     $('tutListBtn').classList.toggle('guide', next === 'first1' || next === 'first2' || next === 'first3' || next === 'first4');
+    $('tTutIco').classList.toggle('guide', $('tutListBtn').classList.contains('guide'));
     $('tutBackBtn').classList.toggle('guide', next === 'back');
     for (const b of document.querySelectorAll('#tutPicks .pick')) b.classList.toggle('guide', b.dataset.tut === next);
     tutNewPaint();
@@ -14051,7 +14103,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     let any = false;
     for (const b of document.querySelectorAll('#tutPicks .pick')) { const f = done[b.dataset.tut]; if (!f) continue;
       const nw = !f(); any = any || nw; let i = b.querySelector('.tnew'); if (!i) { i = document.createElement('i'); i.className = 'tnew'; i.textContent = 'NEW'; b.append(i); } i.hidden = !nw; }
-    const lb = $('tutListBtn'); let i = lb.querySelector('.tnew'); if (!i) { i = document.createElement('i'); i.className = 'tnew'; i.textContent = 'NEW'; lb.append(i); } i.hidden = !any;
+    const lb = $('tutListBtn'); let i = lb.querySelector('.tnew'); if (!i) { i = document.createElement('i'); i.className = 'tnew'; i.textContent = 'NEW'; lb.append(i); } i.hidden = !any; { const ic = $('tTutIco'); let j = ic.querySelector('.tnew'); if (!j) { j = document.createElement('i'); j.className = 'tnew'; j.textContent = 'NEW'; ic.append(j); } j.hidden = !any; }
   }
   $('welGoBtn').addEventListener('click', () => { if (state !== 'welcome') return; tap(); $('welcomeScreen').hidden = true; state = 'title'; rankRun = false; special = null; tutReplay = 'first'; tutPart = 0; tutFromList = false; start(3, undefined, 'd2'); });
   $('welSkipBtn').addEventListener('click', () => { if (state !== 'welcome') return; tap(); $('welcomeScreen').hidden = true; tutMark(1); tutMark(2); tutMark(3); toTitle(); });
@@ -14190,6 +14242,15 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     guideShow();
   }
   $('tShopBtn').addEventListener('click', () => $('shopBtn').click());
+  $('tEquipIco').addEventListener('click', () => $('equipBtn').click());
+  $('tTutIco').addEventListener('click', () => $('tutListBtn').click());
+  { const MODES = [['rankPlayBtn', 'レース', () => { const r = stageBest('wk' + RKW()); return r && r.score ? `自己ベスト ${Math.round(r.score).toLocaleString()}点` : '全5層 ・ 制限10分'; }],
+                   ['practiceBtn', '脱出チャレンジ', () => '広告視聴でクリア報酬★2倍']];
+    let mi = 0; const show = () => { $('lModeName').textContent = MODES[mi][1]; $('lModeSub').textContent = MODES[mi][2](); $('lGo').classList.toggle('blue', mi === 1); };
+    $('lPrev').addEventListener('click', () => { tap(); mi = (mi + MODES.length - 1) % MODES.length; show(); });
+    $('lNext').addEventListener('click', () => { tap(); mi = (mi + 1) % MODES.length; show(); });
+    $('lGo').addEventListener('click', () => $(MODES[mi][0]).click());
+    setTimeout(show, 0); new MutationObserver(show).observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
   $('tRankBtn').addEventListener('click', () => $('rankBtn').click());
   $('tEquipBtn').addEventListener('click', () => $('equipBtn').click());
   $('tutListBtn').addEventListener('click', () => { tap(); openTutList(); });
@@ -14522,7 +14583,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
 
   // ---------- the title's attract mode: a runner and a few oni running the night city behind the title ----------
   // (now and then the runner drops a bomb, dashes, or uses an item, drawn the way the game draws them)
-  let demo = null;
+  let demo = null, lobbyCam = null;
   // the title and the stand-by screens run it
   const demoOn = () => state === 'title' || state === 'brief' || state === 'startpick' || state === 'layout';
   // the chase keeps to the middle of the map, the part the slow zoom always shows and the name column does not cover
@@ -14698,6 +14759,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
   }
   // the map behind a screen: the title shows the night city; a stand-by screen shows its own stage
+  // the title (ロビー): the race's 海底 map behind it, the attract chase close up on it
+  function titleScene() { stageN = 3; daily = null; mapSkin = 'd2'; town = { skin: 'd2', n: 2, look: 'rk_blue', from: 'd2' }; townBase = 'd2'; pickDims(); genMap(); resize(); renderMapCache(); lobbyCam = null; }
   function previewMap(n, force) {
     if (!force && stageN === n && grid) return;
     stageN = n; if (n !== 4) daily = null;
@@ -14855,7 +14918,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   addEventListener('touchcancel', e => { if (!e.touches || e.touches.length === 0) stickFree(); }, true);
   addEventListener('blur', stickFree); document.addEventListener('visibilitychange', () => { if (document.hidden) stickFree(); });
 
-  const toTitle = () => { prBubPaint(); try { tutNewPaint(); } catch (_) {} misEnd(); tutQuit(); tutFromList = false; $('spNextBtn').textContent = 'アイテム選択へ'; $('spListScreen').hidden = true; $('prScreen').hidden = true; practice = false; $('spBackBtn').textContent = 'タイトルへ'; rankRun = false; special = null; testLate = 0; testSkin = null; testN = null; swapFx = null; town = null; townBase = null; if (mapSkin !== 'd1') { mapSkin = 'd1'; if (grid) { genMap(); resize(); } } state = 'title'; ui.over.hidden = true; ui.clear.hidden = true; ui.pause.hidden = true; $('startPickScreen').hidden = true; $('briefScreen').hidden = true; ui.title.hidden = false; previewMap(2); renderRecords(); bgmStart(); guideShow(); };
+  const toTitle = () => { prBubPaint(); try { tutNewPaint(); } catch (_) {} misEnd(); tutQuit(); tutFromList = false; $('spNextBtn').textContent = 'アイテム選択へ'; $('spListScreen').hidden = true; $('prScreen').hidden = true; practice = false; $('spBackBtn').textContent = 'タイトルへ'; rankRun = false; special = null; testLate = 0; testSkin = null; testN = null; swapFx = null; town = null; townBase = null; if (mapSkin !== 'd1') { mapSkin = 'd1'; if (grid) { genMap(); resize(); } } state = 'title'; ui.over.hidden = true; ui.clear.hidden = true; ui.pause.hidden = true; $('startPickScreen').hidden = true; $('briefScreen').hidden = true; ui.title.hidden = false; titleScene(); renderRecords(); bgmStart(); guideShow(); };
   // stage 2 and 3 start with an item pick, like arriving from the previous stage
   // stage 1 from the title: a short how-to first, then the start button
   // how-to rows: when only a few characters spill onto a row of their own, shrink that row's type a touch
