@@ -2175,7 +2175,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // レース's score: each oni by its kind (the key's carrier the same), times the chain (oni killed one after another, each
   // within SC_CHAIN s of the last: the 2nd ×2, the 3rd ×3 …), times the layer (第1層 ×1 … 宇宙 ×5); 阻止 SC_STOMP a time, times
   // the layer; a clear adds the time bonus by its bracket. Sent to the board as the score / SC_DIV (the board holds up to 86400)
-  const SC_PAD = 300, SC_WARP = 500, SC_PIT = 2, SC_STOMP = 500, SC_CHAIN = 2.5, SC_DIV = 10000;
+  const SC_KEYLOST = 5000, SC_PAD = 300, SC_WARP = 500, SC_PIT = 2, SC_STOMP = 500, SC_CHAIN = 2.5, SC_DIV = 10000;
   const SC_TIME_BONUS = [[180, 20000000], [240, 10000000], [300, 5000000], [360, 2000000], [420, 1000000]];   // (3:00 以内 +2000万, 4:00 +1000万, 5:00 +500万, 6:00 +200万, 7:00 +100万)
   const oniPts = e => e.black ? 5000 : e.armored ? 3000 : e.search || e.blink || e.bomber || e.shAcc ? 2000 : e.amb ? 1500 : 1000;
   const timeBonus = time => (SC_TIME_BONUS.find(([s]) => time <= s) || [0, 0])[1];
@@ -2828,7 +2828,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const newRun = () => ({ pads: 0, warps: 0, bombs: 0, dashes: 0, items: 0, stomps: 0, pit: 0, black: 0, amb: 0, tough: 0, saves: 0, maxBlast: 0, maxRocket: 0, maxOni: 0, search: 0, blink: 0, bomber: 0, kage: 0, black5: 0, box1: 0, bombHeld: 0, barHeld: 0, layer: 0, shoot: 0 });
   // an oni went down: how (pit, …) and what kind it was
   function tally(e, how) {
-    if (rkKeyRun() && P && !tut) {   // (レース: the points, the chain and the layer on them; a little sign where it fell)
+    if (rkKeyRun() && P && !tut && !(how === 'pit' && e === P.keyOni)) {   // (the key's carrier down a pit: no points, the key lost instead — see rkKeyStep) (レース: the points, the chain and the layer on them; a little sign where it fell)
       P.chainN = t - (P.chainT ?? -99) <= SC_CHAIN ? (P.chainN || 0) + 1 : 1; P.chainT = t;
       const pts = oniPts(e) * P.chainN * (hopN + 1) * (how === 'pit' ? SC_PIT : 1); P.score = (P.score || 0) + pts;   // (落とし穴で倒すと2倍)
       scorePops.push({ x: e.x, y: e.y, txt: (how === 'pit' ? '落とし穴 +' : '+') + pts.toLocaleString(), ch: P.chainN, at: performance.now() / 1000 });
@@ -7560,7 +7560,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (c) {
       P.keyOni = null;
       // (down a pit, or a bomber gone up by itself: the key goes with it; the next one carrying it comes a little later)
-      if (c.pitDead || c.selfBlown) { P.keyWait = t + KEY_LOST_WAIT; recEv(['L']); tone(330, 0.3, 'triangle', 0.05, 110); keyLostFx = { x: c.kx ?? c.x, y: c.ky ?? c.y, at: performance.now() / 1000 }; return; }
+      if (c.pitDead || c.selfBlown) { if (!tut) { const pen = Math.min(P.score || 0, SC_KEYLOST * (hopN + 1)); P.score = (P.score || 0) - pen; scorePops.push({ x: c.kx ?? c.x, y: c.ky ?? c.y, txt: '鍵紛失 -' + (SC_KEYLOST * (hopN + 1)).toLocaleString(), ch: 0, neg: true, at: performance.now() / 1000 }); }   // (減点: the key lost, 5,000 × the layer, never below 0)
+        P.keyWait = t + KEY_LOST_WAIT; recEv(['L']); tone(330, 0.3, 'triangle', 0.05, 110); keyLostFx = { x: c.kx ?? c.x, y: c.ky ?? c.y, at: performance.now() / 1000 }; return; }
       // (knocked out: the key falls where it was, on an open tile, never in a pit)
       let q = nearOpen(c.kx ?? c.x, c.ky ?? c.y); const pit = (x, y) => holes.some(h => h.i === idx(Math.floor(x), Math.floor(y)));
       if (pit(q.x, q.y)) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = Math.floor(q.x) + dx, Y = Math.floor(q.y) + dy; if (walk(X, Y) && !pit(X + 0.5, Y + 0.5)) { q = { x: X + 0.5, y: Y + 0.5 }; break; } }
@@ -7587,7 +7588,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (const q of scorePops) { const u = (now - q.at) / 1.1; ctx.globalAlpha = u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3;
       const y = q.y - 0.5 - u * 0.8 - ((Math.max(1, q.ch) - 1) % 3) * 0.42, big = q.ch >= 2;   // (a chain's signs stepped up, so close ones don't pile on each other)
       ctx.font = `900 ${big ? 0.4 : 0.32}px system-ui, sans-serif`; ctx.lineWidth = 0.12; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(q.txt, q.x, y);
-      ctx.fillStyle = big ? '#ffd740' : '#ffffff'; ctx.fillText(q.txt, q.x, y);
+      ctx.fillStyle = q.neg ? '#ff4a4a' : big ? '#ffd740' : '#ffffff'; ctx.fillText(q.txt, q.x, y);
       if (big) { const c = '×' + q.ch, w = ctx.measureText(q.txt).width; ctx.font = '900 0.28px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.strokeText(c, q.x + w / 2 + 0.05, y); ctx.fillStyle = '#ff7a3a'; ctx.fillText(c, q.x + w / 2 + 0.05, y); ctx.textAlign = 'center'; } }
     ctx.restore();
   }
