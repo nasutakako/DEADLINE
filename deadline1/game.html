@@ -2292,7 +2292,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const SPAWN_WARN = 2.3;
   const MINE_MAX = 3, FUSE = 0.9, BLAST = 1.45;   // (a bomb goes off 0.9 s after it is laid: a black oni at Lv27 to 30 just caught after a boost pad and a dash)
   const ITEM_FIRST = 15, ITEM_EVERY = 25, ITEM_LIFE = 10; // pickup pacing (sec)
-  const itemEvery = () => rkKeyRun() ? 18 : ITEM_EVERY;   // (the time attack: no bombs by the clock, so the road's come more often)
+  const itemEvery = () => rkKeyRun() ? 15 : ITEM_EVERY;   // (the time attack: no bombs by the clock, so the road's come more often)
   const RK_TXT = () => `ランチャー: 1分〜2分に1回道に落ちる(${RK_LIFE}秒で消える)`;
   const RK_GAP = [60, 120], RK_LIFE = 10;   // a launcher lies in the street every 1 to 2 minutes (the first between 1:00 and 2:00; lying 10 s, as a bomb box); none on 1-1
   const STICK_R = 34;
