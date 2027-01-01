@@ -94,6 +94,17 @@ html body #startPickScreen.overlay>.card{min-height:0!important;height:auto!impo
 .scr.neg b{color:#ff5a4a}.scr.hit{color:#ffd36a}.scr.hit b{color:#ffd36a}
 .scr.sum{border-bottom:0;font-weight:800}
 .scr.total{margin-top:8px;padding:8px 10px;border:0;border-radius:10px;background:rgba(255,211,106,.12);font-size:15px}.scr.total b{color:#ffd36a;font-size:17px}
+
+/* 一時停止: a small box in the middle, the buttons in it */
+html body #pauseScreen.overlay{background:rgba(4,6,10,.72)!important;padding:16px!important}
+html body #pauseScreen.overlay>.card{margin:auto!important;width:min(320px,100%)!important;max-width:320px!important;align-self:center;align-items:stretch;text-align:center;padding:18px!important;gap:12px!important}
+html body #pauseScreen.overlay .kicker{align-self:center}
+html body #pauseScreen.overlay h1{font-size:clamp(28px,5vw,38px)!important;color:#fff}
+html body #pauseScreen.overlay .row{position:static!important;width:100%!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important}
+html body #pauseScreen.overlay .row>*{width:100%!important;max-width:none!important}
+html body #pauseScreen.overlay .row>.go{order:0!important}html body #pauseScreen.overlay .row>.ghost{order:1!important}
+html body #pauseScreen.overlay .row>.ghost{flex:0 0 auto!important;height:42px}
+html body #pauseScreen.overlay .row>.go{flex:0 0 auto!important;height:64px;font-size:28px!important}
 </style>
 <script src="../fb.js" data-game="deadline1"></script>
 <title>DEADLiNE</title>
@@ -2485,7 +2496,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     else if (r.parentNode !== recHome.parent) recHome.parent.insertBefore(r, recHome.next);
   }
   function placeWho() {
-    const w = $('who'); document.body.classList.toggle('ontitle', !ui.title.hidden || !$('nameScreen').hidden || !$('rankScreen').hidden || !$('titlesScreen').hidden || !$('shopScreen').hidden || !$('equipScreen').hidden || !$('memoScreen').hidden || !$('mailScreen').hidden || !$('setScreen').hidden || !$('tutScreen').hidden || !$('spListScreen').hidden || !$('prScreen').hidden);
+    const w = $('who'); document.body.classList.toggle('ontitle', (!ui.title.hidden || !$('nameScreen').hidden || !$('rankScreen').hidden || !$('titlesScreen').hidden || !$('shopScreen').hidden || !$('equipScreen').hidden || !$('memoScreen').hidden || !$('mailScreen').hidden || !$('setScreen').hidden || !$('tutScreen').hidden || !$('spListScreen').hidden || !$('prScreen').hidden) && $('startPickScreen').hidden && $('briefScreen').hidden && ui.over.hidden && ui.clear.hidden && ui.pause.hidden);   // (a menu opened over a run's screens, e.g. the shop from the hearts screen: not the title's look)
     if (padMQ.matches) { w.className = 'who'; if (w.parentNode !== $('pad')) $('pad').prepend(w); }
     else if (wideMQ.matches) { w.className = 'who float'; w.style.left = w.style.top = '14px'; if (w.parentNode !== $('stage')) $('stage').appendChild(w); }
     else { w.className = 'who inline'; w.style.left = w.style.top = ''; const c = ui.title.querySelector('.card'); if (w.parentNode !== c) c.prepend(w); }
@@ -3271,7 +3282,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (const [id, name, how] of TITLES) add(id, name, how, owned.has(id));
     ui.title.hidden = true; $('titlesScreen').hidden = false;
   }
-  const closeOverlay = id => { tap(); $(id).hidden = true; ui.title.hidden = false; };
+  const closeOverlay = id => { tap(); $(id).hidden = true; if (state === 'title') ui.title.hidden = false; };   // (opened over another screen, e.g. the shop from the hearts screen before a run: that screen stays, the title is not brought over it)
   // ---------- shop: new looks for the items and the runner. Testing: anything can be had free for now ----------
   // [id, name, price (yen), what it looks like, swatch]
   const SHOP = [
@@ -4253,7 +4264,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const HEART_ONE = 50, HEART_STAR = [[5, 220], [10, 400], [20, 720]], HEART_HOLD = 99;
   function heartBuy(k, cost) {
     tap();
-    if (starHave() < cost) { $('lifeMsg').textContent = `★があと${cost - starHave()}個たりない`; $('lifeScreen').hidden = true; shopTab = 'star'; shopSel = null; openShop(); return; }
+    if (starHave() < cost) { $('lifeMsg').textContent = `★があと${cost - starHave()}個たりない`; $('lifeScreen').hidden = true; shopTab = 'star'; shopSel = null; openShop(); shopBackLife = true; return; }
     starW().s += cost; saveRecords(); lifeGive(k); $('lifeMsg').textContent = `★${cost}で ${k}回復した!`;
   }
   function lifeGive(k) { lifeNow(); const was = lifeData.n; lifeData.n += k; if (was >= LIFE_MAX) lifeData.at = Date.now(); lifeSave(); lifeRender(); tone(880, 0.08, 'triangle', 0.05); setTimeout(() => tone(1320, 0.14, 'triangle', 0.05), 80); }
@@ -4588,7 +4599,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   $('setClose').addEventListener('click', () => closeOverlay('setScreen'));
   $('equipBtn').addEventListener('click', () => { tap(); openEquip(); });
   $('equipClose').addEventListener('click', () => closeOverlay('equipScreen'));
-  $('shopClose').addEventListener('click', () => { shopSay(''); closeOverlay('shopScreen'); bgmStart(SONGS.title); updateLocks(); });
+  let shopBackLife = false;   // (the shop opened from the hearts screen: closing it goes back there)
+  $('shopClose').addEventListener('click', () => { shopSay(''); closeOverlay('shopScreen'); if (state === 'title') bgmStart(SONGS.title); updateLocks(); if (shopBackLife) { shopBackLife = false; $('lifeScreen').hidden = false; lifeRender(); } });
   $('titlesBtn').addEventListener('click', () => { tap(); openTitles(); });
   { const w = $('whoTitle'); w.tabIndex = -1; w.setAttribute('aria-disabled', 'true'); }
   $('titlesClose').addEventListener('click', () => closeOverlay('titlesScreen'));
