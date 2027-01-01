@@ -360,6 +360,13 @@ body.rkhud .pi.kill, body.rkhud .pi.oni { display: none !important; }
 @keyframes ceSrc { from { filter: brightness(1); } to { filter: brightness(1.9) drop-shadow(0 0 6px rgba(255,211,106,.9)); } }
 .rksc .scMul { font-size: 15px; color: #5dff9e; text-shadow: 0 0 10px rgba(93,255,158,.8), 0 2px 0 #000; }
 @keyframes scIn { 0% { transform: scale(1.7); } 100% { transform: scale(1); } }
+#goFx { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0,0,0,.55), rgba(0,0,0,0) 70%); opacity: 0; }
+#goFx[hidden] { display: none; }
+#goFx.on { animation: goBg 1.9s ease forwards; }
+#goFx b { font-family: var(--f-display); font-weight: 400; font-size: clamp(34px, 11vh, 64px); letter-spacing: .06em; color: #ff3b4e; text-shadow: 0 0 18px rgba(255,40,60,.85), 0 4px 0 #3a0008, 0 0 2px #fff; white-space: nowrap; }
+#goFx.on b { animation: goIn 1.9s cubic-bezier(.2,1.4,.4,1) forwards; }
+@keyframes goBg { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 1; } }
+@keyframes goIn { 0% { transform: scale(2.6); opacity: 0; filter: blur(6px); } 18% { transform: scale(1); opacity: 1; filter: blur(0); } 24% { transform: scale(1.08); } 30% { transform: scale(1); } 100% { transform: scale(1); opacity: 1; } }
 .goal.scup { color: #ffd36a !important; text-shadow: 0 0 8px rgba(255,200,80,.7); }
 .cfin { align-self: center; padding: 3px 10px; border-radius: 999px; background: #ffd36a; color: #3a2600; font-size: 13px; font-weight: 800; white-space: nowrap; animation: cfinPop .4s cubic-bezier(.2,1.6,.4,1); }
 .cfin[hidden] { display: none; }
@@ -2326,7 +2333,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const DASH_MULT = 2.0, DASH_TIME = 0.38, DASH_CD = 5;
   // the skill 九死に一生: one dash in ten runs 1.5 times as far
   const LUCK_P = 0.1, LUCK_MULT = 1.5;
-  const R_PLAYER = 0.27, R_ENEMY = 0.27, CATCH = 0.495;   // (the balls a tenth smaller than before, and the catch a tenth closer: 0.55 x 0.9)
+  const R_PLAYER = 0.27, R_ENEMY = 0.27, CATCH = 0.40, NEAR_MISS = 0.66;   // (the catch only once the balls overlap well: room to slip by; within NEAR_MISS and away again: ギリギリ!)   // (the balls a tenth smaller than before, and the catch a tenth closer: 0.55 x 0.9)
   // dashing the moment the cooldown is up, a runner a tile and a half ahead is run down around the
   // 4th dash (about 10.5 sec); worked out by stepping the chase through dash, cooldown and catch distance
   // the black oni (faster than the runner), set by the dash's recharge: a dash buys about as much of the wait for the
@@ -7879,10 +7886,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const on = !!P && rkKeyRun() && !tut && state !== 'title';
     document.body.classList.toggle('rkhud', on);
     const H = hud, now = performance.now();
-    if (!on) { H.scK = H.scT = H.scD = null; H.plus = 0; H.cele = null; return; }
+    if (!on) { H.scK = H.scT = H.scD = null; H.plus = 0; H.cele = null; H.roll = null; return; }
     const el = $('pSc'); if (!el) return;
     const C = H.cele, ce = C ? now - C.t0 : 0;
-    if (C && ce >= CE_DROP && !C.rel) { C.rel = true; H.scT += C.pts; H.scK += C.pts; }   // (the speed's share lands)
+    if (C && ce >= CE_DROP && !C.rel) { C.rel = true; H.scT += C.pts; H.scK += C.pts; H.roll = { from: H.scD, to: H.scT, at: 0 }; }   // (the speed's share lands)
     if (C && ce >= CE_END) H.cele = null;
     const eff = Math.max(0, Math.round(P.score || 0) - (C && !C.rel ? C.pts : 0));   // (held back while on its way)
     if (H.scK == null || (eff < H.scK && state !== 'play')) { H.scK = H.scT = H.scD = eff; H.plus = 0; }
@@ -7899,6 +7906,10 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (el.dataset.fitN !== String(txt.length) + '/' + el.clientWidth) { el.dataset.fitN = String(txt.length) + '/' + el.clientWidth; let f = 26; el.style.setProperty('--scf', f + 'px');
       const room = el.clientWidth - 16; while (f > 11 && big.scrollWidth > room) el.style.setProperty('--scf', --f + 'px'); }
     el.classList.toggle('cnt', H.scD < H.scT);
+    // (the speed's share counting into the total: a drumroll of ticks, rising, and a chime as it lands)
+    if (H.roll) { const R = H.roll, k = R.to > R.from ? clamp((H.scD - R.from) / (R.to - R.from), 0, 1) : 1;
+      if (H.scT - H.scD < 1 || k >= 0.999) { H.roll = null; tone(1568, 0.1, 'square', 0.05); setTimeout(() => tone(2093, 0.22, 'triangle', 0.06), 90); }
+      else if (now - R.at > 55) { R.at = now; tone(520 + 900 * k, 0.035, 'square', 0.035); } }
     const sp = el.querySelector('.scSpd'), st = '×' + mul.toFixed(2); if (sp.textContent !== st) sp.textContent = st;
     { const row = sp.parentNode, k2 = st.length + '/' + el.clientWidth; if (el.dataset.fitL !== k2) { el.dataset.fitL = k2; let f = 14; el.style.setProperty('--slf', f + 'px'); row.style.fontSize = '';
       const room = el.clientWidth - 16; while (f > 9 && row.scrollWidth > room) { el.style.setProperty('--slf', --f + 'px'); if (f < 12) row.style.fontSize = '10px'; } } }
@@ -7958,14 +7969,17 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const base = Math.max(SC_STOMP, 2 * oniPts(q)) * layMul(), pts = base * P.chainN; P.score = (P.score || 0) + pts;
     scLog('阻止', base); if (P.chainN > 1) scLog('連鎖ボーナス', pts - base);
     scorePops.push({ x: q.x, y: q.y, txt: '阻止 +' + pts.toLocaleString(), ch: P.chainN, at: performance.now() / 1000 }); };
+  // ギリギリ!: a word over the runner, a whoosh and a bright ping
+  function nearMiss() { scorePops.push({ x: P.x, y: P.y - 0.2, txt: 'ギリギリ!', ch: 0, near: true, at: performance.now() / 1000 });
+    noise(0.08, 0.05); tone(1760, 0.06, 'square', 0.05); setTimeout(() => tone(2349, 0.09, 'square', 0.045), 60); buzz('tap'); }
   function drawScorePops(now) {
     scorePops = scorePops.filter(q => now - q.at < 1.1); if (!scorePops.length) return;
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     for (const q of scorePops) { const u = (now - q.at) / 1.1; ctx.globalAlpha = u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3;
       const y = q.y - 0.5 - u * 0.8 - ((Math.max(1, q.ch) - 1) % 3) * 0.42, big = q.ch >= 2;   // (a chain's signs stepped up, so close ones don't pile on each other)
       ctx.font = `900 ${big ? 0.4 : 0.32}px system-ui, sans-serif`; ctx.lineWidth = 0.12; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(q.txt, q.x, y);
-      ctx.fillStyle = q.neg ? '#ff4a4a' : big ? '#ffd740' : '#ffffff'; ctx.fillText(q.txt, q.x, y);
-      if (big) { const c = '×' + q.ch, w = ctx.measureText(q.txt).width; ctx.font = '900 0.28px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.strokeText(c, q.x + w / 2 + 0.05, y); ctx.fillStyle = '#ff7a3a'; ctx.fillText(c, q.x + w / 2 + 0.05, y); ctx.textAlign = 'center'; } }
+      ctx.fillStyle = q.neg ? '#ff4a4a' : q.near ? '#5dffe0' : big ? '#ffd740' : '#ffffff'; ctx.fillText(q.txt, q.x, y);
+      if (big) { const c = '×' + q.ch, w = ctx.measureText(q.txt).width; ctx.font = '900 0.28px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.strokeText(c, q.x + w / 2 + 0.05, y); ctx.fillStyle = '#ffd740'; ctx.fillText(c, q.x + w / 2 + 0.05, y); ctx.textAlign = 'center'; } }
     ctx.restore();
   }
   // the key falling to the road: a bright metal clink, twice as it bounces, a shimmer after
@@ -9448,6 +9462,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     for (const e of enemies) if (!(e.stun > 0) && !(e.shade && shadeAt(P.x, P.y))) nearestD = Math.min(nearestD, Math.hypot(e.x - P.x, e.y - P.y));
     // (the heartbeat as an oni closed in is gone: it crackled)
     danger = clamp(1 - (nearestD - 0.6) / 3.4, 0, 1);
+    // ギリギリ!: an oni that came within NEAR_MISS of the runner without catching, once it is away again (each oni now and then)
+    if (!air && !tut && state === 'play' && P.inv <= 0) for (const e of enemies) { if (e.dead || e.stun > 0) { e.nm = null; continue; }
+      const d = Math.hypot(e.x - P.x, e.y - P.y);
+      if (d < NEAR_MISS) e.nm = Math.min(e.nm ?? 9, d);
+      else if (e.nm != null && d > NEAR_MISS + 0.35) { if (t - (e.nmT ?? -9) > 2.5 && t - (P.nmT ?? -9) > 0.6) { e.nmT = P.nmT = t; nearMiss(); } e.nm = null; } }
     // in the tutorial a catch sends the runner back to the start of that practice step
     if (!air && nearestD < CATCH * bigK() && P.inv <= 0 && tut) tutCaught();
     else if (!air && nearestD < CATCH * bigK() && P.inv <= 0 && !tut) {
@@ -9948,13 +9967,19 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     try { localStorage.setItem(REV_KEY + '_asked', '1'); } catch (_) {}
     setTimeout(() => { try { const q = R.requestReview(); if (q && q.catch) q.catch(() => {}); } catch (_) {} }, 1800);   // (once the result is up)
   }
+  // caught: GAME OVER over the map a moment before the result
+  const GO_T = 1.9;
+  function goFx() { if (tut) return; const st = $('stage'); let el = $('goFx'); if (!el) { el = document.createElement('div'); el.id = 'goFx'; el.innerHTML = '<b>GAME OVER</b>'; st.append(el); }
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); el.hidden = false;
+    setTimeout(() => { tone(147, 0.5, 'square', 0.06, 98); }, 250); setTimeout(() => { tone(110, 0.8, 'square', 0.06, 73); }, 700); }
+  const goFxOff = () => { const el = $('goFx'); if (el) { el.classList.remove('on'); el.hidden = true; } };
   function caught(quiet) {
     ui.time.classList.remove('exitT', 'pop'); overRk(false); $('scDet').hidden = true;
     if (prWalk() && quiet !== 'esc') return;   // (脱出チャレンジ 散歩: nothing ends the walk but 停止)
     if (quiet !== 'esc' && state === 'play') reviewTick();
     if (testLate && !(practice && !quiet && contCan())) {
       // the try-out: only the time, nothing recorded
-      bgmStop(); state = 'caught'; caughtTimer = 1.0; shake = reduceMotion ? 0 : 0.5; flash = 1; tone(220, 0.6, 'sawtooth', 0.09, 55); buzz('caught');
+      bgmStop(); state = 'caught'; caughtTimer = GO_T; goFx(); shake = reduceMotion ? 0 : 0.5; flash = 1; tone(220, 0.6, 'sawtooth', 0.09, 55); buzz('caught');
       document.querySelector('#overScreen h2').textContent = quiet === 'esc' ? '脱出' : '確保';
       const from = practice ? PR_DIFF[prDiff][0] + ' ' + MAP_NAMES[testSkin || 'd1'][(testN || 3) - 1] + ' ' + (testLate < 1 ? '0:00' : Math.floor(testLate / 60) + ':' + String(Math.round(testLate) % 60).padStart(2, '0')) : testLate < 1 ? (testSkin ? MAP_NAMES[testSkin][(testN || 3) - 1] + ' 最初' : '最初') : testLate === 720 ? '12分' : testLate === 295 ? '4分55秒' : testLate === 472 ? '7分52秒' : '14分55秒'; $('rScoreLabel').textContent = practice ? `脱出チャレンジ ${RK_NAME[prLk]}(${PR_DIFF[prDiff][0]}) 逃走時間` : `テスト(${from}から) 逃走時間`; $('rScore').textContent = fmtTime(t); $('rRank').textContent = practice ? (prExit ? '2分で開く出口を抜けるとクリア' : '出口なし。記録は残らない') : `${from}からの${fmtTime(t - testLate)}。記録は残らない`;
       $('rStars').hidden = true; $('rShare').closest('.sharerow').hidden = true; $('rTime').textContent = (P && P.stompN || 0) + '回'; $('rKills').textContent = kills + '体'; $('retryBtn').textContent = practice ? 'もう一度練習' : 'もう一度テスト';
@@ -9963,7 +9988,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // ステージ1〜3: the first catch of the stage can be undone by watching an ad (not the rank race, not the survival nights)
     if (!quiet && contCan()) {
       bgmStop(); document.querySelector('#overScreen h2').textContent = '確保';
-      state = 'caught'; contPending = true; caughtTimer = 1.0; shake = reduceMotion ? 0 : 0.5; flash = 1;
+      state = 'caught'; contPending = true; caughtTimer = GO_T; goFx(); shake = reduceMotion ? 0 : 0.5; flash = 1;
       tone(220, 0.6, 'sawtooth', 0.09, 55); buzz('caught');
       return;
     }
@@ -9971,7 +9996,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     document.querySelector('#overScreen h2').textContent = '確保';
     state = 'caught';
     if (quiet) caughtTimer = 0;   // (given up on the continue screen: straight to the result)
-    else { caughtTimer = 1.0; shake = reduceMotion ? 0 : 0.5; flash = 1;
+    else { caughtTimer = GO_T; goFx(); shake = reduceMotion ? 0 : 0.5; flash = 1;
       tone(220, 0.6, 'sawtooth', 0.09, 55); buzz('caught'); }
     if (total > best) { best = total; saveBest(); }   // (the longest run ever, kept as before)
     records.plays++;
@@ -15194,6 +15219,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     } else if (state === 'caught') {
       if (P && P.pit) P.r = Math.max(0.02, P.r - dt * 0.4);
       caughtTimer -= dt; shake = Math.max(0, shake - dt); flash = Math.max(0, flash - dt * 1.5);
+      if (caughtTimer <= 0) goFxOff();
       if (caughtTimer <= 0 && contPending) { state = 'cont'; contShow(); }
       else if (caughtTimer <= 0) { state = 'over'; $('overRankBtn').hidden = practice || !(stageN === 3 && (rankRun || (special && special.ranked))); ui.over.hidden = false; if (overCele) celebrate('over', true); else { const tg = ui.over.querySelector('.celetag'); if (tg) tg.classList.remove('on'); } fitRow(ui.over.querySelector('.card .endrow > .row')); fitResultSoon(ui.over); titleChime('rTitles'); starChime(); prepShare('over'); }
     }
