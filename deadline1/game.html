@@ -3533,7 +3533,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const cyberStory = () => MAP_CHOICE && routeNow() === 'cyber' && stageN <= 3 && !daily && state !== 'title' && !(special && special.plain);
   const SEARCH_LEN = 5, SEARCH_HALF = 0.45, SEARCH_MARK = 10, SEARCH_LV = 5, SEARCH_LEAD = 3, SEARCH_REST = 8;
   const OWN_RATE = 0.1;   // (警備鬼 and 瞬間移動の鬼: 1 ! in 10)
-  const BLINK_EVERY = 5, BLINK_FIRST = 3, BLINK_WARN = 1, BLINK_FAR = 4, BLINK_MIN = 2, BLINK_MAX = 4;   // (every 5 s, from 4 steps off, onto a side street ahead of the runner)
+  const BLINK_EVERY = 2.5, BLINK_FIRST = 1.5, BLINK_WARN = 1, BLINK_FAR = 3, BLINK_MIN = 2, BLINK_MAX = 4;   // (every 5 s, from 4 steps off, onto a side street ahead of the runner)
   const BOMBER_NEAR = 1.7, BOMBER_FUSE = 1, BOMBER_RATE = [0.05, 0.05, 0.05], BOMBER_MAX = [1, 1, 1];   // (never more than one on the map at a time)
   // once lit, a bomber slows to 0.9 of the runner's speed: running straight off gets clear on stages 1-2, hesitating or a
   // dead end doesn't; on 花火の夜 (its bigger blast) it takes a dash
@@ -3578,6 +3578,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const sh = Object.assign({}, o, { amb: false, shAcc: false, shade: true, parent: o, bias: 1 - o.bias, x: o.x, y: o.y, vx: -o.vx, vy: -o.vy, stun: 0.25, born: t, fd: null, split: true, pinT: PINCER_T });
     // (the side it closes from: the runner's heading, or straight on from the oni through the runner)
     { const sp = Math.hypot(P.mx || 0, P.my || 0), dx = P.x - o.x, dy = P.y - o.y, dl = Math.hypot(dx, dy) || 1; sh.pinDir = sp > 1 ? [P.mx / sp, P.my / sp] : [dx / dl, dy / dl]; }
+    if (P && o === P.keyOni) { P.keyOni = sh; sh.keyC = true; o.keyC = false; }   // (レース: the 影分身鬼's key goes with its shadow)
     enemies.push(sh); if (o.tut && tut) tut.oni.push(sh);
     for (let i = 0; i < 16; i++) { const a = Math.random() * Math.PI * 2, v = 1 + Math.random() * 3; sparks.push({ x: o.x, y: o.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 0.9, c: i % 2 ? '#2a1846' : '#f6e7a0' }); }
     tone(330, 0.2, 'sawtooth', 0.04, 110);
@@ -7571,11 +7572,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       for (let k = 0; k < 16; k++) { const a = Math.random() * Math.PI * 2, v = 1 + Math.random() * 2.5; sparks.push({ x: q.x, y: q.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 0.9, c: k % 2 ? '#ffd740' : '#fff3c0' }); }
       return; }
     if (!rkKeyRun() || tut || pending.some(w => w.keyC)) return;
-    if (t < (hopT >= 0 ? hopT : 0) + KEY_FIRST - SPAWN_WARN || t < (P.keyWait || 0) - SPAWN_WARN) return;   // (its ! that much before, so it steps out on the dot)
+    if (!P.keyGo || t < (P.keyWait || 0) - SPAWN_WARN) return;   // (a map's first carrier: with that map's first wave, its ! with theirs)   // (its ! that much before, so it steps out on the dot)
     // (a new one: its ! on a road away from the runner, as any oni's)
     const onThing = q => warps.some(w => Math.hypot(w.x - q.x, w.y - q.y) < 1.2) || holes.some(h => Math.hypot(h.x - q.x, h.y - q.y) < 0.8) || nearItem(q);
     let q = randomRoad(8, true, true); for (let k = 0; k < 60 && onThing(q); k++) q = randomRoad(k < 40 ? 6 : 0);
-    pending.push(Object.assign({ x: q.x, y: q.y, t: SPAWN_WARN, keyC: true, tough: false }, rkKeyOni()));
+    pending.push(Object.assign({ x: q.x, y: q.y, t: P.keyNow ? 0.01 : SPAWN_WARN, keyC: true, tough: false }, rkKeyOni())); P.keyNow = false;   // (the start: out at once, as the opening oni)
   }
   let keyLostFx = null;
   // the points' little signs: rising and fading where they were won (the chain's count beside them from the 2nd on)
@@ -7624,7 +7625,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function popAt(x, y, cols, n, v0, v1, fd = 0.9) { for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI * 2, v = v0 + Math.random() * (v1 - v0); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1.1 + Math.random() * 0.6, c: cols[k % cols.length], up: 1, fd }); } }
   function doHop() {
     const y = exitY, ex = exitX, es = exitSide, next = townBase || mapSkin, seed = (Math.random() * 4294967296) >>> 0;   // (the same map: another of its looks, new streets)
-    hopN++; hopT = t; shadeLen = SHADE_SHORT; exitOpen = false; exitY = -1; keyPos = null; hasKey = false; P.keyOni = null; locks = [];
+    hopN++; hopT = t; shadeLen = SHADE_SHORT; exitOpen = false; exitY = -1; keyPos = null; hasKey = false; P.keyOni = null; P.keyGo = false; locks = [];   // (keyGo: the new map's carrier waits for its first wave)
     booms = []; mines = []; rockets = []; beams = []; zaps = []; fxp = []; sparks = []; items = []; decoys = []; orbs = []; P.trail = []; P.ddAt = null;
     for (const o of seals) if (o.on) o.tiles = [];
     for (const o of carves) if (o.on) o.tiles = [];
@@ -8578,7 +8579,8 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (exitOpen && t >= hopAt + HOP_OPEN) { exitOpen = false; exitY = -1; tone(300, 0.2, 'square', 0.04, 150);
         if (rkLook() && state === 'play' && !prWalk()) { caught(); document.querySelector('#overScreen h2').textContent = hasKey || !rkKeyRun() ? '出口に間に合わず' : '鍵がないまま出口が閉まった'; return; } }   // (the rank race: not through in its 30 s, the run is over)
     }
-    if (rkKeyRun() && !P.taInit && !tut) { P.taInit = true; P.stock = Math.max(P.stock, 2); P.keyWait = KEY_FIRST;
+    if (rkKeyRun() && !P.taInit && !tut) { P.taInit = true; P.stock = Math.max(P.stock, 2); P.keyWait = 0; P.keyGo = true; P.keyNow = true;   // (the first map: its carrier with the opening oni)
+     
       if (!items.some(it => !it.rk)) { const q = itemRoad(); items.push({ x: q.x, y: q.y, born: t }); dropChime(); } nextItem = t + itemEvery(); }   // (the time attack: two bombs in hand and one on the road from the start)
     lockStep(); rkKeyStep();
     P.inv = Math.max(0, P.inv - dt);
@@ -8642,6 +8644,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       else batch = lateWave() || Math.min(batch, ONI_WAVE_MAX);   // (every stage: at most 6 a wave; stage 3 more from 7:00, one more each minute from 9:00)
       waveSeq++;
       if (bomberWave) { bomberWave = false; bomberPack(batch); } else for (let i = 0; i < batch; i++) queueSpawn();
+      if (rkKeyRun() && P) P.keyGo = true;
       if (rankPace()) waveLvN++;
       nextSpawn = t + spawnGap;
     // stage 3, 2:00-6:00: once a minute, the next wave always brings one black oni (faster than you)
@@ -9360,10 +9363,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // gets there: they choose another way, or run onto the warning to put it out. A crossing they would reach before it
   // lands is passed over; the first one after that must be open four ways, else no jump (on the map's edge the outer
   // side is a wall: never a jump there). A street shut, or warned and about to shut, is no way; a block cut open is)
-  function blinkSpots(e) {
+  function blinkSpots(e, any) {
     const shutSoon = new Set(); for (const s of seals) if (!s.on && s.tiles.length && t >= s.at - SEAL_WARN) for (const i of s.tiles) shutSoon.add(i);
     const open = (x, y) => walk(x, y) && !shutSoon.has(idx(x, y));
     const free = (x, y) => { const i = idx(x, y); return open(x, y) && !goalT[i] && !holes.some(h => h.i === i) && !warps.some(w => Math.hypot(w.x - x - 0.5, w.y - y - 0.5) < 1.2) && !enemies.some(o => o !== e && !o.dead && Math.hypot(o.x - x - 0.5, o.y - y - 0.5) < 1.2); };
+    if (any) { const out = []; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { const d = dist[idx(x, y)]; if (d >= 3 && d <= 5 && free(x, y)) out.push({ x: x + 0.5, y: y + 0.5 }); } return out; }   // (no crossing ahead for a while: anywhere 3-5 steps off)
     const hv = Math.hypot(P.vx, P.vy); if (hv < 0.5) return [];
     const px = Math.floor(P.x), py = Math.floor(P.y), ax = Math.abs(P.vx) >= Math.abs(P.vy), sx = ax ? Math.sign(P.vx) : 0, sy = ax ? 0 : Math.sign(P.vy);
     for (let k = 1; k <= 8; k++) {
@@ -9404,9 +9408,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     }
     if (t < e.bk || state !== 'play') return;
     const de = dist[at(e)];
-    if (!(de > (e.tut ? 2 : BLINK_FAR))) { e.bk = t + 0.8; return; }   // (in practice: it jumps from nearer too, so a jump is seen)   // (near enough: it just chases)
+    if (e.tut && !(de > 2)) { e.bk = t + 0.8; return; }   // (レース and the rest: it jumps from near too, every BLINK_EVERY s — no plain chasing)   // (in practice: it jumps from nearer too, so a jump is seen)   // (near enough: it just chases)
     const hv = Math.hypot(P.vx, P.vy), hx = hv > 0.5 ? P.vx / hv : 0, hy = hv > 0.5 ? P.vy / hv : 0;
-    if (!e.tut) { const sp = blinkSpots(e); if (!sp.length) { e.bk = t + 0.3; return; }   // (no crossing with three ways on ahead: not now)
+    if (!e.tut) { let sp = blinkSpots(e); if (!sp.length && t - (e.bkMiss ?? (e.bkMiss = t)) > 0.8) sp = blinkSpots(e, true); if (!sp.length) { e.bk = t + 0.3; return; } e.bkMiss = null;   // (no crossing with three ways on ahead: not now)
       e.bkTo = sp[Math.floor(Math.random() * sp.length)]; e.bkAt = t + BLINK_WARN; tone(500, BLINK_WARN, 'sine', 0.03, 1400); return; }
     const cross = -2;   // (practice: anywhere near, to be seen)
     const ex = e.x - P.x, ey = e.y - P.y, el = Math.hypot(ex, ey) || 1, cand = [];
