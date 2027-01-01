@@ -349,7 +349,16 @@ body.rkhud .pi.kill, body.rkhud .pi.oni { display: none !important; }
 .rksc .scFly, .rksc .scMul { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; white-space: nowrap; font-family: "Share Tech Mono", var(--f-num); font-weight: 700; line-height: 1; z-index: 2; transform-origin: right center; }
 .rksc .scFly { color: #ffd36a; text-shadow: 0 0 10px rgba(255,190,60,.8), 0 2px 0 #000; }
 .rksc .scFly.hot { color: #fff3c0; text-shadow: 0 0 14px rgba(255,200,80,1), 0 2px 0 #000; }
-.rksc .scMul { font-size: 14px; color: #5dff9e; text-shadow: 0 0 10px rgba(93,255,158,.8), 0 2px 0 #000; }
+.rksc { transition: box-shadow .3s, border-color .3s; }
+.rksc.ceOn { border-color: rgba(255,211,106,.8) !important; box-shadow: 0 0 18px rgba(255,190,60,.45), inset 0 0 14px rgba(255,190,60,.15); }
+.rksc.ceHit { box-shadow: 0 0 30px rgba(93,255,158,.8), inset 0 0 20px rgba(93,255,158,.35); border-color: #5dff9e !important; }
+.rksc.ceDrop { box-shadow: 0 0 34px rgba(255,211,106,1), inset 0 0 26px rgba(255,211,106,.45); }
+.rksc.ceDrop .scBig { animation: ceBig .6s cubic-bezier(.2,1.6,.4,1); }
+@keyframes ceBig { 0% { transform: scale(1.25); color: #fff; } 100% { transform: scale(1); } }
+.rksc .scBig { transform-origin: left center; }
+.rksc .scLay.ceSrc { animation: ceSrc .35s ease-in-out infinite alternate; }
+@keyframes ceSrc { from { filter: brightness(1); } to { filter: brightness(1.9) drop-shadow(0 0 6px rgba(255,211,106,.9)); } }
+.rksc .scMul { font-size: 15px; color: #5dff9e; text-shadow: 0 0 10px rgba(93,255,158,.8), 0 2px 0 #000; }
 @keyframes scIn { 0% { transform: scale(1.7); } 100% { transform: scale(1); } }
 .goal.scup { color: #ffd36a !important; text-shadow: 0 0 8px rgba(255,200,80,.7); }
 .cfin { align-self: center; padding: 3px 10px; border-radius: 999px; background: #ffd36a; color: #3a2600; font-size: 13px; font-weight: 800; white-space: nowrap; animation: cfinPop .4s cubic-bezier(.2,1.6,.4,1); }
@@ -7859,7 +7868,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const SC_HOLD = 0.9;
   // a map left: この層's points fly up over the total, the speed's × flies in beside them, they multiply there, and the
   // product drops into the total, which counts up (the points got on a map go to この層 first, the total takes them here)
-  const CE_FLY = 450, CE_MUL = 800, CE_CALC = 1450, CE_DROP = 1900, CE_END = 2300;
+  const CE_LIFT = 350, CE_FLY = 1100, CE_MUL = 1800, CE_CALC = 3000, CE_DROP = 3900, CE_END = 4500;   // (この層 glows, flies up; the × flies in and strikes; counted up to the product; held; dropped in)
   function layCele(n, got, mul, total) { hud.cele = { t0: performance.now(), got: Math.round(got), mul, total: Math.round(total), bank: hud.scT ?? 0, ding: 0 };
     tone(659, 0.1, 'square', 0.05); }
   function scHud() {
@@ -7882,7 +7891,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const C = H.cele, ce = C ? now - C.t0 : 0;
     if (!C) H.scT = bank; else if (ce >= CE_DROP) { H.scT = bank; if (ce >= CE_END) H.cele = null; }
     if (H.scD > H.scT) H.scD = H.scT;
-    if (H.scD < H.scT) { H.scD = Math.min(H.scT, H.scD + Math.max(1, (H.scT - H.scD) * (1 - Math.exp(-dt2 * 3.2)))); if (H.scT - H.scD < 1) H.scD = H.scT; }
+    if (H.scD < H.scT) { H.scD = Math.min(H.scT, H.scD + Math.max(1, (H.scT - H.scD) * (1 - Math.exp(-dt2 * 2)))); if (H.scT - H.scD < 1) H.scD = H.scT; }
     const mul = spdMul(Math.max(0, t - (hopT >= 0 ? hopT : 0)));
     const txt = Math.round(H.scD).toLocaleString();
     const big = el.querySelector('.scBig'); if (big.textContent !== txt) big.textContent = txt;
@@ -7890,7 +7899,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (el.dataset.fitN !== String(txt.length) + '/' + el.clientWidth) { el.dataset.fitN = String(txt.length) + '/' + el.clientWidth; let f = 26; el.style.setProperty('--scf', f + 'px');
       const room = el.clientWidth - 16; while (f > 11 && big.scrollWidth > room) el.style.setProperty('--scf', --f + 'px'); }
     el.classList.toggle('cnt', H.scD < H.scT);
-    const ln = el.querySelector('.scLayN'), lt = Math.round(H.lD).toLocaleString(); if (ln.textContent !== lt) ln.textContent = lt;
+    const ln = el.querySelector('.scLayN'), lt = (C && ce < CE_LIFT ? C.got : Math.round(H.lD)).toLocaleString(); if (ln.textContent !== lt) ln.textContent = lt;
     ln.parentNode.classList.toggle('cnt', H.lD < H.lT);
     const sp = el.querySelector('.scSpd'), st = '×' + mul.toFixed(2); if (sp.textContent !== st) sp.textContent = st;
     { const rows = el.querySelectorAll('.scLay'), key2 = [...rows].map(r => r.textContent).join('|').replace(/\d/g, '0') + el.clientWidth;   // (the two rows too: stepped down to fit)
@@ -7909,28 +7918,34 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // the map's product on its way: the number from この層 up over the total, the × from 速さ beside it, then multiplied, then dropped
     let fy = el.querySelector('.scFly'), fm = el.querySelector('.scMul');
     if (!fy) { fy = document.createElement('span'); fy.className = 'scFly'; fm = document.createElement('span'); fm.className = 'scMul'; el.append(fy, fm); }
-    if (!C) { fy.style.opacity = fm.style.opacity = 0; return; }
+    if (!C) { fy.style.opacity = fm.style.opacity = 0; el.classList.remove('ceOn', 'ceHit', 'ceDrop'); el.querySelectorAll('.ceSrc').forEach(r => r.classList.remove('ceSrc')); return; }
     const ease = k => 1 - (1 - clamp(k, 0, 1)) ** 3, er = el.getBoundingClientRect(), lr = ln.getBoundingClientRect(), sr = sp.getBoundingClientRect(), br = big.getBoundingClientRect();
-    const topY = 2, bigY = br.top - er.top;
+    const topY = 0, bigY = br.top - er.top;
     // the number
-    const k1 = ease(ce / CE_FLY), kc = ease((ce - CE_MUL) / (CE_CALC - CE_MUL)), kd = ease((ce - CE_DROP) / (CE_END - CE_DROP));
+    const k1 = ease((ce - CE_LIFT) / (CE_FLY - CE_LIFT)), kc = (k => 1 - (1 - k) ** 2)(clamp((ce - CE_MUL - 150) / (CE_CALC - CE_MUL - 150), 0, 1)), kd = ease((ce - CE_DROP) / (CE_END - CE_DROP));
     const val = ce < CE_MUL ? C.got : Math.round(C.got + (C.total - C.got) * kc);
+    el.classList.toggle('ceOn', true); ln.parentNode.classList.toggle('ceSrc', ce < CE_FLY); sp.parentNode.classList.toggle('ceSrc', ce >= CE_FLY - 200 && ce < CE_MUL);
     fm.textContent = '×' + C.mul.toFixed(2);
     const withMul = ce >= CE_FLY && ce < CE_CALC + 150, mw = withMul ? fm.offsetWidth + 5 : 0;   // (room kept for the × beside it till the product is made)
     fy.textContent = (ce >= CE_MUL ? '+' : '') + val.toLocaleString();
-    { let f = ce >= CE_CALC ? 20 : 16; fy.style.fontSize = f + 'px'; const room = el.clientWidth - 12 - mw; while (f > 9 && fy.scrollWidth > room) fy.style.fontSize = --f + 'px'; }
+    { let f = ce >= CE_CALC ? 21 : ce >= CE_MUL ? 18 : 17; fy.style.fontSize = f + 'px'; const room = el.clientWidth - 12 - mw; while (f > 9 && fy.scrollWidth > room) fy.style.fontSize = --f + 'px'; }
     const fw = fy.offsetWidth, x0 = lr.left - er.left, x1 = el.clientWidth - 6 - fw - mw;
     const y0 = lr.top - er.top, y1 = topY;
     fy.style.left = (x0 + (x1 - x0) * k1) + 'px'; fy.style.top = (y0 + (y1 - y0) * k1 + (bigY - y1) * kd) + 'px';
-    fy.style.opacity = ce < CE_DROP ? 1 : 1 - kd; fy.style.transform = `scale(${ce < CE_DROP ? 1 : 1 - 0.3 * kd})`;
+    const pulse = ce >= CE_CALC && ce < CE_DROP ? 1 + 0.08 * Math.sin((ce - CE_CALC) / 90) : 1, pop = ce >= CE_CALC && ce < CE_CALC + 250 ? 1 + 0.35 * (1 - (ce - CE_CALC) / 250) : 1;
+    fy.style.opacity = ce < CE_LIFT ? 0 : ce < CE_DROP ? 1 : 1 - kd; fy.style.transform = `scale(${(ce < CE_DROP ? 1 : 1 - 0.4 * kd) * pulse * pop})`;
     fy.classList.toggle('hot', ce >= CE_MUL && ce < CE_DROP);
     // the ×
     const mx0 = sr.left - er.left, my0 = sr.top - er.top, mx1 = el.clientWidth - 6 - fm.offsetWidth, k2 = ease((ce - CE_FLY) / (CE_MUL - CE_FLY));
     fm.style.left = (mx0 + (mx1 - mx0) * k2) + 'px'; fm.style.top = (my0 + (topY + 2 - my0) * k2) + 'px';
-    fm.style.opacity = ce < CE_FLY ? 0 : ce < CE_CALC ? 1 : Math.max(0, 1 - (ce - CE_CALC) / 200);
-    if (ce >= CE_FLY && C.ding < 1) { C.ding = 1; tone(880, 0.08, 'square', 0.05); }
-    if (ce >= CE_MUL && C.ding < 2) { C.ding = 2; [[784, 0], [988, 70], [1175, 140]].forEach(([f, d]) => setTimeout(() => tone(f, 0.1, 'square', 0.055), d)); }
-    if (ce >= CE_DROP && C.ding < 3) { C.ding = 3; tone(1568, 0.16, 'triangle', 0.06); }
+    fm.style.opacity = ce < CE_FLY ? 0 : ce < CE_CALC ? 1 : Math.max(0, 1 - (ce - CE_CALC) / 250);
+    { const hit = ce >= CE_MUL && ce < CE_MUL + 300 ? 1 + 0.6 * (1 - (ce - CE_MUL) / 300) : 1; fm.style.transform = `scale(${hit})`; }
+    el.classList.toggle('ceHit', ce >= CE_MUL && ce < CE_MUL + 350); el.classList.toggle('ceDrop', ce >= CE_DROP && ce < CE_DROP + 600);
+    if (ce >= CE_MUL + 150 && ce < CE_CALC && ce - (C.lastTick || 0) > 70) { C.lastTick = ce; tone(700 + 700 * kc, 0.03, 'square', 0.03); }
+    if (ce >= CE_LIFT && C.ding < 1) { C.ding = 1; tone(523, 0.12, 'square', 0.05); setTimeout(() => tone(784, 0.14, 'square', 0.05), 110); }
+    if (ce >= CE_MUL && C.ding < 2) { C.ding = 2; tone(196, 0.18, 'sawtooth', 0.06); tone(988, 0.12, 'square', 0.05); }
+    if (ce >= CE_CALC && C.ding < 3) { C.ding = 3; [[1047, 0], [1319, 90], [1568, 180], [2093, 270]].forEach(([f, d]) => setTimeout(() => tone(f, 0.14, 'square', 0.055), d)); }
+    if (ce >= CE_DROP && C.ding < 4) { C.ding = 4; tone(1568, 0.18, 'triangle', 0.07); }
   }
   function layBonus() {
     if (!rkKeyRun() || !P || tut) return;
