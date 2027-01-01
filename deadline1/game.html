@@ -1375,7 +1375,6 @@ body.ontitle #cv { transform-origin: 50% 50%; animation: titledrift 46s ease-in-
 @media (min-aspect-ratio: 5/4) and (pointer: coarse) {
   body.ontitle .stage { grid-column: 1 / -1; grid-row: 1 / -1; }
   body.ontitle .pad { grid-area: 1 / 1 / -1 / 2; z-index: 2; background: none; padding-top: 8px; }
-  body.ontitle #titleScreen { padding-left: calc(var(--side) + 16px); }
   body.ontitle .pad { pointer-events: none; }
   body.ontitle .pad .who { pointer-events: auto; }
 }
@@ -1385,7 +1384,10 @@ body.ontitle .who .mrow:is(.rank, .shop, .equip, .titles) { border-color: color-
 body.ontitle .who .whonote { text-shadow: 0 1px 4px rgba(0,0,0,.8); }
 /* the title's name card: a capsule like the life pill and the gear, top left level with them (a person mark, the name, a ›) */
 body.ontitle .who.float { width: auto; max-width: calc(50% - 130px); top: max(10px, var(--sa-top)) !important; left: 10px !important; }
-body.ontitle .who.float .whonote { display: none; }
+body.ontitle .who.float .whonote, body.ontitle .pad .who .whonote { display: none; }
+#titleScreen > .card > h1 { text-align: center; }   /* (the logo centred over the menu) */
+/* (a landscape phone: the card in the side column, as small as its name, the title centred on the whole screen) */
+body.ontitle .pad .who { flex: 0 0 auto; width: max-content; max-width: min(300px, calc(50vw - 150px)); margin-top: max(2px, calc(var(--sa-top) - 8px)); }
 body.ontitle .who .idcard { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px 0 6px; border-radius: 21px; border: 1px solid var(--line); background: rgba(16, 19, 28, .78); min-width: 0; }
 body.ontitle .who .idcard::before { content: ''; flex: 0 0 30px; height: 30px; border-radius: 50%; background: #2a3142 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238a93a8'%3E%3Ccircle cx='12' cy='9' r='4'/%3E%3Cpath d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z'/%3E%3C/svg%3E") center/20px no-repeat; }
 body.ontitle .who .idcard .label, body.ontitle .who .idcard .whotitle { display: none !important; }
@@ -3486,7 +3488,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   // launchers twice as often (stock up there), the rest as ever. No cap on the bombs or the barriers held
   // each run's order of the layers: all but the space magenta shuffled, that one always the 5th; round and round in that order
   let rkSeq = ['blue', 'mag', 'black', 'red', 'mag0'];
-  const rkShuffle = () => { const a = RK_ORDER.filter(c => c !== 'mag0'); for (let k = a.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [a[k], a[r]] = [a[r], a[k]]; } rkSeq = [...a, 'mag0']; };   // (the four shuffled; the earlier magenta (space, the black oni's layer) always the 5th)
+  const rkShuffle = () => { rkSeq = ['blue', 'black', 'mag', 'red', 'mag0']; };   // (the order fixed: 海底, 廃都, 電脳, 火山, 宇宙)   // (the four shuffled; the earlier magenta (space, the black oni's layer) always the 5th)
   const rkLayer = () => { const c = rkLook(); return c ? rkSeq.indexOf(c) : -1; };
   const noCap = () => false;   // (the caps are back on the レース too: bombs 3, barriers 1 worn and 1 spare)
   const mineMax = () => noCap() || rkKeyRun() ? 1e9 : MINE_MAX;   // (the time attack: no cap on bombs)
@@ -7478,8 +7480,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   const rkStrip = s => { const lk = rkLook();
     if (lk === 'blue') s.search = false; else if (lk === 'mag') s.blink = false; else if (lk === 'red') s.bomber = false;
     else if (lk === 'black' && s.shAcc) { s.shAcc = false; s.amb = false; } };
-  // the keyholes, more on each map: 1, then 2, 2, 2, and 3 in 宇宙
-  const RK_LOCKS = [1, 2, 2, 2, 3];
+  // the keyholes: 2 on each map, each on a road's wall (set on the edge of a road tile next to a block, facing the road)
+  const RK_LOCKS = [2, 2, 2, 2, 2];
+  const lockDir = l => { const fx = l.x - Math.floor(l.x) - 0.5, fy = l.y - Math.floor(l.y) - 0.5; return Math.abs(fx) > Math.abs(fy) ? [Math.sign(fx), 0] : [0, Math.sign(fy)]; };
   function placeLocks() {
     const n = RK_LOCKS[Math.min(RK_LOCKS.length - 1, hopN)], cs = [];
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
@@ -7487,6 +7490,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (!walk(x, y) || goalT[i] || (riverOn && y >= 3 && y <= 7) || x === 0 || y === 0 || x === COLS - 1 || y === ROWS - 1) continue;
       if (Math.hypot(q.x - P.x, q.y - P.y) < 5 || Math.hypot(q.x - exitX - 0.5, q.y - exitY - 0.5) < 4) continue;
       if (holes.some(h => h.i === i) || warps.some(w => Math.hypot(w.x - q.x, w.y - q.y) < 1.5) || pads.some(d => Math.hypot(d.x - q.x, d.y - q.y) < 1.5)) continue;
+      const ws = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => grid[idx(x + dx, y + dy)] === 1 && x + dx > 0 && y + dy > 0 && x + dx < COLS - 1 && y + dy < ROWS - 1);
+      if (!ws.length) continue;
+      const [dx, dy] = ws[Math.floor(Math.random() * ws.length)]; q.x += dx * 0.42; q.y += dy * 0.42;
       cs.push(q); }
     locks = [];
     // (spread out: each one among the farthest from the runner's start and the ones already set)
@@ -7501,35 +7507,37 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (!hasKey || !locks.length) return;
     const k = locks.findIndex(l => !l.open && Math.hypot(l.x - P.x, l.y - P.y) < 0.6 * reachK()); if (k < 0) return;
     const l = locks[k]; l.open = true; l.at = performance.now() / 1000; hasKey = false; recEv(['u', k]);
+    { const q = itemRoad(); items.push({ x: q.x, y: q.y, born: t }); dropChime(); }   // (a keyhole opened: a bomb drops on the road)
     for (let q = 0; q < 24; q++) { const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 3.5; sparks.push({ x: l.x, y: l.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1, c: q % 2 ? '#ffd740' : '#5dff9e' }); }
     flash = Math.max(flash, 0.25);
     tone(180, 0.12, 'square', 0.1, 90); setTimeout(() => tone(1319, 0.12, 'triangle', 0.1), 110); setTimeout(() => tone(1760, 0.25, 'triangle', 0.1, 2093), 200);
     if (exitFree()) { setTimeout(() => { [[523, 0], [659, 110], [784, 220], [1047, 330]].forEach(([f, d]) => setTimeout(() => tone(f, 0.16, 'square', 0.09), d)); setTimeout(() => tone(1568, 0.5, 'triangle', 0.1, 2093), 450); }, 350); }
     else P.keyWait = t + SPAWN_WARN;
   }
-  // a keyhole on the road: shut (a gold padlock on a dark plate, pulsing while a key is in hand) or open (green, the shackle up)
+  // a keyhole on a road's wall: a plate set in the wall (a key slot in it), glowing out over the road; gold while shut (pulsing with a
+  // key in hand), green once open
   function drawLocks(now) {
     for (const l of locks) {
-      ctx.save(); ctx.translate(l.x, l.y);
-      if (!l.open) {
-        const pu = hasKey ? 0.5 + 0.5 * Math.sin(now * 8) : 0.3;
-        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1.1); g.addColorStop(0, `rgba(255,215,64,${0.25 + 0.35 * pu})`); g.addColorStop(1, 'rgba(255,215,64,0)'); ctx.fillStyle = g; ctx.fillRect(-1.1, -1.1, 2.2, 2.2);
-        ctx.fillStyle = 'rgba(20,14,4,0.85)'; ctx.beginPath(); ctx.arc(0, 0, 0.42, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#ffd740'; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.arc(0, 0, 0.42, 0, Math.PI * 2); ctx.stroke();
-        ctx.lineWidth = 0.07; ctx.beginPath(); ctx.arc(0, -0.06, 0.13, Math.PI, 0); ctx.stroke();
-        ctx.fillStyle = '#ffd740'; ctx.fillRect(-0.2, -0.07, 0.4, 0.3);
-        ctx.fillStyle = '#2a1e05'; ctx.beginPath(); ctx.arc(0, 0.04, 0.05, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(-0.018, 0.04, 0.036, 0.11);
-      } else {
-        const u = l.at != null ? now - l.at : 9, pop = 1 + 0.4 * Math.max(0, 1 - u * 3);
-        ctx.scale(pop, pop); ctx.globalAlpha = 0.85;
-        ctx.fillStyle = 'rgba(4,20,10,0.8)'; ctx.beginPath(); ctx.arc(0, 0, 0.42, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#5dff9e'; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.arc(0, 0, 0.42, 0, Math.PI * 2); ctx.stroke();
-        ctx.lineWidth = 0.07; ctx.beginPath(); ctx.arc(0.1, -0.16, 0.13, Math.PI, 0); ctx.stroke();
-        ctx.fillStyle = '#5dff9e'; ctx.fillRect(-0.2, -0.07, 0.4, 0.3);
-      }
+      const [dx, dy] = lockDir(l);
+      ctx.save(); ctx.translate(l.x, l.y); ctx.rotate(Math.atan2(dy, dx) - Math.PI / 2);   // (+y: into the wall; -y: out over the road)
+      ctx.scale(1.25, 1.25);
+      const u = l.open && l.at != null ? now - l.at : 9, pu = l.open ? 0.35 : hasKey ? 0.5 + 0.5 * Math.sin(now * 8) : 0.3;
+      const col = l.open ? '93,255,158' : '255,215,64';
+      // (the light spilling out onto the road)
+      const g = ctx.createRadialGradient(0, 0.08, 0, 0, 0.08, 0.85); g.addColorStop(0, `rgba(${col},${0.3 + 0.35 * pu})`); g.addColorStop(1, `rgba(${col},0)`);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0.08, 0.85, Math.PI, 0); ctx.fill();
+      if (l.open) { const pop = 1 + 0.5 * Math.max(0, 1 - u * 3); ctx.scale(pop, pop); }
+      // (the plate, half in the wall)
+      ctx.fillStyle = l.open ? 'rgba(4,26,12,0.95)' : 'rgba(26,18,4,0.95)'; ctx.fillRect(-0.24, -0.1, 0.48, 0.3);
+      ctx.strokeStyle = `rgb(${col})`; ctx.lineWidth = 0.045; ctx.strokeRect(-0.24, -0.1, 0.48, 0.3);
+      // (the slot: a keyhole, or the key turned in it once open)
+      ctx.fillStyle = `rgb(${col})`;
+      if (!l.open) { ctx.beginPath(); ctx.arc(0, 0.0, 0.055, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.moveTo(-0.035, 0.02); ctx.lineTo(0.035, 0.02); ctx.lineTo(0.05, 0.14); ctx.lineTo(-0.05, 0.14); ctx.closePath(); ctx.fill(); }
+      else { ctx.fillRect(-0.13, 0.02, 0.26, 0.05); ctx.beginPath(); ctx.arc(-0.15, 0.045, 0.06, 0, Math.PI * 2); ctx.fill(); }
       ctx.restore(); }
   }
-  const RK_KEY_ONI = { blue: { search: true }, mag: { blink: true }, black: { amb: true, shAcc: true }, red: { bomber: true }, mag0: { black: true } };
+  // (the key's carrier on each map: 海底 a plain oni, 廃都 the one heading you off, 電脳 and 火山 the map's own, 宇宙 a plain one with a barrier; the barrier on 宇宙's only)
+  const RK_KEY_ONI = { blue: {}, black: { amb: true }, mag: { blink: true }, red: { bomber: true }, mag0: { tough: true } };
   function rkKeyStep() {
     if (state !== 'play' || hasKey || keyPos || (locks.length && exitFree())) return;
     const c = P.keyOni;
@@ -7550,7 +7558,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     // (a new one: its ! on a road away from the runner, as any oni's)
     const onThing = q => warps.some(w => Math.hypot(w.x - q.x, w.y - q.y) < 1.2) || holes.some(h => Math.hypot(h.x - q.x, h.y - q.y) < 0.8) || nearItem(q);
     let q = randomRoad(8, true, true); for (let k = 0; k < 60 && onThing(q); k++) q = randomRoad(k < 40 ? 6 : 0);
-    pending.push(Object.assign({ x: q.x, y: q.y, t: SPAWN_WARN, keyC: true, tough: true }, RK_KEY_ONI[rkLook()] || {}));
+    pending.push(Object.assign({ x: q.x, y: q.y, t: SPAWN_WARN, keyC: true, tough: false }, RK_KEY_ONI[rkLook()] || {}));
   }
   let keyLostFx = null;
   // the key falling to the road: a bright metal clink, twice as it bounces, a shimmer after
@@ -8775,7 +8783,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       if (s.tut || s.intro) { black = !!s.black; tough = !!s.tough; amb = !!s.amb; bomber = !!s.bomber; search = !!s.search; blink = !!s.blink; }
       if (tough) toughWave = true;
       if (s.shoot) black = tough = amb = bomber = search = blink = false;   // (大砲鬼: its own kind alone)
-      if (s.keyC) { black = !!s.black; amb = !!s.amb; bomber = !!s.bomber; search = !!s.search; blink = !!s.blink; tough = true; }   // (the key's carrier: its kind as asked, with a barrier)
+      if (s.keyC) { black = !!s.black; amb = !!s.amb; bomber = !!s.bomber; search = !!s.search; blink = !!s.blink; tough = !!s.tough; }   // (the key's carrier: its kind as asked, a barrier only where asked)
       if (s.lv && rankPace() && !rkKeyRun()) level = Math.max(level || 1, s.lv);
       enemies.push({ x: sx, y: sy, r: R_ENEMY, vx: 0, vy: 0, bias: Math.random(), var: 0.94 + Math.random() * 0.12, born: t, hp: tough ? 2 : 1, tough, armored: tough, amb, black, bomber, search, blink, shoot: !!s.shoot, shAcc: !!s.shAcc && amb, stun: 0, keyC: !!s.keyC });
       if (s.tut && tut) { enemies[enemies.length - 1].tut = true; tut.oni.push(enemies[enemies.length - 1]); }
@@ -12334,7 +12342,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     if (playing && P) {
       const toB = BARRIER_AT - t, toE = exitAt() - t;
       const soon = hopRun() && !exitOpen && !(prOn() && !prExit) && t >= HOP_EVERY - HOP_SOON && HOP_EVERY - (t % HOP_EVERY) <= HOP_SOON ? Math.ceil(HOP_EVERY - (t % HOP_EVERY)) : 0;
-      if (rkKeyRun()) { const fr = exitFree(); ui.goal.textContent = `${SN} ・ 鍵穴${locks.filter(l => l.open).length}/${locks.length} ・ ` + (fr ? (hopN >= RK_LAYERS - 1 ? '出口へ(ゴール)' : '出口へ') : hasKey ? '鍵穴へ' : keyPos ? '鍵を拾え' : '鍵を持った鬼を倒せ'); ui.goal.className = 'label goal' + (fr ? ' exit' : ' key'); }
+      if (rkKeyRun()) { ui.goal.textContent = `第${hopN + 1}層 ${RK_NAME[rkLook()] || ''}`; ui.goal.className = 'label goal'; }
       else if (hopRun() && exitOpen) { const n = Math.max(0, Math.ceil(hopAt + HOP_OPEN - t)); ui.goal.textContent = hasKey ? `${SN} ・ 出口へ あと${n}秒` : `${SN} ・ 鍵を拾って出口へ あと${n}秒`; ui.goal.className = 'label goal exit'; }
       else if (soon) { ui.goal.textContent = `${SN} ・ まもなく出口 ${soon}`; ui.goal.className = 'label goal exit'; }
       else if (stageN >= 3 && !storyExit()) { ui.goal.textContent = `${SN} ・ 次の補給まで ${fmt(Math.max(0, (P.nextR ?? BARRIER_AT) - t)).slice(0, 5)}`; ui.goal.className = 'label goal'; }
