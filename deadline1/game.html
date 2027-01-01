@@ -328,10 +328,10 @@ button:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
 .records .empty { font-size: 12px; color: var(--muted); margin: 0; }
 .score { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .score b { font-family: var(--f-num); font-size: 30px; line-height: 1; color: var(--lamp); font-variant-numeric: tabular-nums; }
-/* レース: the score panel in place of 撃破 / 阻止 (left in landscape, up top in portrait) */
+/* レース: the score panel in place of 撃破 / 阻止 (on the left) */
 .rksc { display: none !important; }
 body.rkhud .rksc { display: flex !important; }
-body.rkhud .pi.kill, body.rkhud .pi.oni, body.rkhud .stat.kill, body.rkhud .stat.oni, body.rkhud .stat.stno { display: none !important; }
+body.rkhud .pi.kill, body.rkhud .pi.oni { display: none !important; }
 .rksc { flex-direction: column; align-items: flex-start; gap: 1px; position: relative; padding-top: 20px !important; min-width: 0; }
 .rksc .label { font-size: 11px; color: #8fd8e8; letter-spacing: .1em; }
 .rksc .scBig { font-family: "Share Tech Mono", var(--f-num); font-weight: 700; font-size: var(--scf, 26px) !important; line-height: 1; color: #fff; white-space: nowrap; text-align: left; font-variant-numeric: tabular-nums; text-shadow: 0 0 8px rgba(255,255,255,.35); transition: color .2s; }
@@ -348,14 +348,6 @@ body.rkhud .pi.kill, body.rkhud .pi.oni, body.rkhud .stat.kill, body.rkhud .stat
 .rksc .scPlus.neg { color: #ff5a5a; text-shadow: 0 0 10px rgba(255,60,60,.8), 0 2px 0 #000; }
 .rksc .scPlus.go { opacity: 0; transform: translateY(16px) scale(.7); transition: opacity .35s ease-in, transform .35s ease-in; }
 @keyframes scIn { 0% { transform: scale(1.7); } 100% { transform: scale(1); } }
-body.rkhud header.hud .stats { flex: 1 1 100%; width: 100%; }
-header.hud .stat.rksc { flex: 1 1 auto; display: none !important; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 14px; align-items: end; padding: 16px 10px 6px !important; }
-body.rkhud header.hud .stat.rksc { display: grid !important; }
-header.hud .stat.rksc .label { grid-area: 1 / 1; } header.hud .stat.rksc .scBig { grid-area: 2 / 1; }
-header.hud .stat.rksc .scLay { grid-area: 1 / 2; margin: 0 !important; padding: 0 !important; border: 0 !important; justify-content: flex-end; }
-header.hud .stat.rksc .scLay.spd { grid-area: 2 / 2; }
-header.hud .stat.rksc { padding-top: 20px !important; }
-header.hud .stat.rksc .scPlus, header.hud .stat.rksc .scPlus.big { right: auto; left: 10px; top: 2px; font-size: 16px; }
 .goal.scup { color: #ffd36a !important; text-shadow: 0 0 8px rgba(255,200,80,.7); }
 .cfin { align-self: center; padding: 3px 10px; border-radius: 999px; background: #ffd36a; color: #3a2600; font-size: 13px; font-weight: 800; white-space: nowrap; animation: cfinPop .4s cubic-bezier(.2,1.6,.4,1); }
 .cfin[hidden] { display: none; }
@@ -1943,8 +1935,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     <span class="bestline">このステージのベスト <b id="best">--</b></span>
   </div>
   <div class="stats">
-    <div class="stat stno"><span class="label">ステージ</span><b id="stageNo">1</b></div>
-    <div class="stat rksc" id="hSc"><span class="scPlus"></span><span class="label">SCORE</span><b class="scBig">0</b><div class="scLay"><span>この層</span><em class="scLayN">0</em></div><div class="scLay spd"><span>速さ</span><i class="scSpd">×1.00</i></div></div>
+    <div class="stat"><span class="label">ステージ</span><b id="stageNo">1</b></div>
     <div class="stat oni"><span class="label">阻止</span><b id="count">0</b></div>
     <div class="stat" id="lvStat"><span class="label">速さ</span><b id="lv">Lv1</b></div>
     <div class="stat kill"><span class="label">撃破</span><b id="kills">0</b></div>
@@ -7877,7 +7868,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const lay = Math.max(0, Math.round(((P.scY || [])[hopN]) || 0)), mul = spdMul(Math.max(0, t - (hopT >= 0 ? hopT : 0)));
     const eq = H.eqT && now - H.eqT < 2000;
     const txt = Math.round(H.scD).toLocaleString(), f = txt.length > 11 ? 20 : txt.length > 9 ? 23 : 26;
-    for (const el of [$('pSc'), $('hSc')]) { if (!el) continue;
+    for (const el of [$('pSc')]) { if (!el) continue;
       const big = el.querySelector('.scBig'); if (big.textContent !== txt) big.textContent = txt; el.style.setProperty('--scf', f + 'px');
       el.classList.toggle('cnt', H.scD < H.scT);
       const ln = el.querySelector('.scLayN'), lt = eq ? H.eqTxt : lay.toLocaleString(); if (ln.textContent !== lt) ln.textContent = lt;
