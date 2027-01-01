@@ -171,6 +171,15 @@ html body #prScreen.overlay>.card{border-radius:22px;padding:14px 18px!important
 #prScreen #prTimes .pick .prstars{white-space:nowrap;gap:6px}
 #prScreen #prTimes .pick small{white-space:nowrap}
 @media (max-width:760px){#prScreen #prTimes .pick .prstars{font-size:10.5px}#prScreen #prTimes .pick .prst i{font-size:13px}#prScreen #prTimes .pick small{font-size:10px;letter-spacing:-.02em}html body #prScreen.overlay>.card{padding:12px 14px!important}}
+
+#clearScreen.rk .result{display:none!important}
+#clearScreen.rk .card>.sharerow{position:static!important;order:0;display:flex!important;align-items:center;justify-content:flex-start;gap:8px;margin:0!important;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+#clearScreen.rk .card>.sharerow[hidden]{display:none!important}
+#clearScreen.rk .card>.sharerow .label{display:inline!important;font-size:12px;font-weight:800;color:#aeb8cc;white-space:nowrap}
+#clearScreen.rk .card>.sharerow .share{height:36px;min-width:64px;padding:0 16px!important;border-radius:999px!important;font-size:13px!important;font-weight:800;color:#fff!important;border:0!important;box-shadow:0 3px 0 rgba(0,0,0,.5)}
+#clearScreen.rk .card>.sharerow #cShare{background:#000!important;border:1px solid rgba(255,255,255,.3)!important}
+#clearScreen.rk .card>.sharerow #cLine{background:#06c755!important}
+#clearScreen.rk .card>.sharerow .sharestar{font-size:11px;font-weight:800;color:#ffd36a;white-space:nowrap}
 </style>
 <script src="../fb.js" data-game="deadline1"></script>
 <title>DEADLiNE</title>
@@ -9288,7 +9297,14 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
 
   // 脱出チャレンジ: out through the exit at 2:00 — the layer cleared. Its first clear pays ★100 at once, and an ad once more as much
   let prAdOk = false;
+  // レース's clear screen: no time/kills/stops/best tiles (the score and its breakdown say it); the X / LINE share in their place
+  function clearRk(on) {
+    const cs = $('clearScreen'), sr = $('cShare').closest('.sharerow'), card = cs.querySelector('.card');
+    cs.classList.toggle('rk', on);
+    if (on) card.insertBefore(sr, $('cMsg')); else if (sr.parentNode === card) card.querySelector('.endrow').append(sr);
+  }
   function prClear() {
+    clearRk(false);
     ui.time.classList.remove('exitT', 'pop');
     bgmStop(); state = 'clear'; input.stick = null;
     const lk = rkLook() || prLk, first = !prCleared(lk), hard = prDiff === 2 && !prHardDone(lk);
@@ -9334,7 +9350,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   $('scDetClose').addEventListener('click', () => { tap(); $('scDet').hidden = true; });
   $('scDet').addEventListener('click', e => { if (e.target.id === 'scDet') $('scDet').hidden = true; });
   function rkClear() {
-    misEnd(); bgmStop(); $('scDet').hidden = true;
+    misEnd(); bgmStop(); $('scDet').hidden = true; clearRk(true);
     state = 'clear'; input.stick = null; $('prAdRow').hidden = true; $('cNextLab').textContent = 'ベスト'; $('cShare').closest('.sharerow').hidden = false;
     $('cKicker').textContent = 'RACE CLEAR'; $('cTimeLab').textContent = 'タイム'; $('cTime').textContent = fmtTime(+t.toFixed(1));
     $('cKills').textContent = kills + '体'; $('cTotal').textContent = (P && P.stompN || 0) + '回';
@@ -9356,6 +9372,7 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
   function stageClear() {
     if (testLate) { misEnd(); caught('esc'); return; }   // (a try-out's way out: nothing written down)
     if (rkKeyRun()) { rkClear(); return; }
+    clearRk(false);
     misEnd();
     bgmStop();
     state = 'clear'; input.stick = null; $('prAdRow').hidden = true; $('cNextLab').textContent = 'ベスト'; $('cShare').closest('.sharerow').hidden = false;
