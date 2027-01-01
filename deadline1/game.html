@@ -7536,9 +7536,9 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
       else { ctx.fillRect(-0.13, 0.02, 0.26, 0.05); ctx.beginPath(); ctx.arc(-0.15, 0.045, 0.06, 0, Math.PI * 2); ctx.fill(); }
       ctx.restore(); }
   }
-  // (the key's carrier by the map's place: 1st a plain oni, 2nd the one heading you off, 3rd and 4th the map's own, 5th (宇宙) the バリア鬼; the barrier on 宇宙's only)
+  // (the key's carrier: the map's own oni; the barrier on 宇宙's only)
   const RK_OWN_ONI = { blue: { search: true }, mag: { blink: true }, red: { bomber: true }, black: { amb: true, shAcc: true }, mag0: { tough: true } };
-  const rkKeyOni = () => hopN === 0 ? {} : hopN === 1 ? { amb: true } : hopN >= RK_LAYERS - 1 ? { tough: true } : RK_OWN_ONI[rkLook()] || {};
+  const rkKeyOni = () => RK_OWN_ONI[rkLook()] || {};   // (every map's key with its own oni: 電脳 瞬間移動, 廃都 影分身, 海底 警備, 火山 自爆, 宇宙 バリア)
   function rkKeyStep() {
     if (state !== 'play' || hasKey || keyPos || (locks.length && exitFree())) return;
     const c = P.keyOni;
