@@ -343,7 +343,7 @@ body.rkhud .pi.kill, body.rkhud .pi.oni { display: none !important; }
 .rksc .scPlus { position: absolute; right: 6px; top: 1px; font-family: "Share Tech Mono", var(--f-num); font-weight: 700; font-size: 17px; line-height: 1; color: #ffd36a; text-shadow: 0 0 12px rgba(255,190,60,.9), 0 2px 0 #000; white-space: nowrap; opacity: 0; pointer-events: none; }
 .rksc .scPlus.on { opacity: 1; animation: scIn .25s cubic-bezier(.2,1.6,.4,1); }
 .rksc .scPlus.big { font-size: 21px; }
-.rksc .scPlus.go { opacity: 0; transform: translateY(var(--dy, 16px)) scale(.6); transition: opacity .35s ease-in, transform .35s ease-in; }
+.rksc .scPlus.scGo { opacity: 0; transform: translateY(var(--dy, 16px)) scale(.6); transition: opacity .35s ease-in, transform .35s ease-in; }
 .rksc .scFly, .rksc .scMul { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; white-space: nowrap; font-family: "Share Tech Mono", var(--f-num); font-weight: 700; line-height: 1; z-index: 2; transform-origin: right center; }
 .rksc .scFly { color: #ffd36a; text-shadow: 0 0 10px rgba(255,190,60,.8), 0 2px 0 #000; }
 .rksc .scFly.scHot { color: #fff3c0; text-shadow: 0 0 14px rgba(255,200,80,1), 0 2px 0 #000; }
@@ -7915,11 +7915,11 @@ body.cyberui:not(.ontitle):not(.picking) .controls .itemrow::before { content: '
     const fitFont = (e2, f, less = 0) => { e2.style.fontSize = f + 'px'; const room = el.clientWidth - 12 - less; while (f > 9 && e2.scrollWidth > room) e2.style.fontSize = --f + 'px'; };
     const pl = el.querySelector('.scPlus');
     pl.style.setProperty('--dy', (big.offsetTop - pl.offsetTop) + 'px');   // (it drops into the total)
-    if (C) pl.classList.remove('on', 'go');
-    else if (H.plusShow && (H.plus > 0 || H.plusNeg)) { pl.textContent = H.plusNeg ? H.negTxt : '+' + H.plus.toLocaleString(); pl.classList.toggle('neg', !!H.plusNeg); pl.classList.remove('go'); fitFont(pl, 17);
+    if (C) pl.classList.remove('on', 'scGo');
+    else if (H.plusShow && (H.plus > 0 || H.plusNeg)) { pl.textContent = H.plusNeg ? H.negTxt : '+' + H.plus.toLocaleString(); pl.classList.toggle('neg', !!H.plusNeg); pl.classList.remove('scGo'); fitFont(pl, 17);
       if (H.plusPop) { pl.classList.remove('on'); void pl.offsetWidth; } pl.classList.add('on'); }
-    else if (H.plusGo && now - H.plusGo < 400) pl.classList.add('go');
-    else if (H.plusGo) pl.classList.remove('on', 'go');
+    else if (H.plusGo && now - H.plusGo < 400) pl.classList.add('scGo');   // (not 'go': that is the buttons' class, red-backed in some themes)
+    else if (H.plusGo) pl.classList.remove('on', 'scGo');
     if (H.plusGo && now - H.plusGo >= 400) { H.plusGo = 0; H.plusShow = false; }
     H.plusPop = false;
     let fy = el.querySelector('.scFly'), fm = el.querySelector('.scMul');
